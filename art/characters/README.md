@@ -33,11 +33,11 @@ The rig object's custom properties `arm_ik` and `leg_ik` blend between IK contro
 at **1** and direct FK bone rotation at **0**. Bone collections separate the
 deform skeleton, fingers and controls. Left and right bones have different colors.
 
-The gameplay actions are `ride_idle`, `ollie_charge`, `ollie_pop`, `airborne`,
-`landing`, `grind` and `fall`. `crouch_preview` and `rig_check` remain authoring
+The gameplay actions are `ride_idle`, `ollie_charge`, `ollie_charge_hold`,
+`ollie_pop`, `airborne`, `landing`, `grind` and `fall`. `crouch_preview` and `rig_check` remain authoring
 previews. Gameplay clips use a sideways stance with knees tracking over the feet.
-Charge eases into a rearward hip shift and arm backswing. The pop leads with
-the front knee while the arms follow with a small shoulder turn. Descent opens
+Charge eases into a rearward hip shift and arm backswing, then holds a gentle
+balance loop at full charge. The pop leads with the front knee while the arms follow with a small shoulder turn. Descent opens
 the tucked legs for contact; landing compresses before recovering into riding.
 The `board_pose` animation marker drives the existing game's board tilt from the
 same baked clip as the feet. It adds no gameplay translation or collision motion.
@@ -84,7 +84,7 @@ GODOT="$(python3 tools/godot.py)" # Or set your Godot 4.7 executable path.
 ```
 
 The build checks every vertex's bone membership and normalized weights, verifies
-mesh deformation, and samples all nine actions for finite geometry and IK target
+mesh deformation, and samples all ten actions for finite geometry and IK target
 tracking. Godot checks the imported skin, absence of authoring control bones,
 clip availability and bone movement when playing the exported animation.
 

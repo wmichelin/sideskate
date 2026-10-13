@@ -95,6 +95,7 @@
 					"grind",
 					"landing",
 					"ollie_charge",
+					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
 					"rig_check"
@@ -112,6 +113,7 @@
 					"grind",
 					"landing",
 					"ollie_charge",
+					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
 					"rig_check"
@@ -129,6 +131,25 @@
 					"grind",
 					"landing",
 					"ollie_charge",
+					"ollie_charge_hold",
+					"ollie_pop",
+					"ride_idle",
+					"rig_check"
+				]
+			},
+			"name": "clip:ollie_charge_hold",
+			"ok": true
+		},
+		{
+			"details": {
+				"animations": [
+					"airborne",
+					"crouch_preview",
+					"fall",
+					"grind",
+					"landing",
+					"ollie_charge",
+					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
 					"rig_check"
@@ -146,6 +167,7 @@
 					"grind",
 					"landing",
 					"ollie_charge",
+					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
 					"rig_check"
@@ -163,6 +185,7 @@
 					"grind",
 					"landing",
 					"ollie_charge",
+					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
 					"rig_check"
@@ -180,6 +203,7 @@
 					"grind",
 					"landing",
 					"ollie_charge",
+					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
 					"rig_check"
@@ -197,6 +221,7 @@
 					"grind",
 					"landing",
 					"ollie_charge",
+					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
 					"rig_check"
@@ -214,6 +239,7 @@
 					"grind",
 					"landing",
 					"ollie_charge",
+					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
 					"rig_check"
@@ -231,6 +257,7 @@
 					"grind",
 					"landing",
 					"ollie_charge",
+					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
 					"rig_check"

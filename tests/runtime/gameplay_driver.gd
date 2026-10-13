@@ -460,12 +460,32 @@ func _animation_story() -> void:
 	if not await _load_level(FIXTURES + "flat.ssk"):
 		return
 	var sim := _sim()
+	var presenter := get_tree().current_scene.get_node("World3D/PlayerVisual") as LogicalPosePresenter3D
 	_skater_pose("ride", SkaterAnimationController.RIDE)
 	await _capture("skater-ride")
 	_key(KEY_SPACE, true)
 	await _ticks(18)
-	_skater_pose("charge", SkaterAnimationController.CHARGE)
+	_skater_pose("charge", SkaterAnimationController.CHARGE_HOLD)
 	await _capture("skater-charge")
+	var skeleton := presenter._skater_skeleton
+	var pelvis := skeleton.find_bone("pelvis")
+	var low := INF
+	var high := -INF
+	for tick in 60:
+		await _ticks(1)
+		var height := skeleton.get_bone_global_pose(pelvis).origin.y
+		low = minf(low, height)
+		high = maxf(high, height)
+	_check("skater:held_crouch_balance", high - low > 0.008 and high - low < 0.04,
+		{"height_range": high - low, "charge": sim.ollie_charge})
+	await _tap(KEY_ESCAPE)
+	var held_time := presenter._skater_anim.current_animation_position
+	await _ticks(12)
+	_check("skater:pause_freezes_held_crouch", get_tree().paused
+		and is_equal_approx(held_time, presenter._skater_anim.current_animation_position))
+	await _tap(KEY_ESCAPE)
+	_skater_pose("resumed_charge", SkaterAnimationController.CHARGE_HOLD)
+	await _capture("skater-held-charge")
 	_key(KEY_SPACE, false)
 	await _ticks(5)
 	_skater_pose("pop", SkaterAnimationController.OLLIE)
@@ -482,7 +502,6 @@ func _animation_story() -> void:
 	await _ticks(24)
 	_skater_pose("settled", SkaterAnimationController.RIDE)
 	await _tap(KEY_ESCAPE)
-	var presenter := get_tree().current_scene.get_node("World3D/PlayerVisual") as LogicalPosePresenter3D
 	var paused_time := presenter._skater_anim.current_animation_position
 	await _ticks(12)
 	_check("skater:pause_freezes_animation", get_tree().paused

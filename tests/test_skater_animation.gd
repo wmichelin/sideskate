@@ -5,7 +5,7 @@ const DT := 1.0 / 60.0
 
 
 func cases() -> Array:
-	return ["charge_holds_and_cancels", "successful_ollie_and_landing", "ride_off_and_fall_recovery", "planted_feet_and_board", "knees_and_pop_sequence", "board_follows_baked_pose", "descent_prepares_and_landing_compresses"]
+	return ["charge_holds_and_cancels", "successful_ollie_and_landing", "ride_off_and_fall_recovery", "planted_feet_and_board", "knees_and_pop_sequence", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
 
 
 func run() -> bool:
@@ -40,7 +40,7 @@ func charge_holds_and_cancels() -> bool:
 	for i in 90:
 		controller.tick(DT, false, false, 1.0, false, false, 0.0)
 	var crouch_height := skeleton.get_bone_pose_position(pelvis).y
-	var ok := _check(controller.pose_name == controller.CHARGE and ride_height - crouch_height > 0.12,
+	var ok := _check(controller.pose_name == controller.CHARGE_HOLD and ride_height - crouch_height > 0.12,
 		"Holding charge must hold a visibly lower pelvis without replaying the crouch")
 	for i in 15:
 		controller.tick(DT, false, false, 0.0, false, false, 0.0)
@@ -133,7 +133,7 @@ func knees_and_pop_sequence() -> bool:
 	var player: AnimationPlayer = f.player
 	var ok := true
 	# Inspect the exported knees, not just the authoring control locations.
-	for clip in ["ollie_charge", "airborne", "landing"]:
+	for clip in ["ollie_charge", "ollie_charge_hold", "airborne", "landing"]:
 		player.play(clip, 0.0)
 		for sample in 11:
 			player.seek(player.get_animation(clip).length * sample / 10.0, true)
@@ -208,5 +208,32 @@ func descent_prepares_and_landing_compresses() -> bool:
 		c.tick(DT, false, false, 0, false, false, 0)
 	ok = _check(c.pose_name == c.RIDE and skeleton.get_bone_global_pose(pelvis).origin.y - compressed > 0.2,
 		"Impact compression must recover smoothly into riding") and ok
+	f.node.free()
+	return ok
+
+
+func held_crouch_stays_alive_and_planted() -> bool:
+	var f := _fixture()
+	var c: SkaterAnimationController = f.controller
+	var skeleton: Skeleton3D = f.skeleton
+	var pelvis := _bone(skeleton, "pelvis")
+	for tick in 18:
+		c.tick(DT, false, false, minf(float(tick + 1) / 15.0, 1.0), false, false, 0)
+	var low := INF
+	var high := -INF
+	var ok := true
+	for tick in 90:
+		c.tick(DT, false, false, 1.0, false, false, 0)
+		var height := skeleton.get_bone_global_pose(pelvis).origin.y
+		low = minf(low, height)
+		high = maxf(high, height)
+		for side in ["L", "R"]:
+			var foot := skeleton.get_bone_global_pose(_bone(skeleton, "foot." + side)).origin
+			ok = _check(absf(foot.y - 0.13) < 0.01 and absf(absf(foot.x) - 0.32) < 0.01,
+				"Held crouch balance must keep both soles planted") and ok
+	ok = _check(high - low > 0.008 and high - low < 0.04,
+		"Full charge must retain gentle balance motion instead of freezing or replaying the crouch") and ok
+	c.tick(DT, true, false, 0, true, false, 650)
+	ok = _check(c.pose_name == c.OLLIE, "Release must pop directly from the held crouch") and ok
 	f.node.free()
 	return ok

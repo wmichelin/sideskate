@@ -454,7 +454,7 @@ def insert_pose(frame):
 
 
 rig.animation_data_create()
-for name in ("ride_idle", "ollie_charge", "ollie_pop", "airborne", "landing", "grind", "fall", "crouch_preview", "rig_check"):
+for name in ("ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "airborne", "landing", "grind", "fall", "crouch_preview", "rig_check"):
     rig.animation_data.action = None
     action = bpy.data.actions.new(name)
     rig.animation_data.action = action
@@ -468,6 +468,16 @@ for name in ("ride_idle", "ollie_charge", "ollie_pop", "airborne", "landing", "g
                 (1, .085, 0, 0, 0), (5, .13, -.10, -.015, -.008),
                 (10, .25, -.45, -.04, -.022), (16, .34, -.75, -.06, -.03)):
             pose_ride(depth, swing=swing, twist=twist, shift=shift)
+            insert_pose(frame)
+    elif name == "ollie_charge_hold":
+        # Quiet weight shifts keep the loaded stance alive without recharging.
+        # First and last keys match the fully charged pose and pop anticipation.
+        for frame, depth, sway, swing, twist, shift in (
+                (1, .34, 0, -.75, -.06, -.03),
+                (10, .35, .006, -.72, -.068, -.034),
+                (19, .33, -.006, -.77, -.055, -.027),
+                (28, .34, 0, -.75, -.06, -.03)):
+            pose_ride(depth, sway=sway, swing=swing, twist=twist, shift=shift)
             insert_pose(frame)
     elif name == "ollie_pop":
         # Reference sequence compressed from slow motion into the game's jump:
@@ -668,7 +678,7 @@ Move CTRL_elbow/knee to steer the bend. Rotate (R) hand/foot controls.
 Move pelvis to crouch; root moves the entire character.
 Finger bones have two joints each. No facial animation rig is included.
 Object custom properties arm_ik and leg_ik: 1 = IK; 0 = FK.
-Gameplay clips: ride_idle, ollie_charge, ollie_pop, airborne, landing, grind, fall.
+Gameplay clips: ride_idle, ollie_charge, ollie_charge_hold, ollie_pop, airborne, landing, grind, fall.
 Authoring previews: crouch_preview and rig_check.
 Height: approximately 1.74 m; feet at origin; Blender -Y forward / +Z up.
 GLB contains the mesh, materials, deform skeleton and baked preview clips.

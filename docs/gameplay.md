@@ -117,7 +117,8 @@ low-poly skater (`assets/characters/ssk_skater.glb`) on a red **nose** / blue
 **tail** board. The capsule remains the fallback for an unassigned skinned rider.
 `SkaterAnimationController` observes completed physics ticks and blends riding,
 charge crouch, successful ollie pop, airborne, landing, grind and fall clips.
-Charge scrubs from the actual charge fraction; contact triggers landing recovery.
+Charge scrubs from the actual charge fraction; full charge blends into a gentle
+balance loop until release. Contact triggers landing recovery.
 Animation clocks stop with the pause menu. Feet stay on the board plane throughout
 the clips; bone motion never adds a second height offset to the board or sim.
 

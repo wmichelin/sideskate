@@ -5,12 +5,13 @@ extends RefCounted
 
 const RIDE := &"ride_idle"
 const CHARGE := &"ollie_charge"
+const CHARGE_HOLD := &"ollie_charge_hold"
 const OLLIE := &"ollie_pop"
 const AIR := &"airborne"
 const LAND := &"landing"
 const GRIND := &"grind"
 const FALL := &"fall"
-const REQUIRED := [RIDE, CHARGE, OLLIE, AIR, LAND, GRIND, FALL]
+const REQUIRED := [RIDE, CHARGE, CHARGE_HOLD, OLLIE, AIR, LAND, GRIND, FALL]
 
 var pose_name: StringName = &""
 var elapsed: float = 0.0
@@ -27,7 +28,7 @@ func configure(player: AnimationPlayer) -> bool:
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for clip in REQUIRED:
 		var animation := _player.get_animation(clip)
-		animation.loop_mode = Animation.LOOP_LINEAR if clip in [RIDE, GRIND, FALL] else Animation.LOOP_NONE
+		animation.loop_mode = Animation.LOOP_LINEAR if clip in [RIDE, CHARGE_HOLD, GRIND, FALL] else Animation.LOOP_NONE
 	reset()
 	return true
 
@@ -54,6 +55,8 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 			_transition(AIR, 0.08)
 	elif _was_airborne:
 		_transition(LAND, 0.04)
+	elif charge >= 1.0:
+		_transition(CHARGE_HOLD, 0.09)
 	elif charge > 0.0:
 		_transition(CHARGE, 0.07)
 	elif grinding:
@@ -63,7 +66,7 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 	_was_airborne = airborne and not falling
 	elapsed += maxf(delta, 0.0)
 	if pose_name == CHARGE:
-		# Scrub the crouch from actual charge, including holding at full charge.
+		# Scrub loading from actual charge; full charge plays the balance loop.
 		_player.advance(maxf(delta, 0.0))
 		_player.seek(clampf(charge, 0.0, 1.0) * _length(CHARGE), true)
 		_player.advance(0.0)
