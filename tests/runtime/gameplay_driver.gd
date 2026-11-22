@@ -4,7 +4,7 @@ extends Node
 ## Observations follow Player. Presentation state is read only.
 const DIAGNOSTICS := preload("res://tests/support/runtime_diagnostics.gd")
 const OBSERVER := preload("res://tests/runtime/physics_observer.gd")
-const SCENARIOS := ["spawn", "gameplay", "air-out", "fly-out", "spine", "acid", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return", "all"]
+const SCENARIOS := ["spawn", "gameplay", "air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return", "all"]
 const FIXTURES := "res://tests/levels/runtime/"
 
 var report: Dictionary = {"schema_version": 1, "completed": false, "checks": [], "errors": [], "screenshots": [], "scenarios": [], "checkpoints": {}, "failure_traces": [], "recordings": []}
@@ -135,7 +135,7 @@ func _run() -> void:
 		report["escape_ok"] = report.errors.is_empty()
 	if scenario == "gameplay" or scenario == "all":
 		await _gameplay()
-	var stories: Array = ["air-out", "fly-out", "spine", "acid", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return"] if scenario == "all" else [scenario]
+	var stories: Array = ["air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return"] if scenario == "all" else [scenario]
 	for story in stories:
 		if story not in ["spawn", "gameplay"]:
 			await _story(story)
@@ -342,8 +342,10 @@ func _story(story: String) -> void:
 	match story:
 		"air-out", "fly-out", "spine":
 			await _pipe_story(story)
-		"acid":
-			await _acid_story()
+		"acid", "deck-transfer":
+			await _deck_transfer_story(story)
+		"offset-acid":
+			await _offset_acid_story()
 		"ramp-peak":
 			await _ramp_story()
 		"grind":
@@ -565,26 +567,69 @@ func _pipe_story(story: String) -> void:
 	await _capture(story)
 
 
-func _acid_story() -> void:
-	if not await _load_level(FIXTURES + "acid.ssk"):
+func _deck_transfer_story(story: String) -> void:
+	var rising := story == "deck-transfer"
+	var fixture := "acid.ssk" if rising else "acid_targets.ssk"
+	if not await _load_level(FIXTURES + fixture):
 		return
 	var sim := _sim()
-	_key(KEY_D, true)
+	if rising:
+		_key(KEY_D, true)
 	_key(KEY_SPACE, true)
 	await _ticks(18)
 	_key(KEY_SPACE, false)
 	await _ticks(1)
 	_key(KEY_D, false)
+	if not rising:
+		var descending := await _until(func(): return sim.state.is_airborne() and sim.state.velocity.z < 0.0, 90)
+		if not _check("acid:descending_approach", descending, _snapshot()):
+			return
+	await _complete_transfer_story(story, rising)
+
+
+func _offset_acid_story() -> void:
+	if not await _load_level("res://levels/offset_demo.ssk"):
+		return
+	var sim := _sim()
+	_key(KEY_D, true)
+	var climbing := await _until(func(): return sim.model.pipes.has(sim.state.surface_id) and sim.state.u > 0.65, 120)
+	_key(KEY_D, false)
+	if not _check("offset-acid:climbed_source", climbing, _snapshot()):
+		return
+	var descending := await _until(func(): return sim.state.is_hanging() and sim.state.velocity.z < 0.0, 100)
+	if not _check("offset-acid:descending_air_out", descending, _snapshot()):
+		return
+	await _complete_transfer_story("offset-acid", false)
+
+
+func _complete_transfer_story(story: String, rising: bool) -> void:
+	var sim := _sim()
 	_key(KEY_T, true)
-	var reached := await _until(func(): return sim.state.has_maneuver(), 120)
+	var reached := await _until(func(): return sim.state.has_maneuver(), 45)
 	_key(KEY_T, false)
-	_check("acid:accepted_transfer", reached, _snapshot())
-	if reached:
-		var target: String = sim.state.maneuver.dest_pipe_id
-		reached = await _until(func(): return sim.state.is_grounded() and sim.state.surface_id == target, 150)
-		_checkpoint("acid_remount")
-		_check("acid:target_remount", reached and not sim.state.falling, _snapshot())
-	await _capture("acid")
+	if not _check(story + ":accepted_transfer", reached, _snapshot()):
+		return
+	var plan: ManeuverPlan = sim.state.maneuver
+	var target := plan.dest_pipe_id
+	var distance_cells := absf(plan.land_x - plan.start_position.x) / sim.model.cell_w
+	if not _check(story + ":phase_and_range", sim.model.pipes.has(target)
+			and (plan.start_velocity.z > 0.0 if rising else plan.start_velocity.z < 0.0)
+			and (distance_cells <= SimTolerances.FACING_COPING_CELLS + 0.05 if rising
+				else distance_cells > SimTolerances.FACING_COPING_CELLS and distance_cells <= SimTolerances.ACID_COPING_CELLS + 0.05),
+			{"distance_cells": distance_cells, "vertical_speed": plan.start_velocity.z, "target": target}):
+		return
+	if story == "acid":
+		var ramp: RampSurface = sim.model.ramps[sim.model.all_ramp_ids()[0]]
+		var ramp_x := ramp.coping_x_at(plan.start_position.y)
+		_check("acid:passed_nearer_ramp", plan.start_position.x < ramp_x and ramp_x < plan.land_x)
+	_checkpoint(story + "_accept")
+	reached = await _until(func(): return sim.state.is_hanging(), 120)
+	if not _check(story + ":target_anchor", reached and sim.model.edges[sim.state.hang_edge_id].from_surface_id == target, _snapshot()):
+		return
+	reached = await _until(func(): return sim.state.is_grounded(), 60)
+	_checkpoint(story + "_remount")
+	_check(story + ":target_remount", reached and sim.state.surface_id == target and not sim.state.falling, _snapshot())
+	await _capture(story)
 
 
 func _ramp_story() -> void:
