@@ -361,7 +361,7 @@ func _story(story: String) -> void:
 		"spin-landing":
 			await _spin_landing_story()
 		"practice":
-			for device in ["keyboard", "pad"]:
+			for device in ["keyboard", "pad", "touch"]:
 				await preload("res://tests/runtime/first_line_story.gd").new().run(self, device)
 		"wall-return":
 			await _wall_return_story()

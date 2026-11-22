@@ -29,10 +29,11 @@ jobs:
       - run: python3 -m unittest discover -s tools/tests -v
       - run: python3 tools/verification/runner_contract.py
       - run: ./tools/check.sh all --timeout 240
-      - name: Both shipped maps without debug UI
+      - name: Shipped maps without debug UI
         run: |
-          ./tools/check.sh render --level res://levels/layers.ssk --no-debug-tools --out artifacts/checks/playable
-          ./tools/check.sh render --level res://levels/offset_demo.ssk --no-debug-tools --out artifacts/checks/playable
+          for level in levels/*.ssk; do
+            ./tools/check.sh render --level "res://$level" --no-debug-tools --out artifacts/checks/playable
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
