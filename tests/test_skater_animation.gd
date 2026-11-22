@@ -5,7 +5,7 @@ const DT := 1.0 / 60.0
 
 
 func cases() -> Array:
-	return ["charge_holds_and_cancels", "successful_ollie_and_landing", "ride_off_and_fall_recovery", "planted_feet_and_board", "knees_and_pop_sequence", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
+	return ["charge_holds_and_cancels", "successful_ollie_and_landing", "ride_off_and_fall_recovery", "planted_feet_and_board", "knees_and_pop_sequence", "ollie_upper_body_balance", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
 
 
 func run() -> bool:
@@ -125,6 +125,29 @@ func planted_feet_and_board() -> bool:
 func _bone(skeleton: Skeleton3D, name: String) -> int:
 	var index := skeleton.find_bone(name)
 	return index if index >= 0 else skeleton.find_bone(name.replace(".", "_"))
+
+
+func ollie_upper_body_balance() -> bool:
+	var f := _fixture()
+	var skeleton: Skeleton3D = f.skeleton
+	var player: AnimationPlayer = f.player
+	var ok := true
+	for clip in [SkaterAnimationController.CHARGE, SkaterAnimationController.AIR]:
+		player.play(clip, 0.0)
+		# The loaded pose ends the charge clip. The tucked apex starts the air clip.
+		player.seek(player.get_animation(clip).length if clip == SkaterAnimationController.CHARGE else 0.0, true)
+		player.advance(0.0)
+		var lead := skeleton.get_bone_global_pose(_bone(skeleton, "upper_arm.L")).origin
+		var rear := skeleton.get_bone_global_pose(_bone(skeleton, "upper_arm.R")).origin
+		var hips := skeleton.get_bone_global_pose(_bone(skeleton, "pelvis")).origin
+		var toe_side := (lead.z + rear.z) * 0.5 - hips.z
+		ok = _check(toe_side < 0.11, "%s: shoulders pitched too far over the toes (%s m)" % [clip, toe_side]) and ok
+		if clip == SkaterAnimationController.AIR:
+			var front_hand := skeleton.get_bone_global_pose(_bone(skeleton, "hand.L")).origin
+			var trailing_hand := skeleton.get_bone_global_pose(_bone(skeleton, "hand.R")).origin
+			ok = _check(front_hand.y - trailing_hand.y > 0.08, "The trailing wrist should sit below the lead wrist at the apex") and ok
+	f.node.free()
+	return ok
 
 
 func knees_and_pop_sequence() -> bool:

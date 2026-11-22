@@ -409,24 +409,32 @@ def offset(name, delta):
     pb.location = pb.bone.matrix_local.to_3x3().inverted() @ Vector(delta)
 
 
-def rotate_world(name, axis, angle):
+def orient_world(name, rotation):
     pb = rig.pose.bones[name]
     rest = pb.bone.matrix_local.to_quaternion()
-    pb.rotation_quaternion = rest.inverted() @ Quaternion(axis, angle) @ rest
+    pb.rotation_quaternion = rest.inverted() @ rotation @ rest
 
 
-def pose_ride(depth=.085, sway=0, reach=0.0, pitch=0.0, swing=0.0, twist=0.0, shift=0.0):
+def rotate_world(name, axis, angle):
+    orient_world(name, Quaternion(axis, angle))
+
+
+def pose_ride(depth=.085, sway=0, pitch=0.0, swing=0.0, twist=0.0, shift=0.0, arm_lift=None):
     reset_pose()
-    # Sit the hips back and hinge the torso over the board, rather than just
-    # dropping a vertical torso between inward-collapsing knees.
+    # In the ollie the hips take most of the crouch. The chest opens toward the
+    # nose and tips slightly over the lead knee as the rear shoulder comes back.
+    loaded = min(1.0, max(0.0, (depth - .085) / .255, abs(swing))) if arm_lift is not None else 0.0
     offset("pelvis", (-pitch * .08 + shift, .025 + depth * .35, -depth))
     rotate_world("pelvis", (0, 0, 1), twist)
-    rotate_world("spine", (1, 0, 0), .12 + depth * .95)
-    rotate_world("chest", (1, 0, 0), .06 + depth * .22)
-    rotate_world("head", (0, 0, 1), 1.05 - twist * .65)
+    rotate_world("spine", (1, 0, 0), .12 + depth * .95 - loaded * .25)
+    orient_world("chest", Quaternion((0, 0, 1), loaded * .28)
+                 @ Quaternion((0, 1, 0), loaded * .10)
+                 @ Quaternion((1, 0, 0), .06 + depth * .22 - loaded * .05))
+    rotate_world("head", (0, 0, 1), 1.05 - twist * .65 - loaded * .10)
     board_rotation = Quaternion((0, 1, 0), -pitch)
     rotate_world("board_pose", (0, 1, 0), -pitch)
-    for side, s in (("L", 1), ("R", -1)):
+    front_lift, rear_lift = arm_lift or (0.0, 0.0)
+    for side, s, lift in (("L", 1, front_lift), ("R", -1, rear_lift)):
         # Soles stay on the authored board plane, including the front-foot lead
         # during pop. Move the knee poles with the wide stance and turn them out.
         foot = board_rotation @ Vector((s * .32, 0, .13))
@@ -434,11 +442,14 @@ def pose_ride(depth=.085, sway=0, reach=0.0, pitch=0.0, swing=0.0, twist=0.0, sh
         rotate_world("CTRL_foot." + side, (0, 1, 0), -pitch)
         knee = Vector((s * .62, -.62, .48))
         offset("CTRL_knee." + side, knee - bone_specs["CTRL_knee." + side][0])
-        # The front arm leads the swing; the rear arm follows for balance.
-        # Hand targets lag the hip drive instead of mirroring each other.
-        target = Vector((s * (.43 - depth * .1 + reach * .16) + swing * .04,
-                         -.16 + sway * s - swing * (.08 if side == "L" else .05),
-                         .94 - depth * 1.05 + reach * .47 + swing * (.07 if side == "L" else -.035)))
+        lead = side == "L"
+        # The trailing wrist hangs closer to its thigh. Lower its elbow pole
+        # with the hips so the sleeve doesn't flare up beside the shoulder.
+        offset("CTRL_elbow." + side, (s * .02 * loaded, (.15 if lead else .26) * loaded,
+                                      -(.17 if lead else .25) * loaded))
+        target = Vector((s * (.43 - depth * .1 + lift * .11) + swing * .04 + (0 if lead else .075) * loaded,
+                         -.16 + sway * s - swing * (.08 if lead else .05) + (.055 if lead else .15) * loaded,
+                         .94 - depth * 1.05 + lift * .36 + swing * (.07 if lead else -.035)))
         offset("CTRL_hand." + side, target - bone_specs["CTRL_hand." + side][0])
         for finger in ("index", "middle", "ring", "pinky"):
             for n in ("01", "02"):
@@ -467,7 +478,7 @@ for name in ("ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "air
         for frame, depth, swing, twist, shift in (
                 (1, .085, 0, 0, 0), (5, .13, -.10, -.015, -.008),
                 (10, .25, -.45, -.04, -.022), (16, .34, -.75, -.06, -.03)):
-            pose_ride(depth, swing=swing, twist=twist, shift=shift)
+            pose_ride(depth, swing=swing, twist=twist, shift=shift, arm_lift=(0, 0))
             insert_pose(frame)
     elif name == "ollie_charge_hold":
         # Quiet weight shifts keep the loaded stance alive without recharging.
@@ -477,33 +488,33 @@ for name in ("ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "air
                 (10, .35, .006, -.72, -.068, -.034),
                 (19, .33, -.006, -.77, -.055, -.027),
                 (28, .34, 0, -.75, -.06, -.03)):
-            pose_ride(depth, sway=sway, swing=swing, twist=twist, shift=shift)
+            pose_ride(depth, sway=sway, swing=swing, twist=twist, shift=shift, arm_lift=(0, 0))
             insert_pose(frame)
     elif name == "ollie_pop":
-        # Reference sequence compressed from slow motion into the game's jump:
-        # extend, lead with the front knee, bring the rear knee up, level out.
-        for frame, depth, reach, pitch, swing, twist, shift in (
-                (1, .34, 0, 0, -.75, -.06, -.03),
-                (2, .27, .12, .17, -.45, -.035, -.02),
-                (3, .18, .65, .38, .25, .025, -.005),
-                (4, .19, .90, .34, .85, .07, .005),
-                (6, .24, 1.0, .24, 1.0, .08, .025),
-                (8, .34, .9, .10, .65, .055, .015),
-                (10, .36, .8, 0, .35, .035, .005)):
-            pose_ride(depth, reach=reach, pitch=pitch, swing=swing, twist=twist, shift=shift)
+        # The front hand rises with the snap. The trailing hand catches up as
+        # the front foot slides, then settles below it as the deck levels.
+        for frame, depth, arms, pitch, swing, twist, shift in (
+                (1, .34, (0, 0), 0, -.75, -.06, -.03),
+                (2, .27, (.12, .01), .17, -.45, -.035, -.02),
+                (3, .18, (.46, .15), .38, .25, .025, -.005),
+                (4, .19, (.67, .36), .34, .85, .07, .005),
+                (6, .24, (.66, .48), .24, 1.0, .08, .025),
+                (8, .34, (.59, .53), .10, .65, .055, .015),
+                (10, .36, (.54, .26), 0, .35, .035, .005)):
+            pose_ride(depth, pitch=pitch, swing=swing, twist=twist, shift=shift, arm_lift=arms)
             insert_pose(frame)
     elif name == "airborne":
         # Tuck at the apex, then open the legs and lower the arms for contact.
-        for frame, depth, reach, swing, twist in (
-                (1, .36, .8, .35, .035), (6, .34, .78, .30, .03),
-                (11, .26, .60, .25, .02), (16, .18, .45, .20, .015)):
-            pose_ride(depth, reach=reach, swing=swing, twist=twist)
+        for frame, depth, arms, swing, twist in (
+                (1, .36, (.54, .26), .35, .035), (6, .34, (.51, .23), .30, .03),
+                (11, .26, (.43, .19), .25, .02), (16, .18, (.32, .16), .20, .015)):
+            pose_ride(depth, swing=swing, twist=twist, arm_lift=arms)
             insert_pose(frame)
     elif name == "landing":
-        for frame, depth, reach, swing, twist in (
-                (1, .18, .45, .20, .015), (4, .38, .30, .50, -.025),
-                (8, .25, .15, -.15, .02), (13, .085, 0, 0, 0)):
-            pose_ride(depth, reach=reach, swing=swing, twist=twist)
+        for frame, depth, arms, swing, twist in (
+                (1, .18, (.32, .16), .20, .015), (4, .38, (.24, .12), .50, -.025),
+                (8, .25, (.12, .05), -.15, .02), (13, .085, (0, 0), 0, 0)):
+            pose_ride(depth, swing=swing, twist=twist, arm_lift=arms)
             insert_pose(frame)
     elif name == "grind":
         for frame, sway in ((1, -.012), (16, .012), (31, -.012)):
@@ -698,7 +709,7 @@ for label, action_name, frame in (("preview", "ride_idle", 1), ("crouch", "crouc
 
 body.data.calc_loop_triangles()
 report = {"completed": True, "blender": bpy.app.version_string,
-          "blend": str(SOURCE / "ssk_skater.blend"), "glb": str(EXPORT),
+          "blend": str((SOURCE / "ssk_skater.blend").relative_to(ROOT)), "glb": str(EXPORT.relative_to(ROOT)),
           "vertices": len(body.data.vertices), "triangles": len(body.data.loop_triangles),
           "materials": len(body.data.materials), "deform_bones": len(deform_names),
           "control_bones": len(armature.bones) - len(deform_names), "height_m": height,

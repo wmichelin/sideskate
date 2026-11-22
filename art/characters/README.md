@@ -37,8 +37,10 @@ The gameplay actions are `ride_idle`, `ollie_charge`, `ollie_charge_hold`,
 `ollie_pop`, `airborne`, `landing`, `grind` and `fall`. `crouch_preview` and `rig_check` remain authoring
 previews. Gameplay clips use a sideways stance with knees tracking over the feet.
 Charge eases into a rearward hip shift and arm backswing, then holds a gentle
-balance loop at full charge. The pop leads with the front knee while the arms follow with a small shoulder turn. Descent opens
-the tucked legs for contact; landing compresses before recovering into riding.
+balance loop at full charge. On the pop, the front knee and lead arm rise first.
+The chest turns toward the nose and the trailing wrist hangs closer to the thigh
+as the board levels. The legs extend for contact, then compress on landing.
+The upper-body poses use the four-step ollie illustration as a reference. [Deckhand Lab’s Short](https://www.youtube.com/shorts/TXai_3tW-N0)
 The `board_pose` animation marker drives the existing game's board tilt from the
 same baked clip as the feet. It adds no gameplay translation or collision motion.
 The face has static geometry, without facial controls or expressions.
