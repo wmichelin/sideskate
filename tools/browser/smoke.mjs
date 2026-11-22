@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { chromium } from 'playwright';
+import { observeOllie } from './ollie.mjs';
 import { PNG } from 'pngjs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 
@@ -39,6 +40,7 @@ const report = {
 };
 const consoleLog = [];
 const networkLog = [];
+let levels;
 let browser;
 let args;
 const started = performance.now();
@@ -82,10 +84,10 @@ function difference(a, b, region = [0, 0, 1, 1]) {
   return changed / Math.max(count, 1);
 }
 
-function menuRowCount(image) {
+function menuRows(image) {
   // Sample inside the left edge of each level button, away from its text.
   const x = Math.floor(image.width * 0.35);
-  let rows = 0;
+  const rows = [];
   let height = 0;
   for (let y = Math.floor(image.height * 0.37); y < Math.floor(image.height * 0.82); y++) {
     const at = (y * image.width + x) * 4;
@@ -94,11 +96,11 @@ function menuRowCount(image) {
     if (distance > 30) {
       height++;
     } else {
-      if (height > image.height * 0.03) rows++;
+      if (height > image.height * 0.03) rows.push((y - height / 2) / image.height);
       height = 0;
     }
   }
-  if (height > image.height * 0.03) rows++;
+  if (height > image.height * 0.03) rows.push(0.82 - height / image.height / 2);
   return rows;
 }
 
@@ -173,6 +175,14 @@ async function press(page, key, delay = 250) {
   await sleep(delay);
 }
 
+async function quitLevel(page, label) {
+  await press(page, 'Escape', 200);
+  await press(page, 'Tab', 100);
+  await press(page, 'Tab', 100);
+  await press(page, 'Enter', 300);
+  await menuReady(page, label + ':return_to_menu');
+}
+
 async function pauseCycle(page, label) {
   await press(page, 'Escape', 300);
   const paused = await snapshot(page, label + '-paused');
@@ -194,23 +204,19 @@ async function pauseCycle(page, label) {
   const resumed = await snapshot(page, label + '-resumed');
   const resumedDifference = difference(paused, resumed);
   check(label + ':escape_resumes', resumedDifference > 0.02, { changed_fraction: resumedDifference });
-  await press(page, 'Escape', 200);
-  await press(page, 'Tab', 100);
-  await press(page, 'Tab', 100);
-  await press(page, 'Enter', 300);
-  await menuReady(page, label + ':return_to_menu');
+  await quitLevel(page, label);
 }
 
 async function desktopSmoke() {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   const page = await boot(context, 'desktop');
   const originalMenu = await snapshot(page);
-  check("desktop:release_lists_two_levels", menuRowCount(originalMenu) === 2, { visible_level_rows: menuRowCount(originalMenu) });
+  check("desktop:release_catalog", menuRows(originalMenu).length === levels.length, { levels, visible_level_rows: menuRows(originalMenu).length });
   const mapFrames = [];
-  for (const [index, level] of ['layers', 'offset_demo'].entries()) {
-    if (index === 1) {
-      await press(page, 'ArrowDown');
-      const focused = await snapshot(page, 'desktop-second-level-focus');
+  for (const [index, level] of levels.entries()) {
+    if (index > 0) {
+      for (let row = 0; row < index; row++) await press(page, 'ArrowDown');
+      const focused = await snapshot(page, level + '-focus');
       const focusDifference = difference(originalMenu, focused, [0.31, 0.37, 0.69, 0.54]);
       check('desktop:keyboard_menu_navigation', focusDifference > 0.01, { changed_fraction: focusDifference });
     }
@@ -227,15 +233,18 @@ async function desktopSmoke() {
     const moved = await snapshot(page, level + '-movement');
     const movedDifference = difference(spawn, moved, region);
     check(level + ':keyboard_movement_changes_world', movedDifference > 0.005, { changed_fraction: movedDifference });
-    await page.keyboard.down('Space');
-    await sleep(350);
-    await page.keyboard.up('Space');
-    await sleep(120);
-    const ollie = await snapshot(page, level + '-ollie');
-    check(level + ':ollie_input_rendered', difference(moved, ollie, region) > 0.003);
-    await pauseCycle(page, level);
+    if (level === 'first_line') await quitLevel(page, level);
+    else await pauseCycle(page, level);
+    if (level === 'layers') {
+      // Restart at a standstill so other movement cannot satisfy the jump check.
+      for (let row = 0; row < index; row++) await press(page, 'ArrowDown');
+      await press(page, 'Enter', 1000);
+      const shot = await observeOllie(page, 'keyboard', held => held ? page.keyboard.down('Space') : page.keyboard.up('Space'), check, args.out);
+      if (shot) report.screenshots.push(shot);
+      await quitLevel(page, level + '-ollie');
+    }
   }
-  check('desktop:distinct_playable_maps', difference(mapFrames[0], mapFrames[1]) > 0.03);
+  check('desktop:distinct_playable_maps', mapFrames.every((frame, i) => mapFrames.slice(0, i).every(other => difference(frame, other) > 0.03)));
   await page.setViewportSize({ width: 960, height: 640 });
   await sleep(400);
   const resized = await snapshot(page, 'desktop-resized-menu');
@@ -258,7 +267,10 @@ async function touchSmoke() {
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel Tablet) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
   });
   const page = await boot(context, 'touch');
-  const button = await touchPoint(page, 640, 302);
+  const rows = menuRows(await snapshot(page));
+  const layersRow = rows[levels.indexOf('layers')];
+  if (!layersRow) throw new Error('Cannot locate Layers in the release menu');
+  const button = await touchPoint(page, 640, 720 * layersRow);
   await page.touchscreen.tap(button.x, button.y);
   await sleep(1200);
   const spawn = await snapshot(page, 'touch-spawn');
@@ -277,18 +289,11 @@ async function touchSmoke() {
   const moved = await snapshot(page, 'touch-movement');
   const changed = difference(spawn, moved, [0.30, 0.15, 0.78, 0.83]);
   check('touch:joystick_changes_world', changed > 0.005, { changed_fraction: changed });
-  const ollie = await touchPoint(page, 1128, 540);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...ollie, id: 0 }] });
-  await sleep(350);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await sleep(120);
-  const jumped = await snapshot(page, 'touch-ollie');
-  check('touch:ollie_input_rendered', difference(moved, jumped, [0.30, 0.15, 0.78, 0.83]) > 0.003);
   const pause = await touchPoint(page, 96, 96);
   await page.touchscreen.tap(pause.x, pause.y);
   await sleep(300);
   const paused = await snapshot(page, 'touch-paused');
-  check('touch:pause_button_changes_ui', difference(jumped, paused) > 0.03);
+  check('touch:pause_button_changes_ui', difference(moved, paused) > 0.03);
   await sleep(500);
   check('touch:pause_frame_stable', difference(paused, await snapshot(page)) < 0.001);
   const quit = await touchPoint(page, 640, 430);
@@ -296,11 +301,19 @@ async function touchSmoke() {
   await sleep(300);
   await menuReady(page, 'touch:return_to_menu');
   await snapshot(page, 'touch-returned-menu');
+  await page.touchscreen.tap(button.x, button.y);
+  await sleep(1200);
+  const ollie = await touchPoint(page, 1128, 540);
+  const shot = await observeOllie(page, 'touch', held => cdp.send('Input.dispatchTouchEvent',
+    held ? { type: 'touchStart', touchPoints: [{ ...ollie, id: 0 }] } : { type: 'touchEnd', touchPoints: [] }), check, args.out);
+  if (shot) report.screenshots.push(shot);
   await context.close();
 }
 
 try {
   args = argumentsFrom(process.argv.slice(2));
+  levels = (await readdir(new URL('../../levels/', import.meta.url)))
+    .filter(name => name.endsWith('.ssk') && !name.startsWith('_')).sort().map(name => name.slice(0, -4));
   await mkdir(args.out, { recursive: true });
   await writeFile(join(args.out, 'report.json'), JSON.stringify(report, null, 2));
   report.url = args.url;

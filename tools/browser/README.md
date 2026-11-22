@@ -1,7 +1,10 @@
 The browser smoke checks the exported release through ordinary browser keyboard
 and touch events. It saves screenshots, within-run pixel comparisons, console and
 network logs, and a completion report. Exact simulation assertions and replay
-checks run in the native gameplay driver.
+checks run in the native gameplay driver. The Web ollie check starts at rest on
+Layers, observes the painted board and its shadow remaining together when the
+input is omitted, then demands a visible separation and landing after a real
+keyboard or touch release. The release contains no browser test instrumentation.
 
 Install the pinned dependencies and matching Chromium once:
 
