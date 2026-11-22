@@ -104,6 +104,9 @@ func _finish_setup() -> bool:
 	air.crash = crash
 	grind = GrindSolver.new(model, query)
 	rail_line = RailLine.new(model.rails[model.practice_rail_id]) if not model.practice_rail_id.is_empty() else null
+	if rail_line != null:
+		grind.balance_lost.connect(rail_line.note_balance_loss)
+		air.rail_crashed.connect(rail_line.note_rail_crash)
 	state = ground.spawn_state()
 	_seed_checkpoint_from_state()
 	ollie_available = state != null and state.is_grounded()
@@ -275,12 +278,13 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		air.rotate_left = rotate_left
 		air.rotate_right = rotate_right
 		state.tick_grind_remount_cooldown(delta)
-		if not falling and grind != null and grind_held:
-			if grind.try_mount(state, grind_held):
-				ollie_available = true
-		if state.is_grinding():
-			pass
-		else:
+		if not falling and grind != null:
+			if grind_held:
+				if grind.try_mount(state, grind_held):
+					ollie_available = true
+			elif rail_line != null and rail_line.phase == RailLine.Phase.POPPED and state.velocity.x > 0.0:
+				rail_line.note_unheld_mount(grind.mount_candidate(state))
+		if not state.is_grinding():
 			air.step(state, wish, delta, max_speed, max_speed_z)
 	if not falling and not state.falling:
 		state.step_spin_land_settle(delta)
@@ -1024,6 +1028,8 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		return false
 	checked.state["maneuver"] = null
 	expected.state["maneuver"] = null
+	if rail_line != null and checked.get("rail_line") is Dictionary:
+		checked.rail_line = RailLine.upgrade_snapshot(checked.rail_line)
 	if not SimSnapshot.same_shape(checked, expected):
 		return false
 	# The only nonfinite gameplay value is the documented "no air peak" sentinel.
@@ -1037,7 +1043,7 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 			"surface_id": "", "position": Vector3.ZERO, "facing": "r",
 		}):
 			return false
-	if rail_line != null and not rail_line.restore(snapshot.rail_line):
+	if rail_line != null and not rail_line.restore(checked.rail_line):
 		return false
 	state = SimState.from_dict(snapshot.state)
 	restore_input(snapshot.input)

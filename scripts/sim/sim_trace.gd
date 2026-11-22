@@ -198,12 +198,18 @@ static func replay(data: Dictionary, sim: PlayerSim) -> Dictionary:
 			or data.get("event_count", -1) != data.events.size():
 		return {"ok": false, "error": "Recording is incomplete"}
 	var saved_tuning := sim.tuning_snapshot()
-	var result := _replay_events(data, sim)
+	var legacy_line: bool = sim.rail_line != null and data.initial.get("rail_line") is Dictionary \
+			and not data.initial.rail_line.has("reason")
+	if legacy_line:
+		sim.rail_line.detect_unpopped_approach = false
+	var result := _replay_events(data, sim, legacy_line)
+	if legacy_line:
+		sim.rail_line.detect_unpopped_approach = true
 	sim.apply_tuning(saved_tuning)
 	return result
 
 
-static func _replay_events(data: Dictionary, sim: PlayerSim) -> Dictionary:
+static func _replay_events(data: Dictionary, sim: PlayerSim, legacy_line: bool) -> Dictionary:
 	if not sim.restore_snapshot(data.initial):
 		return {"ok": false, "error": "Invalid recording initial state"}
 	var index := 0
@@ -231,12 +237,20 @@ static func _replay_events(data: Dictionary, sim: PlayerSim) -> Dictionary:
 				sim.begin_fall()
 			"respawn":
 				sim.respawn()
-		if sim.gameplay_hash() != event.get("hash"):
+		if PlayerSim.snapshot_hash(_replay_snapshot(sim, legacy_line)) != event.get("hash"):
 			return {"ok": false, "index": index, "error": "Gameplay checkpoint mismatch"}
-	var hash_str := sim.gameplay_hash()
+	var final_snapshot := _replay_snapshot(sim, legacy_line)
+	var hash_str := PlayerSim.snapshot_hash(final_snapshot)
 	if hash_str != data.get("final_hash"):
 		return {"ok": false, "index": index, "error": "Final gameplay checkpoint mismatch"}
 	return {
 		"ok": true, "events": index, "final_hash": hash_str,
-		"final_snapshot": sim.gameplay_snapshot(),
+		"final_snapshot": final_snapshot,
 	}
+
+
+static func _replay_snapshot(sim: PlayerSim, legacy_line: bool) -> Dictionary:
+	var snapshot := sim.gameplay_snapshot()
+	if legacy_line:
+		snapshot.rail_line.erase("reason")
+	return snapshot

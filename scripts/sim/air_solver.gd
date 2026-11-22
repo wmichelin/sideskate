@@ -3,6 +3,8 @@ extends RefCounted
 ## Ballistic free air + maneuver execution.
 
 
+signal rail_crashed(rail_id: String)
+
 var model: ParkModel
 var query: SurfaceQuery
 var planner: ManeuverPlanner
@@ -925,6 +927,8 @@ func _reject_air_contact(state: SimState, contact: Dictionary, from: Vector3) ->
 			if absf(approach) < 0.001:
 				approach = -1.0 if state.facing == "r" else 1.0
 			state.stamp_fall_lean(approach)
+	if kind == "rail" and state.request_fall:
+		rail_crashed.emit(str(contact.get("surface_id", "")))
 	# Preserve a stacked joint's approach before normal projection can reverse vx.
 	# A later support-top Reject has no X normal; its fall clear must keep this side.
 	# Ordinary pipe tip skims retain their existing exterior-eject behavior.

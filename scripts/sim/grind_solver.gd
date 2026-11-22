@@ -3,6 +3,8 @@ extends RefCounted
 ## Along-X rail grind: mount, coast, balance, ollie/end leave.
 
 
+signal balance_lost(rail_id: String)
+
 var model: ParkModel
 var query: SurfaceQuery
 
@@ -14,14 +16,25 @@ func _init(m: ParkModel = null, q: SurfaceQuery = null) -> void:
 
 ## Airborne + grind held + near a rail → lock on. Returns true if mounted.
 func try_mount(state: SimState, grind_held: bool) -> bool:
-	if state == null or model == null or not grind_held:
+	if not grind_held:
 		return false
+	var candidate := mount_candidate(state)
+	if candidate.is_empty():
+		return false
+	_enter_grind(state, candidate)
+	return true
+
+
+## The mount the current physics pose would accept if Grind were held.
+func mount_candidate(state: SimState) -> String:
+	if state == null or model == null:
+		return ""
 	if not state.is_airborne() or state.falling or not state.alive:
-		return false
+		return ""
 	if state.has_maneuver() or state.is_hanging():
-		return false
+		return ""
 	if state.grind_remount_cooldown > 0.0:
-		return false
+		return ""
 	var best_id := ""
 	var best_d := INF
 	for id in model.all_rail_ids():
@@ -34,9 +47,8 @@ func try_mount(state: SimState, grind_held: bool) -> bool:
 			best_d = d
 			best_id = id
 	if best_id.is_empty() or best_d > SimTolerances.RAIL_SNAP_RADIUS:
-		return false
-	_enter_grind(state, best_id)
-	return true
+		return ""
+	return best_id
 
 
 func _enter_grind(state: SimState, rail_id: String) -> void:
@@ -93,6 +105,7 @@ func step(state: SimState, wish: Vector2, delta: float) -> void:
 		state.velocity = Vector3(fall_along, 0.0, 0.0)
 		state.position.z = rail.top_height + 1.0
 		state.request_fall = true
+		balance_lost.emit(rail.id)
 		return
 	var along := state.grind_along
 	state.position.x += along * delta
