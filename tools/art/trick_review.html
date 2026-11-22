@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trick review · SideSkate</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.45 "DejaVu Sans", system-ui, sans-serif; color: #e9ebe6; background: #161a1b; --muted: #afbab6; --line: #3b4240; --accent: #ffcb79 }
+  * { box-sizing: border-box }
+  body { max-width: 1250px; margin: auto; padding: 22px clamp(16px,4vw,56px) 40px }
+  header, .bar, .title-row, .tools, .note-meta { display: flex; align-items: center; gap: 10px }
+  header { justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid var(--line) }
+  header strong { font-size: 15px; letter-spacing: .09em }
+  .product { color: var(--muted); border-left: 1px solid var(--line); padding-left: 13px; margin-left: 12px }
+  .title-row { justify-content: space-between; margin: 22px 0 16px }
+  h1, h2, p { margin: 0 }
+  h1 { font-size: clamp(30px,4vw,48px); line-height: 1.1; letter-spacing: -.04em }
+  h2 { font-size: 18px }
+  main { display: grid; grid-template-columns: minmax(0,2.25fr) minmax(240px,1fr); gap: clamp(20px,3vw,40px) }
+  button, select, textarea { font: inherit; color: inherit }
+  button, select { border: 1px solid var(--line); background: #222827; border-radius: 5px; padding: 7px 11px; cursor: pointer }
+  button:hover, select:hover { border-color: #899792 }
+  button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+  button:disabled { opacity: .5; cursor: default }
+  a, .frame { color: var(--accent) }
+  video { display: block; width: 100%; aspect-ratio: 16/9; max-height: 44vh; object-fit: contain; background: #10161a; border-radius: 6px }
+  input[type=range] { display: block; width: 100%; margin: 14px 0; accent-color: var(--accent) }
+  .tools { flex-wrap: wrap }
+  #readout { margin-left: auto; font: 14px ui-monospace, monospace; color: var(--muted) }
+  #play { min-width: 72px }
+  #key-title { margin: 22px 0 10px }
+  #poses { display: grid; grid-template-columns: repeat(auto-fit,minmax(80px,1fr)); gap: 7px }
+  .pose { padding: 0 0 6px; text-align: left; overflow: hidden }
+  .pose img { width: 100%; aspect-ratio: 16/9; object-fit: contain; background: #11171b; display: block }
+  .pose span, .pose small { display: block; margin: 4px 7px 0 }
+  .pose span { font-size: 13px; font-weight: bold }
+  .pose small, .note-meta, #draft-frame { color: var(--muted); font-size: 12px }
+  .pose[aria-pressed=true] { border-color: var(--accent) }
+  aside { border-left: 1px solid var(--line); padding-left: clamp(16px,2vw,30px) }
+  #notes { padding: 0; margin: 14px 0 22px; list-style: none }
+  #notes li { border-top: 1px solid var(--line); padding: 12px 0 }
+  #notes p { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; font-size: 15px }
+  .note-meta { justify-content: space-between }
+  .empty { color: var(--muted); font-size: 14px }
+  textarea { width: 100%; min-height: 80px; resize: vertical; margin: 5px 0; background: #101615; border: 1px solid #505956; border-radius: 5px; padding: 10px }
+  #save { color: #221d14; background: var(--accent); font-weight: bold; border: none }
+  #status { color: #ffc28b; font-size: 14px; margin: 10px 0 }
+  [hidden] { display: none !important }
+  @media(max-width:760px) { main { grid-template-columns: 1fr } aside { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 16px } }
+  @media(max-width:450px) { .product { display: block; margin: 0; padding: 0; border: 0; font-size: 13px } #poses { grid-template-columns: repeat(3,minmax(0,1fr)) } }
+</style>
+<header><div><strong>SIDESKATE</strong><span class="product">Trick review</span></div><select id="takes" aria-label="Trick and revision"></select></header>
+<p id="status" role="status"></p>
+<div class="title-row"><h1 id="name">Trick review</h1><a id="reference" target="_blank" rel="noopener noreferrer" hidden>Open reference ↗</a></div>
+<main hidden>
+  <section aria-label="Recorded trick">
+    <video id="movie" muted loop playsinline></video>
+    <input id="scrub" type="range" min="0" value="0" step="1" aria-label="Review frame">
+    <div class="tools">
+      <button id="prev" aria-label="Previous frame">←</button><button id="play">Play</button><button id="next" aria-label="Next frame">→</button>
+      <select id="speed" aria-label="Playback speed"><option value=".25">¼ speed</option><option value=".5" selected>½ speed</option><option value="1">Full speed</option></select>
+      <span id="readout"></span>
+    </div>
+    <h2 id="key-title">Keyframes</h2><div id="poses"></div>
+  </section>
+  <aside><h2>Frame notes</h2><ul id="notes"></ul>
+    <form id="form"><label id="draft-frame" for="body"></label><textarea id="body" maxlength="2000" placeholder="What would you change in this pose?" required></textarea>
+    <button id="save" type="submit">Post note</button></form>
+  </aside>
+</main>
+<script>
+  const el = id => document.getElementById(id);
+  const movie = el('movie'), scrub = el('scrub'), body = el('body');
+  const drafts = new Map();
+  let takes = [], take, frame = 0, objectUrl = '', notesKey = '', loading = false;
+  const frameName = n => 'Frame ' + n;
+  const showError = e => { el('status').textContent = e.message; };
+  async function json(url, opts) {
+    const response = await fetch(url, opts);
+    if (!response.ok) throw new Error('Could not ' + (opts ? 'save the note.' : 'load this review.'));
+    return response.json();
+  }
+  function frameLink(n) {
+    const url = new URL(location.href);
+    url.searchParams.set('take', take.id);
+    url.searchParams.set('frame', n);
+    return url;
+  }
+  function drawFrame(n) {
+    frame = Math.min(take.frames - 1, Math.max(0, n));
+    scrub.value = frame;
+    el('readout').textContent = frameName(frame) + ' / ' + (take.frames - 1);
+    el('draft-frame').textContent = 'Note on ' + frameName(drafts.get(take.id)?.frame ?? frame).toLowerCase();
+    for (const button of el('poses').children) button.setAttribute('aria-pressed', Number(button.dataset.frame) === frame);
+    el('prev').disabled = frame === 0;
+    el('next').disabled = frame === take.frames - 1;
+  }
+  function seek(n) {
+    movie.pause();
+    drawFrame(n);
+    movie.currentTime = (frame + .25) / take.fps;
+    history.replaceState(null, '', frameLink(frame));
+  }
+  function togglePlay() {
+    if (movie.paused) movie.play().catch(showError);
+    else { movie.pause(); history.replaceState(null, '', frameLink(frame)); }
+  }
+  movie.onplay = () => { el('play').textContent = 'Pause'; };
+  movie.onpause = () => { el('play').textContent = 'Play'; };
+  if ('requestVideoFrameCallback' in movie) {
+    function presented(_, metadata) {
+      if (take && !movie.paused && !loading) drawFrame(Math.round(metadata.mediaTime * take.fps));
+      movie.requestVideoFrameCallback(presented);
+    }
+    movie.requestVideoFrameCallback(presented);
+  } else {
+    movie.ontimeupdate = () => { if (take && !movie.paused && !loading) drawFrame(Math.floor(movie.currentTime * take.fps)); };
+  }
+  el('play').onclick = togglePlay;
+  el('prev').onclick = () => seek(frame - 1);
+  el('next').onclick = () => seek(frame + 1);
+  scrub.oninput = () => seek(Number(scrub.value));
+  el('speed').onchange = () => { movie.playbackRate = Number(el('speed').value); };
+
+  async function refreshNotes() {
+    if (!take) return;
+    const id = take.id, rows = await json('/api/' + id + '/notes');
+    const key = JSON.stringify([id, rows]);
+    if (take.id !== id || notesKey === key) return;
+    notesKey = key;
+    const list = el('notes');
+    list.replaceChildren();
+    if (!rows.length) {
+      const empty = document.createElement('li'); empty.className = 'empty';
+      empty.textContent = 'No notes on this revision yet.'; list.append(empty);
+    }
+    for (const note of rows) {
+      const item = document.createElement('li'), meta = document.createElement('div');
+      const link = document.createElement('a'), author = document.createElement('strong'), text = document.createElement('p');
+      link.href = frameLink(note.frame); link.textContent = frameName(note.frame);
+      link.onclick = e => { e.preventDefault(); seek(note.frame); };
+      author.textContent = note.author; text.textContent = note.body; meta.className = 'note-meta';
+      meta.append(author, link); item.append(meta, text); list.append(item);
+    }
+  }
+  async function openTake(id, initial = 0) {
+    const selected = takes.find(t => t.id === id);
+    if (!selected) return;
+    loading = true; movie.pause(); take = selected; notesKey = ''; el('status').textContent = '';
+    document.querySelector('main').hidden = true;
+    el('name').textContent = take.name;
+    el('takes').value = take.id;
+    el('reference').hidden = !take.reference;
+    if (take.reference) el('reference').href = take.reference;
+    scrub.max = take.frames - 1; body.value = drafts.get(id)?.body ?? '';
+    el('poses').replaceChildren(); el('notes').replaceChildren();
+    for (const [i, p] of take.poses.entries()) {
+      const button = document.createElement('button'), img = document.createElement('img');
+      const label = document.createElement('span'), number = document.createElement('small');
+      button.className = 'pose'; button.dataset.frame = p.frame; label.textContent = p.label;
+      number.textContent = frameName(p.frame); img.src = '/media/' + id + '/pose-' + i + '.jpg'; img.alt = '';
+      button.append(img, label, number); button.onclick = () => seek(p.frame); el('poses').append(button);
+    }
+    const response = await fetch('/media/' + id + '/take.webm');
+    if (!response.ok) throw new Error('The recording could not be opened.');
+    const clip = await response.blob();
+    if (take !== selected) return;
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(clip);
+    movie.onloadeddata = () => {
+      loading = false; document.querySelector('main').hidden = false;
+      movie.playbackRate = Number(el('speed').value); seek(initial);
+    };
+    movie.onerror = () => showError(new Error('This browser could not decode the recording.'));
+    movie.src = objectUrl;
+    await refreshNotes();
+  }
+  el('takes').onchange = () => openTake(el('takes').value).catch(showError);
+  body.onfocus = () => { movie.pause(); history.replaceState(null, '', frameLink(frame)); };
+  body.oninput = () => {
+    if (body.value) drafts.set(take.id, {frame: drafts.get(take.id)?.frame ?? frame, body: body.value});
+    else drafts.delete(take.id);
+    drawFrame(frame);
+  };
+  el('form').onsubmit = async e => {
+    e.preventDefault();
+    const id = take.id, draft = drafts.get(id);
+    if (!draft || !draft.body.trim()) return;
+    el('save').disabled = true;
+    try {
+      await json('/api/' + id + '/notes', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(draft)});
+      if (drafts.get(id) === draft) drafts.delete(id);
+      if (take.id === id) { body.value = drafts.get(id)?.body ?? ''; drawFrame(frame); await refreshNotes(); }
+      el('status').textContent = '';
+    } catch (err) { showError(err); }
+    finally { el('save').disabled = false; }
+  };
+  window.addEventListener('focus', () => refreshNotes().catch(showError));
+  setInterval(() => { if (!document.hidden) refreshNotes().catch(showError); }, 5000);
+  async function start() {
+    takes = await json('/api/takes');
+    if (!takes.length) { el('status').textContent = 'No trick recordings to review yet.'; return; }
+    for (const t of takes) el('takes').add(new Option(t.name + ' · v' + t.revision, t.id));
+    const params = new URLSearchParams(location.search), startFrame = Number(params.get('frame'));
+    const selected = params.has('take') ? takes.find(t => t.id === params.get('take')) : takes[takes.length - 1];
+    if (!selected) {
+      el('takes').selectedIndex = -1;
+      el('status').textContent = 'This revision is unavailable. Choose a recording to review.';
+      return;
+    }
+    await openTake(selected.id, Number.isSafeInteger(startFrame) ? startFrame : 0);
+  }
+  start().catch(showError);
+</script>
+</html>

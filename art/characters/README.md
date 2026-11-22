@@ -90,3 +90,26 @@ clip availability and bone movement when playing the exported animation.
 
 `art/.gdignore` keeps Blender authoring files and studio renders out of Godot's
 asset import. Only the `.glb` under `assets/characters/` is imported by the game.
+
+## Reviewing a trick together
+
+Start with a YouTube link or a clip. The animator proposes a name, marks the frames
+that distinguish the trick, and calls out any foot or board motion hidden by the camera.
+Keep the reference and the in-game take as separate recordings. Post each revision in
+the local review room and use frame notes to discuss changes to the rider, board or timing.
+
+Prepare a recording with FFmpeg, then open the address printed by the server.
+Frame numbers start at zero. `--first` selects the start in the source at the chosen
+frame rate. Each `--pose` marks a frame relative to that start.
+
+```bash
+python3 tools/art/trick_review.py prepare ollie.mp4 --name Ollie --revision 1 \
+  --frames 75 --pose '0=Load' --pose '5=Pop' --pose '26=Apex' --pose '48=Touchdown'
+python3 tools/art/trick_review.py serve
+```
+
+Add `--reference` with a timestamped video URL when available. Increment
+`--revision` for a new take. Notes are saved in `artifacts/trick-review/notes.sqlite3`
+in this workspace and stay attached to the original revision and frame. A paused
+frame has a shareable local address such as `/?take=ollie-v1&frame=5`. Each
+revision's discussion is also readable at `/api/<take>/notes`.

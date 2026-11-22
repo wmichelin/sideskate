@@ -12,5 +12,6 @@ artifacts/render_compare/
 .superpowers/
 build/
 artifacts/checks/
+artifacts/trick-review/
 __pycache__/
 artifacts/.gdignore
