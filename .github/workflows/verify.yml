@@ -31,7 +31,7 @@ jobs:
       - run: ./tools/check.sh all --timeout 240
       - name: Shipped maps without debug UI
         run: |
-          for level in levels/*.ssk; do
+          for level in levels/[!_]*.ssk; do
             ./tools/check.sh render --level "res://$level" --no-debug-tools --out artifacts/checks/playable
           done
       - uses: actions/upload-artifact@v4

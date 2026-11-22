@@ -21,6 +21,10 @@ func _initialize() -> void:
 		_check("packaged:" + path, FileAccess.file_exists(path) and not FileAccess.get_file_as_string(path).is_empty())
 	for path in ["res://scenes/start_menu.tscn", "res://scenes/main.tscn", "res://scripts/sim/player_sim.gd", "res://scenes/controls_panel.tscn", "res://assets/fonts/DejaVuSans.ttf", "res://assets/fonts/DejaVuSans-Bold.ttf", "res://assets/characters/ssk_skater.glb"]:
 		_check("packaged:" + path, ResourceLoader.exists(path))
+	for cue in ["wheels", "rail", "pop", "landing", "fall"]:
+		var path := "res://assets/audio/%s.wav" % cue
+		var stream := ResourceLoader.load(path) as AudioStreamWAV
+		_check("playable:" + path, stream != null and stream.get_length() > 0.0)
 	var unexpected: Array[String] = []
 	for path in files:
 		if path in ["res://project.binary", "res://project.godot", "res://icon.svg", "res://icon.svg.import"]:
