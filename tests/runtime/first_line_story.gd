@@ -51,13 +51,57 @@ func _ride() -> void:
 	_action("ollie", true)
 	await host._ticks(6)
 	_action("ollie", false)
-	if not host._check(device + ":missed_rail", await host._until(
-			func(): return sim.rail_line.phase == RailLine.Phase.MISSED, 140)):
+	if not await _see_miss(sim, RailLine.MissReason.LANDED_SHORT, "Landed short", button, "short"):
 		return
-	await host._capture(device + "-tutorial-short")
 	if not await _retry(sim):
 		return
+	if device == "keyboard" and not await _miss_catch_and_balance():
+		return
 	await _clean_line()
+
+
+func _see_miss(sim: PlayerSim, reason: RailLine.MissReason, title: String, instruction: String, label: String) -> bool:
+	var missed: bool = await host._until(func(): return sim.rail_line.phase == RailLine.Phase.MISSED, 140)
+	var guide: CanvasLayer = host.get_tree().current_scene.get_node("LineGuide")
+	if not host._check(device + ":feedback_" + label, missed and sim.rail_line.miss_reason == reason
+			and guide.visible and guide.get_node("%Title").text == title and instruction in guide.get_node("%Hint").text,
+			{"reason": RailLine.MissReason.find_key(sim.rail_line.miss_reason), "hint": guide.get_node("%Hint").text}):
+		return false
+	await host._capture(device + "-tutorial-" + label)
+	await host._ticks(48)
+	return host._check(device + ":feedback_persists_" + label, guide.get_node("%Title").text == title)
+
+
+func _miss_catch_and_balance() -> bool:
+	var sim: PlayerSim = host._sim()
+	var stripe := RailLine.takeoff_x(sim.rail_line.rail, sim.model.cell_w)
+	_action("ollie", true)
+	_action("right", true)
+	if not host._check("keyboard:approach_without_grind", await host._until(func(): return sim.state.position.x >= stripe, 120)):
+		return false
+	_action("ollie", false)
+	_action("right", false)
+	if not await _see_miss(sim, RailLine.MissReason.GRIND_NOT_HELD, "Missed the rail catch", "Hold R", "unheld"):
+		return false
+	if not await _retry(sim):
+		return false
+	sim = host._sim()
+	_action("ollie", true)
+	_action("right", true)
+	# Pop early at a lower speed to get enough rail length for sustained steering to tip the board.
+	if not host._check("keyboard:slower_approach", await host._until(func(): return sim.state.tangent_velocity.x >= 700.0, 30)):
+		return false
+	_action("ollie", false)
+	_action("right", false)
+	_action("grind", true)
+	var mounted: bool = await host._until(func(): return sim.state.is_grinding(), 90)
+	_action("grind", false)
+	if not host._check("keyboard:mounted_before_balance_loss", mounted, host._snapshot()):
+		return false
+	_action("right", true)
+	var tipped := await _see_miss(sim, RailLine.MissReason.LOST_BALANCE, "Lost balance", "Release the direction keys", "balance")
+	_action("right", false)
+	return tipped and await _retry(sim)
 
 
 func _retry(previous: PlayerSim) -> bool:
@@ -90,7 +134,7 @@ func _clean_line() -> void:
 	var rail := sim.rail_line.rail
 	var stripe := RailLine.takeoff_x(rail, sim.model.cell_w)
 	if not host._check(device + ":charged_at_stripe", await host._until(func(): return sim.state.position.x >= stripe, 120)
-			and sim.ollie_charge == 1.0):
+			and sim.ollie_charge == 1.0 and "Jump now" in title.text):
 		return
 	_action("ollie", false)
 	_action("grind", true)
@@ -120,7 +164,8 @@ func _clean_line() -> void:
 	host._stop_recording()
 	await _select(next, KEY_ENTER, JOY_BUTTON_X)
 	host._check(device + ":continue_to_layers", await host._until(func(): return host._sim() != null and host._sim() != sim, 120)
-			and host.get_tree().current_scene.get_node("RampLevel").level_path == GameSession.LAYERS_LEVEL)
+			and host.get_tree().current_scene.get_node("RampLevel").level_path == GameSession.LAYERS_LEVEL
+			and host._sim().wall_return != null and host.get_tree().current_scene.get_node("LineGuide").visible)
 
 
 func _select(button: Button, key: Key, pad: JoyButton) -> void:
