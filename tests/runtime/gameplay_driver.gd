@@ -761,6 +761,7 @@ func _ramp_ride_story() -> void:
 				and sim.state.tangent_velocity.x < -60.0), 120)
 			if not _check("ramp_ride:rolled_downhill", reached, _snapshot()):
 				return
+		_checkpoint("ramp_ride_" + pass_name)
 		await RenderingServer.frame_post_draw
 		var at := sim.state.position
 		var contact := sim.query.project_to_surface(ramp_id, at.x, at.y, at.z)
@@ -771,8 +772,8 @@ func _ramp_ride_story() -> void:
 		_check("ramp_ride:" + pass_name + "_board_on_plane", sim.state.surface_id == ramp_id
 			and absf(surface_angle - rad_to_deg(atan2(40.0, 47.0))) < 0.01 and angle_error < 1.0,
 			{"ground_degrees": surface_angle, "board_error_degrees": angle_error, "state": _snapshot()})
-		_checkpoint("ramp_ride_" + pass_name)
-		await _capture("ramp-ride-" + pass_name)
+		await _capture("ramp-ride-" + pass_name, func(): return (sim.state.surface_id == ramp_id
+			and (sim.state.tangent_velocity.x > 0.0 if pass_name == "uphill" else sim.state.tangent_velocity.x < 0.0)))
 	reached = await _until(func(): return sim.state.is_grounded() and sim.model.patches.has(sim.state.surface_id), 120)
 	_check("ramp_ride:roll_away", reached and not sim.state.falling, _snapshot())
 
