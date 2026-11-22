@@ -16,6 +16,7 @@ const _WEB_FULLSCREEN_JS := """
 """
 
 var pending_level_path: String = ""
+var using_gamepad: bool = false
 var _web_fullscreen_done: bool = false
 
 
@@ -26,6 +27,11 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# Keep the button labels selected in the menu when a park loads or restarts.
+	if (event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.3):
+		using_gamepad = true
+	elif (event is InputEventKey or event is InputEventScreenTouch or event is InputEventMouseButton) and event.pressed:
+		using_gamepad = false
 	if _web_fullscreen_done or not OS.has_feature("web"):
 		return
 	var gesture := false

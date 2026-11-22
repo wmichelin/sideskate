@@ -7,7 +7,6 @@ extends CanvasLayer
 @onready var _title: Label = %Title
 @onready var _hint: Label = %Hint
 @onready var _retry: Button = %Retry
-var _pad := false
 var _restarting := false
 
 
@@ -18,10 +17,6 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.3):
-		_pad = true
-	elif event is InputEventKey and event.pressed:
-		_pad = false
 	if visible and event.is_action_pressed("retry_line"):
 		_restart()
 		get_viewport().set_input_as_handled()
@@ -42,10 +37,10 @@ func _physics_process(_delta: float) -> void:
 	if not visible:
 		return
 	var touch := _touch.is_overlay_active()
-	var pop := "Ollie" if touch else ("Cross" if _pad else "Space")
-	var grind := "Grind" if touch else ("Triangle" if _pad else "R")
-	var transfer := "Transfer" if touch else ("R2" if _pad else "T")
-	_retry.text = "Retry" if touch else ("Retry · Select" if _pad else "Retry · Backspace")
+	var pop := "Ollie" if touch else ("Cross" if GameSession.using_gamepad else "Space")
+	var grind := "Grind" if touch else ("Triangle" if GameSession.using_gamepad else "R")
+	var transfer := "Transfer" if touch else ("R2" if GameSession.using_gamepad else "T")
+	_retry.text = "Retry" if touch else ("Retry · Select" if GameSession.using_gamepad else "Retry · Backspace")
 	if not practice:
 		_title.text = "Offset Demo"
 		if sim.state.position.x > sim.model.spawn_x + 18.0 * sim.model.cell_w:

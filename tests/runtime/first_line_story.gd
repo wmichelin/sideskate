@@ -44,6 +44,9 @@ func _ride() -> void:
 	host._start_recording()
 	# A short standing jump falls short. The player must be able to retry it.
 	await host._until(func(): return sim.state.tick >= 12, 30)
+	var hint: Label = host.get_tree().current_scene.get_node("LineGuide/%Hint")
+	var button: String = {"keyboard": "Space", "pad": "Cross", "touch": "Ollie"}[device]
+	host._check(device + ":initial_ollie_prompt", button in hint.text, {"hint": hint.text})
 	_action("ollie", true)
 	await host._ticks(6)
 	_action("ollie", false)
