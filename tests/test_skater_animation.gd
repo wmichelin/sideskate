@@ -5,7 +5,7 @@ const DT := 1.0 / 60.0
 
 
 func cases() -> Array:
-	return ["charge_holds_and_cancels", "successful_ollie_and_landing", "ride_off_and_fall_recovery", "planted_feet_and_board", "knees_and_pop_sequence", "ollie_upper_body_balance", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
+	return ["charge_holds_and_cancels", "successful_ollie_and_landing", "ride_off_and_fall_recovery", "planted_feet_and_board", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
 
 
 func run() -> bool:
@@ -146,6 +146,39 @@ func ollie_upper_body_balance() -> bool:
 			var front_hand := skeleton.get_bone_global_pose(_bone(skeleton, "hand.L")).origin
 			var trailing_hand := skeleton.get_bone_global_pose(_bone(skeleton, "hand.R")).origin
 			ok = _check(front_hand.y - trailing_hand.y > 0.08, "The trailing wrist should sit below the lead wrist at the apex") and ok
+	f.node.free()
+	return ok
+
+
+func elbows_flex_forward() -> bool:
+	var f := _fixture()
+	var skeleton: Skeleton3D = f.skeleton
+	var player: AnimationPlayer = f.player
+	var ok := true
+	for side in ["L", "R"]:
+		var shoulder := _bone(skeleton, "upper_arm." + side)
+		var elbow := _bone(skeleton, "forearm." + side)
+		var wrist := _bone(skeleton, "hand." + side)
+		var rest := skeleton.get_bone_global_rest(shoulder)
+		var rest_arm := rest.origin.direction_to(skeleton.get_bone_global_rest(elbow).origin)
+		# The rider faces +Z in the exported rest pose. Carry that bend direction
+		# with the upper arm so turning the shoulders cannot reverse the test.
+		var forward := rest.basis.inverse() * Vector3.BACK.slide(rest_arm).normalized()
+		for clip in SkaterAnimationController.REQUIRED:
+			player.play(clip, 0.0)
+			var duration := player.get_animation(clip).length
+			var min_flex := PI
+			for tick in range(roundi(duration / DT) + 1):
+				player.seek(minf(tick * DT, duration), true)
+				player.advance(0.0)
+				var upper := skeleton.get_bone_global_pose(shoulder)
+				var joint := skeleton.get_bone_global_pose(elbow).origin
+				var forearm := joint.direction_to(skeleton.get_bone_global_pose(wrist).origin)
+				var flex := atan2(forearm.dot(upper.basis * forward), forearm.dot(upper.origin.direction_to(joint)))
+				min_flex = minf(min_flex, flex)
+			var minimum_degrees := 15.0 if clip == SkaterAnimationController.CHARGE_HOLD else -5.0
+			ok = _check(rad_to_deg(min_flex) >= minimum_degrees,
+				"%s elbow %s reached %.1f° of flexion (minimum %.1f°)" % [clip, side, rad_to_deg(min_flex), minimum_degrees]) and ok
 	f.node.free()
 	return ok
 

@@ -228,7 +228,9 @@ for side, s in (("L", 1), ("R", -1)):
         block(f"Lace {i}" + suffix, (s * .14, -.04 - i * .035, .132), (.076, .009, .008), M["ink"], foot, .003)
 
     shoulder = Vector((s * .219, 0, 1.303))
-    elbow = Vector((s * .391, -.028, 1.124))
+    # In Blender +Y is heel-side. The elbow sits behind the shoulder–wrist
+    # line so flexing brings the forearm toward the front of the body.
+    elbow = Vector((s * .391, .025, 1.124))
     wrist = Vector((s * .524, -.025, .965))
     hand_end = Vector((s * .573, -.027, .902))
     clavicle, upper, lower, hand = (n + suffix for n in ("clavicle", "upper_arm", "forearm", "hand"))
@@ -279,7 +281,7 @@ for side, s in (("L", 1), ("R", -1)):
     bone("CTRL_foot" + suffix, ankle, toe, "root", False)
     bone("CTRL_knee" + suffix, knee + Vector((0, -.5, 0)), knee + Vector((0, -.5, .09)), "root", False)
     bone("CTRL_hand" + suffix, wrist, hand_end, "root", False)
-    bone("CTRL_elbow" + suffix, elbow + Vector((0, -.4, 0)), elbow + Vector((0, -.4, .09)), "root", False)
+    bone("CTRL_elbow" + suffix, elbow + Vector((0, .4, 0)), elbow + Vector((0, .4, .09)), "root", False)
 
 # One skinned mesh with deliberately assigned weights, no automatic heat binding.
 bpy.ops.object.select_all(action="DESELECT")
@@ -443,13 +445,17 @@ def pose_ride(depth=.085, sway=0, pitch=0.0, swing=0.0, twist=0.0, shift=0.0, ar
         knee = Vector((s * .62, -.62, .48))
         offset("CTRL_knee." + side, knee - bone_specs["CTRL_knee." + side][0])
         lead = side == "L"
-        # The trailing wrist hangs closer to its thigh. Lower its elbow pole
-        # with the hips so the sleeve doesn't flare up beside the shoulder.
-        offset("CTRL_elbow." + side, (s * .02 * loaded, (.15 if lead else .26) * loaded,
-                                      -(.17 if lead else .25) * loaded))
-        target = Vector((s * (.43 - depth * .1 + lift * .11) + swing * .04 + (0 if lead else .075) * loaded,
-                         -.16 + sway * s - swing * (.08 if lead else .05) + (.055 if lead else .15) * loaded,
+        target = Vector((s * (.43 - depth * .1 + lift * .11) + swing * .04,
+                         -.16 + sway * s - swing * (.08 if lead else .05),
                          .94 - depth * 1.05 + lift * .36 + swing * (.07 if lead else -.035)))
+        if arm_lift is not None:
+            # Bring the elbows toward the ribs as the hips sink. Keep a little
+            # bend in the lead elbow and let the rear wrist hang by the thigh.
+            elbow_tuck = Vector((-.12, 0, -.26)) if lead else Vector((.18, 0, -.43))
+            offset("CTRL_elbow." + side, elbow_tuck * loaded)
+            wrist_tuck = Vector((-.055, .04, 0)) if lead else Vector((.12, 0, -.065))
+            target += wrist_tuck * loaded
+            target.z += max(0.0, -swing) * (.065 if lead else .035)
         offset("CTRL_hand." + side, target - bone_specs["CTRL_hand." + side][0])
         for finger in ("index", "middle", "ring", "pinky"):
             for n in ("01", "02"):
