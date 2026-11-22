@@ -2,6 +2,8 @@ extends SceneTree
 ## Native headless audio gate. Capture the game's master mix while InputMap drives
 ## the unmodified gameplay scene. Physics owns inputs; the mixer supplies the evidence.
 
+const TEARDOWN := preload("res://tests/support/gameplay_teardown.gd")
+
 class AfterPlayer extends Node:
 	signal stepped
 
@@ -47,6 +49,14 @@ func _run() -> void:
 	_check("saved_native_mix", wav != null and wav.data.size() > 4096 and wav.save_to_wav(audio_path) == OK)
 	AudioServer.remove_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1)
 	AudioServer.remove_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1)
+	# Finish while the wheels are still turning, as a real gameplay story can.
+	await _load("flat")
+	_key(KEY_D, true)
+	await _ticks(20)
+	_key(KEY_D, false)
+	var teardown := await TEARDOWN.return_to_menu(self)
+	_check("released_rolling_audio_before_exit", teardown.at_menu and teardown.pending.is_empty()
+		and "SkateAudio/Contact (res://assets/audio/wheels.wav)" in teardown.watched, teardown)
 	var failed := _checks.filter(func(c): return not c.ok).size()
 	var report := {"completed": true, "check_count": _checks.size(), "checks": _checks,
 		"errors": [], "failed": failed, "mix_rate": AudioServer.get_mix_rate(), "wav": audio_path}

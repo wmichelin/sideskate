@@ -4,6 +4,7 @@ extends Node
 ## Observations follow Player. Presentation state is read only.
 const DIAGNOSTICS := preload("res://tests/support/runtime_diagnostics.gd")
 const OBSERVER := preload("res://tests/runtime/physics_observer.gd")
+const TEARDOWN := preload("res://tests/support/gameplay_teardown.gd")
 const STORIES := [
 	"air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak",
 	"grind", "fall", "lava", "animation", "spin-landing", "wall-return", "touch-tricks",
@@ -1224,10 +1225,9 @@ func _finish() -> void:
 	_events.clear()
 	get_tree().paused = false
 	var scene := get_tree().current_scene
-	if scene != null:
-		get_tree().current_scene = null
-		scene.queue_free()
-	await _frames(3)
+	if scene != null and scene.scene_file_path == GameSession.GAMEPLAY_SCENE:
+		var teardown := await TEARDOWN.return_to_menu(get_tree())
+		_check("unloaded_gameplay_and_released_audio", teardown.at_menu and teardown.pending.is_empty(), teardown)
 	if _diagnostics.unexpected_count() > 0:
 		report.errors.append("Unexpected runtime diagnostics: %d" % _diagnostics.unexpected_count())
 	report["diagnostics"] = _diagnostics.entries
