@@ -26,7 +26,7 @@ imports are handled by the check commands.
 
 Choose **Tutorial** to learn the First Line rail. Hold Ollie to start rolling and fill the charge meter. At the gold stripes, release Ollie and hold Grind. Center your steering and coast through the green arrows. Each lesson shows the buttons for your input device. Backspace, Back/Select on a controller, or the Retry button restarts the run. After a clean landing, keep skating or select **Skate Layers** with Enter, Square, or a tap.
 
-**Layers** has a marked wall return. Follow the gold arrows down-left from the upper bowl, then ride right up the striped wall. Release steering to air out, return to the same wall, and coast through the green finish stripe. Retry takes you back to the upper bowl.
+**Layers** is a free-skate park.
 
 **Offset Demo** marks its first crossing in gold and green. Coast up the gold lip and press Transfer on descent.
 
@@ -64,7 +64,6 @@ For focused iteration:
 ./tools/check.sh tests --test test_sim_replay.gd --sim-soak --no-debug-tools
 ./tools/check.sh gameplay --scenario all
 ./tools/check.sh gameplay --scenario tutorial  # menu, lessons, retry and next park with all three input devices
-./tools/check.sh gameplay --scenario wall-return  # marked Layers route, wrong wall, retry and clean return
 ./tools/check.sh replay       # compare 30/60/120 FPS and replay every recording
 ./tools/check.sh gameplay --level res://levels/offset_demo.ssk --scenario spawn
 ./tools/check.sh render --level plaza_default

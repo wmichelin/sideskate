@@ -165,7 +165,7 @@ func _clean_line() -> void:
 	await _select(next, KEY_ENTER, JOY_BUTTON_X)
 	host._check(device + ":continue_to_layers", await host._until(func(): return host._sim() != null and host._sim() != sim, 120)
 			and host.get_tree().current_scene.get_node("RampLevel").level_path == GameSession.LAYERS_LEVEL
-			and host._sim().wall_return != null and host.get_tree().current_scene.get_node("LineGuide").visible)
+			and not host.get_tree().current_scene.get_node("LineGuide").visible)
 
 
 func _select(button: Button, key: Key, pad: JoyButton) -> void:

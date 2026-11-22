@@ -49,18 +49,6 @@ static func compile_spec(spec: LevelSpec) -> ParkModel:
 	_link_shared_spines(model)
 	_merge_equivalent_coping_spans(model)
 	_build_topology_edges(model)
-	if spec.challenge == "wall_return":
-		var x := spec.wall_return_cell.x * model.cell_w
-		var z := (model.grid_h - spec.wall_return_cell.y - 0.5) * model.cell_h
-		for wall: WallSurface in model.walls.values():
-			if wall.top_support_id.is_empty() and wall.contains_z(z) and is_equal_approx(wall.position_at(z, 1.0).x, x):
-				if not model.wall_return_wall_id.is_empty():
-					model.compile_errors.append("wall_return target matches multiple walls")
-					return model
-				model.wall_return_wall_id = wall.id
-		if model.wall_return_wall_id.is_empty():
-			model.compile_errors.append("wall_return target must identify a compiled wall at " + str(spec.wall_return_cell))
-			return model
 	_add_void_floor(model)
 	model.model_hash = _hash_model(model)
 	model.rebuild_id_caches()
@@ -740,8 +728,6 @@ static func _hash_model(model: ParkModel) -> String:
 	])
 	if not model.practice_rail_id.is_empty():
 		data["practice_rail"] = model.practice_rail_id
-	if not model.wall_return_wall_id.is_empty():
-		data["wall_return_wall"] = model.wall_return_wall_id
 	data["version"] = SimSnapshot.VERSION
 	data["pipes"] = {}
 	for id in model.pipes:

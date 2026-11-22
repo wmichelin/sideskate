@@ -55,7 +55,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	var practice := sim.rail_line != null
 	_touch.show_rail_lesson(_level.level_path == GameSession.TUTORIAL_LEVEL and practice and sim.rail_line.phase != RailLine.Phase.COMPLETE)
-	visible = practice or sim.wall_return != null or _level.level_path == "res://levels/offset_demo.ssk"
+	visible = practice or _level.level_path == "res://levels/offset_demo.ssk"
 	if not visible:
 		return
 	var touch := _touch.is_overlay_active()
@@ -67,9 +67,6 @@ func _physics_process(_delta: float) -> void:
 	_retry.text = "Retry" if touch else ("Retry · Select" if GameSession.using_gamepad else "Retry · Backspace")
 	_charge.visible = practice and sim.rail_line.phase == RailLine.Phase.APPROACH
 	_next_park.visible = practice and _level.level_path == GameSession.TUTORIAL_LEVEL and sim.rail_line.phase == RailLine.Phase.COMPLETE
-	if sim.wall_return != null:
-		_show_wall_return(sim)
-		return
 	if not practice:
 		_show_crossing(sim, transfer)
 		return
@@ -153,28 +150,3 @@ func _show_crossing(sim: PlayerSim, transfer: String) -> void:
 		_hint.text = ("Press %s now to cross to green." % transfer) if state.velocity.z < 0.0 else "Wait for the top, then transfer on the way down."
 	else:
 		_hint.text = "Coast up the gold lip. Press %s on descent to cross to green." % transfer
-
-func _show_wall_return(sim: PlayerSim) -> void:
-	var outward := "right" if sim.wall_return.pipe.outward_sign() > 0.0 else "left"
-	var inward := "left" if outward == "right" else "right"
-	_title.text = "Layers · Wall return"
-	match sim.wall_return.phase:
-		WallReturnLine.Phase.FIND_BOWL:
-			var wall := sim.wall_return.wall
-			var middle := (wall.z_min + wall.z_max) * 0.5
-			var depth := "down" if middle < sim.model.spawn_z else "up"
-			var side := "left" if wall.position_at(middle, 1.0).x < sim.model.spawn_x else "right"
-			_hint.text = "Roll %s-%s from the upper bowl. Follow the gold arrows." % [depth, side]
-		WallReturnLine.Phase.APPROACH:
-			_hint.text = "Hold %s up the gold stripes. Release at the wall." % outward
-		WallReturnLine.Phase.CLIMB:
-			_hint.text = "Release steering. Coast over the gold lip."
-		WallReturnLine.Phase.AIR_OUT:
-			_hint.text = "Air-out. Stay neutral to return to the same wall."
-		WallReturnLine.Phase.REMOUNT:
-			_hint.text = "Wall remount. Coast %s across the green stripe." % inward
-		WallReturnLine.Phase.COMPLETE:
-			_title.text = "Clean wall return"
-			_hint.text = "Free skate or retry the line."
-		WallReturnLine.Phase.MISSED:
-			_hint.text = "Line missed. Retry from the upper bowl."

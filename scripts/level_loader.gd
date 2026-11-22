@@ -156,17 +156,11 @@ static func parse_text(
 	var err := _build_layered_geometry(spec, layers, cx, cz)
 	if err != "":
 		return _fail(label, err)
-	match spec.challenge:
-		"rail_line":
-			if spec.rails.size() != 1 or spec.spawn_facing != "r":
-				return _fail(label, "rail_line requires one rail and a right-facing start")
-		"wall_return":
-			var cell := spec.wall_return_cell
-			if cell.x < 0 or cell.x > spec.grid_w or cell.y < 0 or cell.y >= spec.grid_h:
-				return _fail(label, "wall_return requires a coping gridline and map row inside the park")
-		_:
-			if not spec.challenge.is_empty():
-				return _fail(label, "unknown challenge '%s'" % spec.challenge)
+	if not spec.challenge.is_empty():
+		if spec.challenge != "rail_line":
+			return _fail(label, "unknown challenge '%s'" % spec.challenge)
+		if spec.rails.size() != 1 or spec.spawn_facing != "r":
+			return _fail(label, "rail_line requires one rail and a right-facing start")
 	return spec
 
 
@@ -230,12 +224,6 @@ static func _parse_header_kv(spec: LevelSpec, stripped: String) -> void:
 	match key:
 		"challenge":
 			spec.challenge = val.strip_edges()
-			var fields := spec.challenge.split(" ", false)
-			if fields.size() > 0 and fields[0] == "wall_return":
-				spec.challenge = fields[0]
-				spec.wall_return_cell = Vector2i(-1, -1)
-				if fields.size() == 3 and fields[1].is_valid_int() and fields[2].is_valid_int():
-					spec.wall_return_cell = Vector2i(fields[1].to_int(), fields[2].to_int())
 		"name":
 			spec.name = val.strip_edges()
 		"width", "depth", "perspective_inset", "far_geometry_scale", "reference_depth", "reference_width":

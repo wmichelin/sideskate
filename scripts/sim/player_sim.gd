@@ -44,7 +44,6 @@ var rotate_right: bool = false
 ## Grind lock hold (R). Required to mount; not required to stay locked.
 var grind_held: bool = false
 var rail_line: RailLine
-var wall_return: WallReturnLine
 ## Presentation latch: set when an ollie impulse actually fires; consume via player.
 var ollie_just_popped: bool = false
 ## Hold meter in [0, 1] while charging an available ollie.
@@ -108,7 +107,6 @@ func _finish_setup() -> bool:
 	if rail_line != null:
 		grind.balance_lost.connect(rail_line.note_balance_loss)
 		air.rail_crashed.connect(rail_line.note_rail_crash)
-	wall_return = WallReturnLine.new(model) if not model.wall_return_wall_id.is_empty() else null
 	state = ground.spawn_state()
 	_seed_checkpoint_from_state()
 	ollie_available = state != null and state.is_grounded()
@@ -303,8 +301,6 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	_apply_lava_kill()
 	if rail_line != null:
 		rail_line.observe(state, _is_checkpoint_surface(state.surface_id))
-	if wall_return != null:
-		wall_return.observe(state, previous_surface_id, ollie_just_released)
 	_note_checkpoint()
 	_assert_finite()
 	_assert_invariants(previous_surface_id, planned_surface_change)
@@ -1000,8 +996,6 @@ func gameplay_snapshot() -> Dictionary:
 	}
 	if rail_line != null:
 		snapshot["rail_line"] = rail_line.snapshot()
-	if wall_return != null:
-		snapshot["wall_return"] = int(wall_return.phase)
 	return snapshot
 
 
@@ -1049,12 +1043,8 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 			"surface_id": "", "position": Vector3.ZERO, "facing": "r",
 		}):
 			return false
-	if wall_return != null and int(snapshot.wall_return) not in WallReturnLine.Phase.values():
-		return false
 	if rail_line != null and not rail_line.restore(checked.rail_line):
 		return false
-	if wall_return != null:
-		wall_return.phase = int(snapshot.wall_return) as WallReturnLine.Phase
 	state = SimState.from_dict(snapshot.state)
 	restore_input(snapshot.input)
 	SimSnapshot.restore_fields(self, snapshot.sim, SNAPSHOT_FIELDS)
