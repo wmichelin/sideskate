@@ -202,8 +202,7 @@ def gameplay(binary: str, out: Path, args, env: dict[str, str], *, capture_only=
 
 
 def export_web(binary: str, out: Path, args, env: dict[str, str]) -> Path:
-    if not (godot.template_dir() / "web_nothreads_release.zip").is_file():
-        raise RuntimeError("Matching Web templates missing. Run ./tools/check.sh setup --web")
+    godot.require_web_template(godot.engine_version(binary))
     destination = ROOT / "build/html5"
     destination.parent.mkdir(parents=True, exist_ok=True)
     (ROOT / "build/.gdignore").touch()
@@ -335,7 +334,7 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     if out.is_relative_to(ROOT):
         (ROOT / "artifacts/.gdignore").touch()
-    binary = godot.resolve()
+    binary = godot.resolve(web=args.command in ("export", "web"))
     env = godot.engine_env()
     print(f"Godot {godot.engine_version(binary)}; output: {out}")
     import_project(binary, out, args.timeout, env)

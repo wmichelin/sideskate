@@ -29,7 +29,7 @@ class EngineResolution(unittest.TestCase):
 
     def test_wrong_path_version_falls_back_to_pinned_cache(self):
         with patch.dict(os.environ, {"PATH": str(self.old.parent)}, clear=True), patch.object(godot, "CACHE", self.folder), patch("godot.platform.system", return_value="Linux"):
-            self.assertEqual(godot.resolve(), str(self.supported))
+            self.assertEqual(godot.resolve(), str(self.supported.resolve()))
 
     def test_explicit_incompatible_engine_is_rejected(self):
         with patch.dict(os.environ, {"GODOT": str(self.old)}, clear=True), patch.object(godot, "CACHE", self.folder):
@@ -39,4 +39,20 @@ class EngineResolution(unittest.TestCase):
     def test_explicit_command_can_resolve_on_path(self):
         selected = self.binary(self.old.parent / "my-godot", "4.7.stable.official.test")
         with patch.dict(os.environ, {"PATH": str(selected.parent), "GODOT": "my-godot"}, clear=True):
-            self.assertEqual(godot.resolve(), str(selected))
+            self.assertEqual(godot.resolve(), str(selected.resolve()))
+
+    def test_mac_web_selects_an_installed_engine_template_pair(self):
+        app = self.binary(self.folder / "Applications/Godot", "4.7.1.stable.official.test")
+        pinned = self.binary(self.folder / godot.RELEASE / godot.ASSETS["Darwin"][2], "4.7.stable.official.test")
+        with patch.dict(os.environ, {"PATH": ""}, clear=True), patch.object(godot, "CACHE", self.folder), \
+                patch.object(godot, "MACOS_APPLICATION", str(app)), patch("godot.platform.system", return_value="Darwin"), \
+                patch("godot.Path.home", return_value=self.folder):
+            installed = godot.template_dir("4.7.1.stable.official.test")
+            self.assertEqual(installed, self.folder / "Library/Application Support/Godot/export_templates/4.7.1.stable")
+            installed.mkdir(parents=True)
+            (installed / "web_nothreads_release.zip").touch()
+            self.assertEqual(godot.resolve(), str(pinned.resolve()))
+            self.assertEqual(godot.resolve(web=True), str(app.resolve()))
+            with patch.dict(os.environ, {"GODOT": str(pinned)}):
+                with self.assertRaisesRegex(RuntimeError, "4.7.stable/"):
+                    godot.resolve(web=True)

@@ -68,6 +68,7 @@ class ExportPromotion(unittest.TestCase):
 
     def export(self):
         with patch.object(check, "ROOT", self.root), \
+                patch.object(check.godot, "engine_version", return_value="4.7.stable.official.test"), \
                 patch.object(check.godot, "template_dir", return_value=self.templates), \
                 patch.object(check, "run", side_effect=self.engine):
             return check.export_web("godot", self.root / "reports", argparse.Namespace(timeout=1), {})

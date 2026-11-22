@@ -34,8 +34,9 @@ Format: [docs/level_format.md](docs/level_format.md).
 
 Requires Python **3.11+**. Automatic engine setup supports Linux x86_64 and macOS;
 Linux rendering uses Xvfb (setup caches it on apt-based systems when missing).
-The Godot binary is resolved from `GODOT`, `godot4`/`godot` on `PATH`, the macOS
-application, or the tool cache. Engine/template downloads have pinned checksums
+An explicit `GODOT` selects the engine. Otherwise checks prefer the pinned tool
+cache, then `godot4`/`godot` on `PATH` and the macOS application. Web checks
+require templates for the selected engine’s exact patch and release status. Engine/template downloads have pinned checksums
 in `tools/godot.py`; the default cache is `~/.cache/sideskate`
 (`SIDESKATE_TOOL_CACHE` overrides it).
 

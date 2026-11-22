@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -21,6 +22,7 @@ ASSETS = {
     "Linux": (f"Godot_v{RELEASE}_linux.x86_64.zip", "0b1a6c54c2c619c12e169fe9241edda4b81080b519451cec2984bf0d2c6cb73c", f"Godot_v{RELEASE}_linux.x86_64"),
     "Darwin": (f"Godot_v{RELEASE}_macos.universal.zip", "a6708c336f690e0dd8abd3d587d661707f4f33ed436946a3ec000d2fb497fd6c", "Godot.app/Contents/MacOS/Godot"),
 }
+MACOS_APPLICATION = "/Applications/Godot.app/Contents/MacOS/Godot"
 TEMPLATES = (f"Godot_v{RELEASE}_export_templates.tpz", "9714459dc071907c0f3d5f17d608faf69e7cda21331fc5d39c4503ffa4e99eec")
 
 
@@ -32,16 +34,25 @@ def engine_version(binary: str) -> str:
     return version
 
 
-def resolve() -> str:
+def resolve(web: bool = False) -> str:
     explicit = os.environ.get("GODOT")
-    candidates = [shutil.which(explicit) or explicit] if explicit else [shutil.which("godot4"), shutil.which("godot"), "/Applications/Godot.app/Contents/MacOS/Godot"]
-    if not explicit and platform.system() in ASSETS:
-        candidates.append(str(CACHE / RELEASE / ASSETS[platform.system()][2]))
+    system = platform.system()
+    if explicit:
+        candidates = [shutil.which(explicit) or explicit]
+    else:
+        candidates = []
+        if system in ASSETS:
+            candidates.append(str(CACHE / RELEASE / ASSETS[system][2]))
+        candidates.extend([shutil.which("godot4"), shutil.which("godot")])
+        if system == "Darwin":
+            candidates.append(MACOS_APPLICATION)
     rejected = []
     for candidate in candidates:
         if candidate and Path(candidate).is_file() and os.access(candidate, os.X_OK):
             try:
-                engine_version(candidate)
+                version = engine_version(candidate)
+                if web:
+                    require_web_template(version)
             except (RuntimeError, OSError, subprocess.SubprocessError) as error:
                 if explicit:
                     raise
@@ -109,10 +120,22 @@ def setup(web: bool = False) -> None:
     print(f"Ready: {binary}")
 
 
-def template_dir() -> Path:
+def template_dir(version: str = f"{VERSION}.stable") -> Path:
+    # Godot uses major.minor[.patch].status, without the build name or commit.
+    release = re.fullmatch(r"(4\.7(?:\.\d+)?\.[a-z]+\d*)(?:\..+)?", version)
+    if release is None:
+        raise RuntimeError(f"Unrecognized Godot template version: {version!r}")
+    folder = release.group(1)
     if platform.system() == "Darwin":
-        return Path.home() / "Library/Application Support/Godot/export_templates" / f"{VERSION}.stable"
-    return CACHE / "data/godot/export_templates" / f"{VERSION}.stable"
+        return Path.home() / "Library/Application Support/Godot/export_templates" / folder
+    return CACHE / "data/godot/export_templates" / folder
+
+
+def require_web_template(version: str) -> None:
+    template = template_dir(version) / "web_nothreads_release.zip"
+    if not template.is_file():
+        raise RuntimeError(f"Godot {version} needs its matching Web template at {template}. "
+                           "Install that engine's templates or run ./tools/check.sh setup --web for the pinned pair.")
 
 
 def engine_env() -> dict[str, str]:
