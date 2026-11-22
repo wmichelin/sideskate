@@ -58,6 +58,7 @@ Legacy projection parameters remain in presentation/debug helpers; they are not
 | `deck_height` | no | Override **rise** for all `#` decks (added to layer height) |
 | `step_height` | no | Per-glyph-cell height rise for pipes/ramps (default = **40**, under `cell_w` so ramps are flatter than 45°). Debug TUNING `step height` / `RampLevel.step_height` forces this at load. |
 | `challenge rail_line` | no | Optional rightward practice line with a single rail. Charge and pop, grind, leave the rail, and keep rolling beyond its far end for 15 grounded physics ticks. |
+| `challenge wall_return X ROW` | no | Mark a compiled wall by its coping X gridline and zero-based map row. Ride out from its top, remount the same wall, and roll two cells onto its bowl floor. |
 | `spawn_facing` | no | Spawn horizontal facing: `l` or `r` (default `r`) |
 
 `@` may sit on any layer; the skater spawns at that layer’s `height` (`LevelSpec.spawn_height`).

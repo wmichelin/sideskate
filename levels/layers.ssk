@@ -1,6 +1,7 @@
 ssk 2
 name layers
 spawn_facing l
+challenge wall_return 20 21
 # 3-cell pipes -> radius 141 (X); rise 120. Layer-1 floor sits at coping height over the pipe
 # runs and plaza so riding a wall up rolls onto the upper story; center hole
 # drops back to the ground.
