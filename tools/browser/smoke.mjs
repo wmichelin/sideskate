@@ -104,18 +104,32 @@ function menuRows(image) {
   return rows;
 }
 
+// The short lesson headings can also occupy this region. The large SIDESKATE
+// wordmark fills over a fifth of it on desktop and phone.
+const MENU_WORDMARK_FRACTION = 0.14;
+
 function menuTitle(image) {
   return pixelsIn(image, [0.30, 0.08, 0.70, 0.20], (r, g, b) => r > 180 && g > 180 && b > 170);
 }
 
-async function snapshot(page, name) {
+// Godot keeps the 16:9 playfield inside the browser canvas. Wider landscape
+// phones have side bars and a 4:3 window has top/bottom bars. Inputs use CSS pixels.
+function playfieldIn(canvas) {
+  const scale = Math.min(canvas.width / 1280, canvas.height / 720);
+  const width = Math.round(1280 * scale);
+  const height = Math.round(720 * scale);
+  return { x: Math.round(canvas.x + (canvas.width - width) / 2), y: Math.round(canvas.y + (canvas.height - height) / 2), width, height };
+}
+
+async function snapshot(page, name, includeBars = false) {
   const captureStarted = performance.now();
-  const box = await page.locator('#canvas').boundingBox();
-  if (!box || box.width <= 0 || box.height <= 0) throw new Error('Missing game canvas bounds');
+  const canvas = await page.locator('#canvas').boundingBox();
+  if (!canvas || canvas.width <= 0 || canvas.height <= 0) throw new Error('Missing game canvas bounds');
+  const box = includeBars ? canvas : playfieldIn(canvas);
   // The canvas already fills the viewport. Capture its rendered pixels without
   // element scrolling/stability waits across extra costly SwiftShader frames.
   // Playwright preserves viewport/device emulation for desktop and touch.
-  const buffer = await page.screenshot({ clip: box, timeout: 20000 });
+  const buffer = await page.screenshot({ clip: box, scale: 'css', timeout: 20000 });
   const image = PNG.sync.read(buffer);
   if (image.width !== Math.round(box.width) || image.height !== Math.round(box.height)) {
     throw new Error('Screenshot dimensions do not match the game canvas');
@@ -134,7 +148,7 @@ async function menuReady(page, label) {
   const until = performance.now() + Math.min(args.timeout, 90000);
   while (performance.now() < until) {
     const frame = await snapshot(page);
-    if (menuTitle(frame) > 0.025) {
+    if (menuTitle(frame) > MENU_WORDMARK_FRACTION) {
       check(label, true, { title_light_fraction: menuTitle(frame) });
       return frame;
     }
@@ -225,7 +239,7 @@ async function desktopSmoke() {
     mapFrames.push(spawn);
     const debugInk = pixelsIn(spawn, [12 / 1280, 684 / 720, 120 / 1280, 708 / 720], (r, g, b) => r > 190 && g > 190 && b > 190);
     check(level + ':release_fps_hud_absent', debugInk < 0.002, { bright_fraction_in_fps_label: debugInk });
-    check(level + ':keyboard_starts_level', menuTitle(spawn) < 0.015 && difference(originalMenu, spawn) > 0.08, { title_light_fraction: menuTitle(spawn) });
+    check(level + ':keyboard_starts_level', menuTitle(spawn) < MENU_WORDMARK_FRACTION && difference(originalMenu, spawn) > 0.08, { title_light_fraction: menuTitle(spawn) });
     const region = [0.15, 0.20, 0.85, 0.85];
     await page.keyboard.down('d');
     await sleep(350);
@@ -247,7 +261,7 @@ async function desktopSmoke() {
   check('desktop:distinct_playable_maps', mapFrames.every((frame, i) => mapFrames.slice(0, i).every(other => difference(frame, other) > 0.03)));
   await page.setViewportSize({ width: 960, height: 640 });
   await sleep(400);
-  const resized = await snapshot(page, 'desktop-resized-menu');
+  const resized = await snapshot(page, 'desktop-resized-menu', true);
   check('desktop:canvas_resizes', resized.width === 960 && resized.height === 640, { width: resized.width, height: resized.height });
   await page.setViewportSize({ width: 1280, height: 720 });
   await sleep(300);
@@ -256,9 +270,52 @@ async function desktopSmoke() {
 }
 
 async function touchPoint(page, x, y) {
-  const box = await page.locator('#canvas').boundingBox();
-  if (!box) throw new Error('Missing game canvas bounds');
+  const canvas = await page.locator('#canvas').boundingBox();
+  if (!canvas) throw new Error('Missing game canvas bounds');
+  const box = playfieldIn(canvas);
   return { x: box.x + box.width * x / 1280, y: box.y + box.height * y / 720 };
+}
+
+async function phoneTutorial() {
+  const context = await browser.newContext({
+    viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true,
+    userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
+  });
+  const page = await boot(context, 'phone');
+  const menu = await snapshot(page);
+  const rows = menuRows(menu);
+  check('phone:tutorial_first_choice_and_shipped_parks_fit', rows.length === levels.length, { visible_rows: rows, levels });
+  if (!rows.length) throw new Error('Missing phone Tutorial button');
+  const tutorial = await touchPoint(page, 640, 720 * rows[0]);
+  await page.touchscreen.tap(tutorial.x, tutorial.y);
+  await sleep(1000);
+  const ready = await snapshot(page, 'phone-tutorial-ready');
+  await snapshot(page, 'phone-full-viewport', true);
+  // The top-center lesson card is separate from the virtual joystick/action pad.
+  const card = [0.17, 0.02, 0.77, 0.19];
+  check('phone:tutorial_tap_opens_lesson', menuTitle(ready) < MENU_WORDMARK_FRACTION && difference(menu, ready) > 0.08);
+  const cdp = await context.newCDPSession(page);
+  const ollie = await touchPoint(page, 1110, 560);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...ollie, id: 0 }] });
+  await sleep(750);
+  const charged = await snapshot(page, 'phone-tutorial-charged');
+  const brightGold = (r, g, b) => r > 195 && g > 125 && r > b * 1.6;
+  const addedCharge = pixelsIn(charged, card, brightGold) - pixelsIn(ready, card, brightGold);
+  check('phone:held_ollie_fills_charge_meter', addedCharge > 0.012, { added_gold_fraction: addedCharge });
+  // Release from a standstill, far short of the painted stripe.
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await sleep(1500);
+  const missed = await snapshot(page, 'phone-tutorial-missed');
+  const missedDifference = difference(ready, missed, card);
+  check('phone:early_release_changes_lesson', missedDifference > 0.012, { changed_fraction: missedDifference });
+  const retry = await touchPoint(page, 1010, 63);
+  await page.touchscreen.tap(retry.x, retry.y);
+  await sleep(850);
+  const reset = await snapshot(page, 'phone-tutorial-retried');
+  const resetDifference = difference(ready, reset, card);
+  check('phone:one_tap_retry_restores_lesson', missedDifference > 0.012 && resetDifference < 0.003,
+    { changed_fraction_from_first_lesson: resetDifference, css_tap: retry });
+  await context.close();
 }
 
 async function touchSmoke() {
@@ -274,7 +331,7 @@ async function touchSmoke() {
   await page.touchscreen.tap(button.x, button.y);
   await sleep(1200);
   const spawn = await snapshot(page, 'touch-spawn');
-  check('touch:tap_starts_level', menuTitle(spawn) < 0.015);
+  check('touch:tap_starts_level', menuTitle(spawn) < MENU_WORDMARK_FRACTION);
   // Top-left Pause label is absent from the desktop game and visible on touch.
   const pauseInk = pixelsIn(spawn, [0.035, 0.08, 0.115, 0.18], (r, g, b) => r > 185 && g > 185 && b > 175);
   check('touch:controls_visible', pauseInk > 0.006, { label_light_fraction: pauseInk });
@@ -322,7 +379,7 @@ try {
   let timer;
   try {
     await Promise.race([
-      (async () => { await desktopSmoke(); await touchSmoke(); })(),
+      (async () => { await desktopSmoke(); await touchSmoke(); await phoneTutorial(); })(),
       new Promise((_, reject) => {
         // Include browser startup in the workload budget. The Python supervisor
         // separately permits bounded cleanup and final diagnostic report writes.

@@ -4,7 +4,10 @@ network logs, and a completion report. Exact simulation assertions and replay
 checks run in the native gameplay driver. The Web ollie check starts at rest on
 Layers, observes the painted board and its shadow remaining together when the
 input is omitted, then demands a visible separation and landing after a real
-keyboard or touch release. The release contains no browser test instrumentation.
+keyboard or touch release. A landscape phone also taps the first Tutorial choice,
+holds Ollie to fill the visible charge meter, misses the stripe and taps Retry
+to restore the first lesson. The phone check uses an 844×390 CSS viewport at
+3× pixel density and maps touches inside the letterboxed playfield.
 
 Install the pinned dependencies and matching Chromium once:
 
