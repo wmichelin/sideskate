@@ -25,6 +25,8 @@ class ExportPromotion(unittest.TestCase):
         (self.root / "export/html5_prod.cfg").write_text("production preset")
         self.preset = self.root / "export_presets.cfg"
         self.preset.write_text("user preset\n")
+        (self.root / "levels").mkdir()
+        (self.root / "levels/one.ssk").touch()
         self.templates = self.root / "templates"
         self.templates.mkdir()
         (self.templates / "web_nothreads_release.zip").touch()
@@ -54,14 +56,16 @@ class ExportPromotion(unittest.TestCase):
                 log.write_text("SCRIPT ERROR: exporter failed\n")
             return 1 if self.mode == "export_exit" else 0
         self.audit_calls += 1
-        self.assertEqual(Path(command[-2]).read_text(), "new-pck")
+        package, audit, level = command[-3:]
+        self.assertEqual(level, "one.ssk")
+        self.assertEqual(Path(package).read_text(), "new-pck")
         if self.destination.exists():
             self.assertEqual(self.files(), self.original, "Old build changed before package validation")
         if self.mode == "audit_timeout":
             raise RuntimeError("Audit timed out")
         failed = self.mode == "audit_report"
         report = {"completed": True, "check_count": 1, "failed": int(failed), "errors": [], "checks": [{"ok": not failed}]}
-        Path(command[-1]).write_text(json.dumps(report))
+        Path(audit).write_text(json.dumps(report))
         if self.mode == "audit_diagnostic":
             log.write_text("ERROR: package read failed\n")
         return 1 if self.mode == "audit_exit" else 0

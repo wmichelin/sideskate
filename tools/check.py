@@ -201,6 +201,13 @@ def gameplay(binary: str, out: Path, args, env: dict[str, str], *, capture_only=
         print(f"PASS: {replayed['check_count']} recorded sessions replayed")
 
 
+def release_levels() -> list[str]:
+    levels = sorted(path.name for path in (ROOT / "levels").glob("*.ssk") if not path.name.startswith("_"))
+    if not levels:
+        raise RuntimeError("No playable levels found for the release")
+    return levels
+
+
 def export_web(binary: str, out: Path, args, env: dict[str, str]) -> Path:
     godot.require_web_template(godot.engine_version(binary))
     destination = ROOT / "build/html5"
@@ -233,7 +240,7 @@ def export_web(binary: str, out: Path, args, env: dict[str, str]) -> Path:
             project = Path(temporary)
             (project / "project.godot").write_text("config_version=5\n")
             audit_log = out / "web/package.log"
-            code = run([binary, "--headless", "--path", str(project), "--script", str(ROOT / "tools/verification/export_audit.gd"), "--", str(staged / "index.pck"), str(audit)], audit_log, args.timeout, env)
+            code = run([binary, "--headless", "--path", str(project), "--script", str(ROOT / "tools/verification/export_audit.gd"), "--", str(staged / "index.pck"), str(audit), *release_levels()], audit_log, args.timeout, env)
         validate_report(audit)
         if code or log_errors(audit_log):
             raise RuntimeError(f"Exported package audit failed: {audit_log}")
