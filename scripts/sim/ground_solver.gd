@@ -142,7 +142,7 @@ func _step_patch(
 		state.tangent_velocity.x, wish.x, max_speed, accel, brake, friction, delta
 	)
 	# Depth has no momentum: stick drives Z velocity; release snaps to 0.
-	state.tangent_velocity.y = _integrate_depth(wish.y, max_speed_z)
+	state.tangent_velocity.y = _integrate_depth(state, wish.y, max_speed_z)
 	_apply_ollie_world_x(state, wish, delta, max_speed, ollie, ollie_accel)
 	_clamp_along_speed(state, max_speed)
 	var next := state.position + Vector3(
@@ -262,7 +262,7 @@ func _step_pipe(
 		state.tangent_velocity.x, along_wish, max_speed, accel, brake, ramp_friction, delta
 	)
 	state.tangent_velocity.x += g_along * delta
-	state.tangent_velocity.y = _integrate_depth(wish.y, max_speed_z)
+	state.tangent_velocity.y = _integrate_depth(state, wish.y, max_speed_z)
 	_apply_ollie_pipe(state, pipe, wish, delta, max_speed, ollie, ollie_accel)
 	_clamp_along_speed(state, max_speed)
 	var sample := pipe.sample_at_z(state.position.y)
@@ -351,7 +351,7 @@ func _step_ramp(
 		state.tangent_velocity.x, along_wish, max_speed, accel, brake, ramp_friction, delta
 	)
 	state.tangent_velocity.x += g_along * delta
-	state.tangent_velocity.y = _integrate_depth(wish.y, max_speed_z)
+	state.tangent_velocity.y = _integrate_depth(state, wish.y, max_speed_z)
 	_apply_ollie_slope(state, ramp.outward_sign(), wish, delta, max_speed, ollie, ollie_accel)
 	_clamp_along_speed(state, max_speed)
 	var sample := ramp.sample_at_z(state.position.y)
@@ -465,7 +465,7 @@ func _step_wall(
 		state.tangent_velocity.x, along_wish, max_speed, accel, brake, ramp_friction, delta
 	)
 	state.tangent_velocity.x += SimTolerances.GRAVITY * delta
-	state.tangent_velocity.y = _integrate_depth(wish.y, max_speed_z)
+	state.tangent_velocity.y = _integrate_depth(state, wish.y, max_speed_z)
 	_apply_ollie_pipe(state, source, wish, delta, max_speed, ollie, ollie_accel)
 	_clamp_along_speed(state, max_speed)
 	var new_z := _clamp_park_depth(state.position.y + state.tangent_velocity.y * delta)
@@ -1330,7 +1330,9 @@ func _integrate_axis(
 
 
 ## Depth (logical Z): zero momentum — velocity is stick × max, release snaps to 0.
-func _integrate_depth(wish_n: float, max_spd: float) -> float:
+func _integrate_depth(state: SimState, wish_n: float, max_spd: float) -> float:
+	if state.falling:
+		return state.tangent_velocity.y
 	if absf(wish_n) < 0.15:
 		return 0.0
 	return clampf(wish_n, -1.0, 1.0) * max_spd
