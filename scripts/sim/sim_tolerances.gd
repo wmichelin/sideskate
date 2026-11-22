@@ -7,6 +7,8 @@ extends RefCounted
 const CONTACT_EPS := 1.5
 const SEAM_EPS := 0.75
 const ALIGN_EPS := 2.0
+## Fraction of one swept segment used to group simultaneous contacts.
+const CONTACT_TIME_EPS := 0.00001
 const MAX_EDGE_CROSSINGS := 8
 const CAPSULE_RADIUS := 9.0
 ## Wall / joint Reject clearance — ≥ half presentation body (0.18m) so the fall

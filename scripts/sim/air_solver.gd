@@ -1149,10 +1149,6 @@ func _assert_air_invariants(state: SimState) -> void:
 		return
 	if not state.is_airborne():
 		return
-	if query.has_dual_air_owner_at(state.position):
-		push_warning(
-			"AirSolver invariant: dual air owner at %s" % state.position
-		)
 	var blk := _air_invariant_blocker(state)
 	if blk.is_empty():
 		return

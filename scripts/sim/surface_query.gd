@@ -941,6 +941,7 @@ func annotate_contact_ownership(hit: Dictionary, at: Vector3) -> Dictionary:
 	var samp := cope.sample_at_z(at.y)
 	if samp.is_empty():
 		return out
+	out["coping_span_id"] = span.id
 	var cx := float(samp.coping_x)
 	var out_sign := float(cope.outward_sign)
 	var dx := at.x - cx
@@ -1036,7 +1037,7 @@ func collect_air_contacts(
 					})
 	out.sort_custom(func(a, b):
 		var dt := float(a.t) - float(b.t)
-		if absf(dt) > 0.00001:
+		if absf(dt) > SimTolerances.CONTACT_TIME_EPS:
 			return dt < 0.0
 		# Prefer hang remount / lip column over competing solids at the same t.
 		var ra := int(a.get("role", 0))
@@ -1052,6 +1053,12 @@ func collect_air_contacts(
 				return false
 		return str(a.get("owner_id", "")) < str(b.get("owner_id", ""))
 	)
+	if OS.is_debug_build():
+		var conflict := conflicting_coping_owners(out)
+		if not conflict.is_empty():
+			push_warning("AirSolver invariant: dual air owners on %s at t=%s: %s and %s" % [
+				conflict.span, conflict.t, conflict.first, conflict.second,
+			])
 	return out
 
 
@@ -1108,20 +1115,21 @@ func _append_support_top_crossings(from: Vector3, to: Vector3, out: Array) -> vo
 		prev = p
 
 
-## Debug: true when two distinct air owners claim the same point.
-func has_dual_air_owner_at(p: Vector3) -> bool:
-	var span := coping_span_at(p.x, p.y)
-	if span == null:
-		return false
-	if span.lip_owner_id.is_empty() or span.outward_owner_id.is_empty():
-		return false
-	var cope: CopingEdge = model.copings.get(span.coping_id)
-	if cope == null:
-		return false
-	var cx := float(cope.sample_at_z(p.y).get("coping_x", NAN))
-	if is_nan(cx):
-		return false
-	# On the lip column both owners must not both be active — lip wins exclusively.
-	if absf(p.x - cx) <= SimTolerances.CAPSULE_RADIUS:
-		return false ## ownership remaps; not dual
-	return false
+## At one crossing, the coping column and its abutting deck have one owner.
+## Compare the actual annotated claims before the solver chooses a contact.
+static func conflicting_coping_owners(contacts: Array) -> Dictionary:
+	var group_time := -INF
+	var owners := {}
+	for hit in contacts:
+		if hit.get("role") not in [SimKinds.ContactRole.LIP_COLUMN, SimKinds.ContactRole.OUTWARD_DECK]:
+			continue
+		var t := float(hit.t)
+		if absf(t - group_time) > SimTolerances.CONTACT_TIME_EPS:
+			owners.clear()
+			group_time = t
+		var span := str(hit.coping_span_id)
+		var owner := str(hit.owner_id)
+		if owners.has(span) and owners[span] != owner:
+			return {"span": span, "t": t, "first": owners[span], "second": owner}
+		owners[span] = owner
+	return {}
