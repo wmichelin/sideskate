@@ -125,11 +125,12 @@ func _run() -> void:
 		report.errors.append("Screenshots require a rendering display; run with a supervised virtual display")
 		_finish()
 		return
-	if not await _load_level(_level_path):
-		_finish()
-		return
-	await _ticks(_wait_frames)
-	await _capture("3d")
+	if scenario != "offset-acid":
+		if not await _load_level(_level_path):
+			_finish()
+			return
+		await _ticks(_wait_frames)
+		await _capture("3d")
 	if mode == "pair":
 		await _pause_cycle()
 		report["escape_ok"] = report.errors.is_empty()
@@ -208,8 +209,10 @@ func _check_scene(label: String) -> bool:
 	if visual != null:
 		var bounds: AABB = visual.get("last_aabb")
 		report["aabb"] = {"position": _vector(bounds.position), "size": _vector(bounds.size)}
-	var camera := scene.get_node_or_null("World3D/CameraRig3D")
-	_check(label + ":camera", camera != null and not camera.get("use_manual_origin"), {"normal_follow": camera != null and not camera.get("use_manual_origin")})
+	var rig := scene.get_node_or_null("World3D/CameraRig3D") as CameraRig3D
+	var active := get_viewport().get_camera_3d()
+	_check(label + ":camera", rig != null and active != null and active == rig._cam and not rig.use_manual_origin,
+		{"active_camera": str(active.get_path()) if active != null else ""})
 	if not DebugTools.available:
 		_check(label + ":debug_off", get_tree().get_nodes_in_group("debug_tools").is_empty())
 	return true
@@ -575,10 +578,14 @@ func _pipe_story(story: String) -> void:
 	else:
 		await _ticks(5)
 		_check("air_out:x_locked", sim.state.is_hanging() and absf(sim.state.position.x - anchor_x) < 0.001, _snapshot())
+		reached = await _until(func(): return sim.state.is_hanging() and sim.state.velocity.z <= 0.0, 90)
+		if not _check("air_out:apex_over_lip", reached and sim.state.position.z > sim.model.pipes[source_pipe].height_at_theta(sim.state.position.y, PI * 0.5) + 20.0, _snapshot()):
+			return
+		await _capture("air-out", func(): return sim.state.is_hanging() and sim.state.hang_edge_id == source_edge)
 		reached = await _until(func(): return sim.state.is_grounded(), 150)
 		_checkpoint("air_out_remount")
 		_check("air_out:source_remount", reached and sim.state.surface_id == source_pipe and not sim.state.falling, _snapshot())
-	await _capture(story)
+	await _capture("air-out-remount" if story == "air-out" else story)
 
 
 func _deck_transfer_story(story: String) -> void:
@@ -602,9 +609,39 @@ func _deck_transfer_story(story: String) -> void:
 
 
 func _offset_acid_story() -> void:
-	if not await _load_level("res://levels/offset_demo.ssk"):
+	const LEVEL := "res://levels/offset_demo.ssk"
+	await _release_all()
+	_stop_recording()
+	GameSession.return_to_menu()
+	if not await _scene_ready(GameSession.MENU_SCENE):
 		return
+	# Start on whichever level currently has focus. Release and debug menus
+	# contain different numbers of parks, and new parks can sort ahead of Offset.
+	var menu := get_tree().current_scene
+	for i in range(menu.get_node("%LevelList").get_child_count()):
+		var focused := get_viewport().gui_get_focus_owner() as Button
+		if focused != null and focused.text.to_lower().replace(" ", "_") == "offset_demo":
+			break
+		await _tap(KEY_S)
+	var selected := get_viewport().gui_get_focus_owner() as Button
+	if not _check("offset-acid:menu_selection", selected != null and selected.text.to_lower().replace(" ", "_") == "offset_demo"):
+		return
+	await _capture("offset-acid-menu")
+	_key(KEY_ENTER, true)
+	await _ticks(1)
+	_key(KEY_ENTER, false)
+	var loaded := await _until(func(): return _sim() != null and GameSession.pending_level_path == LEVEL, 120)
+	if not _check("offset-acid:entered_from_menu", loaded and get_tree().current_scene.get_node("RampLevel").level_path == LEVEL):
+		return
+	_check_scene("load:" + LEVEL)
+	_start_recording()
 	var sim := _sim()
+	if report.scenario == "offset-acid":
+		await _capture("3d")
+	# Input starts on the same simulation tick regardless of the menu draw.
+	await _until(func(): return sim.state.tick >= 30, 30)
+	if not _check("offset-acid:start_tick", sim.state.tick == 30, _snapshot()):
+		return
 	_key(KEY_D, true)
 	var climbing := await _until(func(): return sim.model.pipes.has(sim.state.surface_id) and sim.state.u > 0.65, 120)
 	_key(KEY_D, false)
@@ -644,6 +681,19 @@ func _complete_transfer_story(story: String, rising: bool) -> void:
 	_checkpoint(story + "_remount")
 	_check(story + ":target_remount", reached and sim.state.surface_id == target and not sim.state.falling, _snapshot())
 	await _capture(story)
+	if story == "offset-acid":
+		reached = await _until(func():
+			var patch: SupportPatch = sim.model.patches.get(sim.state.surface_id)
+			return sim.state.is_grounded() and patch != null and patch.kind == SimKinds.SurfaceKind.FLOOR, 120)
+		if not _check("offset-acid:reached_bowl_floor", reached and not sim.state.falling, _snapshot()):
+			return
+		var floor_owner := sim.state.surface_id
+		var floor_x := sim.state.position.x
+		await _ticks(5)
+		_check("offset-acid:roll_away", sim.state.alive and not sim.state.falling and sim.state.surface_id == floor_owner
+			and sim.state.position.x > floor_x + 5.0, _snapshot())
+		_checkpoint("offset-acid_roll_away")
+		await _capture("offset-acid-roll-away")
 
 
 func _park_load_story() -> void:
@@ -728,27 +778,53 @@ func _ramp_ride_story() -> void:
 
 
 func _grind_story() -> void:
-	if not await _load_level(FIXTURES + "rail.ssk"):
-		return
-	var sim := _sim()
-	_key(KEY_SPACE, true)
-	await _ticks(18)
-	_key(KEY_SPACE, false)
-	_key(KEY_R, true)
-	_key(KEY_W, true)
-	await _ticks(7)
-	_key(KEY_W, false)
-	var reached := await _until(func(): return sim.state.is_grinding(), 100)
-	_checkpoint("grind_mount")
-	_check("grind:input_mount", reached, _snapshot())
-	if reached:
+	for balance_fall in [false, true]:
+		if not await _load_level(FIXTURES + "rail.ssk"):
+			return
+		var sim := _sim()
+		_key(KEY_D, true)
+		_key(KEY_SPACE, true)
+		await _ticks(18)
+		_key(KEY_D, false)
+		_key(KEY_SPACE, false)
+		_key(KEY_R, true)
 		_key(KEY_W, true)
-		reached = await _until(func(): return sim.state.falling, 120)
+		await _ticks(7)
 		_key(KEY_W, false)
-		_checkpoint("grind_fall")
-		_check("grind:balance_fall", reached, _snapshot())
-	_key(KEY_R, false)
-	await _capture("grind")
+		var reached := await _until(func(): return sim.state.is_grinding(), 100)
+		if not _check("grind:input_mount", reached, _snapshot()):
+			return
+		_key(KEY_R, false)
+		if balance_fall:
+			_key(KEY_W, true)
+			reached = await _until(func(): return sim.state.falling, 120)
+			_key(KEY_W, false)
+			_checkpoint("grind_fall")
+			_check("grind:balance_fall", reached, _snapshot())
+			await _capture("grind-fall", func(): return sim.state.falling)
+			return
+		_checkpoint("grind_mount")
+		var mount_tick := sim.state.tick
+		var mount_x := sim.state.position.x
+		var rail: RailSurface = sim.model.rails[sim.state.grind_rail_id]
+		var along := sim.state.grind_along
+		await _capture("grind-mount", func(): return sim.state.is_grinding() and sim.state.grind_rail_id == rail.id)
+		await _until(func(): return sim.state.tick >= mount_tick + 18, 18)
+		if not _check("grind:stable_travel", sim.state.is_grinding() and sim.state.grind_rail_id == rail.id
+				and absf(sim.state.grind_balance) < 0.01 and sim.state.position.x > mount_x + 50.0
+				and is_equal_approx(sim.state.position.y, rail.z) and is_equal_approx(sim.state.position.z, rail.top_height), _snapshot()):
+			return
+		_checkpoint("grind_stable")
+		await _capture("grind", func(): return sim.state.is_grinding() and sim.state.grind_rail_id == rail.id)
+		reached = await _until(func(): return not sim.state.is_grinding(), 240)
+		if not _check("grind:clean_end_exit", reached and sim.state.is_airborne() and not sim.state.falling
+				and sim.state.position.x > rail.x_max and is_equal_approx(sim.state.velocity.x, along), _snapshot()):
+			return
+		_checkpoint("grind_exit")
+		await _capture("grind-exit", func(): return sim.state.is_airborne() and not sim.state.falling)
+		reached = await _until(func(): return sim.state.is_grounded(), 90)
+		_check("grind:roll_away", reached and sim.state.alive and not sim.state.falling
+			and sim.state.tangent_velocity.x > 0.0, _snapshot())
 
 
 func _touch_tricks_story() -> void:
@@ -1034,10 +1110,14 @@ func _vector(value: Vector3) -> Array:
 	return [value.x, value.y, value.z]
 
 
-func _capture(label: String) -> bool:
+func _capture(label: String, expected_pose: Callable = Callable()) -> bool:
 	var requested_state := _snapshot()
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
+	if expected_pose.is_valid():
+		_check("drawn_pose:" + label, expected_pose.call(), _snapshot())
+	if img != null and not img.is_empty() and _sim() != null and _sim().state.alive and not get_tree().paused:
+		_verify_gameplay_view(label, img)
 	var path := _dest.path_join(label + ".png")
 	var success := img != null and not img.is_empty() and img.save_png(ProjectSettings.globalize_path(path)) == OK
 	if success:
@@ -1049,6 +1129,46 @@ func _capture(label: String) -> bool:
 		if label == "3d":
 			report["shot_3d"] = path
 	return success
+
+
+## Sample the drawn rider area, away from the menu and HUD. The follow rig must
+## own the active viewport camera and project the visible rider into the image.
+func _verify_gameplay_view(label: String, img: Image) -> void:
+	var scene := get_tree().current_scene
+	var rig := scene.get_node_or_null("World3D/CameraRig3D") as CameraRig3D
+	var active := get_viewport().get_camera_3d()
+	if not _check("view_camera:" + label, rig != null and active != null and active == rig._cam and not rig.use_manual_origin):
+		return
+	var presenter := scene.get_node("World3D/PlayerVisual") as LogicalPosePresenter3D
+	var rider: Node3D = presenter._skater
+	if rider == null:
+		rider = presenter._rider_fall if presenter._was_falling else presenter._body
+	if not _check("view_rider_visible:" + label, rider != null and rider.is_visible_in_tree()):
+		return
+	var center := rider.global_position
+	if presenter._skater_skeleton != null:
+		var skeleton := presenter._skater_skeleton
+		var pelvis := skeleton.find_bone("pelvis")
+		if pelvis >= 0:
+			center = skeleton.to_global(skeleton.get_bone_global_pose(pelvis).origin)
+	var screen := active.unproject_position(center)
+	if not _check("view_rider:" + label, active.is_position_in_frustum(center)
+			and get_viewport().get_visible_rect().has_point(screen), {"screen": [screen.x, screen.y]}):
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	var image_point := Vector2i(screen / viewport_size * Vector2(img.get_size()))
+	var visible_primitives := RenderingServer.viewport_get_render_info(get_viewport().get_viewport_rid(),
+		RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+	var radius := maxi(12, img.get_height() / 16)
+	var low := Color.WHITE
+	var high := Color.BLACK
+	for y in range(maxi(0, image_point.y - radius), mini(img.get_height(), image_point.y + radius), 2):
+		for x in range(maxi(0, image_point.x - radius), mini(img.get_width(), image_point.x + radius), 2):
+			var color := img.get_pixel(x, y)
+			low = Color(minf(low.r, color.r), minf(low.g, color.g), minf(low.b, color.b))
+			high = Color(maxf(high.r, color.r), maxf(high.g, color.g), maxf(high.b, color.b))
+	var contrast := maxf(high.r - low.r, maxf(high.g - low.g, high.b - low.b))
+	_check("view_pixels:" + label, visible_primitives > 0 and contrast > 0.08, {"local_rgb_span": contrast, "sample_radius_px": radius, "visible_primitives": visible_primitives})
 
 
 func _save_trace(label: String) -> void:
