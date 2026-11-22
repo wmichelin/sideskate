@@ -160,7 +160,7 @@ func _physics_process(_delta: float) -> void:
 	var rot_r := Input.is_action_pressed("rotate_right")
 	var grind_down := Input.is_action_pressed("grind")
 	_sync_tuning_to_sim()
-	if Input.is_action_just_pressed("fall"):
+	if DebugTools.available and Input.is_action_just_pressed("fall"):
 		_sim.begin_fall()
 	_sim.set_input(
 		wish, action_down, action_edge, ollie_down, ollie_released, rot_l, rot_r, grind_down

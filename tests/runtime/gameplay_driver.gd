@@ -512,9 +512,11 @@ func _animation_story() -> void:
 	_check("skater:pause_freezes_animation", get_tree().paused
 		and is_equal_approx(paused_time, presenter._skater_anim.current_animation_position))
 	await _tap(KEY_ESCAPE)
-	_key(KEY_Y, true)
-	await _ticks(1)
-	_key(KEY_Y, false)
+	_key(KEY_W, true)
+	reached = await _until(func(): return sim.state.falling, 60)
+	_key(KEY_W, false)
+	if not _check("skater:wall_starts_fall", reached and sim.state.alive, _snapshot()):
+		return
 	await _ticks(6)
 	_skater_pose("fall", SkaterAnimationController.FALL)
 	_check("skater:separate_fall_bodies", presenter._skater.get_parent() == presenter._rider_fall
@@ -672,17 +674,34 @@ func _grind_story() -> void:
 
 
 func _fall_story() -> void:
-	if not await _load_level(FIXTURES + "flat.ssk"):
+	if not await _load_level(FIXTURES + "diagonal_fall.ssk"):
 		return
 	var sim := _sim()
+	if not DebugTools.available:
+		_key(KEY_Y, true)
+		await _ticks(1)
+		_key(KEY_Y, false)
+		if not _check("fall:release_ignores_dev_shortcut", not sim.state.falling, _snapshot()):
+			return
 	_key(KEY_D, true)
-	await _ticks(20)
+	_key(KEY_W, true)
+	await _ticks(8)
+	_check("fall:diagonal_approach", sim.state.tangent_velocity.x > 0.0 and sim.state.tangent_velocity.y > 0.0, _snapshot())
+	var reached := await _until(func(): return sim.state.falling, 90)
 	_key(KEY_D, false)
-	_key(KEY_Y, true)
-	await _ticks(1)
-	_key(KEY_Y, false)
-	_check("fall:input_starts_bout", sim.state.falling and sim.state.alive, _snapshot())
-	var reached := await _until(func(): return not sim.state.falling, 150)
+	_key(KEY_W, false)
+	if not _check("fall:wall_starts_bout", reached and sim.state.alive and sim.state.is_grounded(), _snapshot()):
+		return
+	var impact := sim.state.position
+	var entry_depth := sim.state.tangent_velocity.y
+	_check("fall:wall_stops_normal", absf(impact.x - sim.model.width) < 0.1
+		and is_zero_approx(sim.state.tangent_velocity.x) and entry_depth > 0.0, _snapshot())
+	_checkpoint("diagonal_fall_impact")
+	await _ticks(30)
+	_check("fall:depth_slows_along_wall", is_equal_approx(sim.state.position.x, impact.x)
+		and sim.state.position.y > impact.y + 20.0 and absf(sim.state.tangent_velocity.y - entry_depth * 0.5) < 0.1, _snapshot())
+	await _capture("fall-diagonal-slide")
+	reached = await _until(func(): return not sim.state.falling, 150)
 	_checkpoint("fall_recovery")
 	_check("fall:checkpoint_recovery", reached and sim.state.alive and sim.state.is_grounded() and sim.state.position.distance_to(sim.checkpoint_position) < 1.0, _snapshot())
 	await _capture("fall")
@@ -694,19 +713,27 @@ func _pipe_fall_story() -> void:
 		return
 	var sim := _sim()
 	_key(KEY_A, true)
-	var reached := await _until(func(): return sim.state.is_grounded() and sim.model.pipes.has(sim.state.surface_id) and sim.state.u > 0.3, 180)
-	_key(KEY_A, false)
-	if not _check("fall:climbed_left_pipe", reached, _snapshot()):
+	_key(KEY_SPACE, true)
+	var reached := await _until(func(): return sim.model.pipes.has(sim.state.surface_id), 120)
+	if not _check("fall:entered_left_pipe", reached, _snapshot()):
 		return
-	_key(KEY_Y, true)
-	await _ticks(1)
-	_key(KEY_Y, false)
+	_key(KEY_W, true)
+	reached = await _until(func(): return sim.model.pipes.has(sim.state.surface_id) and sim.state.u > 0.3, 45)
+	var player := get_tree().current_scene.get_node("Player")
+	var climb_velocity: Vector3 = player.motion_world(MotionVectors.Kind.ACTUAL)
+	if not _check("fall:climbed_left_pipe", reached and climb_velocity.x > 0.5 and climb_velocity.y > 0.5, _snapshot()):
+		return
+	_key(KEY_A, false)
+	_key(KEY_SPACE, false)
+	reached = await _until(func(): return sim.state.falling, 60)
+	_key(KEY_W, false)
+	if not _check("fall:airborne_depth_wall", reached and sim.state.is_airborne()
+			and sim.state.position.y > sim.model.depth - 0.1, _snapshot()):
+		return
 	var presenter := get_tree().current_scene.get_node("World3D/PlayerVisual") as LogicalPosePresenter3D
 	var rider_velocity := presenter._rider_fall.linear_velocity
 	var board_velocity := presenter._board_fall.linear_velocity
-	# Logical left is positive world X. Climbing must also carry upward speed.
-	_check("fall:left_pipe_world_launch", sim.state.falling
-		and rider_velocity.x > 0.5 and rider_velocity.y > 0.5
+	_check("fall:left_pipe_world_launch", rider_velocity.x > 0.5 and rider_velocity.y > 0.5
 		and board_velocity.x > 0.5 and board_velocity.y > 0.5,
 		{"rider_velocity": _vector(rider_velocity), "board_velocity": _vector(board_velocity), "state": _snapshot()})
 	await _capture("fall-left-pipe")
