@@ -156,6 +156,11 @@ static func parse_text(
 	var err := _build_layered_geometry(spec, layers, cx, cz)
 	if err != "":
 		return _fail(label, err)
+	if not spec.challenge.is_empty():
+		if spec.challenge != "rail_line":
+			return _fail(label, "unknown challenge '%s'" % spec.challenge)
+		if spec.rails.size() != 1 or spec.spawn_facing != "r":
+			return _fail(label, "rail_line requires one rail and a right-facing start")
 	return spec
 
 
@@ -217,6 +222,8 @@ static func _parse_header_kv(spec: LevelSpec, stripped: String) -> void:
 	var key: String = parts[0]
 	var val: String = parts[1] if parts.size() > 1 else ""
 	match key:
+		"challenge":
+			spec.challenge = val.strip_edges()
 		"name":
 			spec.name = val.strip_edges()
 		"width", "depth", "perspective_inset", "far_geometry_scale", "reference_depth", "reference_width":

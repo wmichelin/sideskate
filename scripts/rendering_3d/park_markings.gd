@@ -1,0 +1,85 @@
+extends MeshInstance3D
+## Paint follows compiled geometry. All markings share one visual-only mesh.
+
+const GOLD := Color("#ffc660")
+const MINT := Color("#6ee6ba")
+const CHALK := Color("#dae3dd")
+
+@onready var level: RampLevel = $"../../RampLevel"
+
+
+func _ready() -> void:
+	level.rebuilt.connect(_rebuild)
+	if level.model != null:
+		_rebuild()
+
+
+func _rebuild() -> void:
+	var model := level.model
+	var paint := SurfaceTool.new()
+	paint.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	paint.set_material(material)
+	var targets: Array = []
+	if level.level_path == "res://levels/offset_demo.ssk":
+		targets = SurfaceQuery.new(model).copings_in_direction(
+			model.spawn_x, model.spawn_z, model.spawn_height, 1.0, model.grid_w)
+	for id in model.all_pipe_ids():
+		var pipe: PipeSurface = model.pipes[id]
+		var color := CHALK.darkened(0.24)
+		for index in mini(2, targets.size()):
+			if targets[index].coping_id == pipe.coping_id:
+				color = GOLD if index == 0 else MINT
+		var depths := [pipe.z_min]
+		for sample in pipe.samples:
+			if sample.z > pipe.z_min and sample.z < pipe.z_max:
+				depths.append(sample.z)
+		depths.append(pipe.z_max)
+		for i in range(1, depths.size()):
+			var a := Vector3(pipe.coping_x_at(depths[i - 1]), depths[i - 1],
+				pipe.height_at_theta(depths[i - 1], PI * 0.5) + 0.6)
+			var b := Vector3(pipe.coping_x_at(depths[i]), depths[i],
+				pipe.height_at_theta(depths[i], PI * 0.5) + 0.6)
+			_strip(paint, a, b, Vector3(2.2, 0, 0), color)
+	if not model.practice_rail_id.is_empty():
+		_practice_paint(paint, model, model.rails[model.practice_rail_id])
+	if model.pipes.is_empty() and model.practice_rail_id.is_empty():
+		mesh = null
+	else:
+		mesh = paint.commit()
+
+
+func _practice_paint(paint: SurfaceTool, model: ParkModel, rail: RailSurface) -> void:
+	var height := rail.base_height + 0.55
+	var cw := model.cell_w
+	var cz := model.cell_h
+	# Two dashed lane edges lead into the takeoff stripe, then frame the runout.
+	for offset in [-1.15, 1.15]:
+		var z: float = rail.z + offset * cz
+		var x := model.spawn_x - cw
+		while x < rail.x_max + 8.0 * cw:
+			var color := MINT if x > rail.x_max else CHALK
+			_strip(paint, Vector3(x, z, height), Vector3(x + 0.58 * cw, z, height),
+					Vector3(0, 1.6, 0), color)
+			x += 1.15 * cw
+	var takeoff := RailLine.takeoff_x(rail, cw)
+	for x: float in [takeoff - 8.0, takeoff]:
+		_strip(paint, Vector3(x, rail.z - cz, height), Vector3(x, rail.z + cz, height),
+				Vector3(2.4, 0, 0), GOLD)
+	# A pair of open chevrons points down the safe runout.
+	for i in 2:
+		var x := rail.x_max + (2.5 + i * 0.75) * cw
+		var tip := Vector3(x + 0.55 * cw, rail.z, height)
+		for side in [-1.0, 1.0]:
+			_strip(paint, Vector3(x, rail.z + side * cz * 0.75, height), tip,
+					Vector3(3.0, 0, 0), MINT)
+
+
+func _strip(paint: SurfaceTool, a: Vector3, b: Vector3, half_width: Vector3, color: Color) -> void:
+	for point: Vector3 in [a - half_width, a + half_width, b + half_width,
+			a - half_width, b + half_width, b - half_width]:
+		paint.set_color(color)
+		paint.add_vertex(WorldSpace.logical_to_world(point.x, point.y, point.z))

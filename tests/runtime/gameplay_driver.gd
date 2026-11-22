@@ -4,7 +4,7 @@ extends Node
 ## Observations follow Player. Presentation state is read only.
 const DIAGNOSTICS := preload("res://tests/support/runtime_diagnostics.gd")
 const OBSERVER := preload("res://tests/runtime/physics_observer.gd")
-const SCENARIOS := ["spawn", "gameplay", "air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return", "all"]
+const SCENARIOS := ["spawn", "gameplay", "air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return", "practice", "all"]
 const FIXTURES := "res://tests/levels/runtime/"
 
 var report: Dictionary = {"schema_version": 1, "completed": false, "checks": [], "errors": [], "screenshots": [], "scenarios": [], "checkpoints": {}, "failure_traces": [], "recordings": []}
@@ -135,7 +135,7 @@ func _run() -> void:
 		report["escape_ok"] = report.errors.is_empty()
 	if scenario == "gameplay" or scenario == "all":
 		await _gameplay()
-	var stories: Array = ["air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return"] if scenario == "all" else [scenario]
+	var stories: Array = ["air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return", "practice"] if scenario == "all" else [scenario]
 	for story in stories:
 		if story not in ["spawn", "gameplay"]:
 			await _story(story)
@@ -358,6 +358,9 @@ func _story(story: String) -> void:
 			await _animation_story()
 		"spin-landing":
 			await _spin_landing_story()
+		"practice":
+			for device in ["keyboard", "pad"]:
+				await preload("res://tests/runtime/first_line_story.gd").new().run(self, device)
 		"wall-return":
 			await _wall_return_story()
 

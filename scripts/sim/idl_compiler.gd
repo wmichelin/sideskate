@@ -43,6 +43,8 @@ static func compile_spec(spec: LevelSpec) -> ParkModel:
 	_compile_decks(spec, model)
 	_compile_pipes(spec, model)
 	_compile_rails(spec, model)
+	if spec.challenge == "rail_line" and model.rails.size() == 1:
+		model.practice_rail_id = model.rails.keys()[0]
 	_classify_copings(spec, model)
 	_link_shared_spines(model)
 	_merge_equivalent_coping_spans(model)
@@ -724,6 +726,8 @@ static func _hash_model(model: ParkModel) -> String:
 		"name", "cell_w", "cell_h", "grid_w", "grid_h", "width", "depth", "spawn_x", "spawn_z",
 		"spawn_height", "spawn_facing", "playable_mask",
 	])
+	if not model.practice_rail_id.is_empty():
+		data["practice_rail"] = model.practice_rail_id
 	data["version"] = SimSnapshot.VERSION
 	data["pipes"] = {}
 	for id in model.pipes:

@@ -19,6 +19,7 @@ var spawn_height: float = 0.0
 var spawn_layer: int = 0
 ## Spawn horizontal facing: "l" or "r" (default right).
 var spawn_facing: String = "r"
+var challenge: String = ""
 
 ## Each: { "poly": PackedVector2Array (x,z), "height": float, "layer": int }
 var floors: Array = []

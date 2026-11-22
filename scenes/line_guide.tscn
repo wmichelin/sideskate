@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/line_guide.gd" id="1"]
+[ext_resource type="FontFile" path="res://assets/fonts/DejaVuSans-Bold.ttf" id="2"]
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+bg_color = Color(0.065, 0.085, 0.105, 0.94)
+border_width_left = 4
+border_color = Color(0.99, 0.76, 0.36, 1)
+corner_radius_top_left = 4
+corner_radius_bottom_left = 4
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+content_margin_left = 18.0
+content_margin_right = 14.0
+content_margin_top = 9.0
+content_margin_bottom = 9.0
+
+[node name="LineGuide" type="CanvasLayer"]
+layer = 24
+script = ExtResource("1")
+
+[node name="Card" type="PanelContainer" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 16.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="Row" type="HBoxContainer" parent="Card"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="Copy" type="VBoxContainer" parent="Card/Row"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="Title" type="Label" parent="Card/Row/Copy"]
+unique_name_in_owner = true
+theme_override_fonts/font = ExtResource("2")
+theme_override_colors/font_color = Color(1, 0.79, 0.45, 1)
+theme_override_font_sizes/font_size = 16
+
+[node name="Hint" type="Label" parent="Card/Row/Copy"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 18
+
+[node name="Retry" type="Button" parent="Card/Row"]
+unique_name_in_owner = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "Retry"

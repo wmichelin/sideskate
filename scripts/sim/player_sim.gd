@@ -44,6 +44,7 @@ var rotate_right: bool = false
 ## Grind lock hold (R). Required to mount; not required to stay locked.
 var grind_held: bool = false
 ## Presentation latch: set when an ollie impulse actually fires; consume via player.
+var rail_line: RailLine
 var ollie_just_popped: bool = false
 ## Hold meter in [0, 1] while charging an available ollie.
 var ollie_charge: float = 0.0
@@ -102,6 +103,7 @@ func _finish_setup() -> bool:
 	air = AirSolver.new(model, query, planner, ground)
 	air.crash = crash
 	grind = GrindSolver.new(model, query)
+	rail_line = RailLine.new(model.rails[model.practice_rail_id]) if not model.practice_rail_id.is_empty() else null
 	state = ground.spawn_state()
 	_seed_checkpoint_from_state()
 	ollie_available = state != null and state.is_grounded()
@@ -293,6 +295,8 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	# Refresh charge peak after surface changes this tick (floor→pipe mount).
 	_refresh_ollie_charge_peak()
 	_apply_lava_kill()
+	if rail_line != null:
+		rail_line.observe(state, _is_checkpoint_surface(state.surface_id))
 	_note_checkpoint()
 	_assert_finite()
 	_assert_invariants(previous_surface_id, planned_surface_change)
@@ -434,6 +438,8 @@ func _try_ollie_jump() -> void:
 	if height <= 0.0:
 		return
 	ollie_available = false
+	if rail_line != null and state.is_grounded():
+		rail_line.start_pop(state.position.x)
 	_apply_height_impulse(height)
 	ollie_just_popped = true
 
@@ -977,13 +983,16 @@ func apply_tuning(data: Dictionary) -> bool:
 ## Includes every value needed to continue simulation, independently of the
 ## render shell. Model identity includes spawn; initial state can be seeded.
 func gameplay_snapshot() -> Dictionary:
-	return {
+	var snapshot := {
 		"version": SimSnapshot.VERSION,
 		"model_hash": model.model_hash if model != null else "",
 		"state": state.to_dict() if state != null else {},
 		"sim": SimSnapshot.fields(self, SNAPSHOT_FIELDS),
 		"input": input_snapshot(), "tuning": tuning_snapshot(),
 	}
+	if rail_line != null:
+		snapshot["rail_line"] = rail_line.snapshot()
+	return snapshot
 
 
 static func snapshot_hash(snapshot: Dictionary) -> String:
@@ -1028,6 +1037,8 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 			"surface_id": "", "position": Vector3.ZERO, "facing": "r",
 		}):
 			return false
+	if rail_line != null and not rail_line.restore(snapshot.rail_line):
+		return false
 	state = SimState.from_dict(snapshot.state)
 	restore_input(snapshot.input)
 	SimSnapshot.restore_fields(self, snapshot.sim, SNAPSHOT_FIELDS)

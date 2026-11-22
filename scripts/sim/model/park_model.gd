@@ -21,6 +21,7 @@ var patches: Dictionary = {} ## id -> SupportPatch
 var pipes: Dictionary = {} ## id -> PipeSurface
 var ramps: Dictionary = {} ## id -> RampSurface
 var walls: Dictionary = {} ## id -> WallSurface
+var practice_rail_id: String = ""
 var rails: Dictionary = {} ## id -> RailSurface
 var copings: Dictionary = {} ## id -> CopingEdge
 var edges: Dictionary = {} ## id -> TopologyEdge

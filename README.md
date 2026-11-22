@@ -24,6 +24,8 @@ imports are handled by the check commands.
 
 ## Levels
 
+Start with **First Line**. Roll right, hold Ollie and release at the gold double stripe. Hold Grind in the air, center the stick on the rail, then coast through the green arrows. Backspace, the controller Back/Select button, or the on-screen Retry button starts a fresh run. **Offset Demo** marks its first crossing in gold and green. Coast up the gold lip and press Transfer on descent.
+
 ASCII `.ssk` files in `levels/` (playable). Debug/prototype maps live in
 `debug_levels/` and only appear in the menu when debug tools are available.
 Format: [docs/level_format.md](docs/level_format.md).

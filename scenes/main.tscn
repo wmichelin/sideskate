@@ -19,6 +19,9 @@
 [ext_resource type="PackedScene" path="res://assets/characters/ssk_skater.glb" id="20_skater"]
 [ext_resource type="PackedScene" uid="uid://ctouchctrl01" path="res://scenes/touch_controls.tscn" id="21_touch"]
 
+[ext_resource type="PackedScene" path="res://scenes/line_guide.tscn" id="23_guide"]
+[ext_resource type="Script" path="res://scripts/rendering_3d/park_markings.gd" id="24_markings"]
+
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.09
 height = 0.22
@@ -80,6 +83,12 @@ player_path = NodePath("../../Player")
 [node name="PlayerDebug3D" type="Node3D" parent="World3D" unique_id=1251104233]
 script = ExtResource("17_pdbg3d")
 player_path = NodePath("../../Player")
+
+[node name="ParkMarkings" type="MeshInstance3D" parent="World3D"]
+cast_shadow = 0
+script = ExtResource("24_markings")
+
+[node name="LineGuide" parent="." instance=ExtResource("23_guide")]
 
 [node name="GrindBalanceHud" type="CanvasLayer" parent="."]
 script = ExtResource("22_grindhud")
