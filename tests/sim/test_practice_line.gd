@@ -9,7 +9,8 @@ func cases() -> Array:
 		"short_landing_resets_on_next_pop", "unheld_mount_window_replays_through_impact",
 		"off_center_landing", "balance_loss_persists_after_recovery", "early_exit_misses_runout",
 		"rolling_past_without_popping", "legacy_recording_preserves_approach_checkpoints",
-		"snapshot_reason_validation", "other_parks_have_no_line_state",
+		"legacy_instant_recovery_allows_second_pop", "snapshot_reason_validation",
+		"other_parks_have_no_line_state",
 	]
 
 
@@ -194,16 +195,10 @@ func legacy_recording_preserves_approach_checkpoints() -> bool:
 	for tick in 24:
 		_tick(sim, Vector2.RIGHT)
 		# In the original two-field format rolling past the rail stayed in APPROACH.
-		var previous := sim.gameplay_snapshot()
-		previous.rail_line = {"phase": 0, "rolling_ticks": 0}
-		hashes.append(PlayerSim.snapshot_hash(previous))
+		hashes.append(_legacy_hash(sim, RailLine.Phase.APPROACH))
 	if sim.rail_line.miss_reason != RailLine.MissReason.NO_POP:
 		return false
-	var session := sim.stop_recording()
-	session.initial.rail_line.erase("reason")
-	for i in hashes.size():
-		session.events[i].hash = hashes[i]
-	session.final_hash = hashes.back()
+	var session := _legacy_recording(sim, hashes)
 	var target := PlayerSim.new()
 	if not target.setup_from_model(sim.model):
 		return false
@@ -212,6 +207,50 @@ func legacy_recording_preserves_approach_checkpoints() -> bool:
 		return false
 	_tick(target, Vector2.RIGHT)
 	return target.rail_line.miss_reason == RailLine.MissReason.NO_POP
+
+
+func legacy_instant_recovery_allows_second_pop() -> bool:
+	var sim := _ride_to_rail(true)
+	if sim == null:
+		return false
+	sim.fall_duration = 0.0
+	for tick in 90:
+		var next_balance := sim.state.grind_balance + SimTolerances.GRIND_BALANCE_RATE * SimTolerances.FIXED_DT
+		if next_balance >= SimTolerances.GRIND_BALANCE_FAIL - 0.0001:
+			break
+		_tick(sim, Vector2.DOWN)
+	if not sim.state.is_grinding() or not sim.start_recording():
+		return false
+	_tick(sim, Vector2.DOWN)
+	if not sim.state.is_grounded() or sim.rail_line.miss_reason != RailLine.MissReason.LOST_BALANCE:
+		return false
+	# The original objective saw the restored floor, then evaluated runout next tick.
+	var hashes: Array[String] = [_legacy_hash(sim, RailLine.Phase.RUNOUT)]
+	_tick(sim, Vector2.ZERO, true)
+	hashes.append(_legacy_hash(sim, RailLine.Phase.MISSED))
+	_tick(sim, Vector2.ZERO, false, true)
+	hashes.append(_legacy_hash(sim, RailLine.Phase.POPPED))
+	var session := _legacy_recording(sim, hashes)
+	var target := PlayerSim.new()
+	if not target.setup_from_model(sim.model):
+		return false
+	var replay := SimTrace.replay(session, target)
+	return replay.get("ok", false) and target.rail_line.phase == RailLine.Phase.POPPED
+
+
+func _legacy_hash(sim: PlayerSim, phase: RailLine.Phase) -> String:
+	var previous := sim.gameplay_snapshot()
+	previous.rail_line = {"phase": int(phase), "rolling_ticks": 0}
+	return PlayerSim.snapshot_hash(previous)
+
+
+func _legacy_recording(sim: PlayerSim, hashes: Array[String]) -> Dictionary:
+	var session := sim.stop_recording()
+	session.initial.rail_line.erase("reason")
+	for i in hashes.size():
+		session.events[i].hash = hashes[i]
+	session.final_hash = hashes.back()
+	return session
 
 
 func snapshot_reason_validation() -> bool:

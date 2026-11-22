@@ -15,8 +15,10 @@ var miss_reason: MissReason:
 	get: return _reason if phase == Phase.MISSED else MissReason.NONE
 # While airborne, retain the strongest observed miss evidence until the attempt ends.
 var _reason := MissReason.NONE
-# Pre-diagnosis recordings kept APPROACH until a jump or fall.
-var detect_unpopped_approach := true
+# Solver signals arrive before fall recovery. Resolve them at the end of that same tick.
+var _fall_reason_this_tick := MissReason.NONE
+# Original recordings saw only the final pose, including an immediate recovery.
+var replaying_legacy_recording := false
 
 
 func _init(target: RailSurface) -> void:
@@ -41,16 +43,21 @@ func note_unheld_mount(candidate_id: String) -> void:
 
 func note_rail_crash(rail_id: String) -> void:
 	if phase == Phase.POPPED and rail_id == rail.id and _reason == MissReason.GRIND_NOT_HELD:
-		_miss(_reason)
+		_fall_reason_this_tick = MissReason.GRIND_NOT_HELD
 
 
 func note_balance_loss(rail_id: String) -> void:
 	if phase == Phase.GRIND and rail_id == rail.id:
-		_miss(MissReason.LOST_BALANCE)
+		_fall_reason_this_tick = MissReason.LOST_BALANCE
 
 
 func observe(state: SimState, safe_floor: bool) -> void:
+	var solver_fall := _fall_reason_this_tick
+	_fall_reason_this_tick = MissReason.NONE
 	if phase == Phase.COMPLETE or phase == Phase.MISSED:
+		return
+	if solver_fall != MissReason.NONE and (state.falling or not replaying_legacy_recording):
+		_miss(solver_fall)
 		return
 	if state.falling or not state.alive:
 		if phase == Phase.POPPED and _reason == MissReason.GRIND_NOT_HELD and state.position.x > rail.x_max:
@@ -60,7 +67,7 @@ func observe(state: SimState, safe_floor: bool) -> void:
 		return
 	match phase:
 		Phase.APPROACH:
-			if detect_unpopped_approach and state.is_grounded() \
+			if not replaying_legacy_recording and state.is_grounded() \
 					and state.position.x >= rail.x_min and state.tangent_velocity.x > 0.0:
 				_miss(MissReason.NO_POP)
 		Phase.POPPED:
@@ -138,4 +145,5 @@ func restore(data: Dictionary) -> bool:
 	phase = stage as Phase
 	rolling_ticks = ticks
 	_reason = reason as MissReason
+	_fall_reason_this_tick = MissReason.NONE
 	return true

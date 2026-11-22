@@ -201,10 +201,10 @@ static func replay(data: Dictionary, sim: PlayerSim) -> Dictionary:
 	var legacy_line: bool = sim.rail_line != null and data.initial.get("rail_line") is Dictionary \
 			and not data.initial.rail_line.has("reason")
 	if legacy_line:
-		sim.rail_line.detect_unpopped_approach = false
+		sim.rail_line.replaying_legacy_recording = true
 	var result := _replay_events(data, sim, legacy_line)
 	if legacy_line:
-		sim.rail_line.detect_unpopped_approach = true
+		sim.rail_line.replaying_legacy_recording = false
 	sim.apply_tuning(saved_tuning)
 	return result
 
