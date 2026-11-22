@@ -243,17 +243,13 @@ func _sync_from_sim() -> void:
 		var wall_pipe: PipeSurface = _sim.model.pipes[wall.source_pipe_id]
 		tilt = -wall_pipe.outward_sign() * (PI * 0.5)
 		_carry_tilt = tilt
-	elif st.is_grounded() and _sim.model.pipes.has(st.surface_id):
+	elif st.is_grounded() and (_sim.model.pipes.has(st.surface_id) or _sim.model.ramps.has(st.surface_id)):
 		_upright_tilt_active = false
-		var pipe: PipeSurface = _sim.model.pipes[st.surface_id]
-		var th := st.u * (PI * 0.5)
-		tilt = -pipe.outward_sign() * th
-		_carry_tilt = tilt
-	elif st.is_grounded() and _sim.model.ramps.has(st.surface_id):
-		_upright_tilt_active = false
-		var ramp: RampSurface = _sim.model.ramps[st.surface_id]
-		# Match pipe lean along incline (u∈[0,1] → 0…45° at full rise).
-		tilt = -ramp.outward_sign() * (st.u * PI * 0.25)
+		# The compiled ride normal includes the local run and rise, including
+		# elliptical pipes. In world space logical X is mirrored and height is Y.
+		var contact := _sim.query.project_to_surface(st.surface_id, p.x, p.y, p.z)
+		var normal: Vector3 = contact.get("normal", Vector3(0, 0, 1))
+		tilt = atan2(normal.x, normal.z)
 		_carry_tilt = tilt
 	elif st.is_airborne():
 		# Transfer: lerp carry lean toward the destination lip/peak.

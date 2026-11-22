@@ -10,6 +10,7 @@ func run() -> bool:
 		and _lerp_flags()
 		and _lerp_yaw_rebase_snaps()
 		and _centered_y_turn_presentation()
+		and _grounded_board_follows_surface()
 		and _board_yaw_tracker_rules()
 		and _board_yaw_depth_turn_not_persisted()
 		and _player_pose_snapshots_track_board_yaw()
@@ -182,6 +183,48 @@ func _centered_y_turn_presentation() -> bool:
 		return false
 	presenter.free()
 	return true
+
+
+## The plane published to the board must follow the local secant of the compiled
+## mesh profile on both slope sides, independently of facing or direction of roll.
+func _grounded_board_follows_surface() -> bool:
+	var player = _PlayerScript.new()
+	var depth := PseudoDepthBody.new()
+	depth.name = "PseudoDepthBody"
+	player.add_child(depth)
+	(Engine.get_main_loop() as SceneTree).root.add_child(player)
+	var sim := PlayerSim.new()
+	player._sim = sim
+	var ok := true
+	for shape in ["pipe", "ramp"]:
+		var source := FileAccess.get_file_as_string("res://tests/levels/runtime/%s.ssk" % shape)
+		for rise in [40.0, 80.0]:
+			if not sim.setup_from_text(source.replace("ssk 2", "ssk 2\nstep_height %s" % rise), "board_tilt"):
+				ok = false
+				break
+			var slopes := sim.model.pipes if shape == "pipe" else sim.model.ramps
+			if slopes.size() != 2:
+				push_error("Board fixture must contain a left and a right slope")
+				ok = false
+			for slope in slopes.values():
+				var z: float = (slope.z_min + slope.z_max) * 0.5
+				for u: float in [0.125, 0.5, 0.875]:
+					var theta := u * PI * 0.5
+					sim.state.surface_id = slope.id
+					sim.state.u = u
+					sim.state.position = Vector3(slope.x_at_theta(z, theta), z, slope.height_at_theta(z, theta))
+					player._sync_from_sim()
+					player._capture_pose_snapshots()
+					var tilt: float = player._pose_curr.surface_tilt
+					var normal := Vector2(-sin(tilt), cos(tilt))
+					var dx: float = slope.x_at_theta(z, theta + 0.01) - slope.x_at_theta(z, theta - 0.01)
+					var dh: float = slope.height_at_theta(z, theta + 0.01) - slope.height_at_theta(z, theta - 0.01)
+					var tangent := Vector2(-dx, dh).normalized()
+					if absf(normal.dot(tangent)) > 0.001:
+						push_error("Board misses %s ride plane, rise %s at u=%s" % [slope.id, rise, u])
+						ok = false
+	player.free()
+	return ok
 
 
 func _board_yaw_tracker_rules() -> bool:

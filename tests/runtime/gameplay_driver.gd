@@ -4,7 +4,7 @@ extends Node
 ## Observations follow Player. Presentation state is read only.
 const DIAGNOSTICS := preload("res://tests/support/runtime_diagnostics.gd")
 const OBSERVER := preload("res://tests/runtime/physics_observer.gd")
-const SCENARIOS := ["spawn", "gameplay", "air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return", "touch-tricks", "practice", "all"]
+const SCENARIOS := ["spawn", "gameplay", "air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return", "touch-tricks", "ramp-ride", "practice", "all"]
 const FIXTURES := "res://tests/levels/runtime/"
 
 var report: Dictionary = {"schema_version": 1, "completed": false, "checks": [], "errors": [], "screenshots": [], "scenarios": [], "checkpoints": {}, "failure_traces": [], "recordings": []}
@@ -135,7 +135,7 @@ func _run() -> void:
 		report["escape_ok"] = report.errors.is_empty()
 	if scenario == "gameplay" or scenario == "all":
 		await _gameplay()
-	var stories: Array = ["air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return", "touch-tricks", "practice"] if scenario == "all" else [scenario]
+	var stories: Array = ["air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return", "touch-tricks", "ramp-ride", "practice"] if scenario == "all" else [scenario]
 	for story in stories:
 		if story not in ["spawn", "gameplay"]:
 			await _story(story)
@@ -348,6 +348,8 @@ func _story(story: String) -> void:
 			await _offset_acid_story()
 		"ramp-peak":
 			await _ramp_story()
+		"ramp-ride":
+			await _ramp_ride_story()
 		"grind":
 			await _grind_story()
 		"fall":
@@ -652,6 +654,40 @@ func _ramp_story() -> void:
 	_checkpoint("ramp_peak")
 	_check("ramp_peak:free_air", reached and sim.state.velocity.x > 0 and sim.state.velocity.z > 0 and not sim.state.is_hanging() and sim.state.free_air_upright, _snapshot())
 	await _capture("ramp-peak")
+
+
+func _ramp_ride_story() -> void:
+	if not await _load_level(FIXTURES + "ramp.ssk"):
+		return
+	var sim := _sim()
+	var board := get_tree().current_scene.get_node("World3D/PlayerVisual/Board") as Node3D
+	_axis(JOY_AXIS_LEFT_X, 0.5, 1)
+	var reached := await _until(func(): return (sim.state.is_grounded()
+		and sim.model.ramps.has(sim.state.surface_id) and sim.state.u > 0.2), 150)
+	_axis(JOY_AXIS_LEFT_X, 0.0, 1)
+	if not _check("ramp_ride:reached_uphill", reached and sim.state.tangent_velocity.x > 0.0, _snapshot()):
+		return
+	var ramp_id := sim.state.surface_id
+	for pass_name in ["uphill", "downhill"]:
+		if pass_name == "downhill":
+			reached = await _until(func(): return (sim.state.surface_id == ramp_id
+				and sim.state.tangent_velocity.x < -60.0), 120)
+			if not _check("ramp_ride:rolled_downhill", reached, _snapshot()):
+				return
+		await RenderingServer.frame_post_draw
+		var at := sim.state.position
+		var contact := sim.query.project_to_surface(ramp_id, at.x, at.y, at.z)
+		var normal: Vector3 = contact.normal
+		var world_normal := Vector3(-normal.x, normal.z, normal.y)
+		var angle_error := rad_to_deg(board.global_basis.y.angle_to(world_normal))
+		var surface_angle := rad_to_deg(world_normal.angle_to(Vector3.UP))
+		_check("ramp_ride:" + pass_name + "_board_on_plane", sim.state.surface_id == ramp_id
+			and absf(surface_angle - rad_to_deg(atan2(40.0, 47.0))) < 0.01 and angle_error < 1.0,
+			{"ground_degrees": surface_angle, "board_error_degrees": angle_error, "state": _snapshot()})
+		_checkpoint("ramp_ride_" + pass_name)
+		await _capture("ramp-ride-" + pass_name)
+	reached = await _until(func(): return sim.state.is_grounded() and sim.model.patches.has(sim.state.surface_id), 120)
+	_check("ramp_ride:roll_away", reached and not sim.state.falling, _snapshot())
 
 
 func _grind_story() -> void:
