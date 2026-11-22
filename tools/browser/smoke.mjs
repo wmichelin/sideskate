@@ -296,13 +296,10 @@ async function phoneTutorial() {
   check('phone:tutorial_tap_opens_lesson', menuTitle(ready) < MENU_WORDMARK_FRACTION && difference(menu, ready) > 0.08);
   const cdp = await context.newCDPSession(page);
   const ollie = await touchPoint(page, 1110, 560);
+  // A short initial press releases well before the takeoff stripe. The full
+  // meter is tested on a fresh start because holding Ollie also propels the rider.
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...ollie, id: 0 }] });
-  await sleep(750);
-  const charged = await snapshot(page, 'phone-tutorial-charged');
-  const brightGold = (r, g, b) => r > 195 && g > 125 && r > b * 1.6;
-  const addedCharge = pixelsIn(charged, card, brightGold) - pixelsIn(ready, card, brightGold);
-  check('phone:held_ollie_fills_charge_meter', addedCharge > 0.012, { added_gold_fraction: addedCharge });
-  // Release from a standstill, far short of the painted stripe.
+  await sleep(80);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await sleep(1500);
   const missed = await snapshot(page, 'phone-tutorial-missed');
@@ -315,6 +312,13 @@ async function phoneTutorial() {
   const resetDifference = difference(ready, reset, card);
   check('phone:one_tap_retry_restores_lesson', missedDifference > 0.012 && resetDifference < 0.003,
     { changed_fraction_from_first_lesson: resetDifference, css_tap: retry });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...ollie, id: 0 }] });
+  await sleep(350);
+  const charged = await snapshot(page, 'phone-tutorial-charged');
+  const brightGold = (r, g, b) => r > 195 && g > 125 && r > b * 1.6;
+  const addedCharge = pixelsIn(charged, card, brightGold) - pixelsIn(ready, card, brightGold);
+  check('phone:held_ollie_fills_charge_meter', addedCharge > 0.012, { added_gold_fraction: addedCharge });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await context.close();
 }
 
