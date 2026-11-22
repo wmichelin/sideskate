@@ -21,6 +21,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/line_guide.tscn" id="23_guide"]
 [ext_resource type="Script" path="res://scripts/rendering_3d/park_markings.gd" id="24_markings"]
+[ext_resource type="PackedScene" path="res://scenes/skate_audio.tscn" id="25_audio"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.09
@@ -43,6 +44,8 @@ script = ExtResource("7_main")
 [node name="PauseMenu" parent="." unique_id=1835393424 instance=ExtResource("19_pause")]
 
 [node name="TouchControls" parent="." instance=ExtResource("21_touch")]
+
+[node name="SkateAudio" parent="." instance=ExtResource("25_audio")]
 
 [node name="World3D" type="Node3D" parent="." unique_id=266196311]
 

@@ -129,6 +129,8 @@ the skater attaches to **RiderFall** while **BoardFall** tumbles separately;
 both bodies are visual-only. The camera tracks RiderFall X while holding world
 Y/Z from fall start, then resumes full follow after recovery.
 
+Skating sound follows completed physics ticks. Wheels roll on ground, trucks scrape on a rail, and speed changes their pitch and volume. A successful ollie, a clean landing, and the start of a fall each sound once. The scene tree pauses these gameplay sounds with the pause menu.
+
 ## Debug overlays
 
 Gated by autoload `DebugTools` (`OS.is_debug_build()` or export feature `debug_tools`). Force off: `godot --path . -- --no-debug-tools`.

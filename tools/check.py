@@ -165,6 +165,20 @@ def tests(binary: str, out: Path, args, env: dict[str, str]) -> None:
     print(f"PASS: {report['check_count']} test cases")
 
 
+def audio(binary: str, out: Path, args, env: dict[str, str]) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    destination = out / "report.json"
+    destination.unlink(missing_ok=True)
+    log = out / "engine.log"
+    command = [binary, "--headless", "--audio-driver", "Dummy", "--path", str(ROOT),
+               "--script", "res://tests/runtime/verify_skate_audio.gd", "--", str(out), "--no-debug-tools"]
+    code = run(command, log, args.timeout, env)
+    report = validate_report(destination)
+    if code or log_errors(log):
+        raise RuntimeError(f"Native audio verification failed: {log}")
+    print(f"PASS: {report['check_count']} skating sound checks; capture: {report['wav']}")
+
+
 def gameplay(binary: str, out: Path, args, env: dict[str, str], *, capture_only=False) -> None:
     level = args.level or "plaza_default"
     level_name = Path(level).stem
@@ -317,7 +331,7 @@ def replay_rates(binary: str, out: Path, args, env: dict[str, str]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["setup", "tests", "gameplay", "render", "all", "replay", "export", "web"])
+    parser.add_argument("command", choices=["setup", "tests", "audio", "gameplay", "render", "all", "replay", "export", "web"])
     parser.add_argument("--web", action="store_true", help="Also install Web export templates during setup")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--timeout", type=float, default=180)
@@ -347,6 +361,8 @@ def main() -> int:
     import_project(binary, out, args.timeout, env)
     if args.command in ("tests", "all"):
         tests(binary, out, args, env)
+    if args.command in ("audio", "all"):
+        audio(binary, out / "audio", args, env)
     if args.command in ("gameplay", "all"):
         gameplay(binary, out / "gameplay", args, env)
     if args.command == "render":

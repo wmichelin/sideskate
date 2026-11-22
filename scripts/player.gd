@@ -2,6 +2,9 @@ extends CharacterBody3D
 ## Thin CharacterBody3D shell: PlayerSim is the sole gameplay authority.
 ## PseudoDepthBody + pose snapshots feed 3D presenters only.
 
+## Presentation observes the same successful pop that the animation consumes.
+signal completed_tick(state: SimState, popped: bool)
+
 const _WorldSpace := preload("res://scripts/world_space.gd")
 const _CollisionLayers := preload("res://scripts/physics/collision_layers.gd")
 const _LogicalPose := preload("res://scripts/logical_pose.gd")
@@ -57,6 +60,7 @@ var _pose_prev
 var _pose_curr
 var _pose_snap_ready: bool = false
 var _model_hash: String = ""
+var _animation_pop_pending: bool = false
 var _death_busy: bool = false
 var _death_ticks_remaining: int = 0
 var _death_overlay: Node
@@ -108,6 +112,7 @@ func _boot_sim() -> void:
 	if depth != null:
 		depth.z_min = _level.z_min
 		depth.z_max = _level.z_max
+	_animation_pop_pending = false
 	_sim = PlayerSim.new()
 	_sync_tuning_to_sim()
 	if not _sim.setup_from_model(_level.model):
@@ -167,8 +172,11 @@ func _physics_process(_delta: float) -> void:
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.
 	_sim.tick(SimTolerances.FIXED_DT)
+	_animation_pop_pending = _sim.ollie_just_popped
+	_sim.ollie_just_popped = false
 	_sync_from_sim()
 	_capture_pose_snapshots()
+	completed_tick.emit(_sim.state, _animation_pop_pending)
 	if not _sim.state.alive:
 		_begin_death()
 
@@ -482,10 +490,9 @@ func ollie_charge_frac() -> float:
 
 ## Presentation: true once after a successful ollie pop; clears on read.
 func consume_ollie_pop() -> bool:
-	if _sim == null or not _sim.ollie_just_popped:
-		return false
-	_sim.ollie_just_popped = false
-	return true
+	var popped := _animation_pop_pending
+	_animation_pop_pending = false
+	return popped
 
 
 ## Logical vertical velocity while airborne (0 on ground). Presentation sync.

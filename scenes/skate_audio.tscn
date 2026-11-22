@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/skate_audio.gd" id="1_script"]
+[ext_resource type="AudioStream" path="res://assets/audio/wheels.wav" id="wheels"]
+[ext_resource type="AudioStream" path="res://assets/audio/rail.wav" id="rail"]
+[ext_resource type="AudioStream" path="res://assets/audio/pop.wav" id="pop"]
+[ext_resource type="AudioStream" path="res://assets/audio/landing.wav" id="landing"]
+[ext_resource type="AudioStream" path="res://assets/audio/fall.wav" id="fall"]
+
+[node name="SkateAudio" type="Node"]
+script = ExtResource("1_script")
+wheels = ExtResource("wheels")
+rail = ExtResource("rail")
+pop = ExtResource("pop")
+landing = ExtResource("landing")
+fall = ExtResource("fall")
+
+[node name="Contact" type="AudioStreamPlayer" parent="."]
+
+[node name="Impact" type="AudioStreamPlayer" parent="."]

@@ -54,6 +54,7 @@ and no unexpected engine/script errors or invariant diagnostics.
 For focused iteration:
 
 ```bash
+./tools/check.sh audio               # verify skate cues and capture the native audio mix
 ./tools/check.sh tests
 ./tools/check.sh tests --test test_sim_replay.gd
 ./tools/check.sh tests --test test_sim_replay.gd --sim-soak --no-debug-tools
