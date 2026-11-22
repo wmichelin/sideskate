@@ -155,7 +155,7 @@ if __name__ == "__main__":
         if args.setup:
             setup(args.web)
         else:
-            print(resolve())
+            print(resolve(web=args.web))
     except (RuntimeError, OSError, subprocess.SubprocessError) as error:
         print(f"error: {error}", file=sys.stderr)
         sys.exit(1)

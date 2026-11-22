@@ -9,7 +9,7 @@ ITCH_TARGET="${ITCH_TARGET:-wmichelin/sideskater:html5}"
 EXPORT_HTML="$ROOT/build/html5/index.html"
 DRY_RUN="${DRY_RUN:-0}"
 
-GODOT_BIN="$(python3 "$ROOT/tools/godot.py")"
+GODOT_BIN="$(python3 "$ROOT/tools/godot.py" --web)"
 VERSION_LINE="$("$GODOT_BIN" --version 2>/dev/null || true)"
 if [[ ! "$VERSION_LINE" =~ ^4\.7 ]]; then
 	echo "error: need Godot 4.7.x (got: ${VERSION_LINE:-unknown})" >&2
