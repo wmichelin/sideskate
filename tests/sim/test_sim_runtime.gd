@@ -7590,7 +7590,7 @@ func _transfer_rejects_below_hang_lip_after_floor_ollie() -> bool:
 	var z := 1700.0
 	var cx := float(l1r.coping_x_at(z))
 	var geom_h := float(sim.model.copings[l0l.coping_id].sample_at_z(z).height)
-	var hang_h := sim.query.transfer_hang_height(l0l.coping_id, z, geom_h)
+	var hang_h := sim.query.transfer_hang_height(l0l.coping_id, z)
 	if hang_h <= geom_h + 10.0:
 		push_error(
 			"below-hang transfer: expected WALL_EXTENSION hang above geom (%.1f / %.1f)"

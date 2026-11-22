@@ -202,8 +202,11 @@ func transfer_candidates(state: SimState) -> Array:
 		SimKinds.PipeSide.LEFT if state.facing == "l" else SimKinds.PipeSide.RIGHT
 	)
 	var skip_cope := self_coping_id_for_transfer(state)
+	var cast_cells := SimTolerances.FACING_COPING_CELLS
+	if state.is_airborne() and state.velocity.z < 0.0:
+		cast_cells = SimTolerances.ACID_COPING_CELLS
 	for c in copings_in_direction(
-		state.position.x, state.position.y, state.position.z, face_dir
+		state.position.x, state.position.y, state.position.z, face_dir, cast_cells
 	):
 		if int(c.side) == skip_side:
 			continue
@@ -212,8 +215,8 @@ func transfer_candidates(state: SimState) -> Array:
 		# Gate on hang lip, not raw geometric pipe lip — WALL_EXTENSION targets
 		# sit ~one story above the pipe radius. Accepting between those heights
 		# builds an unreachable plan that snaps X and never touches.
-		var hang_h := transfer_hang_height(str(c.coping_id), state.position.y, float(c.height))
-		if state.position.z <= hang_h + SimTolerances.CONTACT_EPS:
+		var hang_h := transfer_hang_height(str(c.coping_id), state.position.y)
+		if is_nan(hang_h) or state.position.z <= hang_h + SimTolerances.CONTACT_EPS:
 			continue
 		var ranked: Dictionary = c.duplicate()
 		ranked["height"] = hang_h
@@ -221,15 +224,10 @@ func transfer_candidates(state: SimState) -> Array:
 	return out
 
 
-## Hang-touch height for a transfer destination at depth z (wall top preferred).
-func transfer_hang_height(coping_id: String, z: float, fallback: float) -> float:
+## Only an open pipe or wall anchor can receive a transfer.
+func transfer_hang_height(coping_id: String, z: float) -> float:
 	var hang_edge := open_hang_edge_for_coping(coping_id, z)
-	if hang_edge == null:
-		return fallback
-	var anchor := edge_anchor_sample(hang_edge, z)
-	if anchor.is_empty():
-		return fallback
-	return float(anchor.height)
+	return float(edge_anchor_sample(hang_edge, z).get("height", NAN))
 
 
 func self_coping_id_for_transfer(state: SimState) -> String:
@@ -275,13 +273,12 @@ func open_hang_edge_for_coping(coping_id: String, z: float) -> TopologyEdge:
 ## overshoot past the plane still counts so crossing a shared cope X does not
 ## instantly drop the target.
 func copings_in_direction(
-	x: float, z: float, h: float, direction: float, max_cells: int = -1
+	x: float, z: float, h: float, direction: float, max_cells: int
 ) -> Array:
 	var out: Array = []
 	if model == null or absf(direction) < 0.001:
 		return out
-	var cells := max_cells if max_cells > 0 else SimTolerances.FACING_COPING_CELLS
-	var max_dist := float(cells) * model.cell_w + SimTolerances.ALIGN_EPS
+	var max_dist := float(max_cells) * model.cell_w + SimTolerances.ALIGN_EPS
 	var dir := signf(direction)
 	var behind_slop := SimTolerances.CAPSULE_RADIUS
 	for cid in model.all_coping_ids():

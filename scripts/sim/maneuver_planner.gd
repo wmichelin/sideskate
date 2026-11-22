@@ -38,13 +38,7 @@ func try_transfer(state: SimState) -> Dictionary:
 		else Vector3(state.tangent_velocity.x, state.tangent_velocity.y, 0.0)
 	)
 	plan.land_x = land_x
-	# Touch height = hang lip (wall top / open cope), not raw geometric pipe lip.
-	# Candidates already store hang height; re-sample so plan matches the gate.
-	plan.land_height = query.transfer_hang_height(
-		dest_id, state.position.y, float(c.height)
-	)
-	if state.position.z <= plan.land_height + SimTolerances.CONTACT_EPS:
-		return _reject("below dest hang lip")
+	plan.land_height = float(c.height)
 	plan.hold_facing = state.facing
 	# Geometric dest lip lean (matches hang after re-anchor). Presentation
 	# rolls start → upright at apex → dest (never the inverted half).
