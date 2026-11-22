@@ -23,8 +23,9 @@
   button:disabled { opacity: .5; cursor: default }
   a, .frame { color: var(--accent) }
   video { display: block; width: 100%; aspect-ratio: 16/9; max-height: 44vh; object-fit: contain; background: #10161a; border-radius: 6px }
-  #screen { display: block; width: 100%; padding: 0; border: 0; background: transparent }
+  #screen { position: relative; display: block; width: 100%; padding: 0; border: 0; background: transparent }
   #screen video { pointer-events: none }
+  #picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 6px; pointer-events: none }
   input[type=range] { display: block; width: 100%; margin: 14px 0; accent-color: var(--accent) }
   .tools { flex-wrap: wrap }
   #readout { margin-left: auto; font: 14px ui-monospace, monospace; color: var(--muted) }
@@ -55,7 +56,10 @@
 <div class="title-row"><h1 id="name">Trick review</h1><a id="reference" target="_blank" rel="noopener noreferrer" hidden>Open reference ↗</a></div>
 <main hidden>
   <section aria-label="Recorded trick">
-    <button id="screen" type="button" aria-label="Play video"><video id="movie" muted playsinline preload="auto"></video></button>
+    <button id="screen" type="button" aria-label="Play video">
+      <video id="movie" muted playsinline preload="auto"></video>
+      <canvas id="picture" aria-hidden="true"></canvas>
+    </button>
     <input id="scrub" type="range" min="0" value="0" step="1" aria-label="Review frame">
     <div class="tools">
       <button id="prev" aria-label="Previous frame">←</button><button id="play">Play</button><button id="next" aria-label="Next frame">→</button>
@@ -73,8 +77,10 @@
 <script>
   const el = id => document.getElementById(id);
   const movie = el('movie'), scrub = el('scrub'), body = el('body');
+  const picture = el('picture'), context = picture.getContext('2d');
   const drafts = new Map();
   let takes = [], take, frame = 0, notesKey = '', loading = false;
+  let paintedFrame = -1, animationRequest = 0;
   const frameName = n => 'Frame ' + n;
   const showError = e => { el('status').textContent = e.message; };
   async function json(url, opts) {
@@ -124,17 +130,29 @@
     el('play').textContent = label;
     el('screen').setAttribute('aria-label', label + ' video');
   }
-  movie.onplay = movie.onpause = updatePlayControls;
-  movie.onended = () => { if (movie.ended) replay(); };
-  if ('requestVideoFrameCallback' in movie) {
-    function presented(_, metadata) {
-      if (take && !movie.paused && !loading) drawFrame(Math.round(metadata.mediaTime * take.fps));
-      movie.requestVideoFrameCallback(presented);
-    }
-    movie.requestVideoFrameCallback(presented);
-  } else {
-    movie.ontimeupdate = () => { if (take && !movie.paused && !loading) drawFrame(Math.floor(movie.currentTime * take.fps)); };
+  // Embedded browsers can keep decoding after their video-frame callbacks stop.
+  // Paint the same frame the reviewer sees in the scrubber, including after seeks.
+  function paintPicture() {
+    if (loading || !take || movie.seeking || movie.readyState < movie.HAVE_CURRENT_DATA) return;
+    const n = Math.min(take.frames - 1, Math.floor(movie.currentTime * take.fps));
+    if (n === paintedFrame) return;
+    context.drawImage(movie, 0, 0, picture.width, picture.height);
+    paintedFrame = n;
+    if (!movie.paused) drawFrame(n);
   }
+  function animate() {
+    animationRequest = 0;
+    paintPicture();
+    if (!movie.paused && !movie.ended && !loading) animationRequest = requestAnimationFrame(animate);
+  }
+  movie.onplay = () => {
+    updatePlayControls();
+    if (!animationRequest) animationRequest = requestAnimationFrame(animate);
+  };
+  movie.onpause = updatePlayControls;
+  movie.onended = () => { if (movie.ended) replay(); };
+  movie.ontimeupdate = paintPicture;
+  movie.onloadeddata = movie.onseeked = () => { paintedFrame = -1; paintPicture(); };
   el('play').onclick = el('screen').onclick = togglePlay;
   el('replay').onclick = replay;
   el('prev').onclick = () => seek(frame - 1);
@@ -185,6 +203,7 @@
     const filename = selected.mp4 && movie.canPlayType('video/mp4') ? 'take.mp4' : 'take.webm';
     movie.onloadedmetadata = () => {
       movie.onloadedmetadata = null;
+      picture.width = movie.videoWidth; picture.height = movie.videoHeight; paintedFrame = -1;
       loading = false; document.querySelector('main').hidden = false;
       movie.playbackRate = Number(el('speed').value); seek(initial);
     };

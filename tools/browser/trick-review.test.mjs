@@ -62,7 +62,7 @@ test('a note stays on the originally reviewed frame and revision', { timeout: 40
         ctx.drawImage(image, 0, 0, 1, 1);
         return ctx.getImageData(0, 0, 1, 1).data[0];
       };
-      return Math.abs(shade(still) - shade(document.querySelector('video')));
+      return Math.abs(shade(still) - shade(document.querySelector('#picture')));
     });
     assert.ok(shadeDifference < 5, 'The paused recording matches the selected keyframe');
     await page.locator('#takes').selectOption('ollie-v2');
@@ -86,6 +86,8 @@ test('a note stays on the originally reviewed frame and revision', { timeout: 40
 test('a phone can loop the clip, replay from the end and play after scrubbing to zero', { timeout: 40000 }, () =>
   withReviewRoom(async (browser, url) => {
     const page = await browser.newPage(devices['Pixel 7']);
+    // Embedded WebKit can advertise frame callbacks while delivering none after a seek.
+    await page.addInitScript(() => { HTMLVideoElement.prototype.requestVideoFrameCallback = () => 1; });
     await page.goto(url + '?take=ollie-v1&frame=0');
     await page.locator('main:not([hidden])').waitFor();
     const media = await page.locator('video').evaluate(video => video.currentSrc);
@@ -122,8 +124,12 @@ test('a phone can loop the clip, replay from the end and play after scrubbing to
       const video = document.querySelector('video');
       return video.paused && !video.seeking && video.currentTime === 0 && document.querySelector('#scrub').value === '0';
     });
+    const startShade = await page.locator('#picture').evaluate(canvas => canvas.getContext('2d').getImageData(2, 2, 1, 1).data[0]);
     await page.getByRole('button', { name: 'Play', exact: true }).tap();
-    await page.waitForFunction(() => !document.querySelector('video').paused && Number(document.querySelector('#scrub').value) >= 4);
+    await page.waitForFunction(start => {
+      const pixel = document.querySelector('#picture').getContext('2d').getImageData(2, 2, 1, 1).data;
+      return !document.querySelector('video').paused && Number(document.querySelector('#scrub').value) >= 4 && pixel[0] > start + 20;
+    }, startShade);
 
     await page.getByRole('slider').press('End');
     assert.equal(await page.locator('#readout').textContent(), 'Frame 15 / 15');
