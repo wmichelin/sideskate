@@ -42,6 +42,12 @@ class ExportPromotion(unittest.TestCase):
     def engine(self, command, log, timeout, env):
         log.parent.mkdir(parents=True, exist_ok=True)
         log.write_text("")
+        if "res://tools/verification/prepare_export.gd" in command:
+            if self.mode == "catalog_exit":
+                return 1
+            if self.mode != "catalog_missing":
+                Path(command[-1]).write_text("production preset")
+            return 0
         if "--export-release" in command:
             self.assertEqual(self.preset.read_text(), "production preset")
             output = Path(command[-1]).parent
@@ -99,7 +105,7 @@ class ExportPromotion(unittest.TestCase):
         self.assertFalse(self.preset.exists())
 
     def test_export_failures_cannot_use_stale_files_or_replace_previous_build(self):
-        for self.mode in ("partial", "empty", "export_exit", "export_diagnostic", "timeout"):
+        for self.mode in ("catalog_exit", "catalog_missing", "partial", "empty", "export_exit", "export_diagnostic", "timeout"):
             with self.subTest(mode=self.mode), self.assertRaises(RuntimeError):
                 self.export()
             self.assert_preserved()

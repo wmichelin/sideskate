@@ -237,8 +237,13 @@ def export_web(binary: str, out: Path, args, env: dict[str, str]) -> Path:
     html = staged / "index.html"
     log = out / "web/export.log"
     try:
+        resolved = working / "export_presets.cfg"
+        catalog_log = out / "web/catalog.log"
+        code = run([binary, "--headless", "--path", str(ROOT), "--script", "res://tools/verification/prepare_export.gd", "--", str(resolved)], catalog_log, args.timeout, env)
+        if code or log_errors(catalog_log) or not resolved.is_file() or resolved.stat().st_size == 0:
+            raise RuntimeError(f"Could not prepare release export: {catalog_log}")
         try:
-            shutil.copyfile(ROOT / "export/html5_prod.cfg", preset)
+            shutil.copyfile(resolved, preset)
             code = run([binary, "--headless", "--path", str(ROOT), "--export-release", "HTML5 Prod", str(html)], log, args.timeout, env)
         finally:
             if previous is None:

@@ -98,6 +98,8 @@ jobs:
         run: |
           cp icon.svg release-package-canary.svg
           cp levels/layers.ssk release-package-canary.ssk
+          printf '[gd_scene format=3]\n\n[node name="LocalOnly" type="Node"]\n' > scenes/release-package-canary.tscn
+          printf 'class_name ReleasePackageCanary\nextends RefCounted\n' > scripts/release-package-canary.gd
       - run: ./tools/check.sh web --timeout 360
       - uses: actions/upload-artifact@v4
         if: always()
