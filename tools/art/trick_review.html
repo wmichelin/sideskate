@@ -6,7 +6,7 @@
 <style>
   :root { color-scheme: dark; font: 16px/1.45 "DejaVu Sans", system-ui, sans-serif; color: #e9ebe6; background: #161a1b; --muted: #afbab6; --line: #3b4240; --accent: #ffcb79 }
   * { box-sizing: border-box }
-  body { max-width: 1250px; margin: auto; padding: 22px clamp(16px,4vw,56px) 40px }
+  body { max-width: 1250px; margin: auto; padding: 22px clamp(16px,4vw,56px) 40px; touch-action: manipulation }
   header, .bar, .title-row, .tools, .note-meta { display: flex; align-items: center; gap: 10px }
   header { justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid var(--line) }
   header strong { font-size: 15px; letter-spacing: .09em }
@@ -23,6 +23,8 @@
   button:disabled { opacity: .5; cursor: default }
   a, .frame { color: var(--accent) }
   video { display: block; width: 100%; aspect-ratio: 16/9; max-height: 44vh; object-fit: contain; background: #10161a; border-radius: 6px }
+  #screen { display: block; width: 100%; padding: 0; border: 0; background: transparent }
+  #screen video { pointer-events: none }
   input[type=range] { display: block; width: 100%; margin: 14px 0; accent-color: var(--accent) }
   .tools { flex-wrap: wrap }
   #readout { margin-left: auto; font: 14px ui-monospace, monospace; color: var(--muted) }
@@ -53,10 +55,11 @@
 <div class="title-row"><h1 id="name">Trick review</h1><a id="reference" target="_blank" rel="noopener noreferrer" hidden>Open reference ↗</a></div>
 <main hidden>
   <section aria-label="Recorded trick">
-    <video id="movie" muted loop playsinline></video>
+    <button id="screen" type="button" aria-label="Play video"><video id="movie" muted playsinline preload="auto"></video></button>
     <input id="scrub" type="range" min="0" value="0" step="1" aria-label="Review frame">
     <div class="tools">
       <button id="prev" aria-label="Previous frame">←</button><button id="play">Play</button><button id="next" aria-label="Next frame">→</button>
+      <button id="replay" type="button">Replay</button>
       <select id="speed" aria-label="Playback speed"><option value=".25">¼ speed</option><option value=".5" selected>½ speed</option><option value="1">Full speed</option></select>
       <span id="readout"></span>
     </div>
@@ -71,7 +74,7 @@
   const el = id => document.getElementById(id);
   const movie = el('movie'), scrub = el('scrub'), body = el('body');
   const drafts = new Map();
-  let takes = [], take, frame = 0, objectUrl = '', notesKey = '', loading = false;
+  let takes = [], take, frame = 0, notesKey = '', loading = false;
   const frameName = n => 'Frame ' + n;
   const showError = e => { el('status').textContent = e.message; };
   async function json(url, opts) {
@@ -94,18 +97,35 @@
     el('prev').disabled = frame === 0;
     el('next').disabled = frame === take.frames - 1;
   }
-  function seek(n) {
+  function seek(n, updateLink = true) {
     movie.pause();
     drawFrame(n);
-    movie.currentTime = (frame + .25) / take.fps;
-    history.replaceState(null, '', frameLink(frame));
+    movie.currentTime = frame === 0 ? 0 : (frame + .25) / take.fps;
+    if (updateLink) history.replaceState(null, '', frameLink(frame));
+  }
+  function playMovie() {
+    movie.play().catch(e => { if (e.name !== 'AbortError') showError(e); });
+  }
+  function replay() {
+    if (loading || !take) return;
+    movie.pause();
+    movie.currentTime = 0;
+    drawFrame(0);
+    playMovie();
   }
   function togglePlay() {
-    if (movie.paused) movie.play().catch(showError);
+    if (loading || !take) return;
+    if (movie.ended || (movie.paused && frame === take.frames - 1)) replay();
+    else if (movie.paused) playMovie();
     else { movie.pause(); history.replaceState(null, '', frameLink(frame)); }
   }
-  movie.onplay = () => { el('play').textContent = 'Pause'; };
-  movie.onpause = () => { el('play').textContent = 'Play'; };
+  function updatePlayControls() {
+    const label = movie.paused ? 'Play' : 'Pause';
+    el('play').textContent = label;
+    el('screen').setAttribute('aria-label', label + ' video');
+  }
+  movie.onplay = movie.onpause = updatePlayControls;
+  movie.onended = () => { if (movie.ended) replay(); };
   if ('requestVideoFrameCallback' in movie) {
     function presented(_, metadata) {
       if (take && !movie.paused && !loading) drawFrame(Math.round(metadata.mediaTime * take.fps));
@@ -115,10 +135,12 @@
   } else {
     movie.ontimeupdate = () => { if (take && !movie.paused && !loading) drawFrame(Math.floor(movie.currentTime * take.fps)); };
   }
-  el('play').onclick = togglePlay;
+  el('play').onclick = el('screen').onclick = togglePlay;
+  el('replay').onclick = replay;
   el('prev').onclick = () => seek(frame - 1);
   el('next').onclick = () => seek(frame + 1);
-  scrub.oninput = () => seek(Number(scrub.value));
+  scrub.oninput = () => seek(Number(scrub.value), false);
+  scrub.onchange = () => history.replaceState(null, '', frameLink(frame));
   el('speed').onchange = () => { movie.playbackRate = Number(el('speed').value); };
 
   async function refreshNotes() {
@@ -160,18 +182,14 @@
       number.textContent = frameName(p.frame); img.src = '/media/' + id + '/pose-' + i + '.jpg'; img.alt = '';
       button.append(img, label, number); button.onclick = () => seek(p.frame); el('poses').append(button);
     }
-    const response = await fetch('/media/' + id + '/take.webm');
-    if (!response.ok) throw new Error('The recording could not be opened.');
-    const clip = await response.blob();
-    if (take !== selected) return;
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
-    objectUrl = URL.createObjectURL(clip);
-    movie.onloadeddata = () => {
+    const filename = selected.mp4 && movie.canPlayType('video/mp4') ? 'take.mp4' : 'take.webm';
+    movie.onloadedmetadata = () => {
+      movie.onloadedmetadata = null;
       loading = false; document.querySelector('main').hidden = false;
       movie.playbackRate = Number(el('speed').value); seek(initial);
     };
     movie.onerror = () => showError(new Error('This browser could not decode the recording.'));
-    movie.src = objectUrl;
+    movie.src = '/media/' + id + '/' + filename;
     await refreshNotes();
   }
   el('takes').onchange = () => openTake(el('takes').value).catch(showError);

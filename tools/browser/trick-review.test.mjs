@@ -6,9 +6,9 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { chromium } from 'playwright';
+import { chromium, devices } from 'playwright';
 
-test('a note stays on the originally reviewed frame and revision', { timeout: 40000 }, async () => {
+async function withReviewRoom(check) {
   const root = await mkdtemp(join(tmpdir(), 'sideskate-trick-review-'));
   const tool = fileURLToPath(new URL('../art/trick_review.py', import.meta.url));
   const ffmpeg = process.env.FFMPEG || 'ffmpeg';
@@ -21,14 +21,26 @@ test('a note stays on the originally reviewed frame and revision', { timeout: 40
       execFileSync('python3', [tool, '--data', root, 'prepare', src, '--name', 'Ollie', '--revision', revision,
         '--fps', '12', '--frames', '16', '--pose', '2=Pop', '--pose', '10=Catch', '--ffmpeg', ffmpeg]);
     }
-    // Two revisions reuse the same frame numbers. Neither the draft nor the saved
-    // note should move when the reviewer scrubs, switches recordings, or reloads.
     server = spawn('python3', [tool, '--data', root, 'serve', '--port', '0'], { stdio: ['ignore', 'pipe', 'ignore'] });
     const lines = createInterface({ input: server.stdout });
     const first = await lines[Symbol.asyncIterator]().next();
     const url = first.value?.match(/http:\/\/127\.0\.0\.1:\d+\//)?.[0];
     assert.ok(url, 'Review room started');
     browser = await chromium.launch({ headless: true });
+    await check(browser, url);
+  } finally {
+    await browser?.close();
+    if (server && server.exitCode === null) {
+      const closed = new Promise(resolve => server.once('close', resolve));
+      server.kill();
+      await closed;
+    }
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+test('a note stays on the originally reviewed frame and revision', { timeout: 40000 }, () =>
+  withReviewRoom(async (browser, url) => {
     const page = await browser.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -69,13 +81,55 @@ test('a note stays on the originally reviewed frame and revision', { timeout: 40
     await page.locator('#takes').selectOption('ollie-v2');
     await page.getByText('No notes on this revision yet.').waitFor();
     assert.deepEqual(errors, []);
-  } finally {
-    await browser?.close();
-    if (server && server.exitCode === null) {
-      const closed = new Promise(resolve => server.once('close', resolve));
-      server.kill();
-      await closed;
-    }
-    await rm(root, { recursive: true, force: true });
-  }
-});
+  }));
+
+test('a phone can loop the clip, replay from the end and play after scrubbing to zero', { timeout: 40000 }, () =>
+  withReviewRoom(async (browser, url) => {
+    const page = await browser.newPage(devices['Pixel 7']);
+    await page.goto(url + '?take=ollie-v1&frame=0');
+    await page.locator('main:not([hidden])').waitFor();
+    const media = await page.locator('video').evaluate(video => video.currentSrc);
+    const full = await page.request.get(media);
+    const bytes = await full.body();
+    const range = await page.request.get(media, { headers: { Range: 'bytes=0-1' } });
+    assert.equal(range.status(), 206);
+    assert.equal(range.headers()['content-range'], 'bytes 0-1/' + bytes.length);
+    assert.deepEqual(await range.body(), bytes.subarray(0, 2));
+    const tail = await page.request.get(media, { headers: { Range: 'bytes=-8' } });
+    assert.deepEqual(await tail.body(), bytes.subarray(-8));
+    const outside = await page.request.get(media, { headers: { Range: 'bytes=' + bytes.length + '-' } });
+    assert.equal(outside.status(), 416);
+
+    const next = await page.getByRole('button', { name: 'Next frame' }).boundingBox();
+    const x = next.x + next.width / 2, y = next.y + next.height / 2;
+    await page.touchscreen.tap(x, y);
+    await page.touchscreen.tap(x, y);
+    assert.equal(await page.locator('#readout').textContent(), 'Frame 2 / 15');
+    assert.equal(await page.evaluate(() => visualViewport.scale), 1);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).touchAction), 'manipulation');
+
+    await page.locator('#speed').selectOption('1');
+    await page.evaluate(() => {
+      window.completedPasses = 0;
+      document.querySelector('video').addEventListener('ended', () => window.completedPasses++);
+    });
+    await page.getByRole('button', { name: 'Play video' }).tap();
+    await page.waitForFunction(() => window.completedPasses >= 2 && Number(document.querySelector('#scrub').value) >= 3);
+    await page.getByRole('button', { name: /Catch Frame 10/ }).tap();
+    const slider = await page.getByRole('slider').boundingBox();
+    await page.touchscreen.tap(slider.x + 1, slider.y + slider.height / 2);
+    await page.waitForFunction(() => {
+      const video = document.querySelector('video');
+      return video.paused && !video.seeking && video.currentTime === 0 && document.querySelector('#scrub').value === '0';
+    });
+    await page.getByRole('button', { name: 'Play', exact: true }).tap();
+    await page.waitForFunction(() => !document.querySelector('video').paused && Number(document.querySelector('#scrub').value) >= 4);
+
+    await page.getByRole('slider').press('End');
+    assert.equal(await page.locator('#readout').textContent(), 'Frame 15 / 15');
+    await page.getByRole('button', { name: 'Replay', exact: true }).tap();
+    await page.waitForFunction(() => {
+      const frame = Number(document.querySelector('#scrub').value);
+      return !document.querySelector('video').paused && frame > 0 && frame < 6;
+    });
+  }));

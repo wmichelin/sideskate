@@ -76,10 +76,43 @@ class ReviewHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-cache")
         self.end_headers()
-        self.wfile.write(body)
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
     def send_json(self, value, status=HTTPStatus.OK):
         self.send_data(json.dumps(value).encode(), "application/json", status)
+
+    def send_video(self, file):
+        size = file.stat().st_size
+        start, end = 0, size - 1
+        requested = self.headers.get("Range", "") if self.command == "GET" else ""
+        match = re.fullmatch(r"bytes=([0-9]{0,20})-([0-9]{0,20})", requested)
+        status = HTTPStatus.OK
+        if match and any(match.groups()):
+            first, last = match.groups()
+            if first:
+                start = int(first)
+                if last:
+                    end = min(end, int(last))
+            else:
+                start = max(0, size - int(last))
+            if start > end:
+                self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.end_headers()
+                return
+            status = HTTPStatus.PARTIAL_CONTENT
+        self.send_response(status)
+        self.send_header("Content-Type", "video/webm")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end - start + 1))
+        if status == HTTPStatus.PARTIAL_CONTENT:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.end_headers()
+        if self.command == "GET":
+            with file.open("rb") as movie:
+                movie.seek(start)
+                self.wfile.write(movie.read(end - start + 1))
 
     def take_dir(self, take):
         folder = self.server.data / take
@@ -92,6 +125,9 @@ class ReviewHandler(BaseHTTPRequestHandler):
             return True
         self.send_error(HTTPStatus.FORBIDDEN)
         return False
+
+    def do_HEAD(self):
+        self.do_GET()
 
     def do_GET(self):
         if not self.local_request():
@@ -114,7 +150,9 @@ class ReviewHandler(BaseHTTPRequestHandler):
             if kind == "media" and re.fullmatch(r"take\.webm|pose-[0-9]+\.jpg", resource):
                 file = self.server.data / take / resource
                 if file.is_file():
-                    return self.send_data(file.read_bytes(), "video/webm" if resource == "take.webm" else "image/jpeg")
+                    if resource == "take.webm":
+                        return self.send_video(file)
+                    return self.send_data(file.read_bytes(), "image/jpeg")
         self.send_error(HTTPStatus.NOT_FOUND)
 
     def do_POST(self):
