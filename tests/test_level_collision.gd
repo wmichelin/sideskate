@@ -24,19 +24,6 @@ func run() -> bool:
 		GameSession.pending_level_path = ""
 		return false
 
-	if level.spec == null:
-		var text := FileAccess.get_file_as_string("res://tests/levels/test_halfpipe.ssk")
-		var spec := LevelLoader.parse_text(text, "test_halfpipe")
-		if spec == null:
-			push_error(LevelLoader.last_error)
-			main.queue_free()
-			return false
-		level.apply_spec(spec)
-		level.rebuilt.emit()
-
-	vis.call("rebuild")
-	col.set("build_bodies", true)
-	col.call("rebuild")
 	if int(vis.get("mesh_count")) <= 0:
 		push_error("visual mesh_count == 0")
 		main.queue_free()

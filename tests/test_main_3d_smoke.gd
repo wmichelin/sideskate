@@ -26,25 +26,13 @@ func run() -> bool:
 		GameSession.pending_level_path = ""
 		return false
 
-	# Force rebuild after level apply.
-	if level.spec == null:
-		var text := FileAccess.get_file_as_string("res://tests/levels/test_halfpipe.ssk")
-		var spec := LevelLoader.parse_text(text, "test_halfpipe")
-		if spec == null:
-			push_error(LevelLoader.last_error)
-			main.queue_free()
-			return false
-		level.apply_spec(spec)
-	vis.call("rebuild")
-	col.set("build_bodies", true)
-	col.call("rebuild")
 	if int(vis.get("mesh_count")) <= 0:
-		push_error("mesh_count == 0 after rebuild")
+		push_error("mesh_count == 0 after scene load")
 		main.queue_free()
 		GameSession.pending_level_path = ""
 		return false
 	if int(col.get("part_count")) <= 0:
-		push_error("collision part_count == 0 after rebuild")
+		push_error("collision part_count == 0 after scene load")
 		main.queue_free()
 		GameSession.pending_level_path = ""
 		return false

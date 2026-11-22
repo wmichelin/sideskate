@@ -4,7 +4,7 @@ extends Node
 ## Observations follow Player. Presentation state is read only.
 const DIAGNOSTICS := preload("res://tests/support/runtime_diagnostics.gd")
 const OBSERVER := preload("res://tests/runtime/physics_observer.gd")
-const SCENARIOS := ["spawn", "gameplay", "air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return", "touch-tricks", "ramp-ride", "practice", "all"]
+const SCENARIOS := ["spawn", "gameplay", "air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return", "touch-tricks", "ramp-ride", "park-load", "practice", "all"]
 const FIXTURES := "res://tests/levels/runtime/"
 
 var report: Dictionary = {"schema_version": 1, "completed": false, "checks": [], "errors": [], "screenshots": [], "scenarios": [], "checkpoints": {}, "failure_traces": [], "recordings": []}
@@ -135,7 +135,7 @@ func _run() -> void:
 		report["escape_ok"] = report.errors.is_empty()
 	if scenario == "gameplay" or scenario == "all":
 		await _gameplay()
-	var stories: Array = ["air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return", "touch-tricks", "ramp-ride", "practice"] if scenario == "all" else [scenario]
+	var stories: Array = ["air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return", "touch-tricks", "ramp-ride", "park-load", "practice"] if scenario == "all" else [scenario]
 	for story in stories:
 		if story not in ["spawn", "gameplay"]:
 			await _story(story)
@@ -350,6 +350,8 @@ func _story(story: String) -> void:
 			await _ramp_story()
 		"ramp-ride":
 			await _ramp_ride_story()
+		"park-load":
+			await _park_load_story()
 		"grind":
 			await _grind_story()
 		"fall":
@@ -642,6 +644,41 @@ func _complete_transfer_story(story: String, rising: bool) -> void:
 	_checkpoint(story + "_remount")
 	_check(story + ":target_remount", reached and sim.state.surface_id == target and not sim.state.falling, _snapshot())
 	await _capture(story)
+
+
+func _park_load_story() -> void:
+	# Count the real geometry objects entering the tree, including transient
+	# duplicates freed by the time the first complete frame is captured.
+	var created := {"meshes": 0, "bodies": 0}
+	var count_geometry := func(node: Node):
+		if node.has_meta("mesh_part_meta"):
+			if node is MeshInstance3D:
+				created.meshes += 1
+			elif node is StaticBody3D:
+				created.bodies += 1
+	get_tree().node_added.connect(count_geometry)
+	if await _load_level("res://levels/offset_demo.ssk"):
+		var main := get_tree().current_scene
+		var level := main.get_node("RampLevel") as RampLevel
+		var visual := main.get_node("World3D/LevelVisual3D") as LevelVisual3D
+		var collision := main.get_node("World3D/LevelCollision3D") as LevelCollision3D
+		for phase in ["load", "reload"]:
+			if phase == "reload":
+				created.meshes = 0
+				created.bodies = 0
+				_stop_recording()
+				var previous := level.model
+				if not _check("park:reload", level.reload() and level.model != previous):
+					break
+				_start_recording()
+			await _frames(2)
+			_check("park:" + phase + ":one_geometry_build",
+				visual.source_model == level.model and collision.source_model == level.model
+				and _sim().model == level.model and visual.mesh_count > 0 and collision.part_count > 0
+				and created.meshes == visual.mesh_count and created.bodies == collision.part_count,
+				{"meshes_created": created.meshes, "meshes_in_model": visual.mesh_count,
+				"bodies_created": created.bodies, "bodies_in_model": collision.part_count})
+	get_tree().node_added.disconnect(count_geometry)
 
 
 func _ramp_story() -> void:

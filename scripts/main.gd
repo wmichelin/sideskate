@@ -7,12 +7,6 @@ extends Node
 
 func _ready() -> void:
 	_setup_environment()
-	var vis3d := get_node_or_null("World3D/LevelVisual3D")
-	if vis3d != null and vis3d.has_method("rebuild"):
-		vis3d.call_deferred("rebuild")
-	var col3d := get_node_or_null("World3D/LevelCollision3D")
-	if col3d != null and col3d.has_method("rebuild"):
-		col3d.call_deferred("rebuild")
 	if _pause_menu != null:
 		_pause_menu.quit_to_menu.connect(_on_quit_to_menu)
 
