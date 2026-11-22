@@ -650,6 +650,8 @@ func _offset_acid_story() -> void:
 	var descending := await _until(func(): return sim.state.is_hanging() and sim.state.velocity.z < 0.0, 100)
 	if not _check("offset-acid:descending_air_out", descending, _snapshot()):
 		return
+	var hint: Label = get_tree().current_scene.get_node("LineGuide/%Hint")
+	_check("offset-acid:descent_prompt", "Press T now" in hint.text, {"hint": hint.text})
 	await _complete_transfer_story("offset-acid", false)
 
 
@@ -682,6 +684,8 @@ func _complete_transfer_story(story: String, rising: bool) -> void:
 	_check(story + ":target_remount", reached and sim.state.surface_id == target and not sim.state.falling, _snapshot())
 	await _capture(story)
 	if story == "offset-acid":
+		var hint: Label = get_tree().current_scene.get_node("LineGuide/%Hint")
+		_check("offset-acid:green_pipe_prompt", "down the green pipe" in hint.text, {"hint": hint.text})
 		reached = await _until(func():
 			var patch: SupportPatch = sim.model.patches.get(sim.state.surface_id)
 			return sim.state.is_grounded() and patch != null and patch.kind == SimKinds.SurfaceKind.FLOOR, 120)
@@ -692,6 +696,7 @@ func _complete_transfer_story(story: String, rising: bool) -> void:
 		await _ticks(5)
 		_check("offset-acid:roll_away", sim.state.alive and not sim.state.falling and sim.state.surface_id == floor_owner
 			and sim.state.position.x > floor_x + 5.0, _snapshot())
+		_check("offset-acid:bowl_prompt", "through the bowl" in hint.text, {"hint": hint.text})
 		_checkpoint("offset-acid_roll_away")
 		await _capture("offset-acid-roll-away")
 

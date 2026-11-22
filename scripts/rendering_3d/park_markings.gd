@@ -1,3 +1,4 @@
+class_name ParkMarkings
 extends MeshInstance3D
 ## Paint follows compiled geometry. All markings share one visual-only mesh.
 
@@ -6,6 +7,7 @@ const MINT := Color("#6ee6ba")
 const CHALK := Color("#dae3dd")
 
 @onready var level: RampLevel = $"../../RampLevel"
+var crossing_target: PipeSurface
 
 
 func _ready() -> void:
@@ -27,6 +29,7 @@ func _rebuild() -> void:
 	if level.level_path == "res://levels/offset_demo.ssk":
 		targets = SurfaceQuery.new(model).copings_in_direction(
 			model.spawn_x, model.spawn_z, model.spawn_height, 1.0, model.grid_w)
+	crossing_target = model.pipes.get(targets[1].coping.pipe_id) if targets.size() >= 2 else null
 	for id in model.all_pipe_ids():
 		var pipe: PipeSurface = model.pipes[id]
 		var color := CHALK.darkened(0.24)

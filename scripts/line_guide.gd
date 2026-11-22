@@ -3,6 +3,7 @@ extends CanvasLayer
 
 @onready var _level: RampLevel = $"../RampLevel"
 @onready var _player: Node = $"../Player"
+@onready var _markings: ParkMarkings = $"../World3D/ParkMarkings"
 @onready var _touch: TouchControls = $"../TouchControls"
 @onready var _title: Label = %Title
 @onready var _hint: Label = %Hint
@@ -42,11 +43,7 @@ func _physics_process(_delta: float) -> void:
 	var transfer := "Transfer" if touch else ("R2" if GameSession.using_gamepad else "T")
 	_retry.text = "Retry" if touch else ("Retry · Select" if GameSession.using_gamepad else "Retry · Backspace")
 	if not practice:
-		_title.text = "Offset Demo"
-		if sim.state.position.x > sim.model.spawn_x + 18.0 * sim.model.cell_w:
-			visible = false
-			return
-		_hint.text = "Coast up the gold lip. Press %s on descent to cross to green." % transfer
+		_show_crossing(sim, transfer)
 		return
 	_title.text = "First Line"
 	match sim.rail_line.phase:
@@ -66,3 +63,26 @@ func _physics_process(_delta: float) -> void:
 		RailLine.Phase.COMPLETE:
 			_title.text = "Clean line"
 			_hint.text = "Rail to roll-away. Free skate or retry."
+
+
+func _show_crossing(sim: PlayerSim, transfer: String) -> void:
+	var target := _markings.crossing_target
+	if target == null:
+		visible = false
+		return
+	var state := sim.state
+	var runout := target.x_at_theta(state.position.y, 0.0)
+	_title.text = "Offset Demo"
+	if state.falling:
+		_hint.text = "Retry to start at the gold lip."
+	elif state.has_maneuver() and state.maneuver.dest_coping_id == target.coping_id:
+		_hint.text = "Crossing to the green lip."
+	elif state.surface_id == target.id or (state.is_hanging() and sim.model.edges[state.hang_edge_id].from_surface_id == target.id):
+		_hint.text = "Coast down the green pipe into the bowl."
+	elif state.is_grounded() and state.position.x >= runout:
+		visible = state.position.x < runout + 6.0 * sim.model.cell_w
+		_hint.text = "Keep rolling through the bowl, or retry the crossing."
+	elif state.is_hanging():
+		_hint.text = ("Press %s now to cross to green." % transfer) if state.velocity.z < 0.0 else "Wait for the top, then transfer on the way down."
+	else:
+		_hint.text = "Coast up the gold lip. Press %s on descent to cross to green." % transfer
