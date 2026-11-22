@@ -10,7 +10,9 @@ var _old_accumulated: bool
 
 
 func cases() -> Array:
-	return ["pause_cancels_and_resumes", "touch_restores_after_gamepad", "cancel_preserves_physical_input", "focus_and_visibility_cancel", "teardown_releases_owned_actions"]
+	return ["pause_cancels_and_resumes", "touch_restores_after_gamepad", "cancel_preserves_physical_input", "focus_and_visibility_cancel", "teardown_releases_owned_actions",
+		"trick_buttons_accept_independent_holds", "trick_input_cancels_on_focus_loss",
+		"second_controller_steers_and_ollies"]
 
 
 func run() -> bool:
@@ -161,5 +163,73 @@ func teardown_releases_owned_actions() -> bool:
 	_touch.free()
 	var ok := _check(held and Input.is_action_pressed("move_right") and not Input.is_action_pressed("transfer"), "Exiting overlay must clear owned input and retain held physical input")
 	_key(false)
+	_teardown()
+	return ok
+
+func trick_buttons_accept_independent_holds() -> bool:
+	_setup()
+	_finger("StickBase", true, 0, Vector2(100, 0))
+	_finger("GrindButton", true, 1)
+	_finger("OllieButton", true, 2)
+	var ok := _check(Input.get_axis("move_left", "move_right") > 0.5
+		and Input.is_action_pressed("grind") and Input.is_action_pressed("ollie"),
+		"Independent fingers must steer, charge an ollie and hold grind")
+	_finger("OllieButton", false, 2)
+	ok = _check(Input.is_action_pressed("grind") and not Input.is_action_pressed("ollie"),
+		"Releasing ollie must keep the grind hold") and ok
+	_finger("GrindButton", false, 1)
+	for pair in [["SpinLeftButton", "rotate_left"], ["SpinRightButton", "rotate_right"]]:
+		_finger(pair[0], true, 1)
+		ok = _check(Input.is_action_pressed(pair[1]) and Input.is_action_pressed("move_right"),
+			"%s must work with the stick held" % pair[0]) and ok
+		_finger(pair[0], false, 1)
+		ok = _check(not Input.is_action_pressed(pair[1]), "%s must release its action" % pair[0]) and ok
+	_finger("StickBase", false)
+	_teardown()
+	return ok
+
+
+func trick_input_cancels_on_focus_loss() -> bool:
+	_setup()
+	_finger("SpinRightButton", true, 0)
+	_finger("GrindButton", true, 1)
+	var ok := _check(Input.is_action_pressed("rotate_right") and Input.is_action_pressed("grind"),
+		"Both trick buttons must engage before focus loss")
+	_touch.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	ok = _check(not Input.is_action_pressed("rotate_right") and not Input.is_action_pressed("grind"),
+		"Focus loss must clear all touch-owned trick holds") and ok
+	_finger("SpinRightButton", false, 0)
+	_finger("GrindButton", false, 1)
+	_touch.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	_finger("GrindButton", true, 1)
+	ok = _check(Input.is_action_pressed("grind"), "A fresh grind touch must work after focus returns") and ok
+	_finger("GrindButton", false, 1)
+	_teardown()
+	return ok
+
+
+func second_controller_steers_and_ollies() -> bool:
+	_setup()
+	var ok := true
+	for pair in [[JOY_AXIS_LEFT_X, -1.0, "move_left"], [JOY_AXIS_LEFT_X, 1.0, "move_right"],
+			[JOY_AXIS_LEFT_Y, -1.0, "move_up"], [JOY_AXIS_LEFT_Y, 1.0, "move_down"]]:
+		for strength: float in [pair[1], 0.0]:
+			var event := InputEventJoypadMotion.new()
+			event.device = 1
+			event.axis = pair[0]
+			event.axis_value = strength
+			Input.parse_input_event(event)
+			Input.flush_buffered_events()
+			ok = _check(is_equal_approx(Input.get_action_strength(pair[2]), absf(strength)),
+				"Controller 1 must own its %s press and release" % pair[2]) and ok
+	for down: bool in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.device = 1
+		event.button_index = JOY_BUTTON_A
+		event.pressed = down
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		ok = _check(Input.is_action_pressed("ollie") == down,
+			"The same controller must engage and release ollie") and ok
 	_teardown()
 	return ok

@@ -171,14 +171,14 @@ Tunable sim values sync into `SimTolerances` / `PlayerSim` each physics tick. Ca
 | [`rendering_3d/skater_animation_controller.gd`](../scripts/rendering_3d/skater_animation_controller.gd) | Gameplay-driven clip transitions and fixed-tick animation playback |
 | [`rendering_3d/fall_box_constraint.gd`](../scripts/rendering_3d/fall_box_constraint.gd) | RiderFall / BoardFall plane clamp (visual only) |
 | [`platform_caps.gd`](../scripts/platform_caps.gd) | OS feature gates (`should_show_touch_controls`) |
-| [`touch_controls.gd`](../scripts/touch_controls.gd) | Mobile in-level virtual stick / Ollie / Transfer / Pause |
+| [`touch_controls.gd`](../scripts/touch_controls.gd) | Mobile stick and action buttons |
 | [`tests/runtime/gameplay_driver.gd`](../tests/runtime/gameplay_driver.gd) | Real scene/input scenarios, checkpoints, screenshots and recordings |
 | [`tests/runtime/physics_observer.gd`](../tests/runtime/physics_observer.gd) | Observe scenario state after the player's physics tick |
 | [`tools/check.sh`](../tools/check.sh) | Supervised setup, tests, gameplay, render and local Web checks |
 
 ## Mobile touch controls
 
-When `PlatformCaps.should_show_touch_controls()` is true — native `OS.has_feature("mobile")`, or HTML5 phone/tablet (mobile UA, iPadOS touch, or `(pointer: coarse)`) — `TouchControls` overlays an in-level virtual stick, Ollie, Transfer, and Pause. Desktop web stays keyboard-only until a real screen touch enables the pad. Joypad input hides it; a new screen touch restores it. Controls synthesize the same InputMap actions as the keyboard, with separate device ownership. Pausing, hiding, losing focus, or leaving the scene cancels virtual holds while preserving held keyboard/gamepad inputs. Main/pause menus rely on ordinary Buttons (no virtual pad).
+When `PlatformCaps.should_show_touch_controls()` is true — native `OS.has_feature("mobile")`, or HTML5 phone/tablet (mobile UA, iPadOS touch, or `(pointer: coarse)`) — `TouchControls` overlays an in-level virtual stick, Ollie, Transfer, Grind, Spin L, Spin R, and Pause. Hold Ollie to charge and release it to jump. Hold Grind near a rail or a spin button in the air. Desktop web stays keyboard-only until a real screen touch enables the pad. Joypad input hides it; a new screen touch restores it. Controls synthesize the same InputMap actions as the keyboard, with separate device ownership. Pausing, hiding, losing focus, or leaving the scene cancels virtual holds while preserving held keyboard/gamepad inputs. Main/pause menus rely on ordinary Buttons (no virtual pad).
 
 ### Fall bout
 

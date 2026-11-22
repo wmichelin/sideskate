@@ -10,8 +10,13 @@ const MOVE_LEFT := &"move_left"
 const MOVE_RIGHT := &"move_right"
 const MOVE_UP := &"move_up"
 const MOVE_DOWN := &"move_down"
-const ACTION_OLLIE := &"ollie"
-const ACTION_TRANSFER := &"transfer"
+const ACTION_BUTTONS := {
+	&"ollie": "%OllieButton",
+	&"transfer": "%TransferButton",
+	&"grind": "%GrindButton",
+	&"rotate_left": "%SpinLeftButton",
+	&"rotate_right": "%SpinRightButton",
+}
 ## InputEventAction tracks this source separately from keyboard/gamepad events.
 ## Input.action_release would clear every device's state for the action.
 const TOUCH_INPUT_DEVICE := -100
@@ -22,8 +27,6 @@ const TOUCH_INPUT_DEVICE := -100
 @onready var _pause_btn: Button = %PauseButton
 @onready var _stick_base: Control = %StickBase
 @onready var _stick_knob: Control = %StickKnob
-@onready var _ollie_btn: Button = %OllieButton
-@onready var _transfer_btn: Button = %TransferButton
 
 var _pause_menu: Node = null
 var _joypad_hidden: bool = false
@@ -32,14 +35,10 @@ var _window_focused: bool = true
 var _joypad_hide_armed_msec: int = 0
 var _stick_active: bool = false
 var _stick_touch_index: int = -1
-var _ollie_held: bool = false
-var _transfer_held: bool = false
-var _move_held := {
-	"left": false,
-	"right": false,
-	"up": false,
-	"down": false,
-}
+## Only actions currently held by this overlay.
+var _held_actions: Dictionary[StringName, bool] = {}
+var _action_buttons: Dictionary[StringName, Button] = {}
+var _finger_actions: Dictionary[int, StringName] = {}
 
 
 static func axes_from_stick(v: Vector2, deadzone: float = STICK_DEADZONE) -> Dictionary:
@@ -68,10 +67,14 @@ func _ready() -> void:
 	_pause_menu = get_node_or_null(pause_menu_path)
 	_style_chrome()
 	_pause_btn.pressed.connect(_on_pause_pressed)
-	_ollie_btn.button_down.connect(func() -> void: _set_action(ACTION_OLLIE, true))
-	_ollie_btn.button_up.connect(func() -> void: _set_action(ACTION_OLLIE, false))
-	_transfer_btn.button_down.connect(func() -> void: _set_action(ACTION_TRANSFER, true))
-	_transfer_btn.button_up.connect(func() -> void: _set_action(ACTION_TRANSFER, false))
+	for action: StringName in ACTION_BUTTONS:
+		var button := get_node(ACTION_BUTTONS[action]) as Button
+		_style_hit_button(button, 32 if action == &"ollie" else 24)
+		# Gameplay holds belong to individual fingers until they lift, including
+		# when they drift off the button. Avoid GUI mouse emulation and its click timer.
+		button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.toggle_mode = true
+		_action_buttons[action] = button
 	_stick_base.gui_input.connect(_on_stick_gui_input)
 	visibility_changed.connect(_cancel_when_inactive)
 	_root.visibility_changed.connect(_cancel_when_inactive)
@@ -115,6 +118,14 @@ func _input(event: InputEvent) -> void:
 			_refresh_visibility()
 	if not is_overlay_active():
 		return
+	if event is InputEventScreenTouch:
+		if _handle_action_pointer(event.index, event.position, event.pressed and not event.canceled):
+			get_viewport().set_input_as_handled()
+			return
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.device != InputEvent.DEVICE_ID_EMULATION and _handle_action_pointer(-2, event.position, event.pressed):
+			get_viewport().set_input_as_handled()
+			return
 	if Time.get_ticks_msec() < _joypad_hide_armed_msec:
 		return
 	if event is InputEventJoypadButton:
@@ -127,6 +138,24 @@ func _input(event: InputEvent) -> void:
 		var jm := event as InputEventJoypadMotion
 		if absf(jm.axis_value) >= JOYPAD_MOTION_DEADZONE:
 			_hide_for_joypad()
+
+
+func _handle_action_pointer(index: int, position: Vector2, down: bool) -> bool:
+	if _finger_actions.has(index):
+		if not down:
+			var held_action := _finger_actions[index]
+			_finger_actions.erase(index)
+			if held_action not in _finger_actions.values():
+				_set_action(held_action, false)
+		return true
+	if down:
+		for action: StringName in _action_buttons:
+			var button := _action_buttons[action]
+			if button.get_global_rect().has_point(position):
+				_finger_actions[index] = action
+				_set_action(action, true)
+				return true
+	return false
 
 
 func is_overlay_active() -> bool:
@@ -270,34 +299,29 @@ func _apply_stick_vector(v: Vector2) -> void:
 	if not is_overlay_active():
 		return
 	var axes := axes_from_stick(v)
-	_set_move_axis(MOVE_LEFT, float(axes.left), "left")
-	_set_move_axis(MOVE_RIGHT, float(axes.right), "right")
-	_set_move_axis(MOVE_UP, float(axes.up), "up")
-	_set_move_axis(MOVE_DOWN, float(axes.down), "down")
+	_set_move_axis(MOVE_LEFT, float(axes.left))
+	_set_move_axis(MOVE_RIGHT, float(axes.right))
+	_set_move_axis(MOVE_UP, float(axes.up))
+	_set_move_axis(MOVE_DOWN, float(axes.down))
 
 
-func _set_move_axis(action: StringName, strength: float, key: String) -> void:
+func _set_move_axis(action: StringName, strength: float) -> void:
 	if strength > 0.001:
 		_send_action(action, true, strength)
-		_move_held[key] = true
-	elif _move_held[key]:
-		_send_action(action, false)
-		_move_held[key] = false
+		_held_actions[action] = true
+	else:
+		_set_action(action, false)
 
 
 func _set_action(action: StringName, down: bool) -> void:
-	if down and not is_overlay_active():
+	if down == _held_actions.has(action) or (down and not is_overlay_active()):
 		return
-	if action == ACTION_OLLIE:
-		if down == _ollie_held:
-			return
-		_ollie_held = down
-	elif action == ACTION_TRANSFER:
-		if down == _transfer_held:
-			return
-		_transfer_held = down
+	if down:
+		_held_actions[action] = true
 	else:
-		return
+		_held_actions.erase(action)
+	if _action_buttons.has(action):
+		_action_buttons[action].set_pressed_no_signal(down)
 	_send_action(action, down, 1.0 if down else 0.0)
 
 
@@ -311,28 +335,9 @@ func _send_action(action: StringName, down: bool, strength: float = 0.0) -> void
 
 
 func _clear_all_actions() -> void:
-	for key in _move_held.keys():
-		if _move_held[key]:
-			var action: StringName
-			match key:
-				"left":
-					action = MOVE_LEFT
-				"right":
-					action = MOVE_RIGHT
-				"up":
-					action = MOVE_UP
-				"down":
-					action = MOVE_DOWN
-				_:
-					continue
-			_send_action(action, false)
-			_move_held[key] = false
-	if _ollie_held:
-		_send_action(ACTION_OLLIE, false)
-		_ollie_held = false
-	if _transfer_held:
-		_send_action(ACTION_TRANSFER, false)
-		_transfer_held = false
+	_finger_actions.clear()
+	for action: StringName in _held_actions.keys():
+		_set_action(action, false)
 	_stick_active = false
 	_stick_touch_index = -1
 
@@ -346,8 +351,6 @@ func _reset_stick_visual() -> void:
 
 func _style_chrome() -> void:
 	_style_hit_button(_pause_btn, 26)
-	_style_hit_button(_ollie_btn, 32)
-	_style_hit_button(_transfer_btn, 26)
 	_stick_base.add_theme_stylebox_override("panel", _panel_style(Color(0.12, 0.13, 0.15, 0.75)))
 	_stick_knob.add_theme_stylebox_override("panel", _panel_style(Color(0.95, 0.65, 0.3, 0.85)))
 
@@ -375,11 +378,10 @@ func _panel_style(bg: Color) -> StyleBoxFlat:
 
 
 func _is_gameplay_key(event: InputEventKey) -> bool:
-	var code := event.keycode
-	if code == KEY_NONE:
-		code = event.physical_keycode
-	match code:
-		KEY_A, KEY_D, KEY_W, KEY_S, KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_SPACE, KEY_E, KEY_SHIFT:
+	for action: StringName in ACTION_BUTTONS:
+		if event.is_action(action):
 			return true
-		_:
-			return false
+	for action in [MOVE_LEFT, MOVE_RIGHT, MOVE_UP, MOVE_DOWN]:
+		if event.is_action(action):
+			return true
+	return false

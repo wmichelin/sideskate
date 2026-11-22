@@ -4,7 +4,7 @@ extends Node
 ## Observations follow Player. Presentation state is read only.
 const DIAGNOSTICS := preload("res://tests/support/runtime_diagnostics.gd")
 const OBSERVER := preload("res://tests/runtime/physics_observer.gd")
-const SCENARIOS := ["spawn", "gameplay", "air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return", "practice", "all"]
+const SCENARIOS := ["spawn", "gameplay", "air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return", "touch-tricks", "practice", "all"]
 const FIXTURES := "res://tests/levels/runtime/"
 
 var report: Dictionary = {"schema_version": 1, "completed": false, "checks": [], "errors": [], "screenshots": [], "scenarios": [], "checkpoints": {}, "failure_traces": [], "recordings": []}
@@ -135,7 +135,7 @@ func _run() -> void:
 		report["escape_ok"] = report.errors.is_empty()
 	if scenario == "gameplay" or scenario == "all":
 		await _gameplay()
-	var stories: Array = ["air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return", "practice"] if scenario == "all" else [scenario]
+	var stories: Array = ["air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak", "grind", "fall", "lava", "animation", "spin-landing", "wall-return", "touch-tricks", "practice"] if scenario == "all" else [scenario]
 	for story in stories:
 		if story not in ["spawn", "gameplay"]:
 			await _story(story)
@@ -293,9 +293,9 @@ func _gameplay() -> void:
 	if _sim() != null:
 		await _load_level(FIXTURES + "flat.ssk")
 		var before := _sim().state.position
-		_axis(JOY_AXIS_LEFT_X, 1.0)
+		_axis(JOY_AXIS_LEFT_X, 1.0, 1)
 		await _ticks(20)
-		_axis(JOY_AXIS_LEFT_X, 0.0)
+		_axis(JOY_AXIS_LEFT_X, 0.0, 1)
 		await _ticks(1)
 		_checkpoint("pad_movement")
 		_check("pad_axis_movement", _sim().state.position.x > before.x + 50, _snapshot())
@@ -363,6 +363,11 @@ func _story(story: String) -> void:
 				await preload("res://tests/runtime/first_line_story.gd").new().run(self, device)
 		"wall-return":
 			await _wall_return_story()
+		"touch-tricks":
+			# Exercise the phone UI with real indexed screen touches on the desktop runner.
+			PlatformCaps.mobile_os_override = true
+			await _touch_tricks_story()
+			PlatformCaps.clear_overrides()
 
 
 func _wall_return_story() -> void:
@@ -673,6 +678,61 @@ func _grind_story() -> void:
 	await _capture("grind")
 
 
+func _touch_tricks_story() -> void:
+	if not await _load_level(FIXTURES + "rail.ssk"):
+		return
+	var sim := _sim()
+	_touch("OllieButton", true, 1)
+	await _ticks(18)
+	_check("touch:charged", sim.ollie_charge > 0.99, _snapshot())
+	_touch("OllieButton", false, 1)
+	_touch("GrindButton", true, 2)
+	_touch("StickBase", true, 0, Vector2(0, -135))
+	await _ticks(7)
+	_touch("StickBase", false, 0)
+	var reached := await _until(func(): return sim.state.is_grinding(), 90)
+	if not _check("touch:rail_mount", reached, _snapshot()):
+		return
+	_touch("GrindButton", false, 2)
+	await _ticks(20)
+	_checkpoint("touch_grind")
+	await _capture("touch-grind")
+	_touch("OllieButton", true, 1)
+	await _ticks(18)
+	_touch("OllieButton", false, 1)
+	await _ticks(1)
+	_check("touch:ollie_off_rail", sim.state.is_airborne() and sim.state.velocity.z > 0.0, _snapshot())
+
+	for button in ["SpinLeftButton", "SpinRightButton"]:
+		if not await _load_level(FIXTURES + "spin_landing.ssk"):
+			return
+		sim = _sim()
+		_touch("OllieButton", true, 1)
+		await _ticks(25)
+		_touch("OllieButton", false, 1)
+		_touch(button, true, 2)
+		var direction := 1.0 if button == "SpinLeftButton" else -1.0
+		reached = await _until(func(): return sim.state.is_airborne() and direction * sim.state.spin_yaw >= PI, 60)
+		_touch(button, false, 2)
+		if not _check("touch:" + button + ":half_turn", reached, _snapshot()):
+			return
+		await _capture("touch-" + button)
+		reached = await _until(func(): return sim.state.is_grounded(), 90)
+		_check("touch:" + button + ":land", reached and not sim.state.falling, _snapshot())
+		_checkpoint("touch_land_" + button)
+		await _ticks(20)
+
+
+func _touch(button: String, down: bool, index: int, offset := Vector2.ZERO) -> void:
+	var control := get_tree().current_scene.get_node("TouchControls").get_node("%" + button) as Control
+	var event := InputEventScreenTouch.new()
+	# Input.parse_input_event takes window pixels, including stretch and letterboxing.
+	event.position = get_viewport().get_final_transform() * (control.get_global_rect().get_center() + offset)
+	event.pressed = down
+	event.index = index
+	_events.append(event)
+
+
 func _fall_story() -> void:
 	if not await _load_level(FIXTURES + "diagonal_fall.ssk"):
 		return
@@ -844,8 +904,9 @@ func _pad(button: JoyButton, down: bool) -> void:
 	_events.append(event)
 
 
-func _axis(axis: JoyAxis, value: float) -> void:
+func _axis(axis: JoyAxis, value: float, device: int = 0) -> void:
 	var event := InputEventJoypadMotion.new()
+	event.device = device
 	event.axis = axis
 	event.axis_value = value
 	_events.append(event)
