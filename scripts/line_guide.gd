@@ -8,25 +8,45 @@ extends CanvasLayer
 @onready var _title: Label = %Title
 @onready var _hint: Label = %Hint
 @onready var _retry: Button = %Retry
-var _restarting := false
+@onready var _charge: ProgressBar = %Charge
+@onready var _next_park: Button = %NextPark
+var _changing_level := false
+var _touch_layout := false
 
 
 func _ready() -> void:
 	visible = false
-	_retry.pressed.connect(_restart)
+	_retry.pressed.connect(func(): _change_level(_level.level_path))
+	_next_park.pressed.connect(_change_level.bind(GameSession.LAYERS_LEVEL))
+	_size_controls(false)
 	process_physics_priority = 5
 
 
 func _input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("retry_line"):
-		_restart()
-		get_viewport().set_input_as_handled()
+	if not visible or get_tree().paused:
+		return
+	if event.is_action_pressed("retry_line"):
+		_change_level(_level.level_path)
+	elif _next_park.visible and event.is_action_pressed("tutorial_next_park"):
+		_change_level(GameSession.LAYERS_LEVEL)
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 
-func _restart() -> void:
-	if not _restarting and not get_tree().paused:
-		_restarting = true
-		GameSession.play_level(_level.level_path)
+func _change_level(path: String) -> void:
+	if not _changing_level and not get_tree().paused:
+		_changing_level = true
+		GameSession.play_level(path)
+
+
+func _size_controls(touch: bool) -> void:
+	_touch_layout = touch
+	_title.add_theme_font_size_override("font_size", 24 if touch else 21)
+	_hint.add_theme_font_size_override("font_size", 28 if touch else 22)
+	for button in [_retry, _next_park]:
+		button.add_theme_font_size_override("font_size", 25 if touch else 18)
+		button.custom_minimum_size = Vector2(108, 84) if touch else Vector2(104, 44)
 
 
 func _physics_process(_delta: float) -> void:
@@ -34,35 +54,51 @@ func _physics_process(_delta: float) -> void:
 	if sim == null:
 		return
 	var practice := sim.rail_line != null
+	_touch.show_rail_lesson(_level.level_path == GameSession.TUTORIAL_LEVEL and practice and sim.rail_line.phase != RailLine.Phase.COMPLETE)
 	visible = practice or _level.level_path == "res://levels/offset_demo.ssk"
 	if not visible:
 		return
 	var touch := _touch.is_overlay_active()
+	if touch != _touch_layout:
+		_size_controls(touch)
 	var pop := "Ollie" if touch else ("Cross" if GameSession.using_gamepad else "Space")
 	var grind := "Grind" if touch else ("Triangle" if GameSession.using_gamepad else "R")
 	var transfer := "Transfer" if touch else ("R2" if GameSession.using_gamepad else "T")
 	_retry.text = "Retry" if touch else ("Retry · Select" if GameSession.using_gamepad else "Retry · Backspace")
+	_charge.visible = practice and sim.rail_line.phase == RailLine.Phase.APPROACH
+	_next_park.visible = practice and _level.level_path == GameSession.TUTORIAL_LEVEL and sim.rail_line.phase == RailLine.Phase.COMPLETE
 	if not practice:
 		_show_crossing(sim, transfer)
 		return
-	_title.text = "First Line"
+	_show_tutorial(sim, pop, grind, touch)
+
+
+func _show_tutorial(sim: PlayerSim, pop: String, grind: String, touch: bool) -> void:
 	match sim.rail_line.phase:
 		RailLine.Phase.APPROACH:
-			if absf(sim.state.tangent_velocity.x) < 80.0 and sim.ollie_charge == 0.0:
-				_hint.text = "Roll right. Steer left to brake. Hold %s to charge." % pop
+			_charge.value = sim.ollie_charge
+			if sim.ollie_charge < 1.0:
+				_title.text = "Tutorial 1/4 · Charge an ollie"
+				_hint.text = "Hold %s to roll and charge. The gold stripes mark your jump." % pop
 			else:
-				_hint.text = "Hold %s to charge. Release at the gold stripe." % pop
+				_title.text = "Tutorial 2/4 · Jump at the stripes"
+				_hint.text = "At the gold stripes, release %s and hold %s." % [pop, grind]
 		RailLine.Phase.POPPED:
-			_hint.text = "Hold %s near the rail." % grind
+			_title.text = "Tutorial 3/4 · Catch the rail"
+			_hint.text = "Hold %s in the air and let go of steering." % grind
 		RailLine.Phase.GRIND:
-			_hint.text = "Let go of steering. Coast off the end."
+			_title.text = "Tutorial 3/4 · Balance"
+			_hint.text = "Keep steering centered and coast off the end of the rail."
 		RailLine.Phase.RUNOUT:
-			_hint.text = "Land on the green arrows and roll away."
+			_title.text = "Tutorial 4/4 · Roll away"
+			_hint.text = "Let the board land and roll through the green arrows."
 		RailLine.Phase.MISSED:
+			_title.text = "Try the rail again"
 			_hint.text = "Line missed. Retry for another run."
 		RailLine.Phase.COMPLETE:
-			_title.text = "Clean line"
-			_hint.text = "Rail to roll-away. Free skate or retry."
+			_title.text = "Tutorial complete"
+			_hint.text = "Clean landing. Keep skating or try the next park."
+			_next_park.text = "Skate Layers" if touch else ("Skate Layers · Square" if GameSession.using_gamepad else "Skate Layers · Enter")
 
 
 func _show_crossing(sim: PlayerSim, transfer: String) -> void:

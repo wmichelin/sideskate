@@ -24,7 +24,9 @@ imports are handled by the check commands.
 
 ## Levels
 
-Start with **First Line**. Roll right, hold Ollie and release at the gold double stripe. Hold Grind in the air, center the stick on the rail, then coast through the green arrows. Backspace, the controller Back/Select button, or the on-screen Retry button starts a fresh run. **Offset Demo** marks its first crossing in gold and green. Coast up the gold lip and press Transfer on descent.
+Choose **Tutorial** to learn the First Line rail. Hold Ollie to start rolling and fill the charge meter. At the gold stripes, release Ollie and hold Grind. Center your steering and coast through the green arrows. Each lesson shows the buttons for your input device. Backspace, Back/Select on a controller, or the Retry button restarts the run. After a clean landing, keep skating or select **Skate Layers** with Enter, Square, or a tap.
+
+**Offset Demo** marks its first crossing in gold and green. Coast up the gold lip and press Transfer on descent.
 
 ASCII `.ssk` files in `levels/` (playable). Debug/prototype maps live in
 `debug_levels/` and only appear in the menu when debug tools are available.
@@ -59,6 +61,7 @@ For focused iteration:
 ./tools/check.sh tests --test test_sim_replay.gd
 ./tools/check.sh tests --test test_sim_replay.gd --sim-soak --no-debug-tools
 ./tools/check.sh gameplay --scenario all
+./tools/check.sh gameplay --scenario tutorial  # menu, lessons, retry and next park with all three input devices
 ./tools/check.sh replay       # compare 30/60/120 FPS and replay every recording
 ./tools/check.sh gameplay --level res://levels/offset_demo.ssk --scenario spawn
 ./tools/check.sh render --level plaza_default

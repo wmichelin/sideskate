@@ -11,10 +11,16 @@ corner_radius_top_left = 4
 corner_radius_bottom_left = 4
 corner_radius_top_right = 9
 corner_radius_bottom_right = 9
-content_margin_left = 18.0
-content_margin_right = 14.0
-content_margin_top = 9.0
-content_margin_bottom = 9.0
+content_margin_left = 20.0
+content_margin_right = 16.0
+content_margin_top = 10.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="ChargeTrack"]
+bg_color = Color(0.23, 0.25, 0.27, 1)
+
+[sub_resource type="StyleBoxFlat" id="ChargeFill"]
+bg_color = Color(1, 0.77, 0.39, 1)
 
 [node name="LineGuide" type="CanvasLayer"]
 layer = 24
@@ -23,6 +29,8 @@ script = ExtResource("1")
 [node name="Card" type="PanelContainer" parent="."]
 anchor_left = 0.5
 anchor_right = 0.5
+offset_left = -442.0
+offset_right = 442.0
 offset_top = 16.0
 grow_horizontal = 2
 mouse_filter = 2
@@ -31,25 +39,51 @@ theme_override_styles/panel = SubResource("Panel")
 [node name="Row" type="HBoxContainer" parent="Card"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 16
 
 [node name="Copy" type="VBoxContainer" parent="Card/Row"]
 layout_mode = 2
+size_flags_horizontal = 3
 mouse_filter = 2
-theme_override_constants/separation = 1
+theme_override_constants/separation = 3
+alignment = 1
 
 [node name="Title" type="Label" parent="Card/Row/Copy"]
 unique_name_in_owner = true
 theme_override_fonts/font = ExtResource("2")
 theme_override_colors/font_color = Color(1, 0.79, 0.45, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 21
 
 [node name="Hint" type="Label" parent="Card/Row/Copy"]
 unique_name_in_owner = true
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 22
+autowrap_mode = 3
+
+[node name="Charge" type="ProgressBar" parent="Card/Row/Copy"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 7)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("ChargeTrack")
+theme_override_styles/fill = SubResource("ChargeFill")
+max_value = 1.0
+step = 0.001
+show_percentage = false
+
+[node name="NextPark" type="Button" parent="Card/Row"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "Skate Layers"
 
 [node name="Retry" type="Button" parent="Card/Row"]
 unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 text = "Retry"

@@ -73,15 +73,19 @@ func _populate_levels() -> void:
 	var style_hover := UiChrome.button_style(Color(0.22, 0.18, 0.12, 0.98), Color(0.95, 0.65, 0.3, 0.9))
 
 	var paths := _scan_level_paths(LEVELS_DIR)
+	if paths.has(GameSession.TUTORIAL_LEVEL):
+		paths.erase(GameSession.TUTORIAL_LEVEL)
+		paths.insert(0, GameSession.TUTORIAL_LEVEL)
 	if _debug_levels_enabled():
 		paths.append_array(_scan_level_paths(DEBUG_LEVELS_DIR))
 	if paths.is_empty():
 		_status.text = "No levels found in res://levels/"
 		return
 
-	_status.text = "Select a level  ·  ↑↓ / WS  ·  Enter / Cross"
+	_status.text = "Tap the tutorial or a park" if PlatformCaps.should_show_touch_controls() else "Choose the tutorial or a park  ·  ↑↓ / WS  ·  Enter / Cross"
 	for path in paths:
-		_add_level_button(path, _display_name_for(path), style_normal, style_hover)
+		var label := "Tutorial" if path == GameSession.TUTORIAL_LEVEL else _display_name_for(path)
+		_add_level_button(path, label, style_normal, style_hover)
 
 	if not _buttons.is_empty():
 		_buttons[0].grab_focus()
@@ -97,10 +101,11 @@ func _add_level_button(
 ) -> void:
 	var btn := Button.new()
 	btn.text = display
-	btn.custom_minimum_size = Vector2(420, 48)
+	var touch := PlatformCaps.should_show_touch_controls()
+	btn.custom_minimum_size = Vector2(420, 84 if touch else 48)
 	btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	btn.focus_mode = Control.FOCUS_ALL
-	btn.add_theme_font_size_override("font_size", 20)
+	btn.add_theme_font_size_override("font_size", 28 if touch else 20)
 	btn.add_theme_stylebox_override("normal", style_normal)
 	btn.add_theme_stylebox_override("hover", style_hover)
 	btn.add_theme_stylebox_override("pressed", style_hover)

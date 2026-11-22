@@ -3,6 +3,8 @@ extends Node
 
 const GAMEPLAY_SCENE := "res://scenes/main.tscn"
 const MENU_SCENE := "res://scenes/start_menu.tscn"
+const TUTORIAL_LEVEL := "res://levels/first_line.ssk"
+const LAYERS_LEVEL := "res://levels/layers.ssk"
 
 const _WEB_FULLSCREEN_JS := """
 (function () {

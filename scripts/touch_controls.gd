@@ -39,6 +39,7 @@ var _stick_touch_index: int = -1
 var _held_actions: Dictionary[StringName, bool] = {}
 var _action_buttons: Dictionary[StringName, Button] = {}
 var _finger_actions: Dictionary[int, StringName] = {}
+var _rail_lesson := false
 
 
 static func axes_from_stick(v: Vector2, deadzone: float = STICK_DEADZONE) -> Dictionary:
@@ -151,11 +152,24 @@ func _handle_action_pointer(index: int, position: Vector2, down: bool) -> bool:
 	if down:
 		for action: StringName in _action_buttons:
 			var button := _action_buttons[action]
-			if button.get_global_rect().has_point(position):
+			if button.is_visible_in_tree() and button.get_global_rect().has_point(position):
 				_finger_actions[index] = action
 				_set_action(action, true)
 				return true
 	return false
+
+
+func show_rail_lesson(enabled: bool) -> void:
+	if _rail_lesson == enabled:
+		return
+	_rail_lesson = enabled
+	for action: StringName in [&"transfer", &"rotate_left", &"rotate_right"]:
+		_action_buttons[action].visible = not enabled
+		if enabled:
+			for finger in _finger_actions.keys():
+				if _finger_actions[finger] == action:
+					_finger_actions.erase(finger)
+			_set_action(action, false)
 
 
 func is_overlay_active() -> bool:

@@ -8,9 +8,9 @@ const TEARDOWN := preload("res://tests/support/gameplay_teardown.gd")
 const STORIES := [
 	"air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak",
 	"grind", "fall", "lava", "animation", "spin-landing", "wall-return", "touch-tricks",
-	"ramp-ride", "park-load", "practice",
+	"ramp-ride", "park-load", "tutorial",
 ]
-const SCENARIOS := ["spawn", "gameplay", "all"] + STORIES
+const SCENARIOS := ["spawn", "gameplay", "all", "practice"] + STORIES
 const FIXTURES := "res://tests/levels/runtime/"
 
 var report: Dictionary = {"schema_version": 1, "completed": false, "checks": [], "errors": [], "screenshots": [], "scenarios": [], "checkpoints": {}, "failure_traces": [], "recordings": []}
@@ -371,7 +371,7 @@ func _story(story: String) -> void:
 			await _animation_story()
 		"spin-landing":
 			await _spin_landing_story()
-		"practice":
+		"tutorial", "practice":
 			for device in ["keyboard", "pad", "touch"]:
 				await preload("res://tests/runtime/first_line_story.gd").new().run(self, device)
 		"wall-return":
