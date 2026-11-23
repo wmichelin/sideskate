@@ -47,8 +47,8 @@ landing before the wrists settle. The poses use Deckhand Lab’s four-step ollie
 as a reference. [Watch the Short](https://www.youtube.com/shorts/TXai_3tW-N0)
 
 The kickflip spans the entire flight. The front foot slides up the steep nose,
-flicks diagonally off the front corner and stays extended while the deck turns once
-under the rider. The rear foot catches the tail bolts first on a slightly
+flicks off the front corner, then draws back over the front bolts as the deck
+finishes its turn. The rear foot catches the tail bolts first on a slightly
 nose-down deck. The lead foot joins before landing. The shoe targets cancel the
 rotating board marker during the flip. [Dan Corrigan’s reference](https://www.youtube.com/watch?v=jC47GDAPyOs&t=2s)
 

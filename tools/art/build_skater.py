@@ -480,12 +480,12 @@ def insert_pose(frame):
 #                tick pitch°    lead X, Y, lift, yaw°, toe°       rear X, Y, lift, toe°
 KICKFLIP_FEET = (
     ( 0,   0,      .32,   0,    0,   0,   0,                 -.32,   0,    0,   0),
-    ( 7,  39,      .42,  -.018, 0,  12,  -3,                 -.32,   0,    0,   0),
-    (13,  37,      .54,  -.095,.042,25, -19,                 -.31,  .01, .10, -11),
-    (23,  16,      .80,  -.190,.31, 35, -12,                 -.26,  .03, .38, -13),
-    (30,   4,      .78,  -.175,.28, 32,  -8,                 -.27,  .03, .37,  -8),
-    (34,  -2,      .73,  -.145,.23, 25,  -5,                 -.29,  .02, .26,  -4),
-    (42,  -6,      .57,  -.085,.16, 15,  -3,                 -.32,   0,    0,   0),
+    ( 7,  39,      .42,  -.018, 0,  10,  -3,                 -.32,   0,    0,   0),
+    (13,  37,      .54,  -.070,.032,22, -18,                 -.31, .008,.078,  -8),
+    (23,  16,      .64,  -.107,.24, 28,  -9,                 -.30, .015,.265,  -8),
+    (30,   4,      .51,  -.055,.23, 14,  -4,                 -.30, .014,.245,  -5),
+    (34,  -2,      .43,  -.028,.17,  8,  -2,                 -.31, .010,.165,  -2),
+    (42,  -6,      .35,  -.008,.095, 2,   0,                 -.32,   0,    0,   0),
     (50,  -3,      .32,   0,    0,   0,   0,                 -.32,   0,    0,   0),
     (60,   0,      .32,   0,    0,   0,   0,                 -.32,   0,    0,   0),
 )
@@ -514,15 +514,15 @@ def sample_kickflip_feet(tick):
 
 
 def author_kickflip():
-    # Low backswing, rapid extension, open shoulders at apex, then a two-foot landing.
+    # Rise out of the load and hold the shoulders level as the feet work below.
     for tick, depth, arms, swing, twist, shift in (
             ( 0, .34,  (0, 0),      -.75, -.060, -.030),
-            ( 7, .27,  (.60, .35),   .60,  .040, -.045),
-            (13, .32,  (.93, .76),   .85,  .085, -.018),
-            (23, .40,  (.82, .89),   .58,  .100,  .048),
-            (30, .40,  (.72, .87),   .46,  .085,  .070),
-            (42, .34,  (.55, .68),   .33,  .050,  .045),
-            (50, .27,  (.39, .43),   .23,  .030,  .026),
+            ( 7, .25,  (.35, .25),   .35,  .018, -.026),
+            (13, .25,  (.55, .38),   .48,  .035, -.008),
+            (23, .26,  (.59, .43),   .45,  .045,  .013),
+            (30, .26,  (.59, .43),   .42,  .043,  .019),
+            (42, .245, (.49, .37),   .32,  .032,  .017),
+            (50, .22,  (.36, .26),   .22,  .022,  .013),
             (60, .20,  (.27, .18),   .15,  .015,  .010)):
         pose_ride(depth, swing=swing, twist=twist, shift=shift, arm_lift=arms)
         insert_pose(1 + tick / 2)
@@ -735,13 +735,21 @@ check("kickflip:one_continuous_longitudinal_turn", abs(sum(steps) + 360) < .01
       and max_marker_translation < .001, total_degrees=sum(steps), largest_step_deg=-min(steps))
 check("kickflip:nose_rises_before_flick", pitch_angles[7] > 35 and abs(roll_angles[7]) < .01)
 check("kickflip:underside_faces_camera_then_sky", -deck_normals[23].y < -.8 and -deck_normals[27].z > .95)
+# Undo the board's pitch to measure the flick against its nose and toe edge.
+def unpitched_front(tick):
+    return Quaternion((0, 1, 0), math.radians(pitch_angles[tick])) @ sole_positions[tick][0]
+
+
+flick = unpitched_front(23)
+check("kickflip:compact_front_corner_flick", .60 < flick.x < .70 and -.23 < flick.y < -.14
+      and unpitched_front(34).x < .47, flick_m=list(flick), return_x_m=unpitched_front(34).x)
 front, rear = sole_positions[27]
-check("kickflip:flick_clears_nose_and_trucks", front.x > .70 and front.y < -.20
-      and min(front.z, rear.z) > .30 and min(n.z for n in sole_normals[27]) > .90,
-      front_m=list(front), rear_m=list(rear))
+truck_clearance = min(front.dot(-deck_normals[27]), rear.dot(-deck_normals[27]))
+check("kickflip:both_shoes_clear_inverted_deck", truck_clearance > .20
+      and min(n.z for n in sole_normals[27]) > .90, height_above_inverted_grip_m=truck_clearance)
 front, rear = sole_positions[42]
 check("kickflip:rear_catches_first", -9 < pitch_angles[42] < -3
-      and front.dot(deck_normals[42]) > .13 and abs(rear.dot(deck_normals[42])) < .003
+      and front.dot(deck_normals[42]) > .075 and abs(rear.dot(deck_normals[42])) < .003
       and abs(rear.x + .32) < .015, front_gap_m=front.dot(deck_normals[42]))
 check("kickflip:both_soles_stay_over_bolts", all(
     abs(pos.dot(deck_normals[tick])) < .003 and abs(pos.x - sign * .32) < .015
