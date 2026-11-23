@@ -480,12 +480,12 @@ def insert_pose(frame):
 #                tick pitch°    lead X, Y, lift, yaw°, toe°       rear X, Y, lift, toe°
 KICKFLIP_FEET = (
     ( 0,   0,      .32,   0,    0,   0,   0,                 -.32,   0,    0,   0),
-    ( 7,  39,      .42,  -.018, 0,  10,  -3,                 -.32,   0,    0,   0),
-    (13,  37,      .54,  -.070,.032,22, -18,                 -.31, .008,.078,  -8),
-    (23,  16,      .64,  -.107,.24, 28,  -9,                 -.30, .015,.265,  -8),
-    (30,   4,      .51,  -.055,.23, 14,  -4,                 -.30, .014,.245,  -5),
-    (34,  -2,      .43,  -.028,.17,  8,  -2,                 -.31, .010,.165,  -2),
-    (42,  -6,      .35,  -.008,.095, 2,   0,                 -.32,   0,    0,   0),
+    ( 7,  39,      .40,  -.014, 0,  17,  -4,                 -.32,   0,    0,   0),
+    (13,  37,      .49,  -.032,.036,37, -15,                 -.31, .008,.090,  -8),
+    (23,  16,      .83,  -.058,.31, 65,  -5,                 -.30, .015,.325,  -8),
+    (30,   4,      .72,  -.048,.30, 59,  -2,                 -.30, .014,.305,  -5),
+    (34,  -2,      .55,  -.031,.245,43,   0,                 -.31, .010,.185,  -2),
+    (42,  -6,      .39,  -.012,.15, 17,   0,                 -.32,   0,    0,   0),
     (50,  -3,      .32,   0,    0,   0,   0,                 -.32,   0,    0,   0),
     (60,   0,      .32,   0,    0,   0,   0,                 -.32,   0,    0,   0),
 )
@@ -514,32 +514,44 @@ def sample_kickflip_feet(tick):
 
 
 def author_kickflip():
-    # Rise out of the load and hold the shoulders level as the feet work below.
-    for tick, depth, arms, swing, twist, shift in (
+    # Open the hips toward the nose. The front knee leads, then the lower leg
+    # unfolds down that line. Bring the knee pole back as the shoe finds grip.
+    for tick, depth, arms, swing, hip_turn, shift in (
             ( 0, .34,  (0, 0),      -.75, -.060, -.030),
-            ( 7, .25,  (.35, .25),   .35,  .018, -.026),
-            (13, .25,  (.55, .38),   .48,  .035, -.008),
-            (23, .26,  (.59, .43),   .45,  .045,  .013),
-            (30, .26,  (.59, .43),   .42,  .043,  .019),
-            (42, .245, (.49, .37),   .32,  .032,  .017),
-            (50, .22,  (.36, .26),   .22,  .022,  .013),
+            ( 7, .26,  (.35, .25),   .35,  .270, -.035),
+            (13, .23,  (.55, .38),   .48,  .535, -.045),
+            (23, .205, (.59, .43),   .45,  .620, -.039),
+            (30, .215, (.59, .43),   .42,  .570, -.017),
+            (42, .245, (.49, .37),   .32,  .390,  .014),
+            (50, .22,  (.36, .26),   .22,  .245,  .013),
             (60, .20,  (.27, .18),   .15,  .015,  .010)):
-        pose_ride(depth, swing=swing, twist=twist, shift=shift, arm_lift=arms)
+        pose_ride(depth, swing=swing, twist=hip_turn, shift=shift, arm_lift=arms)
         insert_pose(1 + tick / 2)
 
     previous = {}
     for tick in range(61):
+        scene.frame_set(1 + tick)
         pitch, fx, fy, fz, yaw, front_toe, rx, ry, rz, rear_toe = sample_kickflip_feet(tick)
         nose = Quaternion((0, 1, 0), -math.radians(pitch))
+        front_ankle = nose @ Vector((fx, fy, .13 + fz))
+        rear_ankle = nose @ Vector((rx, ry, .13 + rz))
+        # Bend in the vertical plane through the hip and front shoe so the knee
+        # can straighten toward the nose without swinging around the ankle.
+        hip = rig.pose.bones["thigh.L"].head
+        ahead = Vector((front_ankle.x - hip.x, front_ankle.y - hip.y, 0)).normalized()
+        kick_pole = hip + .65 * ahead + Vector((0, 0, .68))
+        t = min(1, tick / 9, (60 - tick) / 15)
+        knee_pole = Vector((.42, -.62, .48)).lerp(kick_pole, t*t * (3 - 2*t))
+        offset("CTRL_knee.L", knee_pole - bone_specs["CTRL_knee.L"][0])
+        rig.pose.bones["CTRL_knee.L"].keyframe_insert("location", frame=1 + tick, group="CTRL_knee.L")
         # From the flick to the rear catch the underside turns toward -Y first.
         t = min(1, max(0, (tick - 12) / 29))
         roll = -math.tau * t*t * (3 - 2*t)
         deck = nose @ Quaternion((1, 0, 0), roll)
         orient_world("board_pose", deck)
-        for side, x, y, lift, shoe_yaw, toe in (
-                ("L", fx, fy, fz, yaw, front_toe), ("R", rx, ry, rz, 0, rear_toe)):
+        for side, ankle, shoe_yaw, toe in (
+                ("L", front_ankle, yaw, front_toe), ("R", rear_ankle, 0, rear_toe)):
             name = "CTRL_foot." + side
-            ankle = nose @ Vector((x, y, .13 + lift))
             shoe = nose @ Quaternion((0, 0, 1), math.radians(shoe_yaw)) @ Quaternion((1, 0, 0), math.radians(toe))
             # Foot controls inherit the deck. Cancel its transform before
             # keying the ankle and shoe in skater space, including upside down.
@@ -740,9 +752,9 @@ def unpitched_front(tick):
     return Quaternion((0, 1, 0), math.radians(pitch_angles[tick])) @ sole_positions[tick][0]
 
 
-flick = unpitched_front(23)
-check("kickflip:compact_front_corner_flick", .60 < flick.x < .70 and -.23 < flick.y < -.14
-      and unpitched_front(34).x < .47, flick_m=list(flick), return_x_m=unpitched_front(34).x)
+flick = sole_positions[23][0]
+check("kickflip:noseward_flick", .66 < flick.x < .80 and -.15 < flick.y < 0
+      and unpitched_front(42).x < .44, flick_m=list(flick), return_x_m=unpitched_front(42).x)
 front, rear = sole_positions[27]
 truck_clearance = min(front.dot(-deck_normals[27]), rear.dot(-deck_normals[27]))
 check("kickflip:both_shoes_clear_inverted_deck", truck_clearance > .20

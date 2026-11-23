@@ -5,7 +5,7 @@ const DT := 1.0 / 60.0
 
 
 func cases() -> Array:
-	return ["charge_holds_and_cancels", "successful_ollie_and_landing", "ollie_clock_follows_launch", "kickflip_review_follows_flat_flight", "kickflip_roll_and_catch", "short_ollies_clear_the_floor", "ride_off_and_fall_recovery", "planted_feet_and_board", "pop_slides_with_rear_foot_planted", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
+	return ["charge_holds_and_cancels", "successful_ollie_and_landing", "ollie_clock_follows_launch", "kickflip_review_follows_flat_flight", "kickflip_roll_and_catch", "kickflip_front_leg_tracks_nose", "short_ollies_clear_the_floor", "ride_off_and_fall_recovery", "planted_feet_and_board", "pop_slides_with_rear_foot_planted", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
 
 
 func run() -> bool:
@@ -226,6 +226,38 @@ func kickflip_roll_and_catch() -> bool:
 			"The board must roll once toward its toe edge about its longitudinal axis")
 	ok = _check(cleared_inversion, "Both feet must lift clear while the deck is upside down") and ok
 	ok = _check(rear_first and caught, "The rear sole must catch first, with both soles seated before landing") and ok
+	f.node.free()
+	return ok
+
+
+func kickflip_front_leg_tracks_nose() -> bool:
+	var f := _fixture(true)
+	var player: AnimationPlayer = f.player
+	var skeleton: Skeleton3D = f.skeleton
+	var clip := SkaterAnimationController.KICKFLIP
+	player.play(clip, 0.0)
+	var chambered := false
+	var kicked := false
+	var hips_open := true
+	var lateral_drift := 0.0
+	for tick in range(11, 31):
+		player.seek(player.get_animation(clip).length * tick / 60.0, true)
+		player.advance(0.0)
+		var hip := skeleton.get_bone_global_pose(_bone(skeleton, "thigh.L")).origin
+		var rear_hip := skeleton.get_bone_global_pose(_bone(skeleton, "thigh.R")).origin
+		var knee := skeleton.get_bone_global_pose(_bone(skeleton, "shin.L")).origin
+		var ankle := skeleton.get_bone_global_pose(_bone(skeleton, "foot.L")).origin
+		var belt := hip - rear_hip
+		hips_open = hips_open and atan2(-belt.z, belt.x) > deg_to_rad(20.0)
+		var kick_line := Vector2(ankle.x - hip.x, ankle.z - hip.z).normalized()
+		var knee_offset := Vector2(knee.x - hip.x, knee.z - hip.z)
+		lateral_drift = maxf(lateral_drift, absf(kick_line.cross(knee_offset)))
+		chambered = chambered or knee.x > ankle.x + 0.035
+		var knee_angle := (hip - knee).angle_to(ankle - knee)
+		kicked = kicked or (chambered and ankle.x > knee.x + 0.15 and knee_angle > deg_to_rad(105.0))
+	var ok := _check(hips_open, "The hips must face partway toward the nose during the kick")
+	ok = _check(lateral_drift < 0.06, "The front knee must stay in line with the hip and shoe") and ok
+	ok = _check(kicked, "The knee must lead before the lower leg extends toward the nose") and ok
 	f.node.free()
 	return ok
 
