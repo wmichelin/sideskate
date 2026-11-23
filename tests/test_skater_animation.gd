@@ -392,8 +392,9 @@ func knees_and_pop_sequence() -> bool:
 				var sign_x := 1.0 if side == "L" else -1.0
 				var knee := skeleton.get_bone_global_pose(_bone(skeleton, "shin." + side)).origin
 				var foot := skeleton.get_bone_global_pose(_bone(skeleton, "foot." + side)).origin
-				ok = _check(sign_x * (knee.x - foot.x) > -0.025,
-					"Deep crouch knees must track over the feet, not collapse inward: %s %s %s" % [clip, side, knee]) and ok
+				var lateral_offset := sign_x * (knee.x - foot.x)
+				ok = _check(lateral_offset > -0.09 and lateral_offset < 0.025,
+					"Deep crouch knees must track inside the stance without splaying outward: %s %s %s" % [clip, side, knee]) and ok
 	player.play("ollie_pop", 0.0)
 	player.seek(2.0 / 30.0, true)
 	player.advance(0.0)

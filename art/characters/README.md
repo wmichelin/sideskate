@@ -35,7 +35,8 @@ deform skeleton, fingers and controls. Left and right bones have different color
 
 The gameplay actions are `ride_idle`, `ollie_charge`, `ollie_charge_hold`,
 `ollie_pop`, `airborne`, `landing`, `grind` and `fall`. `crouch_preview` and `rig_check` remain authoring
-previews. Gameplay clips use a sideways stance with knees tracking over the feet.
+previews. Gameplay clips use a sideways stance with knees bending forward inside
+the foot positions through the crouch, airborne tuck and landing.
 Charge eases into a rearward hip shift and arm backswing, then holds a gentle
 balance loop at full charge. The back foot stays over the tail bolts throughout
 the ollie. At the snap, the front knee rises and the front sole slides along the

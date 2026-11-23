@@ -443,8 +443,9 @@ def pose_ride(depth=.085, sway=0, pitch=0.0, swing=0.0, twist=0.0, shift=0.0, ar
         slide = front_slide if lead else 0.0
         foot = Vector((s * .32 + slide, 0, .13))
         offset("CTRL_foot." + side, foot - bone_specs["CTRL_foot." + side][0])
-        # Keep the loaded rear knee over its bolts as the hips move noseward.
-        knee_x = s * .62 + slide if lead else s * .62 - max(0.0, shift)
+        # Bend forward with the knees inside the stance instead of splaying
+        # outward. Keep the rear knee following the noseward hip shift.
+        knee_x = s * .42 + slide if lead else s * .42 - max(0.0, shift)
         knee = Vector((knee_x, -.62, .48))
         offset("CTRL_knee." + side, knee - bone_specs["CTRL_knee." + side][0])
         target = Vector((s * (.43 - depth * .1 + lift * .11) + swing * .04,
