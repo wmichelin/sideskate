@@ -536,14 +536,24 @@ func _animation_story() -> void:
 	if not _check("skater:wall_starts_fall", reached and sim.state.alive, _snapshot()):
 		return
 	await _ticks(6)
-	_skater_pose("fall", SkaterAnimationController.FALL)
+	var ragdoll = presenter._ragdoll
+	if not _check("skater:articulated_crash", ragdoll != null and ragdoll.bodies.size() == 9):
+		return
+	var knee := skeleton.find_bone("shin.L")
+	var elbow := skeleton.find_bone("forearm.R")
+	var knee_before := skeleton.get_bone_pose_rotation(knee)
+	var elbow_before := skeleton.get_bone_pose_rotation(elbow)
+	await _ticks(12)
+	_check("skater:joints_move_in_crash", knee_before.angle_to(skeleton.get_bone_pose_rotation(knee)) > 0.02
+		or elbow_before.angle_to(skeleton.get_bone_pose_rotation(elbow)) > 0.02)
 	_check("skater:separate_fall_bodies", presenter._skater.get_parent() == presenter._rider_fall
 		and presenter._board_fall.visible and not presenter._board.visible)
 	await _capture("skater-fall")
 	reached = await _until(func(): return not sim.state.falling, 180)
 	_check("skater:recovered", reached, _snapshot())
 	_skater_pose("recovery_pose", SkaterAnimationController.RIDE)
-	_check("skater:reattached_after_fall", presenter._skater.get_parent() == presenter and presenter._board.visible)
+	_check("skater:reattached_after_fall", presenter._skater.get_parent() == presenter and presenter._board.visible
+		and presenter._ragdoll == null)
 
 
 func _pipe_story(story: String) -> void:

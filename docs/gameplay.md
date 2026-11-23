@@ -116,7 +116,7 @@ Physics ticks publish `_pose_prev` / `_pose_curr`; `LogicalPosePresenter3D` and
 low-poly skater (`assets/characters/ssk_skater.glb`) on a red **nose** / blue
 **tail** board. The capsule remains the fallback for an unassigned skinned rider.
 `SkaterAnimationController` observes completed physics ticks and blends riding,
-charge crouch, successful ollie pop, airborne, landing, grind and fall clips.
+charge crouch, successful ollie pop, airborne, landing and grind clips. The fall clip serves as a fallback for rigs without the crash joints.
 Charge scrubs from the actual charge fraction; full charge blends into a gentle
 balance loop until release. On an ollie, the back foot stays planted on the tail
 and the front sole slides toward the nose. The pop follows the rise to the
@@ -128,9 +128,11 @@ The simulation supplies the board’s height throughout the trick.
 Board yaw is presentation-owned and independent of facing; hang apex co-rotates
 the board, and depth-turn yaw is temporary on both. Hang keeps coping lean.
 Depth input adds a centered local-Y body turn mirrored by facing. During a fall,
-the skater attaches to **RiderFall** while **BoardFall** tumbles separately;
-both bodies are visual-only. The camera tracks RiderFall X while holding world
-Y/Z from fall start, then resumes full follow after recovery.
+the torso rides **RiderFall** and the board tumbles separately. The head, arms
+and legs start in the impact pose. Shoulder, hip and neck joints limit swing
+and twist. Elbows and knees hinge as the limbs contact the park. Recovery
+releases the joints and restores the riding pose. The camera tracks RiderFall X
+while holding world Y/Z from fall start, then resumes full follow after recovery.
 
 Skating sound follows completed physics ticks. Wheels roll on ground, trucks scrape on a rail, and speed changes their pitch and volume. A successful ollie, a clean landing, and the start of a fall each sound once. The scene tree pauses these gameplay sounds with the pause menu.
 

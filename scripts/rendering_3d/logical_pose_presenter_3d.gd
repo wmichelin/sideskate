@@ -4,6 +4,7 @@ extends Node3D
 ## Simulation stays on physics ticks; visible pose interpolates on render frames.
 ## Fall: presentation RigidBodies bounded by sim support/impact planes.
 
+const SkaterRagdoll := preload("res://scripts/rendering_3d/skater_ragdoll.gd")
 const CollisionLayersScript := preload("res://scripts/physics/collision_layers.gd")
 
 @export var depth_path: NodePath = NodePath("../Player/PseudoDepthBody")
@@ -18,7 +19,7 @@ const CollisionLayersScript := preload("res://scripts/physics/collision_layers.g
 @export_group("Skater Look")
 ## Authored standing height of `skater_mesh` in meters (bind/export scale).
 @export_range(0.1, 3.0, 0.01) var skater_height_m: float = 1.7
-## Visual scale (1 = ~0.55 m on the board). Fall box still uses `body_size`.
+## Visual scale (1 = ~0.55 m on the board). Crash joints follow the scaled skeleton.
 @export_range(0.25, 3.0, 0.01) var skater_scale: float = 1.0
 ## Extra yaw so mesh forward matches board nose (+X).
 @export_range(-PI, PI, 0.01) var skater_yaw_offset: float = -PI * 0.5
@@ -33,6 +34,8 @@ var _skater_anim: AnimationPlayer
 var _skater_animator: SkaterAnimationController
 var _skater_skeleton: Skeleton3D
 var _board_pose_bone: int = -1
+var _supports_ragdoll := false
+var _ragdoll: SkaterRagdoll
 var _skater_on_fall: bool = false
 var _rider_fall: FallBoxConstraint
 var _board_fall: FallBoxConstraint
@@ -133,6 +136,11 @@ func _build_meshes() -> void:
 	_board_fall_mat.albedo_color = Color(0.09, 0.10, 0.12, 1.0)
 
 	_rider_fall = _make_fall_body("RiderFall", body_size, 4.0, _body_mat, true)
+	if _supports_ragdoll:
+		var torso_size := Vector3(0.36, 0.45, 0.24) * _skater_uniform_scale()
+		_rider_fall.box_size = torso_size
+		var torso_shape := _rider_fall.get_child(0) as CollisionShape3D
+		(torso_shape.shape as BoxShape3D).size = torso_size
 	_board_fall = _make_fall_body("BoardFall", board_size, 1.0, _board_fall_mat, false)
 	_board_fall.linear_damp = 0.8
 	_board_fall.angular_damp = 0.4
@@ -167,6 +175,7 @@ func _mount_skater_mesh() -> void:
 	if not skeletons.is_empty():
 		_skater_skeleton = skeletons[0] as Skeleton3D
 		_board_pose_bone = _skater_skeleton.find_bone("board_pose")
+	_supports_ragdoll = SkaterRagdoll.supports(_skater_skeleton)
 	_polish_skater_meshes(_skater)
 
 
@@ -393,15 +402,11 @@ func _set_rider_fall_proxy_visible(is_visible: bool) -> void:
 func _attach_skater_to_fall() -> void:
 	if _skater == null or _rider_fall == null or _skater_on_fall:
 		return
-	var parent := _skater.get_parent()
-	if parent != null:
-		parent.remove_child(_skater)
-	_rider_fall.add_child(_skater)
-	var s := _skater_uniform_scale()
-	_skater.scale = Vector3(s, s, s)
-	# Feet at bottom of the fall box; yaw matches ride offset inside tumble basis.
-	_skater.position = Vector3(0.0, -body_size.y * 0.5, 0.0)
-	_skater.rotation = Vector3(0.0, skater_yaw_offset, 0.0)
+	_skater.reparent(_rider_fall, true)
+	if _supports_ragdoll:
+		_ragdoll = SkaterRagdoll.new()
+		_rider_fall.get_parent().add_child(_ragdoll)
+		_ragdoll.start(_skater_skeleton, _rider_fall)
 	_skater.visible = true
 	_skater_on_fall = true
 	_set_rider_fall_proxy_visible(false)
@@ -410,6 +415,10 @@ func _attach_skater_to_fall() -> void:
 func _detach_skater_from_fall() -> void:
 	if _skater == null or not _skater_on_fall:
 		return
+	if _ragdoll != null:
+		_ragdoll.queue_free()
+		_ragdoll = null
+		_skater_skeleton.reset_bone_poses()
 	var parent := _skater.get_parent()
 	if parent != null:
 		parent.remove_child(_skater)
@@ -457,6 +466,11 @@ func _start_fall_bodies(pose: LogicalPose, feet_world: Vector3) -> void:
 	_rider_fall.global_transform = _rider_fall.transform_for_planes(
 		rider_feet, basis, support_point, support_normal, impact_point, impact_normal
 	)
+	if _supports_ragdoll:
+		var pelvis := _skater_skeleton.get_bone_global_pose(_skater_skeleton.find_bone("pelvis")).origin
+		var neck := _skater_skeleton.get_bone_global_pose(_skater_skeleton.find_bone("neck")).origin
+		_rider_fall.global_transform = Transform3D(_skater.global_basis.orthonormalized(),
+			_skater_skeleton.to_global(pelvis.lerp(neck, 0.5)))
 	var vel := Vector3.ZERO
 	if _player != null and _player.has_method("motion_world"):
 		vel = (_player.call("motion_world", MotionVectors.Kind.ACTUAL) as Vector3).limit_length(8.0)
@@ -558,7 +572,9 @@ func _physics_process(delta: float) -> void:
 	elif _was_falling:
 		_stop_fall_bodies()
 	_was_falling = falling
-	if _skater_animator != null and _player != null:
+	if _ragdoll != null:
+		_ragdoll.apply_to_skeleton()
+	elif _skater_animator != null and _player != null:
 		_skater_animator.tick(delta, bool(_player.call("is_airborne")), falling,
 			float(_player.call("ollie_charge_frac")), popped,
 			bool(_player.call("is_grinding")), float(_player.call("air_vertical_velocity")))
