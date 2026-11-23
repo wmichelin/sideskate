@@ -312,13 +312,60 @@ async function phoneTutorial() {
   const resetDifference = difference(ready, reset, card);
   check('phone:one_tap_retry_restores_lesson', missedDifference > 0.012 && resetDifference < 0.003,
     { changed_fraction_from_first_lesson: resetDifference, css_tap: retry });
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...ollie, id: 0 }] });
-  await sleep(350);
-  const charged = await snapshot(page, 'phone-tutorial-charged');
+  // A held Ollie also propels the rider. The lesson hides its meter after the
+  // missed takeoff, so keep the rendered frame that actually shows the full bar.
   const brightGold = (r, g, b) => r > 195 && g > 125 && r > b * 1.6;
-  const addedCharge = pixelsIn(charged, card, brightGold) - pixelsIn(ready, card, brightGold);
-  check('phone:held_ollie_fills_charge_meter', addedCharge > 0.012, { added_gold_fraction: addedCharge });
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const idleGold = pixelsIn(reset, card, brightGold);
+  const field = playfieldIn(await page.locator('#canvas').boundingBox());
+  let chargedFrame = null;
+  let addedCharge = -Infinity;
+  let fullFrames = 0;
+  cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
+    cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+    if (fullFrames >= 2) return;
+    const viewport = PNG.sync.read(Buffer.from(data, 'base64'));
+    // Chromium casts the backing window. Convert the emulated canvas CSS
+    // bounds to its pixels; its aspect ratio can differ from the phone's.
+    const scale = viewport.width / metadata.deviceWidth;
+    const x = Math.round(field.x * scale), y = Math.round(field.y * scale);
+    const frame = new PNG({ width: Math.round(field.width * scale), height: Math.round(field.height * scale) });
+    if (x + frame.width > viewport.width || y + frame.height > viewport.height) return;
+    PNG.bitblt(viewport, frame, x, y, frame.width, frame.height, 0, 0);
+    const added = pixelsIn(frame, card, brightGold) - idleGold;
+    let fullBar = false;
+    if (added > 0.012) {
+      // The hint wraps to different heights. A full meter spans almost the
+      // width of the card; its narrow gold row distinguishes it from the title.
+      for (let y = Math.ceil(card[1] * frame.height); y < card[3] * frame.height; y++) {
+        if (pixelsIn(frame, [card[0], y / frame.height, card[2], (y + 1) / frame.height], brightGold) > 0.9) {
+          fullBar = true;
+          fullFrames++;
+          break;
+        }
+      }
+    }
+    if (fullBar || (fullFrames === 0 && added > addedCharge)) {
+      chargedFrame = frame;
+      addedCharge = added;
+    }
+  });
+  try {
+    await cdp.send('Page.startScreencast', { format: 'png', maxWidth: 844, maxHeight: 390 });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...ollie, id: 0 }] });
+    const until = Date.now() + 5000;
+    while (fullFrames < 2 && Date.now() < until) await sleep(30);
+  } finally {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.send('Page.stopScreencast');
+  }
+  if (chargedFrame) {
+    const name = 'phone-tutorial-charged';
+    const path = join(args.out, name + '.png');
+    await writeFile(path, PNG.sync.write(chargedFrame));
+    report.screenshots.push({ name, path, width: chargedFrame.width, height: chargedFrame.height });
+  }
+  check('phone:held_ollie_fills_charge_meter', fullFrames > 0 && addedCharge > 0.012,
+    { added_gold_fraction: Number.isFinite(addedCharge) ? addedCharge : null, full_meter_frames: fullFrames });
   await context.close();
 }
 
