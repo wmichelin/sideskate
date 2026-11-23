@@ -218,7 +218,7 @@ func _configure_skater_animation(root: Node) -> void:
 		return
 	_skater_anim = players[0]
 	_skater_animator = SkaterAnimationController.new()
-	_skater_animator.configure(_skater_anim, DebugTools.review_kickflip)
+	_skater_animator.configure(_skater_anim)
 
 
 func _collect_animation_players(node: Node, out: Array[AnimationPlayer]) -> void:
@@ -589,21 +589,17 @@ func _physics_process(delta: float) -> void:
 	if _ragdoll != null:
 		_ragdoll.apply_to_skeleton()
 	elif _skater_animator != null and _player != null:
-		var review_air := false
-		if DebugTools.review_kickflip and (popped or _skater_animator.pose_name == SkaterAnimationController.KICKFLIP):
-			review_air = _flat_review_air(_player.call("get_sim"))
+		var free_air := false
+		if popped or _skater_animator.pose_name == SkaterAnimationController.KICKFLIP:
+			free_air = _is_free_air(_player.call("get_sim"))
 		_skater_animator.tick(delta, bool(_player.call("is_airborne")), falling,
 			float(_player.call("ollie_charge_frac")), popped,
-			bool(_player.call("is_grinding")), float(_player.call("air_vertical_velocity")), review_air)
+			bool(_player.call("is_grinding")), float(_player.call("air_vertical_velocity")), free_air)
 
 
-static func _flat_review_air(sim: PlayerSim) -> bool:
-	if sim == null or sim.state == null or not sim.state.is_airborne():
-		return false
-	if sim.state.is_hanging() or sim.state.has_maneuver():
-		return false
-	var patch: SupportPatch = sim.model.patches.get(sim.state.air_launch_surface_id)
-	return patch != null and patch.kind in [SimKinds.SurfaceKind.FLOOR, SimKinds.SurfaceKind.DECK]
+static func _is_free_air(sim: PlayerSim) -> bool:
+	return sim != null and sim.state != null and sim.state.is_airborne() \
+			and not sim.state.is_hanging() and not sim.state.has_maneuver()
 
 
 func _refresh_fall_body_planes() -> void:

@@ -38,15 +38,16 @@ The gameplay actions are `ride_idle`, `ollie_charge`, `ollie_charge_hold`,
 previews. Gameplay clips use a sideways stance with knees bending forward inside
 the foot positions through the crouch, airborne tuck and landing.
 Charge eases into a rearward hip shift and arm backswing, then holds a gentle
-balance loop at full charge. The back foot stays over the tail bolts throughout
-the ollie. At the snap, the front knee rises and the front sole slides along the
+balance loop at full charge. In the `ollie_pop` clip, the back foot stays over
+the tail bolts. At the snap, the front knee rises and the front sole slides along the
 deck toward the nose. The chest turns toward the front knee and the forearms
 fold forward. The hips follow as the board levels and the front shoe settles
 over its bolts. The legs extend for contact, then the knees absorb the
 landing before the wrists settle. The poses use Deckhand Lab’s four-step ollie
 as a reference. [Watch the Short](https://www.youtube.com/shorts/TXai_3tW-N0)
 
-The kickflip spans the entire flight. The hips turn toward the nose as the left
+Charged ollies into free air currently use the V3 `kickflip` clip for the entire
+flight. The hips turn toward the nose as the left
 knee rises. The lower leg extends forward to flick the nose, then draws back
 over the front bolts. The rear foot catches the tail bolts first on a slightly
 nose-down deck. The lead foot joins before landing. The shoe targets cancel the
@@ -92,7 +93,6 @@ blender --background --factory-startup --python-exit-code 1 \
 ./tools/check.sh tests --test test_logical_pose.gd --out artifacts/checks/character
 ./tools/check.sh tests --test test_skater_animation.gd --out artifacts/checks/character
 ./tools/check.sh gameplay --scenario animation --out artifacts/checks/character
-./tools/check.sh gameplay --scenario animation --review-trick kickflip --out artifacts/checks/kickflip-review
 GODOT="$(python3 tools/godot.py)" # Or set your Godot 4.7 executable path.
 "$GODOT" --headless --path . --script res://tools/art/verify_skater.gd
 ```

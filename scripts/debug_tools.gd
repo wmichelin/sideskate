@@ -4,8 +4,6 @@ extends Node
 
 ## True in editor/debug builds, or exports with feature tag `debug_tools`.
 var available: bool = false
-const KICKFLIP_REVIEW_ARG := "--review-trick=kickflip"
-var review_kickflip: bool = false
 ## Head arrows for INPUT / MOMENTUM / ACTUAL. Off by default.
 var show_motion_vectors: bool = false
 ## Zone / facing box over the skater's head. Off by default.
@@ -29,7 +27,6 @@ signal vsync_changed(enabled: bool)
 
 func _ready() -> void:
 	available = (OS.is_debug_build() or OS.has_feature("debug_tools")) and not _cmdline_disables_debug()
-	review_kickflip = available and OS.get_cmdline_user_args().has(KICKFLIP_REVIEW_ARG)
 	_apply_vsync(vsync_enabled)
 	if not available:
 		call_deferred("_strip_debug_nodes")

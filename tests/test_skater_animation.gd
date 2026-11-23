@@ -5,7 +5,7 @@ const DT := 1.0 / 60.0
 
 
 func cases() -> Array:
-	return ["charge_holds_and_cancels", "successful_ollie_and_landing", "ollie_clock_follows_launch", "kickflip_review_follows_flat_flight", "kickflip_roll_and_catch", "kickflip_front_leg_tracks_nose", "short_ollies_clear_the_floor", "ride_off_and_fall_recovery", "planted_feet_and_board", "pop_slides_with_rear_foot_planted", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
+	return ["charge_holds_and_cancels", "successful_ollie_and_landing", "hang_ollie_clock_follows_launch", "kickflip_follows_flat_flight", "charged_ramp_ollie_flips", "kickflip_roll_and_catch", "kickflip_front_leg_tracks_nose", "short_ollies_clear_the_floor", "ride_off_and_fall_recovery", "planted_feet_and_board", "pop_slides_with_rear_foot_planted", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
 
 
 func run() -> bool:
@@ -15,13 +15,13 @@ func run() -> bool:
 	return ok
 
 
-func _fixture(review_kickflip := false) -> Dictionary:
+func _fixture() -> Dictionary:
 	var node := MODEL.instantiate()
 	(Engine.get_main_loop() as SceneTree).root.add_child(node)
 	var player := node.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	var skeleton := node.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var controller := SkaterAnimationController.new()
-	controller.configure(player, review_kickflip)
+	controller.configure(player)
 	return {"node": node, "player": player, "skeleton": skeleton, "controller": controller}
 
 
@@ -55,10 +55,10 @@ func successful_ollie_and_landing() -> bool:
 	var c: SkaterAnimationController = f.controller
 	c.tick(DT, false, false, 1.0, false, false, 0)
 	c.tick(DT, true, false, 0, true, false, 450)
-	var ok := _check(c.pose_name == c.OLLIE, "Successful pop must start the ollie clip")
+	var ok := _check(c.pose_name == c.KICKFLIP, "A charged ollie must start the full-flight flip")
 	for i in 30:
 		c.tick(DT, true, false, 0, false, false, -100)
-	ok = _check(c.pose_name == c.AIR, "Descending ollie must hold the airborne pose") and ok
+	ok = _check(c.pose_name == c.KICKFLIP, "A descending ollie must finish its flip") and ok
 	c.tick(DT, false, false, 0, false, false, 0)
 	ok = _check(c.pose_name == c.LAND, "Real airborne-to-ground contact must trigger landing") and ok
 	for i in 30:
@@ -68,7 +68,7 @@ func successful_ollie_and_landing() -> bool:
 	return ok
 
 
-func ollie_clock_follows_launch() -> bool:
+func hang_ollie_clock_follows_launch() -> bool:
 	var f := _fixture()
 	var c: SkaterAnimationController = f.controller
 	var player: AnimationPlayer = f.player
@@ -83,7 +83,7 @@ func ollie_clock_follows_launch() -> bool:
 		var pelvis := _bone(skeleton, "pelvis")
 		for tick in range(ascent_ticks * 2 + 1):
 			var speed := launch_speed - tick * 32.0
-			c.tick(DT, true, false, 0.0, tick == 0, false, speed)
+			c.tick(DT, true, false, 0.0, tick == 0, false, speed, false)
 			var rising := speed > 0.0
 			var clip := c.OLLIE if rising else c.AIR
 			var fraction := 1.0 - speed / launch_speed if rising else -speed / launch_speed
@@ -121,8 +121,8 @@ func ollie_clock_follows_launch() -> bool:
 	return ok
 
 
-func kickflip_review_follows_flat_flight() -> bool:
-	var f := _fixture(true)
+func kickflip_follows_flat_flight() -> bool:
+	var f := _fixture()
 	var c: SkaterAnimationController = f.controller
 	var player: AnimationPlayer = f.player
 	var ok := true
@@ -145,7 +145,7 @@ func kickflip_review_follows_flat_flight() -> bool:
 			sim.ollie_just_popped = false
 			var speed := sim.state.velocity.z
 			c.tick(DT, air, false, sim.ollie_charge, popped, false, speed,
-					LogicalPosePresenter3D._flat_review_air(sim))
+					LogicalPosePresenter3D._is_free_air(sim))
 			if popped:
 				launched = true
 				launch_speed = speed
@@ -153,7 +153,7 @@ func kickflip_review_follows_flat_flight() -> bool:
 				landed = c.pose_name == c.LAND
 				break
 			if air and launch_speed < c.MIN_SNAP_SPEED:
-				ok = _check(c.pose_name == c.AIR, "A weak tap must use the restrained air pose during review") and ok
+				ok = _check(c.pose_name == c.AIR, "A weak tap must use the restrained air pose") and ok
 			elif air:
 				var progress := player.current_animation_position / player.get_animation(c.KICKFLIP).length
 				var expected := clampf(0.5 * (1.0 - speed / launch_speed), 0.0, 1.0)
@@ -161,13 +161,13 @@ func kickflip_review_follows_flat_flight() -> bool:
 						and progress >= last_progress, "The kickflip must follow the measured air arc continuously") and ok
 				seen_apex = seen_apex or (last_progress <= 0.5 and progress >= 0.5)
 				last_progress = progress
-		ok = _check(launched and landed, "Each review jump must hand off to landing on real contact") and ok
+		ok = _check(launched and landed, "Each jump must hand off to landing on real contact") and ok
 		if charge_ticks >= 3:
 			ok = _check(seen_apex and last_progress > 0.94, "The flip must span the apex and reach its catch before contact") and ok
-	# Departures from a rail, ramp or transfer cannot arm a flat-ground flip.
+	# A pop during a hang or transfer and a stale airborne release keep their normal poses.
 	c.reset()
 	c.tick(DT, true, false, 0.0, true, false, 480.0, false)
-	ok = _check(c.pose_name == c.OLLIE, "A non-flat pop must retain its normal pose") and ok
+	ok = _check(c.pose_name == c.OLLIE, "A pop during a hang or transfer must retain its normal pose") and ok
 	c.tick(DT, true, false, 0.0, true, false, 480.0, true)
 	ok = _check(c.pose_name == c.OLLIE, "An airborne charge release must not start a kickflip") and ok
 	c.reset()
@@ -177,13 +177,33 @@ func kickflip_review_follows_flat_flight() -> bool:
 		ok = _check(c.pose_name == c.KICKFLIP and is_equal_approx(player.current_animation_position,
 				player.get_animation(c.KICKFLIP).length), "A lower landing must hold the completed catch") and ok
 	c.tick(DT, true, true, 0.0, false, false, -620.0, true)
-	ok = _check(c.pose_name == c.FALL, "A fall must interrupt a reviewed flip") and ok
+	ok = _check(c.pose_name == c.FALL, "A fall must interrupt a flip") and ok
 	f.node.free()
 	return ok
 
 
+func charged_ramp_ollie_flips() -> bool:
+	var sim := PlayerSim.new()
+	if not sim.setup_from_path("res://tests/levels/runtime/ramp.ssk"):
+		return false
+	var f := _fixture()
+	var c: SkaterAnimationController = f.controller
+	var flipped := false
+	for tick in range(180):
+		var release := sim.state.is_grounded() and sim.model.ramps.has(sim.state.surface_id) and sim.state.u > 0.15
+		sim.set_input(Vector2.RIGHT, false, false, not release, release)
+		sim.tick()
+		c.tick(DT, sim.state.is_airborne(), sim.state.falling, sim.ollie_charge,
+				sim.ollie_just_popped, false, sim.state.velocity.z, LogicalPosePresenter3D._is_free_air(sim))
+		if release:
+			flipped = sim.ollie_just_popped and sim.model.ramps.has(sim.state.air_launch_surface_id) and c.pose_name == c.KICKFLIP
+			break
+	f.node.free()
+	return _check(flipped, "Releasing a charged ollie while riding a ramp must start the full flip")
+
+
 func kickflip_roll_and_catch() -> bool:
-	var f := _fixture(true)
+	var f := _fixture()
 	var player: AnimationPlayer = f.player
 	var skel: Skeleton3D = f.skeleton
 	var marker := _bone(skel, "board_pose")
@@ -231,7 +251,7 @@ func kickflip_roll_and_catch() -> bool:
 
 
 func kickflip_front_leg_tracks_nose() -> bool:
-	var f := _fixture(true)
+	var f := _fixture()
 	var player: AnimationPlayer = f.player
 	var skeleton: Skeleton3D = f.skeleton
 	var clip := SkaterAnimationController.KICKFLIP
@@ -319,7 +339,7 @@ func ride_off_and_fall_recovery() -> bool:
 	c.tick(DT, false, false, 0, false, true, 0)
 	ok = _check(c.pose_name == c.GRIND, "Rail contact must use the balance pose") and ok
 	c.tick(DT, true, false, 0, true, false, 350)
-	ok = _check(c.pose_name == c.OLLIE, "A rail ollie must interrupt grinding") and ok
+	ok = _check(c.pose_name == c.KICKFLIP, "A charged rail ollie must flip off the rail") and ok
 	f.node.free()
 	return ok
 
@@ -334,7 +354,7 @@ func planted_feet_and_board() -> bool:
 		f.node.free()
 		return false
 	for clip in SkaterAnimationController.REQUIRED:
-		if clip == SkaterAnimationController.OLLIE:
+		if clip in [SkaterAnimationController.OLLIE, SkaterAnimationController.KICKFLIP]:
 			continue
 		player.play(clip, 0.0)
 		var duration := player.get_animation(clip).length
@@ -634,6 +654,6 @@ func held_crouch_stays_alive_and_planted() -> bool:
 	ok = _check(high - low > 0.008 and high - low < 0.04,
 		"Full charge must retain gentle balance motion instead of freezing or replaying the crouch") and ok
 	c.tick(DT, true, false, 0, true, false, 650)
-	ok = _check(c.pose_name == c.OLLIE, "Release must pop directly from the held crouch") and ok
+	ok = _check(c.pose_name == c.KICKFLIP, "Release must flip directly from the held crouch") and ok
 	f.node.free()
 	return ok

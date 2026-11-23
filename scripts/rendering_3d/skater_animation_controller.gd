@@ -12,7 +12,7 @@ const AIR := &"airborne"
 const LAND := &"landing"
 const GRIND := &"grind"
 const FALL := &"fall"
-const REQUIRED := [RIDE, CHARGE, CHARGE_HOLD, OLLIE, AIR, LAND, GRIND, FALL]
+const REQUIRED := [RIDE, CHARGE, CHARGE_HOLD, OLLIE, KICKFLIP, AIR, LAND, GRIND, FALL]
 # The steep snap needs clearance under the tail. One- and two-tick taps
 # use the level-board air pose; stronger launches can play the whole snap.
 const MIN_SNAP_SPEED := 280.0
@@ -25,15 +25,14 @@ var _ollie_launch_speed := 0.0
 var _previous_vertical_speed := 0.0
 
 
-func configure(player: AnimationPlayer, review_kickflip := false) -> bool:
-	var clips := REQUIRED + [KICKFLIP] if review_kickflip else REQUIRED
-	for clip in clips:
+func configure(player: AnimationPlayer) -> bool:
+	for clip in REQUIRED:
 		if not player.has_animation(clip):
 			push_error("Skater is missing gameplay animation: " + str(clip))
 			return false
 	_player = player
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	for clip in clips:
+	for clip in REQUIRED:
 		var animation := _player.get_animation(clip)
 		animation.loop_mode = Animation.LOOP_LINEAR if clip in [RIDE, CHARGE_HOLD, GRIND, FALL] else Animation.LOOP_NONE
 	reset()
@@ -50,7 +49,7 @@ func reset() -> void:
 
 
 func tick(delta: float, airborne: bool, falling: bool, charge: float,
-		popped: bool, grinding: bool, vertical_velocity: float, review_flat_air := false) -> void:
+		popped: bool, grinding: bool, vertical_velocity: float, free_air := true) -> void:
 	if _player == null:
 		return
 	if falling:
@@ -62,7 +61,7 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 			_ollie_launch_speed = 0.0
 		var snap := _ollie_launch_speed >= MIN_SNAP_SPEED
 		var flip := (popped and not _was_airborne) or (not popped and pose_name == KICKFLIP)
-		if review_flat_air and snap and flip:
+		if free_air and snap and flip:
 			_transition(KICKFLIP, 0.035)
 		elif vertical_velocity > 0.0 and snap:
 			_transition(OLLIE, 0.035)

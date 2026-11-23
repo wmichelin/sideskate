@@ -157,7 +157,7 @@ func _parse_args() -> Dictionary:
 	var i := 0
 	while i < argv.size():
 		var arg := argv[i]
-		if arg in ["--no-debug-tools", DebugTools.KICKFLIP_REVIEW_ARG]:
+		if arg in ["--no-debug-tools", "--review-trick=kickflip"]:
 			i += 1
 			continue
 		if arg not in ["--pair", "--level", "--pose", "--out", "--mode", "--wait-frames", "--scenario", "--report"]:
@@ -511,16 +511,19 @@ func _animation_story() -> void:
 	await _capture("skater-held-charge")
 	_key(KEY_SPACE, false)
 	await _ticks(5)
-	_skater_pose("pop", SkaterAnimationController.KICKFLIP if DebugTools.review_kickflip else SkaterAnimationController.OLLIE)
+	_skater_pose("pop", SkaterAnimationController.KICKFLIP)
 	await _capture("skater-pop")
+	var inverted := await _until(func(): return sim.state.is_airborne() and presenter._board.global_basis.y.y < -0.5, 25)
+	_check("skater:ollie_turns_visible_deck_over", inverted, _snapshot())
 	var reached := await _until(func(): return sim.state.is_airborne() and sim.state.velocity.z <= 0, 120)
 	_check("skater:reached_apex", reached, _snapshot())
-	_skater_pose("air", SkaterAnimationController.KICKFLIP if DebugTools.review_kickflip else SkaterAnimationController.AIR)
+	_skater_pose("air", SkaterAnimationController.KICKFLIP)
 	await _capture("skater-air")
 	reached = await _until(func(): return sim.state.is_grounded(), 120)
 	_check("skater:real_landing", reached, _snapshot())
 	await _ticks(3)
 	_skater_pose("land", SkaterAnimationController.LAND)
+	_check("skater:caught_deck_upright", presenter._board.global_basis.y.y > 0.98)
 	await _capture("skater-land")
 	await _ticks(24)
 	_skater_pose("settled", SkaterAnimationController.RIDE)
@@ -761,6 +764,7 @@ func _ramp_story() -> void:
 	_key(KEY_D, false)
 	_checkpoint("ramp_peak")
 	_check("ramp_peak:free_air", reached and sim.state.velocity.x > 0 and sim.state.velocity.z > 0 and not sim.state.is_hanging() and sim.state.free_air_upright, _snapshot())
+	_skater_pose("ramp_ride_off", SkaterAnimationController.AIR)
 	await _capture("ramp-peak")
 
 
@@ -873,6 +877,7 @@ func _touch_tricks_story() -> void:
 	_touch("OllieButton", false, 1)
 	await _ticks(1)
 	_check("touch:ollie_off_rail", sim.state.is_airborne() and sim.state.velocity.z > 0.0, _snapshot())
+	_skater_pose("touch_rail_ollie", SkaterAnimationController.KICKFLIP)
 
 	for button in ["SpinLeftButton", "SpinRightButton"]:
 		if not await _load_level(FIXTURES + "spin_landing.ssk"):

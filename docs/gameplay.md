@@ -117,18 +117,13 @@ low-poly skater (`assets/characters/ssk_skater.glb`) on a red **nose** / blue
 **tail** board. The capsule remains the fallback for an unassigned skinned rider.
 `SkaterAnimationController` observes completed physics ticks and blends riding,
 charge crouch, successful ollie pop, airborne, landing and grind clips. The fall clip serves as a fallback for rigs without the crash joints.
-Charge scrubs from the actual charge fraction; full charge blends into a gentle
-balance loop until release. On an ollie, the back foot stays planted on the tail
-and the front sole slides toward the nose. The pop follows the rise to the
-physical apex, where the deck levels. Very low hops use a shallow tuck with
-the board level for tail clearance. The legs extend on descent and contact
-triggers landing recovery. Animation clocks stop with the pause menu.
-The simulation supplies the board’s height throughout the trick.
-
-To preview the kickflip, start a debug build with `godot --path . -- --review-trick=kickflip`
-and release a charged ollie on flat ground. The front shoe flicks past the nose
-as the deck rolls once. The back shoe catches it first, then the front shoe
-settles over the bolts before touchdown.
+Holding Ollie lowers the rider into a crouch. Releasing a charged ollie from
+the ground, a ramp or a rail into free air currently plays Kickflip V3. The front
+shoe flicks past the nose as the deck rolls once. The rear shoe catches it first
+and the front shoe settles over the bolts before touchdown. The clip follows
+the simulated flight from release through the apex to landing. Very low taps
+keep the board level for tail clearance. Ride-offs, hangs and transfers keep
+their existing air poses. The pause menu stops the animation clock.
 
 Board yaw is presentation-owned and independent of facing; hang apex co-rotates
 the board, and depth-turn yaw is temporary on both. Hang keeps coping lean.

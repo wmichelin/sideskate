@@ -352,7 +352,7 @@ def main() -> int:
     parser.add_argument("--wait-frames", type=int, default=4)
     parser.add_argument("--max-fps", type=int, default=120, help="Native render cap; physics remains 60 Hz")
     parser.add_argument("--no-debug-tools", action="store_true")
-    parser.add_argument("--review-trick", choices=["kickflip"], help="Play the review clip in the animation gameplay story")
+    parser.add_argument("--review-trick", choices=["kickflip"], help="Use the original debug capture settings for the animation story")
     args = parser.parse_args()
     if args.review_trick and (args.command != "gameplay" or args.scenario != "animation" or args.no_debug_tools):
         parser.error("--review-trick requires gameplay --scenario animation with debug tools enabled")
