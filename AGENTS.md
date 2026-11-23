@@ -115,7 +115,7 @@ Playable maps: `res://levels/`. Debug/prototype maps: `res://debug_levels/` (men
 
 ### Agent iteration loop
 
-1. Make one milestone-sized edit to the 3D renderer / pose / camera.
+1. Make one milestone-sized edit to the 3D renderer / pose / camera. For animation changes, capture the trick in-game and share a playable preview in chat as soon as it renders, before starting the full test suite.
 2. Run imported headless tests: `./tools/check.sh tests`.
 3. Fast visual gate:
    ```bash
