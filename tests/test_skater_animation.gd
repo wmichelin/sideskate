@@ -5,7 +5,7 @@ const DT := 1.0 / 60.0
 
 
 func cases() -> Array:
-	return ["charge_holds_and_cancels", "successful_ollie_and_landing", "ride_off_and_fall_recovery", "planted_feet_and_board", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
+	return ["charge_holds_and_cancels", "successful_ollie_and_landing", "ollie_clock_follows_launch", "short_ollies_clear_the_floor", "ride_off_and_fall_recovery", "planted_feet_and_board", "pop_slides_with_rear_foot_planted", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
 
 
 func run() -> bool:
@@ -68,6 +68,103 @@ func successful_ollie_and_landing() -> bool:
 	return ok
 
 
+func ollie_clock_follows_launch() -> bool:
+	var f := _fixture()
+	var c: SkaterAnimationController = f.controller
+	var player: AnimationPlayer = f.player
+	var ok := true
+	for ascent_ticks in [9, 32]:
+		c.reset()
+		var launch_speed := float(ascent_ticks) * 32.0
+		var tracks_arc := true
+		var at_apex := 0.0
+		var after_apex := 0.0
+		var skeleton: Skeleton3D = f.skeleton
+		var pelvis := _bone(skeleton, "pelvis")
+		for tick in range(ascent_ticks * 2 + 1):
+			var speed := launch_speed - tick * 32.0
+			c.tick(DT, true, false, 0.0, tick == 0, false, speed)
+			var rising := speed > 0.0
+			var clip := c.OLLIE if rising else c.AIR
+			var fraction := 1.0 - speed / launch_speed if rising else -speed / launch_speed
+			var position := player.current_animation_position / player.get_animation(clip).length
+			tracks_arc = tracks_arc and c.pose_name == clip and absf(position - fraction) < 0.001
+			if tick == ascent_ticks:
+				at_apex = skeleton.get_bone_global_pose(pelvis).origin.y
+			if tick == ascent_ticks + ceili(float(ascent_ticks) / 4.0):
+				after_apex = skeleton.get_bone_global_pose(pelvis).origin.y
+		ok = _check(after_apex - at_apex > 0.015, "Landing preparation must already be moving in the first quarter of descent") and ok
+		ok = _check(tracks_arc, "A %d-tick ascent must finish the pop at its physical apex and extend over its own descent" % ascent_ticks) and ok
+		c.tick(DT, false, false, 0.0, false, false, 0.0)
+		ok = _check(c.pose_name == c.LAND, "Contact must interrupt the air clock immediately") and ok
+		c.tick(DT, true, false, 0.0, false, false, -325.0)
+		var ride_off_time := player.current_animation_position / player.get_animation(c.AIR).length
+		ok = _check(c.pose_name == c.AIR and absf(ride_off_time - 0.5) < 0.001,
+				"A new ride-off must use ordinary fall speed after landing") and ok
+	# A new rise, fall or reset can also interrupt an ollie without a landing.
+	for interruption in ["rise", "fall", "reset"]:
+		c.tick(DT, true, false, 0.0, true, false, 320.0)
+		c.tick(DT, true, false, 0.0, false, false, -80.0)
+		match interruption:
+			"rise":
+				c.tick(DT, true, false, 0.0, false, false, 160.0)
+			"fall":
+				c.tick(DT, true, true, 0.0, true, false, 320.0)
+				ok = _check(c.pose_name == c.FALL, "A fall must take priority over a pop") and ok
+			"reset":
+				c.reset()
+		c.tick(DT, true, false, 0.0, false, false, -325.0)
+		var air_time := player.current_animation_position / player.get_animation(c.AIR).length
+		ok = _check(c.pose_name == c.AIR and absf(air_time - 0.5) < 0.001,
+				"%s must discard the previous ollie's descent speed" % interruption) and ok
+	f.node.free()
+	return ok
+
+
+func short_ollies_clear_the_floor() -> bool:
+	var presenter := LogicalPosePresenter3D.new()
+	presenter.skater_mesh = MODEL
+	presenter.skater_yaw_offset = PI
+	(Engine.get_main_loop() as SceneTree).root.add_child(presenter)
+	var ok := true
+	for charge_ticks in [1, 2, 3]:
+		var sim := PlayerSim.new()
+		if not sim.setup_from_path("res://tests/levels/runtime/flat.ssk"):
+			ok = false
+			break
+		presenter._skater_animator.reset()
+		var pose := LogicalPose.new()
+		var rose := false
+		var lowest := INF
+		var pitch := 0.0
+		for tick in range(charge_ticks + 60):
+			var previous_height := sim.state.position.z
+			sim.set_input(Vector2.ZERO, false, false, tick < charge_ticks, tick == charge_ticks)
+			sim.tick()
+			var air := sim.state.is_airborne()
+			presenter._skater_animator.tick(DT, air, false, sim.ollie_charge, sim.ollie_just_popped, false, sim.state.velocity.z)
+			sim.ollie_just_popped = false
+			# The follow view interpolates between these two measured heights.
+			# Its lower endpoint is the worst-case clearance on a level floor.
+			pose.feet_height = minf(previous_height, sim.state.position.z)
+			pose.airborne = air
+			presenter.apply_pose(pose)
+			var half := presenter.board_size * 0.5
+			for x in [-half.x, half.x]:
+				for z in [-half.z, half.z]:
+					lowest = minf(lowest, presenter._board.to_global(Vector3(x, -half.y, z)).y)
+			pitch = maxf(pitch, absf(presenter._board.global_basis.x.normalized().y))
+			if rose and not air:
+				break
+			rose = rose or air
+		ok = _check(rose and lowest >= -0.001,
+				"A %d-tick charge must jump with its deck above the floor (lowest corner %.3f m)" % [charge_ticks, lowest]) and ok
+		if charge_ticks == 3:
+			ok = _check(pitch > sin(deg_to_rad(30.0)), "A three-tick charge already has clearance for the full snap") and ok
+	presenter.free()
+	return ok
+
+
 func ride_off_and_fall_recovery() -> bool:
 	var f := _fixture()
 	var c: SkaterAnimationController = f.controller
@@ -96,18 +193,25 @@ func planted_feet_and_board() -> bool:
 		f.node.free()
 		return false
 	for clip in SkaterAnimationController.REQUIRED:
+		if clip == SkaterAnimationController.OLLIE:
+			continue
 		player.play(clip, 0.0)
-		for sample in 5:
-			player.seek(player.get_animation(clip).length * sample / 4.0, true)
+		var duration := player.get_animation(clip).length
+		var seated := true
+		var level_charge := true
+		for tick in range(ceili(duration / DT) + 1):
+			player.seek(minf(tick * DT, duration), true)
 			player.advance(0.0)
+			var board := _board_pose(skeleton, marker)
+			if clip in [SkaterAnimationController.CHARGE, SkaterAnimationController.CHARGE_HOLD]:
+				level_charge = level_charge and board.basis.y.angle_to(Vector3.UP) < deg_to_rad(1.0)
 			for side in ["L", "R"]:
-				var index := skeleton.find_bone("foot_" + side)
-				if index == -1:
-					index = skeleton.find_bone("foot." + side)
-				var board_pose := skeleton.get_bone_global_pose(marker) * skeleton.get_bone_global_rest(marker).affine_inverse()
-				var foot := board_pose.affine_inverse() * skeleton.get_bone_global_pose(index).origin
-				ok = _check(absf(foot.y - 0.13) < 0.01 and absf(absf(foot.x) - 0.32) < 0.01,
-					"Gameplay soles must follow the animated board plane: %s %s %s" % [clip, side, foot]) and ok
+				var index := _bone(skeleton, "foot." + side)
+				var foot := board.affine_inverse() * skeleton.get_bone_global_pose(index).origin
+				var bolt := Vector3(0.32 if side == "L" else -0.32, 0.13, 0.0)
+				seated = seated and foot.distance_to(bolt) < 0.012
+		ok = _check(seated, "%s: both soles must stay seated above their bolts" % clip) and ok
+		ok = _check(level_charge, "%s: charging must keep the board flat on the rail" % clip) and ok
 	f.node.free()
 	var presenter := LogicalPosePresenter3D.new()
 	presenter._build_meshes()
@@ -119,6 +223,93 @@ func planted_feet_and_board() -> bool:
 	ok = _check(is_equal_approx(board.position.y, presenter.board_clearance + presenter.board_size.y * 0.5),
 		"Bone animation must never add a second jump offset to the board") and ok
 	presenter.free()
+	return ok
+
+
+func _board_pose(skeleton: Skeleton3D, marker: int) -> Transform3D:
+	return skeleton.get_bone_global_pose(marker) * skeleton.get_bone_global_rest(marker).affine_inverse()
+
+
+func _sole_contacts(model: Node, skeleton: Skeleton3D, foot: int) -> PackedVector3Array:
+	# Only the shoe soles touch the floor in the exported rest mesh. Keep their
+	# real contact vertices in foot-bone space so a twisting shoe cannot pass
+	# merely because its ankle stayed at the correct height.
+	var contacts := PackedVector3Array()
+	var rest := skeleton.get_bone_global_rest(foot)
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		var to_skeleton := skeleton.global_transform.affine_inverse() * mesh.global_transform
+		for surface in mesh.mesh.get_surface_count():
+			var vertices: PackedVector3Array = mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+			for vertex in vertices:
+				var point := to_skeleton * vertex
+				if absf(point.y) < 0.001 and signf(point.x) == signf(rest.origin.x):
+					contacts.append(rest.affine_inverse() * point)
+	return contacts
+
+
+func _touches_deck(contacts: PackedVector3Array, foot_on_board: Transform3D, tolerance: float) -> bool:
+	if contacts.is_empty():
+		return false
+	for point in contacts:
+		if absf((foot_on_board * point).y) > tolerance:
+			return false
+	return true
+
+
+func pop_slides_with_rear_foot_planted() -> bool:
+	var f := _fixture()
+	var player: AnimationPlayer = f.player
+	var skeleton: Skeleton3D = f.skeleton
+	var marker := _bone(skeleton, "board_pose")
+	var front := _bone(skeleton, "foot.L")
+	var rear := _bone(skeleton, "foot.R")
+	var lead_sole := _sole_contacts(f.node, skeleton, front)
+	var rear_sole := _sole_contacts(f.node, skeleton, rear)
+	var clip := SkaterAnimationController.OLLIE
+	var duration := player.get_animation(clip).length
+	var last := ceili(duration / DT)
+	var slide_tick := -1
+	var return_tick := -1
+	var feet_on_deck := true
+	var seated_at_ends := true
+	var peak_pitch := 0.0
+	var pitch_after_midpoint := 0.0
+	var last_pitch := 0.0
+	player.play(clip, 0.0)
+	for tick in range(last + 1):
+		player.seek(minf(tick * DT, duration), true)
+		player.advance(0.0)
+		var board := _board_pose(skeleton, marker)
+		var inverse := board.affine_inverse()
+		var front_pose := inverse * skeleton.get_bone_global_pose(front)
+		var rear_pose := inverse * skeleton.get_bone_global_pose(rear)
+		var lead := front_pose.origin
+		var trail := rear_pose.origin
+		var lead_seated := lead.distance_to(Vector3(0.32, 0.13, 0.0)) < 0.012
+		var rear_rotation := rear_pose.basis * skeleton.get_bone_global_rest(rear).basis.inverse()
+		feet_on_deck = (feet_on_deck and _touches_deck(lead_sole, front_pose, 0.004) and _touches_deck(rear_sole, rear_pose, 0.003)
+				and rear_rotation.get_rotation_quaternion().get_angle() < deg_to_rad(1.0)
+				and trail.distance_to(Vector3(-0.32, 0.13, 0.0)) < 0.004
+				and absf(lead.y - 0.13) < 0.01 and absf(lead.z) < 0.012 and 0.30 < lead.x and lead.x < 0.47)
+		if slide_tick < 0 and lead.x >= 0.39:
+			slide_tick = tick
+		if slide_tick >= 0 and return_tick < 0 and lead_seated:
+			return_tick = tick
+		last_pitch = asin(clampf(board.basis.x.normalized().y, -1.0, 1.0))
+		peak_pitch = maxf(peak_pitch, last_pitch)
+		if tick == ceili(last * 0.6):
+			pitch_after_midpoint = last_pitch
+		if tick == 0 or tick == last:
+			seated_at_ends = seated_at_ends and lead_seated
+	var ok := _check(feet_on_deck, "Ollie soles must stay on the deck and the rear foot must stay over its bolts")
+	ok = _check(slide_tick > 0 and return_tick > slide_tick,
+			"The front foot must slide noseward and return to its bolts (slide %d, return %d)" %
+			[slide_tick, return_tick]) and ok
+	ok = _check(seated_at_ends, "Both feet must be seated at load and again before the descent") and ok
+	ok = _check(peak_pitch > deg_to_rad(30.0) and pitch_after_midpoint > deg_to_rad(5.0)
+			and absf(last_pitch) < deg_to_rad(2.0), "The nose must rise, then level late for the apex") and ok
+	f.node.free()
 	return ok
 
 
@@ -255,11 +446,22 @@ func descent_prepares_and_landing_compresses() -> bool:
 	var prepared := skeleton.get_bone_global_pose(pelvis).origin.y
 	var ok := _check(prepared - tucked > 0.12,
 		"Descent must extend the tucked legs in preparation for contact")
-	for tick in 6:
+	var previous := prepared
+	var compressed := prepared
+	var deepest_tick := 0
+	var largest_drop := 0.0
+	for tick in range(1, 15):
 		c.tick(DT, false, false, 0, false, false, 0)
-	var compressed := skeleton.get_bone_global_pose(pelvis).origin.y
-	ok = _check(c.pose_name == c.LAND and prepared - compressed > 0.12,
-		"Landing must absorb impact before standing back up") and ok
+		var height := skeleton.get_bone_global_pose(pelvis).origin.y
+		largest_drop = maxf(largest_drop, previous - height)
+		if height < compressed:
+			compressed = height
+			deepest_tick = tick
+		previous = height
+	ok = _check(c.pose_name == c.LAND and prepared - compressed > 0.12
+			and deepest_tick >= 8 and deepest_tick <= 12 and largest_drop < 0.038,
+			"Landing must absorb impact progressively: deepest at tick %d, largest single drop %.3f m" %
+			[deepest_tick, largest_drop]) and ok
 	for tick in 24:
 		c.tick(DT, false, false, 0, false, false, 0)
 	ok = _check(c.pose_name == c.RIDE and skeleton.get_bone_global_pose(pelvis).origin.y - compressed > 0.2,

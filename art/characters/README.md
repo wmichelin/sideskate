@@ -25,7 +25,7 @@ selected. Use **G** to move controls and **R** to rotate them.
 | `pelvis` | Lower the body into a crouch; IK feet remain planted |
 | `spine`, `chest`, `neck`, `head` | Torso lean and head direction |
 | `CTRL_hand.L/R` | Hand position and orientation |
-| `CTRL_foot.L/R` | Foot position and orientation |
+| `CTRL_foot.L/R` | Foot position and orientation relative to the board |
 | `CTRL_elbow.L/R`, `CTRL_knee.L/R` | Steer elbow and knee bend direction |
 | `thumb/index/middle/ring/pinky_01/02.L/R` | Two joints per finger for grips |
 
@@ -37,11 +37,13 @@ The gameplay actions are `ride_idle`, `ollie_charge`, `ollie_charge_hold`,
 `ollie_pop`, `airborne`, `landing`, `grind` and `fall`. `crouch_preview` and `rig_check` remain authoring
 previews. Gameplay clips use a sideways stance with knees tracking over the feet.
 Charge eases into a rearward hip shift and arm backswing, then holds a gentle
-balance loop at full charge. On the pop, the front knee and lead arm rise first.
-The chest turns toward the nose. Both elbows point back as the forearms fold
-forward, with the trailing wrist hanging by the thigh as the board levels.
-The legs extend for contact, then compress on landing.
-The upper-body poses use the four-step ollie illustration as a reference. [Deckhand Lab’s Short](https://www.youtube.com/shorts/TXai_3tW-N0)
+balance loop at full charge. The back foot stays over the tail bolts throughout
+the ollie. At the snap, the front knee rises and the front sole slides along the
+deck toward the nose. The chest turns toward the front knee and the forearms
+fold forward. The hips follow as the board levels and the front shoe settles
+over its bolts. The legs extend for contact, then the knees absorb the
+landing before the wrists settle. The poses use Deckhand Lab’s four-step ollie
+as a reference. [Watch the Short](https://www.youtube.com/shorts/TXai_3tW-N0)
 The `board_pose` animation marker drives the existing game's board tilt from the
 same baked clip as the feet. It adds no gameplay translation or collision motion.
 The face has static geometry, without facial controls or expressions.

@@ -278,7 +278,7 @@ for side, s in (("L", 1), ("R", -1)):
     between("Thumb tip" + suffix, thumb_mid, thumb_tip, .012, M["skin"], "thumb_02" + suffix, .007)
 
     # Controls remain in the .blend, but are excluded from the exported skin.
-    bone("CTRL_foot" + suffix, ankle, toe, "root", False)
+    bone("CTRL_foot" + suffix, ankle, toe, "board_pose", False)
     bone("CTRL_knee" + suffix, knee + Vector((0, -.5, 0)), knee + Vector((0, -.5, .09)), "root", False)
     bone("CTRL_hand" + suffix, wrist, hand_end, "root", False)
     bone("CTRL_elbow" + suffix, elbow + Vector((0, .4, 0)), elbow + Vector((0, .4, .09)), "root", False)
@@ -421,7 +421,8 @@ def rotate_world(name, axis, angle):
     orient_world(name, Quaternion(axis, angle))
 
 
-def pose_ride(depth=.085, sway=0, pitch=0.0, swing=0.0, twist=0.0, shift=0.0, arm_lift=None):
+def pose_ride(depth=.085, sway=0, pitch=0.0, swing=0.0, twist=0.0, shift=0.0, arm_lift=None,
+              front_slide=0.0):
     reset_pose()
     # In the ollie the hips take most of the crouch. The chest opens toward the
     # nose and tips slightly over the lead knee as the rear shoulder comes back.
@@ -430,21 +431,22 @@ def pose_ride(depth=.085, sway=0, pitch=0.0, swing=0.0, twist=0.0, shift=0.0, ar
     rotate_world("pelvis", (0, 0, 1), twist)
     rotate_world("spine", (1, 0, 0), .12 + depth * .95 - loaded * .25)
     orient_world("chest", Quaternion((0, 0, 1), loaded * .28)
-                 @ Quaternion((0, 1, 0), loaded * .10)
+                 @ Quaternion((0, 1, 0), loaded * .10 + front_slide)
                  @ Quaternion((1, 0, 0), .06 + depth * .22 - loaded * .05))
     rotate_world("head", (0, 0, 1), 1.05 - twist * .65 - loaded * .10)
-    board_rotation = Quaternion((0, 1, 0), -pitch)
     rotate_world("board_pose", (0, 1, 0), -pitch)
     front_lift, rear_lift = arm_lift or (0.0, 0.0)
     for side, s, lift in (("L", 1, front_lift), ("R", -1, rear_lift)):
-        # Soles stay on the authored board plane, including the front-foot lead
-        # during pop. Move the knee poles with the wide stance and turn them out.
-        foot = board_rotation @ Vector((s * .32, 0, .13))
-        offset("CTRL_foot." + side, foot - bone_specs["CTRL_foot." + side][0])
-        rotate_world("CTRL_foot." + side, (0, 1, 0), -pitch)
-        knee = Vector((s * .62, -.62, .48))
-        offset("CTRL_knee." + side, knee - bone_specs["CTRL_knee." + side][0])
         lead = side == "L"
+        # Foot targets inherit the deck's tilt between keys. The back shoe
+        # stays on the tail while the lead sole slides toward the nose.
+        slide = front_slide if lead else 0.0
+        foot = Vector((s * .32 + slide, 0, .13))
+        offset("CTRL_foot." + side, foot - bone_specs["CTRL_foot." + side][0])
+        # Keep the loaded rear knee over its bolts as the hips move noseward.
+        knee_x = s * .62 + slide if lead else s * .62 - max(0.0, shift)
+        knee = Vector((knee_x, -.62, .48))
+        offset("CTRL_knee." + side, knee - bone_specs["CTRL_knee." + side][0])
         target = Vector((s * (.43 - depth * .1 + lift * .11) + swing * .04,
                          -.16 + sway * s - swing * (.08 if lead else .05),
                          .94 - depth * 1.05 + lift * .36 + swing * (.07 if lead else -.035)))
@@ -455,6 +457,7 @@ def pose_ride(depth=.085, sway=0, pitch=0.0, swing=0.0, twist=0.0, shift=0.0, ar
             offset("CTRL_elbow." + side, elbow_tuck * loaded)
             wrist_tuck = Vector((-.055, .04, 0)) if lead else Vector((.12, 0, -.065))
             target += wrist_tuck * loaded
+            target.x += front_slide * (.25 if lead else .9)
             target.z += max(0.0, -swing) * (.065 if lead else .035)
         offset("CTRL_hand." + side, target - bone_specs["CTRL_hand." + side][0])
         for finger in ("index", "middle", "ring", "pinky"):
@@ -497,30 +500,36 @@ for name in ("ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "air
             pose_ride(depth, sway=sway, swing=swing, twist=twist, shift=shift, arm_lift=(0, 0))
             insert_pose(frame)
     elif name == "ollie_pop":
-        # The front hand rises with the snap. The trailing hand catches up as
-        # the front foot slides, then settles below it as the deck levels.
-        for frame, depth, arms, pitch, swing, twist, shift in (
-                (1, .34, (0, 0), 0, -.75, -.06, -.03),
-                (2, .27, (.12, .01), .17, -.45, -.035, -.02),
-                (3, .18, (.46, .15), .38, .25, .025, -.005),
-                (4, .19, (.67, .36), .34, .85, .07, .005),
-                (6, .24, (.66, .48), .24, 1.0, .08, .025),
-                (8, .34, (.59, .53), .10, .65, .055, .015),
-                (10, .36, (.54, .26), 0, .35, .035, .005)):
-            pose_ride(depth, pitch=pitch, swing=swing, twist=twist, shift=shift, arm_lift=arms)
+        # Keep weight over the planted tail at the snap. Carry the hips
+        # toward the front knee as the shoe guides the nose and the arms drop.
+        for frame, depth, arms, pitch, swing, twist, shift, slide in (
+                (1,  .34,  (0, 0),     0,   -.75, -.06,  -.030, 0),
+                (2,  .30,  (.10, .01), .22, -.45, -.04,  -.042, .014),
+                (3,  .255, (.36, .09), .51,  .05, -.005, -.050, .052),
+                (4,  .28,  (.64, .22), .69,  .62,  .045, -.042, .084),
+                (5,  .305, (.73, .36), .68,  .94,  .075, -.012, .107),
+                (7,  .37,  (.66, .49), .53,  .83,  .095,  .028, .115),
+                (9,  .42,  (.49, .39), .35,  .57,  .085,  .054, .092),
+                (11, .43,  (.42, .25), .17,  .40,  .065,  .060, .049),
+                (13, .42,  (.46, .22), 0,    .35,  .050,  .045, 0)):
+            pose_ride(depth, pitch=pitch, swing=swing, twist=twist, shift=shift, arm_lift=arms,
+                      front_slide=slide)
             insert_pose(frame)
     elif name == "airborne":
-        # Tuck at the apex, then open the legs and lower the arms for contact.
-        for frame, depth, arms, swing, twist in (
-                (1, .36, (.54, .26), .35, .035), (6, .34, (.51, .23), .30, .03),
-                (11, .26, (.43, .19), .25, .02), (16, .18, (.32, .16), .20, .015)):
-            pose_ride(depth, swing=swing, twist=twist, arm_lift=arms)
+        # Catch over the bolts. Extend the knees on the way down while the
+        # hands finish their swing, meeting the first landing pose.
+        for frame, depth, arms, swing, twist, shift in (
+                (1, .42, (.46, .22), .35, .050, .045), (5, .37, (.40, .27), .30, .045, .050),
+                (10, .28, (.34, .23), .23, .030, .030), (16, .20, (.27, .18), .15, .015, .010)):
+            pose_ride(depth, swing=swing, twist=twist, shift=shift, arm_lift=arms)
             insert_pose(frame)
     elif name == "landing":
-        for frame, depth, arms, swing, twist in (
-                (1, .18, (.32, .16), .20, .015), (4, .38, (.24, .12), .50, -.025),
-                (8, .25, (.12, .05), -.15, .02), (13, .085, (0, 0), 0, 0)):
-            pose_ride(depth, swing=swing, twist=twist, arm_lift=arms)
+        # Absorb contact over several ticks. The wrists settle after the hips.
+        for frame, depth, arms, swing, twist, shift in (
+                (1, .20, (.27, .18), .15, .015, .010), (3, .27, (.22, .16), .28, .015, .020),
+                (5, .35, (.16, .12), .30, -.015, .022), (6, .36, (.12, .09), .20, -.020, .018),
+                (9, .26, (.06, .03), -.12, .010, .005), (13, .085, (0, 0), 0, 0, 0)):
+            pose_ride(depth, swing=swing, twist=twist, shift=shift, arm_lift=arms)
             insert_pose(frame)
     elif name == "grind":
         for frame, sway in ((1, -.012), (16, .012), (31, -.012)):

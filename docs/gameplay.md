@@ -118,9 +118,12 @@ low-poly skater (`assets/characters/ssk_skater.glb`) on a red **nose** / blue
 `SkaterAnimationController` observes completed physics ticks and blends riding,
 charge crouch, successful ollie pop, airborne, landing, grind and fall clips.
 Charge scrubs from the actual charge fraction; full charge blends into a gentle
-balance loop until release. Contact triggers landing recovery.
-Animation clocks stop with the pause menu. Feet stay on the board plane throughout
-the clips; bone motion never adds a second height offset to the board or sim.
+balance loop until release. On an ollie, the back foot stays planted on the tail
+and the front sole slides toward the nose. The pop follows the rise to the
+physical apex, where the deck levels. Very low hops use a shallow tuck with
+the board level for tail clearance. The legs extend on descent and contact
+triggers landing recovery. Animation clocks stop with the pause menu.
+The simulation supplies the board’s height throughout the trick.
 
 Board yaw is presentation-owned and independent of facing; hang apex co-rotates
 the board, and depth-turn yaw is temporary on both. Hang keeps coping lean.

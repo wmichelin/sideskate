@@ -58,22 +58,22 @@
     {
       "name": "airborne:1:shin.L:IK",
       "ok": true,
-      "error": 2.0237115547443195e-05
+      "error": 1.0945417679826399e-05
     },
     {
       "name": "airborne:1:forearm.L:IK",
       "ok": true,
-      "error": 8.670580958453557e-06
+      "error": 1.697394012167738e-05
     },
     {
       "name": "airborne:1:shin.R:IK",
       "ok": true,
-      "error": 2.3585827000521838e-05
+      "error": 4.464794722598585e-05
     },
     {
       "name": "airborne:1:forearm.R:IK",
       "ok": true,
-      "error": 4.541799621024183e-07
+      "error": 1.9082797281243946e-07
     },
     {
       "name": "airborne:1:finite",
@@ -82,22 +82,22 @@
     {
       "name": "airborne:2:shin.L:IK",
       "ok": true,
-      "error": 2.0079976818035576e-05
+      "error": 1.080227303972675e-05
     },
     {
       "name": "airborne:2:forearm.L:IK",
       "ok": true,
-      "error": 8.441386159885506e-06
+      "error": 1.6749336037320598e-05
     },
     {
       "name": "airborne:2:shin.R:IK",
       "ok": true,
-      "error": 2.33504999619099e-05
+      "error": 4.354838291352068e-05
     },
     {
       "name": "airborne:2:forearm.R:IK",
       "ok": true,
-      "error": 5.664401593431297e-07
+      "error": 8.024520884654677e-08
     },
     {
       "name": "airborne:2:finite",
@@ -106,22 +106,22 @@
     {
       "name": "airborne:3:shin.L:IK",
       "ok": true,
-      "error": 1.969280207630926e-05
+      "error": 1.045281142568138e-05
     },
     {
       "name": "airborne:3:forearm.L:IK",
       "ok": true,
-      "error": 8.119218714455716e-06
+      "error": 1.6643503109595037e-05
     },
     {
       "name": "airborne:3:shin.R:IK",
       "ok": true,
-      "error": 2.299582806539393e-05
+      "error": 4.082646239058976e-05
     },
     {
       "name": "airborne:3:forearm.R:IK",
       "ok": true,
-      "error": 5.204751848153168e-07
+      "error": 8.429369702178807e-08
     },
     {
       "name": "airborne:3:finite",
@@ -130,22 +130,22 @@
     {
       "name": "airborne:4:shin.L:IK",
       "ok": true,
-      "error": 1.8912344568699116e-05
+      "error": 9.89311422845582e-06
     },
     {
       "name": "airborne:4:forearm.L:IK",
       "ok": true,
-      "error": 7.777221382099357e-06
+      "error": 1.6102026826521598e-05
     },
     {
       "name": "airborne:4:shin.R:IK",
       "ok": true,
-      "error": 2.2340553185430063e-05
+      "error": 3.631925040498851e-05
     },
     {
       "name": "airborne:4:forearm.R:IK",
       "ok": true,
-      "error": 2.938968378799561e-07
+      "error": 5.960464477539063e-08
     },
     {
       "name": "airborne:4:finite",
@@ -154,22 +154,22 @@
     {
       "name": "airborne:5:shin.L:IK",
       "ok": true,
-      "error": 1.788845146478154e-05
+      "error": 9.315895651537943e-06
     },
     {
       "name": "airborne:5:forearm.L:IK",
       "ok": true,
-      "error": 3.609213817940259e-05
+      "error": 1.5908299915317e-05
     },
     {
       "name": "airborne:5:shin.R:IK",
       "ok": true,
-      "error": 2.1338759393935445e-05
+      "error": 3.080649213610106e-05
     },
     {
       "name": "airborne:5:forearm.R:IK",
       "ok": true,
-      "error": 3.1994149913763833e-07
+      "error": 7.300048299977713e-08
     },
     {
       "name": "airborne:5:finite",
@@ -178,22 +178,22 @@
     {
       "name": "airborne:6:shin.L:IK",
       "ok": true,
-      "error": 1.6524635298670007e-05
+      "error": 7.637481691997037e-05
     },
     {
       "name": "airborne:6:forearm.L:IK",
       "ok": true,
-      "error": 3.4533896778858986e-05
+      "error": 1.5237040277526294e-05
     },
     {
       "name": "airborne:6:shin.R:IK",
       "ok": true,
-      "error": 1.974401608951655e-05
+      "error": 2.395856500841018e-05
     },
     {
       "name": "airborne:6:forearm.R:IK",
       "ok": true,
-      "error": 1.4675941767984784e-07
+      "error": 8.940696716308594e-08
     },
     {
       "name": "airborne:6:finite",
@@ -202,22 +202,22 @@
     {
       "name": "airborne:7:shin.L:IK",
       "ok": true,
-      "error": 1.4642618294403847e-05
+      "error": 7.004801943158688e-05
     },
     {
       "name": "airborne:7:forearm.L:IK",
       "ok": true,
-      "error": 3.385410352904251e-05
+      "error": 1.4724164546069387e-05
     },
     {
       "name": "airborne:7:shin.R:IK",
       "ok": true,
-      "error": 1.7863627389809706e-05
+      "error": 1.637322341910009e-05
     },
     {
       "name": "airborne:7:forearm.R:IK",
       "ok": true,
-      "error": 1.5269146510898468e-07
+      "error": 1.737759081973225e-07
     },
     {
       "name": "airborne:7:finite",
@@ -226,22 +226,22 @@
     {
       "name": "airborne:8:shin.L:IK",
       "ok": true,
-      "error": 1.224922581854139e-05
+      "error": 6.318816276228114e-05
     },
     {
       "name": "airborne:8:forearm.L:IK",
       "ok": true,
-      "error": 3.468529434655167e-05
+      "error": 1.4253465037961538e-05
     },
     {
       "name": "airborne:8:shin.R:IK",
       "ok": true,
-      "error": 1.5359020871739788e-05
+      "error": 8.824821938189535e-06
     },
     {
       "name": "airborne:8:forearm.R:IK",
       "ok": true,
-      "error": 1.4975481660844222e-07
+      "error": 1.7881393432617188e-07
     },
     {
       "name": "airborne:8:finite",
@@ -250,22 +250,22 @@
     {
       "name": "airborne:9:shin.L:IK",
       "ok": true,
-      "error": 9.420268500733846e-06
+      "error": 5.555040173911642e-05
     },
     {
       "name": "airborne:9:forearm.L:IK",
       "ok": true,
-      "error": 7.635518429821307e-06
+      "error": 1.3680077561963404e-05
     },
     {
       "name": "airborne:9:shin.R:IK",
       "ok": true,
-      "error": 1.229424365740845e-05
+      "error": 8.067585552086207e-06
     },
     {
       "name": "airborne:9:forearm.R:IK",
       "ok": true,
-      "error": 7.450580596923828e-08
+      "error": 1.8907453925087333e-07
     },
     {
       "name": "airborne:9:finite",
@@ -274,22 +274,22 @@
     {
       "name": "airborne:10:shin.L:IK",
       "ok": true,
-      "error": 9.023769698009386e-06
+      "error": 4.745543540607333e-05
     },
     {
       "name": "airborne:10:forearm.L:IK",
       "ok": true,
-      "error": 8.430541829909176e-06
+      "error": 1.3443193051251771e-05
     },
     {
       "name": "airborne:10:shin.R:IK",
       "ok": true,
-      "error": 9.851155298557611e-06
+      "error": 7.658167618681632e-06
     },
     {
       "name": "airborne:10:forearm.R:IK",
       "ok": true,
-      "error": 6.143906154658885e-08
+      "error": 2.1073424255447017e-07
     },
     {
       "name": "airborne:10:finite",
@@ -298,22 +298,22 @@
     {
       "name": "airborne:11:shin.L:IK",
       "ok": true,
-      "error": 8.92793469755202e-06
+      "error": 3.877522661224546e-05
     },
     {
       "name": "airborne:11:forearm.L:IK",
       "ok": true,
-      "error": 1.0082890293817544e-05
+      "error": 1.3643223586015131e-05
     },
     {
       "name": "airborne:11:shin.R:IK",
       "ok": true,
-      "error": 9.52790314403724e-06
+      "error": 6.345135080275917e-05
     },
     {
       "name": "airborne:11:forearm.R:IK",
       "ok": true,
-      "error": 9.541398640621973e-08
+      "error": 6.143906154658885e-08
     },
     {
       "name": "airborne:11:finite",
@@ -322,22 +322,22 @@
     {
       "name": "airborne:12:shin.L:IK",
       "ok": true,
-      "error": 8.539405521394602e-06
+      "error": 2.980502310079118e-05
     },
     {
       "name": "airborne:12:forearm.L:IK",
       "ok": true,
-      "error": 1.1850911390838343e-05
+      "error": 1.4011632469858025e-05
     },
     {
       "name": "airborne:12:shin.R:IK",
       "ok": true,
-      "error": 9.24708003524409e-06
+      "error": 5.8179364121303055e-05
     },
     {
       "name": "airborne:12:forearm.R:IK",
       "ok": true,
-      "error": 2.9802322387695312e-08
+      "error": 1.0848209096909341e-07
     },
     {
       "name": "airborne:12:finite",
@@ -346,22 +346,22 @@
     {
       "name": "airborne:13:shin.L:IK",
       "ok": true,
-      "error": 6.819019656197775e-05
+      "error": 2.0318371235467166e-05
     },
     {
       "name": "airborne:13:forearm.L:IK",
       "ok": true,
-      "error": 1.361314662877824e-05
+      "error": 1.450927067833486e-05
     },
     {
       "name": "airborne:13:shin.R:IK",
       "ok": true,
-      "error": 8.695705365625901e-06
+      "error": 5.291496966288558e-05
     },
     {
       "name": "airborne:13:forearm.R:IK",
       "ok": true,
-      "error": 1.5840151626966372e-07
+      "error": 1.5269146510898468e-07
     },
     {
       "name": "airborne:13:finite",
@@ -370,17 +370,17 @@
     {
       "name": "airborne:14:shin.L:IK",
       "ok": true,
-      "error": 6.359394000801499e-05
+      "error": 1.114352831286926e-05
     },
     {
       "name": "airborne:14:forearm.L:IK",
       "ok": true,
-      "error": 1.5152275636260822e-05
+      "error": 1.5094846869474852e-05
     },
     {
       "name": "airborne:14:shin.R:IK",
       "ok": true,
-      "error": 6.547124772476239e-05
+      "error": 4.7204858401476925e-05
     },
     {
       "name": "airborne:14:forearm.R:IK",
@@ -394,22 +394,22 @@
     {
       "name": "airborne:15:shin.L:IK",
       "ok": true,
-      "error": 5.8371538380851017e-05
+      "error": 1.0142032881227077e-05
     },
     {
       "name": "airborne:15:forearm.L:IK",
       "ok": true,
-      "error": 1.6488153378014698e-05
+      "error": 1.581049717814931e-05
     },
     {
       "name": "airborne:15:shin.R:IK",
       "ok": true,
-      "error": 6.018944975556242e-05
+      "error": 4.155418775945168e-05
     },
     {
       "name": "airborne:15:forearm.R:IK",
       "ok": true,
-      "error": 1.837138534477048e-07
+      "error": 2.9540401103495075e-07
     },
     {
       "name": "airborne:15:finite",
@@ -418,22 +418,22 @@
     {
       "name": "airborne:16:shin.L:IK",
       "ok": true,
-      "error": 5.229957750907709e-05
+      "error": 6.766456340044372e-05
     },
     {
       "name": "airborne:16:forearm.L:IK",
       "ok": true,
-      "error": 1.7912881663949117e-05
+      "error": 1.654332257708702e-05
     },
     {
       "name": "airborne:16:shin.R:IK",
       "ok": true,
-      "error": 5.415727560668331e-05
+      "error": 3.5413423911729234e-05
     },
     {
       "name": "airborne:16:forearm.R:IK",
       "ok": true,
-      "error": 1.341104507446289e-07
+      "error": 2.6656007498500226e-07
     },
     {
       "name": "airborne:16:finite",
@@ -442,22 +442,22 @@
     {
       "name": "airborne:17:shin.L:IK",
       "ok": true,
-      "error": 4.549083393296951e-05
+      "error": 5.966061891941427e-05
     },
     {
       "name": "airborne:17:forearm.L:IK",
       "ok": true,
-      "error": 1.925514303727203e-05
+      "error": 1.7102586643233943e-05
     },
     {
       "name": "airborne:17:shin.R:IK",
       "ok": true,
-      "error": 4.7350096847090927e-05
+      "error": 2.890558344153297e-05
     },
     {
       "name": "airborne:17:forearm.R:IK",
       "ok": true,
-      "error": 0.0
+      "error": 2.1696418193818683e-07
     },
     {
       "name": "airborne:17:finite",
@@ -466,22 +466,22 @@
     {
       "name": "airborne:18:shin.L:IK",
       "ok": true,
-      "error": 3.774408831569671e-05
+      "error": 5.1179430271985216e-05
     },
     {
       "name": "airborne:18:forearm.L:IK",
       "ok": true,
-      "error": 2.0162923041034605e-05
+      "error": 1.7626681770663437e-05
     },
     {
       "name": "airborne:18:shin.R:IK",
       "ok": true,
-      "error": 3.945994330841046e-05
+      "error": 2.1889744931208458e-05
     },
     {
       "name": "airborne:18:forearm.R:IK",
       "ok": true,
-      "error": 3.2236140449023154e-07
+      "error": 9.424321830774485e-08
     },
     {
       "name": "airborne:18:finite",
@@ -490,22 +490,22 @@
     {
       "name": "airborne:19:shin.L:IK",
       "ok": true,
-      "error": 2.890496505644025e-05
+      "error": 4.184782269024466e-05
     },
     {
       "name": "airborne:19:forearm.L:IK",
       "ok": true,
-      "error": 2.0903647198763877e-05
+      "error": 1.8156152295006423e-05
     },
     {
       "name": "airborne:19:shin.R:IK",
       "ok": true,
-      "error": 3.049258224993176e-05
+      "error": 1.442878753589951e-05
     },
     {
       "name": "airborne:19:forearm.R:IK",
       "ok": true,
-      "error": 2.4934411839666234e-07
+      "error": 2.1073424255447017e-07
     },
     {
       "name": "airborne:19:finite",
@@ -514,22 +514,22 @@
     {
       "name": "airborne:20:shin.L:IK",
       "ok": true,
-      "error": 1.900465380354602e-05
+      "error": 3.168698905493134e-05
     },
     {
       "name": "airborne:20:forearm.L:IK",
       "ok": true,
-      "error": 2.1717740821710687e-05
+      "error": 1.814117082555604e-05
     },
     {
       "name": "airborne:20:shin.R:IK",
       "ok": true,
-      "error": 2.0595544948483174e-05
+      "error": 5.840179506402804e-05
     },
     {
       "name": "airborne:20:forearm.R:IK",
       "ok": true,
-      "error": 3.839760639287569e-07
+      "error": 4.5807439532695406e-07
     },
     {
       "name": "airborne:20:finite",
@@ -538,22 +538,22 @@
     {
       "name": "airborne:21:shin.L:IK",
       "ok": true,
-      "error": 5.9423321728479575e-05
+      "error": 2.1183335829167217e-05
     },
     {
       "name": "airborne:21:forearm.L:IK",
       "ok": true,
-      "error": 2.199284183498608e-05
+      "error": 1.8220050194327737e-05
     },
     {
       "name": "airborne:21:shin.R:IK",
       "ok": true,
-      "error": 6.23026370398022e-05
+      "error": 5.324089806537944e-05
     },
     {
       "name": "airborne:21:forearm.R:IK",
       "ok": true,
-      "error": 3.449868232843347e-07
+      "error": 4.897021271334583e-07
     },
     {
       "name": "airborne:21:finite",
@@ -562,22 +562,22 @@
     {
       "name": "airborne:22:shin.L:IK",
       "ok": true,
-      "error": 5.2314358700615456e-05
+      "error": 6.315185951271112e-05
     },
     {
       "name": "airborne:22:forearm.L:IK",
       "ok": true,
-      "error": 2.2315159305585903e-05
+      "error": 1.7911666833772877e-05
     },
     {
       "name": "airborne:22:shin.R:IK",
       "ok": true,
-      "error": 5.323659386872491e-05
+      "error": 4.737221403181783e-05
     },
     {
       "name": "airborne:22:forearm.R:IK",
       "ok": true,
-      "error": 4.056292053704321e-07
+      "error": 4.823927300047471e-07
     },
     {
       "name": "airborne:22:finite",
@@ -586,22 +586,22 @@
     {
       "name": "airborne:23:shin.L:IK",
       "ok": true,
-      "error": 4.4089078707226816e-05
+      "error": 5.4301117438596866e-05
     },
     {
       "name": "airborne:23:forearm.L:IK",
       "ok": true,
-      "error": 2.215253453084948e-05
+      "error": 1.758811773443984e-05
     },
     {
       "name": "airborne:23:shin.R:IK",
       "ok": true,
-      "error": 4.513722098420981e-05
+      "error": 4.146773358279377e-05
     },
     {
       "name": "airborne:23:forearm.R:IK",
       "ok": true,
-      "error": 6.181737337318522e-07
+      "error": 4.2173182064547854e-07
     },
     {
       "name": "airborne:23:finite",
@@ -610,22 +610,22 @@
     {
       "name": "airborne:24:shin.L:IK",
       "ok": true,
-      "error": 3.4980033943067595e-05
+      "error": 4.722751611631237e-05
     },
     {
       "name": "airborne:24:forearm.L:IK",
       "ok": true,
-      "error": 2.176689894795793e-05
+      "error": 1.677913759444296e-05
     },
     {
       "name": "airborne:24:shin.R:IK",
       "ok": true,
-      "error": 3.6093494705166224e-05
+      "error": 3.490302711246115e-05
     },
     {
       "name": "airborne:24:forearm.R:IK",
       "ok": true,
-      "error": 7.621474178161872e-07
+      "error": 5.031211082975308e-07
     },
     {
       "name": "airborne:24:finite",
@@ -634,22 +634,22 @@
     {
       "name": "airborne:25:shin.L:IK",
       "ok": true,
-      "error": 2.5202282429858872e-05
+      "error": 3.9967239435456175e-05
     },
     {
       "name": "airborne:25:forearm.L:IK",
       "ok": true,
-      "error": 2.1269511601398475e-05
+      "error": 1.608179819362191e-05
     },
     {
       "name": "airborne:25:shin.R:IK",
       "ok": true,
-      "error": 2.6177184185400584e-05
+      "error": 2.828997127885866e-05
     },
     {
       "name": "airborne:25:forearm.R:IK",
       "ok": true,
-      "error": 1.1163943601811148e-06
+      "error": 7.957833959352189e-07
     },
     {
       "name": "airborne:25:finite",
@@ -658,22 +658,22 @@
     {
       "name": "airborne:26:shin.L:IK",
       "ok": true,
-      "error": 1.50193134689986e-05
+      "error": 3.324114754584638e-05
     },
     {
       "name": "airborne:26:forearm.L:IK",
       "ok": true,
-      "error": 2.0441199802592416e-05
+      "error": 1.5199892936816374e-05
     },
     {
       "name": "airborne:26:shin.R:IK",
       "ok": true,
-      "error": 1.5923032512724345e-05
+      "error": 2.2180257055064505e-05
     },
     {
       "name": "airborne:26:forearm.R:IK",
       "ok": true,
-      "error": 1.1794530299487644e-06
+      "error": 1.1527952812517548e-06
     },
     {
       "name": "airborne:26:finite",
@@ -682,22 +682,22 @@
     {
       "name": "airborne:27:shin.L:IK",
       "ok": true,
-      "error": 4.442109882279657e-05
+      "error": 2.6701966151893987e-05
     },
     {
       "name": "airborne:27:forearm.L:IK",
       "ok": true,
-      "error": 1.96108339558478e-05
+      "error": 1.4301800405984061e-05
     },
     {
       "name": "airborne:27:shin.R:IK",
       "ok": true,
-      "error": 4.497674284725199e-05
+      "error": 1.637059228693503e-05
     },
     {
       "name": "airborne:27:forearm.R:IK",
       "ok": true,
-      "error": 1.4471781900142411e-06
+      "error": 1.1958123831593322e-06
     },
     {
       "name": "airborne:27:finite",
@@ -706,17 +706,17 @@
     {
       "name": "airborne:28:shin.L:IK",
       "ok": true,
-      "error": 3.9334936471646844e-05
+      "error": 2.0871904940128885e-05
     },
     {
       "name": "airborne:28:forearm.L:IK",
       "ok": true,
-      "error": 1.8668752559112078e-05
+      "error": 1.36662821688112e-05
     },
     {
       "name": "airborne:28:shin.R:IK",
       "ok": true,
-      "error": 3.996020256588808e-05
+      "error": 1.1355320360139999e-05
     },
     {
       "name": "airborne:28:forearm.R:IK",
@@ -730,22 +730,22 @@
     {
       "name": "airborne:29:shin.L:IK",
       "ok": true,
-      "error": 3.5041983934417536e-05
+      "error": 1.641715780908867e-05
     },
     {
       "name": "airborne:29:forearm.L:IK",
       "ok": true,
-      "error": 1.7862117082892575e-05
+      "error": 1.2844602150164157e-05
     },
     {
       "name": "airborne:29:shin.R:IK",
       "ok": true,
-      "error": 3.5761076295196525e-05
+      "error": 4.537235238878215e-05
     },
     {
       "name": "airborne:29:forearm.R:IK",
       "ok": true,
-      "error": 1.6566445958241578e-06
+      "error": 1.4639585126418038e-06
     },
     {
       "name": "airborne:29:finite",
@@ -754,22 +754,22 @@
     {
       "name": "airborne:30:shin.L:IK",
       "ok": true,
-      "error": 3.1967700431208226e-05
+      "error": 1.3508549857926799e-05
     },
     {
       "name": "airborne:30:forearm.L:IK",
       "ok": true,
-      "error": 1.7441387471348505e-05
+      "error": 1.2426362347910599e-05
     },
     {
       "name": "airborne:30:shin.R:IK",
       "ok": true,
-      "error": 3.2510239403882886e-05
+      "error": 4.408799085899372e-05
     },
     {
       "name": "airborne:30:forearm.R:IK",
       "ok": true,
-      "error": 1.7355215544060665e-06
+      "error": 1.469181950772684e-06
     },
     {
       "name": "airborne:30:finite",
@@ -778,22 +778,22 @@
     {
       "name": "airborne:31:shin.L:IK",
       "ok": true,
-      "error": 3.097023444783105e-05
+      "error": 1.2521125752511514e-05
     },
     {
       "name": "airborne:31:forearm.L:IK",
       "ok": true,
-      "error": 1.7063651445725742e-05
+      "error": 1.2215399007444062e-05
     },
     {
       "name": "airborne:31:shin.R:IK",
       "ok": true,
-      "error": 3.1626822131305645e-05
+      "error": 4.3453045671916314e-05
     },
     {
       "name": "airborne:31:forearm.R:IK",
       "ok": true,
-      "error": 1.9168709195716383e-06
+      "error": 1.7157054897304315e-06
     },
     {
       "name": "airborne:31:finite",
@@ -5194,22 +5194,22 @@
     {
       "name": "landing:1:shin.L:IK",
       "ok": true,
-      "error": 3.097023444783105e-05
+      "error": 1.2521125752511514e-05
     },
     {
       "name": "landing:1:forearm.L:IK",
       "ok": true,
-      "error": 1.7063651445725742e-05
+      "error": 1.2215399007444062e-05
     },
     {
       "name": "landing:1:shin.R:IK",
       "ok": true,
-      "error": 3.1626822131305645e-05
+      "error": 4.3453045671916314e-05
     },
     {
       "name": "landing:1:forearm.R:IK",
       "ok": true,
-      "error": 1.9168709195716383e-06
+      "error": 1.7157054897304315e-06
     },
     {
       "name": "landing:1:finite",
@@ -5218,22 +5218,22 @@
     {
       "name": "landing:2:shin.L:IK",
       "ok": true,
-      "error": 4.224015318498374e-05
+      "error": 1.983190051494395e-05
     },
     {
       "name": "landing:2:forearm.L:IK",
       "ok": true,
-      "error": 1.482186227988076e-05
+      "error": 1.0490089395795045e-05
     },
     {
       "name": "landing:2:shin.R:IK",
       "ok": true,
-      "error": 4.28890729004601e-05
+      "error": 5.535530284228512e-05
     },
     {
       "name": "landing:2:forearm.R:IK",
       "ok": true,
-      "error": 7.942472679159897e-07
+      "error": 9.429032814238295e-07
     },
     {
       "name": "landing:2:finite",
@@ -5242,22 +5242,22 @@
     {
       "name": "landing:3:shin.L:IK",
       "ok": true,
-      "error": 3.966330838808167e-05
+      "error": 3.6658289079858176e-05
     },
     {
       "name": "landing:3:forearm.L:IK",
       "ok": true,
-      "error": 3.568334995857727e-05
+      "error": 2.8867376200095933e-05
     },
     {
       "name": "landing:3:shin.R:IK",
       "ok": true,
-      "error": 4.00136994609909e-05
+      "error": 2.5521526377204518e-05
     },
     {
       "name": "landing:3:forearm.R:IK",
       "ok": true,
-      "error": 2.3513635751693695e-07
+      "error": 2.7957056521316944e-07
     },
     {
       "name": "landing:3:finite",
@@ -5266,22 +5266,22 @@
     {
       "name": "landing:4:shin.L:IK",
       "ok": true,
-      "error": 2.9480602069158792e-05
+      "error": 5.534713531096116e-05
     },
     {
       "name": "landing:4:forearm.L:IK",
       "ok": true,
-      "error": 1.6904702424114455e-05
+      "error": 1.9073719157347587e-05
     },
     {
       "name": "landing:4:shin.R:IK",
       "ok": true,
-      "error": 2.8925192063196004e-05
+      "error": 4.3844118855525806e-05
     },
     {
       "name": "landing:4:forearm.R:IK",
       "ok": true,
-      "error": 1.3657139822709083e-07
+      "error": 6.664001874625056e-08
     },
     {
       "name": "landing:4:finite",
@@ -5290,22 +5290,22 @@
     {
       "name": "landing:5:shin.L:IK",
       "ok": true,
-      "error": 8.50443877861472e-06
+      "error": 2.8495898512459996e-05
     },
     {
       "name": "landing:5:forearm.L:IK",
       "ok": true,
-      "error": 3.4866488316204914e-06
+      "error": 1.1390960685297412e-05
     },
     {
       "name": "landing:5:shin.R:IK",
       "ok": true,
-      "error": 6.815769791465436e-05
+      "error": 6.235256248383199e-05
     },
     {
       "name": "landing:5:forearm.R:IK",
       "ok": true,
-      "error": 8.940696716308594e-08
+      "error": 1.519626234052415e-07
     },
     {
       "name": "landing:5:finite",
@@ -5314,22 +5314,22 @@
     {
       "name": "landing:6:shin.L:IK",
       "ok": true,
-      "error": 2.7639035141982522e-05
+      "error": 5.189771534543505e-05
     },
     {
       "name": "landing:6:forearm.L:IK",
       "ok": true,
-      "error": 1.6249782896298868e-06
+      "error": 3.379115529789535e-06
     },
     {
       "name": "landing:6:shin.R:IK",
       "ok": true,
-      "error": 2.541883474463212e-05
+      "error": 3.262456025640714e-05
     },
     {
       "name": "landing:6:forearm.R:IK",
       "ok": true,
-      "error": 0.004289516027309909
+      "error": 2.407356265396403e-07
     },
     {
       "name": "landing:6:finite",
@@ -5338,22 +5338,22 @@
     {
       "name": "landing:7:shin.L:IK",
       "ok": true,
-      "error": 4.0808524197289464e-05
+      "error": 9.065945335442676e-06
     },
     {
       "name": "landing:7:forearm.L:IK",
       "ok": true,
-      "error": 5.249355719628494e-07
+      "error": 2.1701023076931162e-06
     },
     {
       "name": "landing:7:shin.R:IK",
       "ok": true,
-      "error": 3.8317141551599224e-05
+      "error": 5.0744939066126916e-05
     },
     {
       "name": "landing:7:forearm.R:IK",
       "ok": true,
-      "error": 0.009682447417525542
+      "error": 1.4901161193847656e-07
     },
     {
       "name": "landing:7:finite",
@@ -5362,22 +5362,22 @@
     {
       "name": "landing:8:shin.L:IK",
       "ok": true,
-      "error": 3.8253274713499014e-05
+      "error": 1.1895877996120608e-05
     },
     {
       "name": "landing:8:forearm.L:IK",
       "ok": true,
-      "error": 6.556510925292969e-07
+      "error": 8.704115072792908e-07
     },
     {
       "name": "landing:8:shin.R:IK",
       "ok": true,
-      "error": 3.6015083176525515e-05
+      "error": 6.408519615123475e-05
     },
     {
       "name": "landing:8:forearm.R:IK",
       "ok": true,
-      "error": 0.00861249853271819
+      "error": 0.0010997711785005215
     },
     {
       "name": "landing:8:finite",
@@ -5386,22 +5386,22 @@
     {
       "name": "landing:9:shin.L:IK",
       "ok": true,
-      "error": 3.095140131704145e-05
+      "error": 2.5861341963928144e-05
     },
     {
       "name": "landing:9:forearm.L:IK",
       "ok": true,
-      "error": 1.0599743869172775e-06
+      "error": 4.7520454880899116e-07
     },
     {
       "name": "landing:9:shin.R:IK",
       "ok": true,
-      "error": 2.9159725933110854e-05
+      "error": 8.00596000849739e-06
     },
     {
       "name": "landing:9:forearm.R:IK",
       "ok": true,
-      "error": 0.0056705086108805305
+      "error": 0.006261707031944898
     },
     {
       "name": "landing:9:finite",
@@ -5410,22 +5410,22 @@
     {
       "name": "landing:10:shin.L:IK",
       "ok": true,
-      "error": 1.8652474583129147e-05
+      "error": 3.2640213834336325e-05
     },
     {
       "name": "landing:10:forearm.L:IK",
       "ok": true,
-      "error": 9.429032814238295e-07
+      "error": 2.719206749036112e-07
     },
     {
       "name": "landing:10:shin.R:IK",
       "ok": true,
-      "error": 1.7554206676631235e-05
+      "error": 8.478498831929775e-06
     },
     {
       "name": "landing:10:forearm.R:IK",
       "ok": true,
-      "error": 0.0013476854136122039
+      "error": 0.008969714859179578
     },
     {
       "name": "landing:10:finite",
@@ -5434,22 +5434,22 @@
     {
       "name": "landing:11:shin.L:IK",
       "ok": true,
-      "error": 9.195260148501104e-06
+      "error": 3.3183812033897715e-05
     },
     {
       "name": "landing:11:forearm.L:IK",
       "ok": true,
-      "error": 1.2970859537890934e-06
+      "error": 9.424321830774485e-08
     },
     {
       "name": "landing:11:shin.R:IK",
       "ok": true,
-      "error": 9.131919842183485e-06
+      "error": 9.602685650987786e-06
     },
     {
       "name": "landing:11:forearm.R:IK",
       "ok": true,
-      "error": 6.143906154658885e-08
+      "error": 0.009471189311040644
     },
     {
       "name": "landing:11:finite",
@@ -5458,22 +5458,22 @@
     {
       "name": "landing:12:shin.L:IK",
       "ok": true,
-      "error": 6.247105103477629e-05
+      "error": 2.831337088774535e-05
     },
     {
       "name": "landing:12:forearm.L:IK",
       "ok": true,
-      "error": 1.5557982640071837e-06
+      "error": 2.1126042125758269e-07
     },
     {
       "name": "landing:12:shin.R:IK",
       "ok": true,
-      "error": 6.288312093020307e-05
+      "error": 8.801428600483307e-06
     },
     {
       "name": "landing:12:forearm.R:IK",
       "ok": true,
-      "error": 1.9082797281243946e-07
+      "error": 0.008032682826267378
     },
     {
       "name": "landing:12:finite",
@@ -5482,22 +5482,22 @@
     {
       "name": "landing:13:shin.L:IK",
       "ok": true,
-      "error": 4.487932905890064e-05
+      "error": 1.7381353427461954e-05
     },
     {
       "name": "landing:13:forearm.L:IK",
       "ok": true,
-      "error": 1.7418431277516433e-06
+      "error": 1.4057727354849284e-07
     },
     {
       "name": "landing:13:shin.R:IK",
       "ok": true,
-      "error": 4.5850918999631185e-05
+      "error": 8.632146347539928e-06
     },
     {
       "name": "landing:13:forearm.R:IK",
       "ok": true,
-      "error": 9.541398640621973e-08
+      "error": 0.005232043433346424
     },
     {
       "name": "landing:13:finite",
@@ -5506,22 +5506,22 @@
     {
       "name": "landing:14:shin.L:IK",
       "ok": true,
-      "error": 2.3035175845986774e-05
+      "error": 9.472181884121112e-06
     },
     {
       "name": "landing:14:forearm.L:IK",
       "ok": true,
-      "error": 1.7797377023751482e-06
+      "error": 1.2013700229374393e-07
     },
     {
       "name": "landing:14:shin.R:IK",
       "ok": true,
-      "error": 2.4336529747354977e-05
+      "error": 6.615432397102586e-05
     },
     {
       "name": "landing:14:forearm.R:IK",
       "ok": true,
-      "error": 9.541398640621973e-08
+      "error": 0.0014027022350021144
     },
     {
       "name": "landing:14:finite",
@@ -5530,22 +5530,22 @@
     {
       "name": "landing:15:shin.L:IK",
       "ok": true,
-      "error": 5.294118136014009e-05
+      "error": 5.969632258276294e-05
     },
     {
       "name": "landing:15:forearm.L:IK",
       "ok": true,
-      "error": 1.7909311316022392e-06
+      "error": 1.519626234052415e-07
     },
     {
       "name": "landing:15:shin.R:IK",
       "ok": true,
-      "error": 5.406917704018413e-05
+      "error": 5.246610616699253e-05
     },
     {
       "name": "landing:15:forearm.R:IK",
       "ok": true,
-      "error": 1.959941750461743e-07
+      "error": 1.4975481660844222e-07
     },
     {
       "name": "landing:15:finite",
@@ -5554,22 +5554,22 @@
     {
       "name": "landing:16:shin.L:IK",
       "ok": true,
-      "error": 3.3655218504483396e-05
+      "error": 3.866209291985719e-05
     },
     {
       "name": "landing:16:forearm.L:IK",
       "ok": true,
-      "error": 1.6018575013132916e-06
+      "error": 1.5503653918716917e-07
     },
     {
       "name": "landing:16:shin.R:IK",
       "ok": true,
-      "error": 3.489144361024155e-05
+      "error": 3.291583872358374e-05
     },
     {
       "name": "landing:16:forearm.R:IK",
       "ok": true,
-      "error": 2.669762502188819e-07
+      "error": 1.2731557704981462e-07
     },
     {
       "name": "landing:16:finite",
@@ -5578,22 +5578,22 @@
     {
       "name": "landing:17:shin.L:IK",
       "ok": true,
-      "error": 5.1474003200082535e-05
+      "error": 1.1163187777442685e-05
     },
     {
       "name": "landing:17:forearm.L:IK",
       "ok": true,
-      "error": 9.561159126781407e-07
+      "error": 2.936133816128676e-07
     },
     {
       "name": "landing:17:shin.R:IK",
       "ok": true,
-      "error": 5.563423915083212e-05
+      "error": 5.8605327357401134e-05
     },
     {
       "name": "landing:17:forearm.R:IK",
       "ok": true,
-      "error": 1.4057727354849284e-07
+      "error": 8.429369702178807e-08
     },
     {
       "name": "landing:17:finite",
@@ -5602,22 +5602,22 @@
     {
       "name": "landing:18:shin.L:IK",
       "ok": true,
-      "error": 2.94815171793971e-05
+      "error": 4.004738288928901e-05
     },
     {
       "name": "landing:18:forearm.L:IK",
       "ok": true,
-      "error": 6.806177760129738e-07
+      "error": 1.3738191809196602e-07
     },
     {
       "name": "landing:18:shin.R:IK",
       "ok": true,
-      "error": 3.0129926847671175e-05
+      "error": 3.780405799516771e-05
     },
     {
       "name": "landing:18:forearm.R:IK",
       "ok": true,
-      "error": 3.332000937312528e-08
+      "error": 1.341104507446289e-07
     },
     {
       "name": "landing:18:finite",
@@ -5626,22 +5626,22 @@
     {
       "name": "landing:19:shin.L:IK",
       "ok": true,
-      "error": 3.52222760034067e-05
+      "error": 5.506535558103815e-05
     },
     {
       "name": "landing:19:forearm.L:IK",
       "ok": true,
-      "error": 4.097141946812725e-07
+      "error": 3.375038997204937e-07
     },
     {
       "name": "landing:19:shin.R:IK",
       "ok": true,
-      "error": 3.564978481409656e-05
+      "error": 4.5950370848682416e-05
     },
     {
       "name": "landing:19:forearm.R:IK",
       "ok": true,
-      "error": 8.429369702178807e-08
+      "error": 1.3328003749250113e-07
     },
     {
       "name": "landing:19:finite",
@@ -5650,22 +5650,22 @@
     {
       "name": "landing:20:shin.L:IK",
       "ok": true,
-      "error": 1.931126245643099e-05
+      "error": 2.3794037761719935e-05
     },
     {
       "name": "landing:20:forearm.L:IK",
       "ok": true,
-      "error": 2.7637536810325694e-07
+      "error": 2.443972150513042e-07
     },
     {
       "name": "landing:20:shin.R:IK",
       "ok": true,
-      "error": 1.97979016911376e-05
+      "error": 2.265999744823189e-05
     },
     {
       "name": "landing:20:forearm.R:IK",
       "ok": true,
-      "error": 1.3328003749250113e-07
+      "error": 2.7314279645418166e-07
     },
     {
       "name": "landing:20:finite",
@@ -5674,22 +5674,22 @@
     {
       "name": "landing:21:shin.L:IK",
       "ok": true,
-      "error": 2.3909288099483388e-05
+      "error": 2.6543247327963577e-05
     },
     {
       "name": "landing:21:forearm.L:IK",
       "ok": true,
-      "error": 2.9200193199910854e-07
+      "error": 1.812804499357408e-07
     },
     {
       "name": "landing:21:shin.R:IK",
       "ok": true,
-      "error": 2.4151993337316403e-05
+      "error": 2.619421125000265e-05
     },
     {
       "name": "landing:21:forearm.R:IK",
       "ok": true,
-      "error": 1.519626234052415e-07
+      "error": 8.560065398421926e-08
     },
     {
       "name": "landing:21:finite",
@@ -5698,22 +5698,22 @@
     {
       "name": "landing:22:shin.L:IK",
       "ok": true,
-      "error": 1.0250247107206118e-05
+      "error": 2.4904245215828973e-05
     },
     {
       "name": "landing:22:forearm.L:IK",
       "ok": true,
-      "error": 1.1151007970493857e-07
+      "error": 8.429369702178807e-08
     },
     {
       "name": "landing:22:shin.R:IK",
       "ok": true,
-      "error": 1.0398288240072934e-05
+      "error": 2.457501134976272e-05
     },
     {
       "name": "landing:22:forearm.R:IK",
       "ok": true,
-      "error": 1.718485742013275e-07
+      "error": 2.0047462056687042e-07
     },
     {
       "name": "landing:22:finite",
@@ -5722,22 +5722,22 @@
     {
       "name": "landing:23:shin.L:IK",
       "ok": true,
-      "error": 1.6484660026161675e-05
+      "error": 2.3019078496561045e-05
     },
     {
       "name": "landing:23:forearm.L:IK",
       "ok": true,
-      "error": 1.9824705564454303e-07
+      "error": 2.425733297482089e-07
     },
     {
       "name": "landing:23:shin.R:IK",
       "ok": true,
-      "error": 1.6563470164272702e-05
+      "error": 2.2043768790487182e-05
     },
     {
       "name": "landing:23:forearm.R:IK",
       "ok": true,
-      "error": 1.9314112360500873e-07
+      "error": 5.960464477539063e-08
     },
     {
       "name": "landing:23:finite",
@@ -5746,22 +5746,22 @@
     {
       "name": "landing:24:shin.L:IK",
       "ok": true,
-      "error": 9.578332076832358e-06
+      "error": 1.1806894896947073e-05
     },
     {
       "name": "landing:24:forearm.L:IK",
       "ok": true,
-      "error": 1.3738191809196602e-07
+      "error": 2.407356265396403e-07
     },
     {
       "name": "landing:24:shin.R:IK",
       "ok": true,
-      "error": 9.48411793991886e-06
+      "error": 1.1838285632247095e-05
     },
     {
       "name": "landing:24:forearm.R:IK",
       "ok": true,
-      "error": 7.450580596923828e-08
+      "error": 1.1250129990683123e-07
     },
     {
       "name": "landing:24:finite",
@@ -7882,22 +7882,22 @@
     {
       "name": "ollie_pop:2:shin.L:IK",
       "ok": true,
-      "error": 6.62854971159467e-05
+      "error": 8.735144068796059e-06
     },
     {
       "name": "ollie_pop:2:forearm.L:IK",
       "ok": true,
-      "error": 2.5211161845458495e-07
+      "error": 2.5034394288676145e-07
     },
     {
       "name": "ollie_pop:2:shin.R:IK",
       "ok": true,
-      "error": 5.755437663012094e-05
+      "error": 6.017283362216552e-05
     },
     {
       "name": "ollie_pop:2:forearm.R:IK",
       "ok": true,
-      "error": 0.0
+      "error": 8.429369702178807e-08
     },
     {
       "name": "ollie_pop:2:finite",
@@ -7906,22 +7906,22 @@
     {
       "name": "ollie_pop:3:shin.L:IK",
       "ok": true,
-      "error": 6.751697476026373e-05
+      "error": 1.849058187641222e-05
     },
     {
       "name": "ollie_pop:3:forearm.L:IK",
       "ok": true,
-      "error": 2.928826928560957e-06
+      "error": 3.319482417396525e-07
     },
     {
       "name": "ollie_pop:3:shin.R:IK",
       "ok": true,
-      "error": 2.4336146610885767e-05
+      "error": 4.262686762972194e-05
     },
     {
       "name": "ollie_pop:3:forearm.R:IK",
       "ok": true,
-      "error": 7.300048299977713e-08
+      "error": 1.4370159448672764e-07
     },
     {
       "name": "ollie_pop:3:finite",
@@ -7930,22 +7930,22 @@
     {
       "name": "ollie_pop:4:shin.L:IK",
       "ok": true,
-      "error": 6.521379698208527e-05
+      "error": 3.859587440706842e-05
     },
     {
       "name": "ollie_pop:4:forearm.L:IK",
       "ok": true,
-      "error": 1.7112561247431486e-05
+      "error": 2.2708998105120914e-07
     },
     {
       "name": "ollie_pop:4:shin.R:IK",
       "ok": true,
-      "error": 9.503965398926902e-06
+      "error": 3.378154125204505e-05
     },
     {
       "name": "ollie_pop:4:forearm.R:IK",
       "ok": true,
-      "error": 2.6151431761360534e-07
+      "error": 1.519626234052415e-07
     },
     {
       "name": "ollie_pop:4:finite",
@@ -7954,22 +7954,22 @@
     {
       "name": "ollie_pop:5:shin.L:IK",
       "ok": true,
-      "error": 6.16682373128332e-05
+      "error": 7.390094447828086e-05
     },
     {
       "name": "ollie_pop:5:forearm.L:IK",
       "ok": true,
-      "error": 8.105533167425995e-06
+      "error": 4.4229096411632984e-07
     },
     {
       "name": "ollie_pop:5:shin.R:IK",
       "ok": true,
-      "error": 4.12673394094291e-06
+      "error": 1.537158785609523e-05
     },
     {
       "name": "ollie_pop:5:forearm.R:IK",
       "ok": true,
-      "error": 3.4582574319832107e-06
+      "error": 1.3657139822709083e-07
     },
     {
       "name": "ollie_pop:5:finite",
@@ -7978,22 +7978,22 @@
     {
       "name": "ollie_pop:6:shin.L:IK",
       "ok": true,
-      "error": 6.110685337597855e-05
+      "error": 2.1444365602490614e-05
     },
     {
       "name": "ollie_pop:6:forearm.L:IK",
       "ok": true,
-      "error": 6.90721463668365e-06
+      "error": 1.8431718463976653e-07
     },
     {
       "name": "ollie_pop:6:shin.R:IK",
       "ok": true,
-      "error": 4.659504290785132e-06
+      "error": 5.022907145269735e-06
     },
     {
       "name": "ollie_pop:6:forearm.R:IK",
       "ok": true,
-      "error": 1.6250910175638158e-05
+      "error": 2.388837865275353e-07
     },
     {
       "name": "ollie_pop:6:finite",
@@ -8002,22 +8002,22 @@
     {
       "name": "ollie_pop:7:shin.L:IK",
       "ok": true,
-      "error": 6.098537203428684e-05
+      "error": 5.967583912033294e-05
     },
     {
       "name": "ollie_pop:7:forearm.L:IK",
       "ok": true,
-      "error": 3.1680303253932744e-07
+      "error": 9.06402249678704e-08
     },
     {
       "name": "ollie_pop:7:shin.R:IK",
       "ok": true,
-      "error": 2.1849722858638016e-05
+      "error": 4.0184003828819665e-06
     },
     {
       "name": "ollie_pop:7:forearm.R:IK",
       "ok": true,
-      "error": 3.084648344665473e-06
+      "error": 1.2818463544611077e-07
     },
     {
       "name": "ollie_pop:7:finite",
@@ -8026,22 +8026,22 @@
     {
       "name": "ollie_pop:8:shin.L:IK",
       "ok": true,
-      "error": 6.271798776214247e-05
+      "error": 7.516369190729779e-05
     },
     {
       "name": "ollie_pop:8:forearm.L:IK",
       "ok": true,
-      "error": 3.2098083538618706e-07
+      "error": 0.016385094638357068
     },
     {
       "name": "ollie_pop:8:shin.R:IK",
       "ok": true,
-      "error": 2.6542264376486196e-05
+      "error": 1.8569269921995743e-05
     },
     {
       "name": "ollie_pop:8:forearm.R:IK",
       "ok": true,
-      "error": 2.7257722805466476e-06
+      "error": 8.940696716308594e-08
     },
     {
       "name": "ollie_pop:8:finite",
@@ -8050,22 +8050,22 @@
     {
       "name": "ollie_pop:9:shin.L:IK",
       "ok": true,
-      "error": 6.633566683538167e-05
+      "error": 1.0919908064552771e-05
     },
     {
       "name": "ollie_pop:9:forearm.L:IK",
       "ok": true,
-      "error": 1.744136200952474e-07
+      "error": 0.01899969457219489
     },
     {
       "name": "ollie_pop:9:shin.R:IK",
       "ok": true,
-      "error": 2.1029867889694097e-05
+      "error": 1.5099879135662064e-05
     },
     {
       "name": "ollie_pop:9:forearm.R:IK",
       "ok": true,
-      "error": 2.7371530857399047e-06
+      "error": 2.0485709734063626e-07
     },
     {
       "name": "ollie_pop:9:finite",
@@ -8074,22 +8074,22 @@
     {
       "name": "ollie_pop:10:shin.L:IK",
       "ok": true,
-      "error": 1.055828043460652e-05
+      "error": 1.3564280753307922e-05
     },
     {
       "name": "ollie_pop:10:forearm.L:IK",
       "ok": true,
-      "error": 7.450580596923828e-08
+      "error": 0.01200030410809193
     },
     {
       "name": "ollie_pop:10:shin.R:IK",
       "ok": true,
-      "error": 2.3810808643575085e-05
+      "error": 1.8974029528596157e-05
     },
     {
       "name": "ollie_pop:10:forearm.R:IK",
       "ok": true,
-      "error": 3.397366716827616e-06
+      "error": 1.2665110445544588e-06
     },
     {
       "name": "ollie_pop:10:finite",
@@ -8098,22 +8098,22 @@
     {
       "name": "ollie_pop:11:shin.L:IK",
       "ok": true,
-      "error": 1.1259099534764886e-05
+      "error": 1.3969288258837662e-05
     },
     {
       "name": "ollie_pop:11:forearm.L:IK",
       "ok": true,
-      "error": 2.682209014892578e-07
+      "error": 0.0033087177611677322
     },
     {
       "name": "ollie_pop:11:shin.R:IK",
       "ok": true,
-      "error": 2.7940353742992442e-05
+      "error": 2.4647117464669972e-05
     },
     {
       "name": "ollie_pop:11:forearm.R:IK",
       "ok": true,
-      "error": 1.3171825786459043e-05
+      "error": 6.489554070790302e-06
     },
     {
       "name": "ollie_pop:11:finite",
@@ -8122,22 +8122,22 @@
     {
       "name": "ollie_pop:12:shin.L:IK",
       "ok": true,
-      "error": 1.92350184364604e-05
+      "error": 1.303575690912236e-05
     },
     {
       "name": "ollie_pop:12:forearm.L:IK",
       "ok": true,
-      "error": 2.6362845320931273e-07
+      "error": 4.2146848510894035e-08
     },
     {
       "name": "ollie_pop:12:shin.R:IK",
       "ok": true,
-      "error": 3.2721033843898e-05
+      "error": 2.9065138906761365e-05
     },
     {
       "name": "ollie_pop:12:forearm.R:IK",
       "ok": true,
-      "error": 2.8428916301481617e-05
+      "error": 2.0236512070364926e-05
     },
     {
       "name": "ollie_pop:12:finite",
@@ -8146,22 +8146,22 @@
     {
       "name": "ollie_pop:13:shin.L:IK",
       "ok": true,
-      "error": 3.3389311280579676e-05
+      "error": 1.1446963014632287e-05
     },
     {
       "name": "ollie_pop:13:forearm.L:IK",
       "ok": true,
-      "error": 6.558204020460065e-07
+      "error": 1.6049041769309353e-07
     },
     {
       "name": "ollie_pop:13:shin.R:IK",
       "ok": true,
-      "error": 3.06515312420425e-05
+      "error": 2.70362198480113e-05
     },
     {
       "name": "ollie_pop:13:forearm.R:IK",
       "ok": true,
-      "error": 2.03251019337057e-05
+      "error": 1.1664040383247806e-05
     },
     {
       "name": "ollie_pop:13:finite",
@@ -8170,22 +8170,22 @@
     {
       "name": "ollie_pop:14:shin.L:IK",
       "ok": true,
-      "error": 4.358811700298043e-05
+      "error": 1.0004762136580257e-05
     },
     {
       "name": "ollie_pop:14:forearm.L:IK",
       "ok": true,
-      "error": 2.8629237680381364e-06
+      "error": 1.228781230931777e-07
     },
     {
       "name": "ollie_pop:14:shin.R:IK",
       "ok": true,
-      "error": 1.049224821623928e-05
+      "error": 9.929698223861598e-06
     },
     {
       "name": "ollie_pop:14:forearm.R:IK",
       "ok": true,
-      "error": 2.7721927411883364e-05
+      "error": 1.4494418549346268e-05
     },
     {
       "name": "ollie_pop:14:finite",
@@ -8194,22 +8194,22 @@
     {
       "name": "ollie_pop:15:shin.L:IK",
       "ok": true,
-      "error": 4.6440799857354574e-05
+      "error": 8.895830990799086e-06
     },
     {
       "name": "ollie_pop:15:forearm.L:IK",
       "ok": true,
-      "error": 1.0730698543059662e-05
+      "error": 3.1574994475270944e-07
     },
     {
       "name": "ollie_pop:15:shin.R:IK",
       "ok": true,
-      "error": 4.296168097799528e-05
+      "error": 3.3100381405553236e-05
     },
     {
       "name": "ollie_pop:15:forearm.R:IK",
       "ok": true,
-      "error": 2.659389744602588e-05
+      "error": 1.0756987157050622e-05
     },
     {
       "name": "ollie_pop:15:finite",
@@ -8218,22 +8218,22 @@
     {
       "name": "ollie_pop:16:shin.L:IK",
       "ok": true,
-      "error": 4.1978821801602805e-05
+      "error": 8.097772098932126e-05
     },
     {
       "name": "ollie_pop:16:forearm.L:IK",
       "ok": true,
-      "error": 1.8717145657238523e-05
+      "error": 1.9671790398012697e-06
     },
     {
       "name": "ollie_pop:16:shin.R:IK",
       "ok": true,
-      "error": 6.388508796680206e-05
+      "error": 4.923218785223051e-05
     },
     {
       "name": "ollie_pop:16:forearm.R:IK",
       "ok": true,
-      "error": 1.3321679777148486e-05
+      "error": 2.1708782652446686e-05
     },
     {
       "name": "ollie_pop:16:finite",
@@ -8242,22 +8242,22 @@
     {
       "name": "ollie_pop:17:shin.L:IK",
       "ok": true,
-      "error": 3.403508887884616e-05
+      "error": 7.694992680380811e-05
     },
     {
       "name": "ollie_pop:17:forearm.L:IK",
       "ok": true,
-      "error": 2.473205387422092e-05
+      "error": 3.4085571592826985e-06
     },
     {
       "name": "ollie_pop:17:shin.R:IK",
       "ok": true,
-      "error": 9.130476012083358e-06
+      "error": 1.106169926477184e-05
     },
     {
       "name": "ollie_pop:17:forearm.R:IK",
       "ok": true,
-      "error": 1.119314289567053e-05
+      "error": 1.4269447191895802e-05
     },
     {
       "name": "ollie_pop:17:finite",
@@ -8266,22 +8266,22 @@
     {
       "name": "ollie_pop:18:shin.L:IK",
       "ok": true,
-      "error": 2.6555203384465566e-05
+      "error": 7.128185357957474e-05
     },
     {
       "name": "ollie_pop:18:forearm.L:IK",
       "ok": true,
-      "error": 1.0012604603460177e-05
+      "error": 1.1734132243758458e-05
     },
     {
       "name": "ollie_pop:18:shin.R:IK",
       "ok": true,
-      "error": 1.6501662369335196e-05
+      "error": 2.5189435655224876e-05
     },
     {
       "name": "ollie_pop:18:forearm.R:IK",
       "ok": true,
-      "error": 9.799708752308716e-07
+      "error": 3.16592695214465e-06
     },
     {
       "name": "ollie_pop:18:finite",
@@ -8290,25 +8290,169 @@
     {
       "name": "ollie_pop:19:shin.L:IK",
       "ok": true,
-      "error": 2.3280330735901906e-05
+      "error": 6.321025682805502e-05
     },
     {
       "name": "ollie_pop:19:forearm.L:IK",
       "ok": true,
-      "error": 1.1814243542328683e-05
+      "error": 1.72029436867266e-05
     },
     {
       "name": "ollie_pop:19:shin.R:IK",
       "ok": true,
-      "error": 2.050133902928094e-05
+      "error": 3.745755442762547e-05
     },
     {
       "name": "ollie_pop:19:forearm.R:IK",
       "ok": true,
-      "error": 3.29514509253144e-07
+      "error": 1.4249904954207279e-06
     },
     {
       "name": "ollie_pop:19:finite",
+      "ok": true
+    },
+    {
+      "name": "ollie_pop:20:shin.L:IK",
+      "ok": true,
+      "error": 5.194147455426146e-05
+    },
+    {
+      "name": "ollie_pop:20:forearm.L:IK",
+      "ok": true,
+      "error": 2.0317578920593503e-05
+    },
+    {
+      "name": "ollie_pop:20:shin.R:IK",
+      "ok": true,
+      "error": 4.9888431184846204e-05
+    },
+    {
+      "name": "ollie_pop:20:forearm.R:IK",
+      "ok": true,
+      "error": 2.430305843099965e-07
+    },
+    {
+      "name": "ollie_pop:20:finite",
+      "ok": true
+    },
+    {
+      "name": "ollie_pop:21:shin.L:IK",
+      "ok": true,
+      "error": 3.68037264216224e-05
+    },
+    {
+      "name": "ollie_pop:21:forearm.L:IK",
+      "ok": true,
+      "error": 2.1532791493593546e-05
+    },
+    {
+      "name": "ollie_pop:21:shin.R:IK",
+      "ok": true,
+      "error": 6.376310170503794e-05
+    },
+    {
+      "name": "ollie_pop:21:forearm.R:IK",
+      "ok": true,
+      "error": 1.0536712127723508e-07
+    },
+    {
+      "name": "ollie_pop:21:finite",
+      "ok": true
+    },
+    {
+      "name": "ollie_pop:22:shin.L:IK",
+      "ok": true,
+      "error": 1.851101509934217e-05
+    },
+    {
+      "name": "ollie_pop:22:forearm.L:IK",
+      "ok": true,
+      "error": 2.307109787079211e-05
+    },
+    {
+      "name": "ollie_pop:22:shin.R:IK",
+      "ok": true,
+      "error": 7.808567478620503e-06
+    },
+    {
+      "name": "ollie_pop:22:forearm.R:IK",
+      "ok": true,
+      "error": 2.1073424255447017e-07
+    },
+    {
+      "name": "ollie_pop:22:finite",
+      "ok": true
+    },
+    {
+      "name": "ollie_pop:23:shin.L:IK",
+      "ok": true,
+      "error": 1.3350450862780173e-05
+    },
+    {
+      "name": "ollie_pop:23:forearm.L:IK",
+      "ok": true,
+      "error": 9.84379325205907e-06
+    },
+    {
+      "name": "ollie_pop:23:shin.R:IK",
+      "ok": true,
+      "error": 2.6052140591952855e-05
+    },
+    {
+      "name": "ollie_pop:23:forearm.R:IK",
+      "ok": true,
+      "error": 6.664001874625056e-08
+    },
+    {
+      "name": "ollie_pop:23:finite",
+      "ok": true
+    },
+    {
+      "name": "ollie_pop:24:shin.L:IK",
+      "ok": true,
+      "error": 1.1556424536949538e-05
+    },
+    {
+      "name": "ollie_pop:24:forearm.L:IK",
+      "ok": true,
+      "error": 1.4726810898360017e-05
+    },
+    {
+      "name": "ollie_pop:24:shin.R:IK",
+      "ok": true,
+      "error": 3.9437152644331266e-05
+    },
+    {
+      "name": "ollie_pop:24:forearm.R:IK",
+      "ok": true,
+      "error": 1.8189185285171422e-07
+    },
+    {
+      "name": "ollie_pop:24:finite",
+      "ok": true
+    },
+    {
+      "name": "ollie_pop:25:shin.L:IK",
+      "ok": true,
+      "error": 1.0945417679826399e-05
+    },
+    {
+      "name": "ollie_pop:25:forearm.L:IK",
+      "ok": true,
+      "error": 1.697394012167738e-05
+    },
+    {
+      "name": "ollie_pop:25:shin.R:IK",
+      "ok": true,
+      "error": 4.464794722598585e-05
+    },
+    {
+      "name": "ollie_pop:25:forearm.R:IK",
+      "ok": true,
+      "error": 1.9082797281243946e-07
+    },
+    {
+      "name": "ollie_pop:25:finite",
       "ok": true
     },
     {

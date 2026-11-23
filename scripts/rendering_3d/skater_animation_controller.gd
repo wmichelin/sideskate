@@ -12,11 +12,16 @@ const LAND := &"landing"
 const GRIND := &"grind"
 const FALL := &"fall"
 const REQUIRED := [RIDE, CHARGE, CHARGE_HOLD, OLLIE, AIR, LAND, GRIND, FALL]
+# The steep snap needs clearance under the tail. One- and two-tick taps
+# use the level-board air pose; stronger launches can play the whole snap.
+const MIN_SNAP_SPEED := 280.0
 
 var pose_name: StringName = &""
 var elapsed: float = 0.0
 var _player: AnimationPlayer
 var _was_airborne: bool = false
+var _ollie_launch_speed := 0.0
+var _previous_vertical_speed := 0.0
 
 
 func configure(player: AnimationPlayer) -> bool:
@@ -36,6 +41,7 @@ func configure(player: AnimationPlayer) -> bool:
 func reset() -> void:
 	pose_name = &""
 	_was_airborne = false
+	_previous_vertical_speed = 0.0
 	_transition(RIDE, 0.0)
 	if _player != null:
 		_player.advance(0.0)
@@ -47,11 +53,17 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 		return
 	if falling:
 		_transition(FALL, 0.06)
-	elif popped:
-		# A successful sim pop wins over charge and any prior landing blend.
-		_transition(OLLIE, 0.035)
 	elif airborne:
-		if pose_name != OLLIE or elapsed >= _length(OLLIE) or vertical_velocity <= 0.0:
+		if popped:
+			_ollie_launch_speed = maxf(vertical_velocity, 0.0)
+		elif vertical_velocity > 0.0 and _previous_vertical_speed <= 0.0:
+			_ollie_launch_speed = 0.0
+		if vertical_velocity > 0.0 and _ollie_launch_speed >= MIN_SNAP_SPEED:
+			_transition(OLLIE, 0.035)
+		else:
+			if pose_name == OLLIE:
+				# Crossing the apex between ticks still finishes leveling the board.
+				_sample_progress(1.0)
 			_transition(AIR, 0.08)
 	elif _was_airborne:
 		_transition(LAND, 0.04)
@@ -63,21 +75,29 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 		_transition(GRIND, 0.12)
 	elif pose_name != LAND or elapsed >= _length(LAND):
 		_transition(RIDE, 0.12)
+	_previous_vertical_speed = vertical_velocity
 	_was_airborne = airborne and not falling
 	elapsed += maxf(delta, 0.0)
-	if pose_name == CHARGE:
-		# Scrub loading from actual charge; full charge plays the balance loop.
-		_player.advance(maxf(delta, 0.0))
-		_player.seek(clampf(charge, 0.0, 1.0) * _length(CHARGE), true)
-		_player.advance(0.0)
-	elif pose_name == AIR:
-		# Descending speed opens the tucked pose for contact. Rising air-outs
-		# stay tucked; a short ollie cannot run an arbitrary airborne loop.
-		_player.advance(maxf(delta, 0.0))
-		_player.seek(clampf(-vertical_velocity / 650.0, 0.0, 1.0) * _length(AIR), true)
-		_player.advance(0.0)
-	else:
-		_player.advance(maxf(delta, 0.0))
+	_player.advance(maxf(delta, 0.0))
+	match pose_name:
+		CHARGE:
+			_sample_progress(charge)
+		OLLIE:
+			# The front-foot slide and leveling motion finish at the physical apex.
+			_sample_progress(1.0 - vertical_velocity / _ollie_launch_speed)
+		AIR:
+			# A popped descent opens the tuck over its own arc. Ride-offs use fall speed.
+			var descent_speed := _ollie_launch_speed if _ollie_launch_speed > 0.0 else 650.0
+			var extension := clampf(-vertical_velocity / descent_speed, 0.0, 1.0)
+			if _ollie_launch_speed > 0.0 and _ollie_launch_speed < MIN_SNAP_SPEED:
+				# A tap only needs a shallow tuck on its way to the contact pose.
+				extension = lerpf(0.7, 1.0, extension)
+			_sample_progress(extension)
+
+
+func _sample_progress(fraction: float) -> void:
+	_player.seek(clampf(fraction, 0.0, 1.0) * _length(pose_name), true)
+	_player.advance(0.0)
 
 
 func _length(clip: StringName) -> float:
@@ -87,6 +107,8 @@ func _length(clip: StringName) -> float:
 func _transition(clip: StringName, blend: float) -> void:
 	if _player == null or pose_name == clip:
 		return
+	if clip != OLLIE and clip != AIR:
+		_ollie_launch_speed = 0.0
 	pose_name = clip
 	elapsed = 0.0
 	_player.play(clip, blend)
