@@ -474,8 +474,90 @@ def insert_pose(frame):
             pb.keyframe_insert(prop, frame=frame, group=pb.name)
 
 
+# The whole trick spans one normalized flight: 0 is pop, 30 is apex, 60 is contact.
+# Foot values are ankle targets in the pitched, unrolled board frame. X is
+# noseward, -Y is the toe edge, and lift is sole clearance above the grip.
+#                tick pitch°    lead X, Y, lift, yaw°, toe°       rear X, Y, lift, toe°
+KICKFLIP_FEET = (
+    ( 0,   0,      .32,   0,    0,   0,   0,                 -.32,   0,    0,   0),
+    ( 7,  39,      .42,  -.018, 0,  12,  -3,                 -.32,   0,    0,   0),
+    (13,  37,      .54,  -.095,.042,25, -19,                 -.31,  .01, .10, -11),
+    (23,  16,      .80,  -.190,.31, 35, -12,                 -.26,  .03, .38, -13),
+    (30,   4,      .78,  -.175,.28, 32,  -8,                 -.27,  .03, .37,  -8),
+    (34,  -2,      .73,  -.145,.23, 25,  -5,                 -.29,  .02, .26,  -4),
+    (42,  -6,      .57,  -.085,.16, 15,  -3,                 -.32,   0,    0,   0),
+    (50,  -3,      .32,   0,    0,   0,   0,                 -.32,   0,    0,   0),
+    (60,   0,      .32,   0,    0,   0,   0,                 -.32,   0,    0,   0),
+)
+
+
+def sample_kickflip_feet(tick):
+    # Cubic Hermite interpolation with monotone slopes keeps a planted foot
+    # still and avoids little stops at successive points of the same flick.
+    keys = KICKFLIP_FEET
+    i = next(i for i in range(len(keys) - 1) if tick <= keys[i + 1][0])
+    first, last = keys[i:i + 2]
+    length = last[0] - first[0]
+    t = (tick - first[0]) / length
+
+    def tangent(k, channel):
+        if k == 0 or k == len(keys) - 1:
+            return 0.0
+        a, b, c = keys[k - 1:k + 2]
+        before = (b[channel] - a[channel]) / (b[0] - a[0])
+        after = (c[channel] - b[channel]) / (c[0] - b[0])
+        return 2 * before * after / (before + after) if before * after > 0 else 0.0
+
+    return tuple((1 - t)**2 * ((1 + 2*t) * first[j] + t * length * tangent(i, j))
+                 + t*t * ((3 - 2*t) * last[j] + (t - 1) * length * tangent(i + 1, j))
+                 for j in range(1, len(first)))
+
+
+def author_kickflip():
+    # Low backswing, rapid extension, open shoulders at apex, then a two-foot landing.
+    for tick, depth, arms, swing, twist, shift in (
+            ( 0, .34,  (0, 0),      -.75, -.060, -.030),
+            ( 7, .27,  (.60, .35),   .60,  .040, -.045),
+            (13, .32,  (.93, .76),   .85,  .085, -.018),
+            (23, .40,  (.82, .89),   .58,  .100,  .048),
+            (30, .40,  (.72, .87),   .46,  .085,  .070),
+            (42, .34,  (.55, .68),   .33,  .050,  .045),
+            (50, .27,  (.39, .43),   .23,  .030,  .026),
+            (60, .20,  (.27, .18),   .15,  .015,  .010)):
+        pose_ride(depth, swing=swing, twist=twist, shift=shift, arm_lift=arms)
+        insert_pose(1 + tick / 2)
+
+    previous = {}
+    for tick in range(61):
+        pitch, fx, fy, fz, yaw, front_toe, rx, ry, rz, rear_toe = sample_kickflip_feet(tick)
+        nose = Quaternion((0, 1, 0), -math.radians(pitch))
+        # From the flick to the rear catch the underside turns toward -Y first.
+        t = min(1, max(0, (tick - 12) / 29))
+        roll = -math.tau * t*t * (3 - 2*t)
+        deck = nose @ Quaternion((1, 0, 0), roll)
+        orient_world("board_pose", deck)
+        for side, x, y, lift, shoe_yaw, toe in (
+                ("L", fx, fy, fz, yaw, front_toe), ("R", rx, ry, rz, 0, rear_toe)):
+            name = "CTRL_foot." + side
+            ankle = nose @ Vector((x, y, .13 + lift))
+            shoe = nose @ Quaternion((0, 0, 1), math.radians(shoe_yaw)) @ Quaternion((1, 0, 0), math.radians(toe))
+            # Foot controls inherit the deck. Cancel its transform before
+            # keying the ankle and shoe in skater space, including upside down.
+            offset(name, deck.inverted() @ ankle - bone_specs[name][0])
+            orient_world(name, deck.inverted() @ shoe)
+            rig.pose.bones[name].keyframe_insert("location", frame=1 + tick, group=name)
+        for name in ("board_pose", "CTRL_foot.L", "CTRL_foot.R"):
+            ctrl = rig.pose.bones[name]
+            quat = ctrl.rotation_quaternion.copy()
+            if name in previous:
+                quat.make_compatible(previous[name])
+            previous[name] = quat
+            ctrl.rotation_quaternion = quat
+            ctrl.keyframe_insert("rotation_quaternion", frame=1 + tick, group=name)
+
+
 rig.animation_data_create()
-for name in ("ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "airborne", "landing", "grind", "fall", "crouch_preview", "rig_check"):
+for name in ("ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "kickflip", "airborne", "landing", "grind", "fall", "crouch_preview", "rig_check"):
     rig.animation_data.action = None
     action = bpy.data.actions.new(name)
     rig.animation_data.action = action
@@ -516,6 +598,8 @@ for name in ("ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "air
             pose_ride(depth, pitch=pitch, swing=swing, twist=twist, shift=shift, arm_lift=arms,
                       front_slide=slide)
             insert_pose(frame)
+    elif name == "kickflip":
+        author_kickflip()
     elif name == "airborne":
         # Catch over the bolts. Extend the knees on the way down while the
         # hands finish their swing, meeting the first landing pose.
@@ -607,6 +691,61 @@ for action in bpy.data.actions:
                 error = (rig.pose.bones[end + "." + side].tail - rig.pose.bones["CTRL_" + control + "." + side].head).length
                 check(f"{action.name}:{frame}:{end}.{side}:IK", error < .035, error=error)
         check(f"{action.name}:{frame}:finite", all(math.isfinite(x) for p in evaluated_positions() for x in p))
+
+# Measure the evaluated deform skeleton, not the authored IK control keys.
+def action_matrices(action, tick):
+    rig.animation_data.action = bpy.data.actions[action]
+    scene.frame_set(1 + tick)
+    return [rig.pose.bones[b].matrix.copy() for b in sorted(deform_names)]
+
+
+for endpoint, neighbor, neighbor_tick in ((0, "ollie_charge", 30), (60, "airborne", 30)):
+    kick = action_matrices("kickflip", endpoint)
+    adjacent = action_matrices(neighbor, neighbor_tick)
+    difference = max(abs(a[row][col] - b[row][col]) for a, b in zip(kick, adjacent)
+                     for row in range(4) for col in range(4))
+    check(f"kickflip:join_{neighbor}", difference < .0001, max_matrix_difference=difference)
+
+rig.animation_data.action = bpy.data.actions["kickflip"]
+pitch_angles, roll_angles, sole_positions, sole_normals, deck_normals = [], [], [], [], []
+max_heading_drift = max_marker_translation = 0.0
+for tick in range(61):
+    scene.frame_set(1 + tick)
+    board = rig.pose.bones["board_pose"]
+    rotation = board.matrix.to_quaternion() @ board.bone.matrix_local.to_quaternion().inverted()
+    nose = rotation @ Vector((1, 0, 0))
+    grip = rotation @ Vector((0, 0, 1))
+    max_heading_drift = max(max_heading_drift, abs(nose.y))
+    max_marker_translation = max(max_marker_translation, board.head.length)
+    pitch_angles.append(math.degrees(math.atan2(nose.z, nose.x)))
+    roll_angles.append(math.degrees(math.atan2(-grip.y, grip.dot(nose.cross(Vector((0, 1, 0)))))))
+    deck_normals.append(grip)
+    positions, normals = [], []
+    for side, sign in (("L", 1), ("R", -1)):
+        foot = rig.pose.bones["foot." + side]
+        deform = foot.matrix @ foot.bone.matrix_local.inverted()
+        positions.append(deform @ Vector((sign * .14, -.069, 0)))  # center of actual sole
+        normals.append(deform.to_quaternion() @ Vector((0, 0, 1)))
+    sole_positions.append(positions)
+    sole_normals.append(normals)
+
+steps = [(b - a + 180) % 360 - 180 for a, b in zip(roll_angles, roll_angles[1:])]
+check("kickflip:one_continuous_longitudinal_turn", abs(sum(steps) + 360) < .01
+      and min(steps) > -20 and max(steps) < .01 and max_heading_drift < .001
+      and max_marker_translation < .001, total_degrees=sum(steps), largest_step_deg=-min(steps))
+check("kickflip:nose_rises_before_flick", pitch_angles[7] > 35 and abs(roll_angles[7]) < .01)
+check("kickflip:underside_faces_camera_then_sky", -deck_normals[23].y < -.8 and -deck_normals[27].z > .95)
+front, rear = sole_positions[27]
+check("kickflip:flick_clears_nose_and_trucks", front.x > .70 and front.y < -.20
+      and min(front.z, rear.z) > .30 and min(n.z for n in sole_normals[27]) > .90,
+      front_m=list(front), rear_m=list(rear))
+front, rear = sole_positions[42]
+check("kickflip:rear_catches_first", -9 < pitch_angles[42] < -3
+      and front.dot(deck_normals[42]) > .13 and abs(rear.dot(deck_normals[42])) < .003
+      and abs(rear.x + .32) < .015, front_gap_m=front.dot(deck_normals[42]))
+check("kickflip:both_soles_stay_over_bolts", all(
+    abs(pos.dot(deck_normals[tick])) < .003 and abs(pos.x - sign * .32) < .015
+    for tick in range(50, 61) for sign, pos in zip((1, -1), sole_positions[tick])))
 
 # Export only the skinned character; constraints are sampled into deform bones.
 rig.animation_data.action = bpy.data.actions["ride_idle"]
@@ -705,7 +844,7 @@ Move CTRL_elbow/knee to steer the bend. Rotate (R) hand/foot controls.
 Move pelvis to crouch; root moves the entire character.
 Finger bones have two joints each. No facial animation rig is included.
 Object custom properties arm_ik and leg_ik: 1 = IK; 0 = FK.
-Gameplay clips: ride_idle, ollie_charge, ollie_charge_hold, ollie_pop, airborne, landing, grind, fall.
+Gameplay clips: ride_idle, ollie_charge, ollie_charge_hold, ollie_pop, kickflip, airborne, landing, grind, fall.
 Authoring previews: crouch_preview and rig_check.
 Height: approximately 1.74 m; feet at origin; Blender -Y forward / +Z up.
 GLB contains the mesh, materials, deform skeleton and baked preview clips.

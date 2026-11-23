@@ -7,6 +7,7 @@ const RIDE := &"ride_idle"
 const CHARGE := &"ollie_charge"
 const CHARGE_HOLD := &"ollie_charge_hold"
 const OLLIE := &"ollie_pop"
+const KICKFLIP := &"kickflip"
 const AIR := &"airborne"
 const LAND := &"landing"
 const GRIND := &"grind"
@@ -24,14 +25,15 @@ var _ollie_launch_speed := 0.0
 var _previous_vertical_speed := 0.0
 
 
-func configure(player: AnimationPlayer) -> bool:
-	for clip in REQUIRED:
+func configure(player: AnimationPlayer, review_kickflip := false) -> bool:
+	var clips := REQUIRED + [KICKFLIP] if review_kickflip else REQUIRED
+	for clip in clips:
 		if not player.has_animation(clip):
 			push_error("Skater is missing gameplay animation: " + str(clip))
 			return false
 	_player = player
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	for clip in REQUIRED:
+	for clip in clips:
 		var animation := _player.get_animation(clip)
 		animation.loop_mode = Animation.LOOP_LINEAR if clip in [RIDE, CHARGE_HOLD, GRIND, FALL] else Animation.LOOP_NONE
 	reset()
@@ -48,7 +50,7 @@ func reset() -> void:
 
 
 func tick(delta: float, airborne: bool, falling: bool, charge: float,
-		popped: bool, grinding: bool, vertical_velocity: float) -> void:
+		popped: bool, grinding: bool, vertical_velocity: float, review_flat_air := false) -> void:
 	if _player == null:
 		return
 	if falling:
@@ -58,7 +60,11 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 			_ollie_launch_speed = maxf(vertical_velocity, 0.0)
 		elif vertical_velocity > 0.0 and _previous_vertical_speed <= 0.0:
 			_ollie_launch_speed = 0.0
-		if vertical_velocity > 0.0 and _ollie_launch_speed >= MIN_SNAP_SPEED:
+		var snap := _ollie_launch_speed >= MIN_SNAP_SPEED
+		var flip := (popped and not _was_airborne) or (not popped and pose_name == KICKFLIP)
+		if review_flat_air and snap and flip:
+			_transition(KICKFLIP, 0.035)
+		elif vertical_velocity > 0.0 and snap:
 			_transition(OLLIE, 0.035)
 		else:
 			if pose_name == OLLIE:
@@ -85,6 +91,9 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 		OLLIE:
 			# The front-foot slide and leveling motion finish at the physical apex.
 			_sample_progress(1.0 - vertical_velocity / _ollie_launch_speed)
+		KICKFLIP:
+			# One roll spans the full ballistic arc. Hold the catch over a lower landing.
+			_sample_progress(0.5 * (1.0 - vertical_velocity / _ollie_launch_speed))
 		AIR:
 			# A popped descent opens the tuck over its own arc. Ride-offs use fall speed.
 			var descent_speed := _ollie_launch_speed if _ollie_launch_speed > 0.0 else 650.0
@@ -107,7 +116,7 @@ func _length(clip: StringName) -> float:
 func _transition(clip: StringName, blend: float) -> void:
 	if _player == null or pose_name == clip:
 		return
-	if clip != OLLIE and clip != AIR:
+	if clip not in [OLLIE, KICKFLIP, AIR]:
 		_ollie_launch_speed = 0.0
 	pose_name = clip
 	elapsed = 0.0

@@ -193,7 +193,9 @@ def gameplay(binary: str, out: Path, args, env: dict[str, str], *, capture_only=
             command += ["--level", level]
         if not capture_only:
             command += ["--scenario", args.scenario]
-        if args.no_debug_tools or not capture_only:
+        if args.review_trick:
+            command.append("--review-trick=" + args.review_trick)
+        elif args.no_debug_tools or not capture_only:
             command.append("--no-debug-tools")
         code = run(command, log, args.timeout, render_env)
     report = validate_report(destination)
@@ -350,7 +352,10 @@ def main() -> int:
     parser.add_argument("--wait-frames", type=int, default=4)
     parser.add_argument("--max-fps", type=int, default=120, help="Native render cap; physics remains 60 Hz")
     parser.add_argument("--no-debug-tools", action="store_true")
+    parser.add_argument("--review-trick", choices=["kickflip"], help="Play the review clip in the animation gameplay story")
     args = parser.parse_args()
+    if args.review_trick and (args.command != "gameplay" or args.scenario != "animation" or args.no_debug_tools):
+        parser.error("--review-trick requires gameplay --scenario animation with debug tools enabled")
     if args.timeout <= 0 or args.wait_frames < 1 or args.max_fps < 1:
         parser.error("timeout, wait-frames and max-fps must be positive")
     if args.command == "setup":

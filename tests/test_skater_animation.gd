@@ -5,7 +5,7 @@ const DT := 1.0 / 60.0
 
 
 func cases() -> Array:
-	return ["charge_holds_and_cancels", "successful_ollie_and_landing", "ollie_clock_follows_launch", "short_ollies_clear_the_floor", "ride_off_and_fall_recovery", "planted_feet_and_board", "pop_slides_with_rear_foot_planted", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
+	return ["charge_holds_and_cancels", "successful_ollie_and_landing", "ollie_clock_follows_launch", "kickflip_review_follows_flat_flight", "kickflip_roll_and_catch", "short_ollies_clear_the_floor", "ride_off_and_fall_recovery", "planted_feet_and_board", "pop_slides_with_rear_foot_planted", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
 
 
 func run() -> bool:
@@ -15,13 +15,13 @@ func run() -> bool:
 	return ok
 
 
-func _fixture() -> Dictionary:
+func _fixture(review_kickflip := false) -> Dictionary:
 	var node := MODEL.instantiate()
 	(Engine.get_main_loop() as SceneTree).root.add_child(node)
 	var player := node.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	var skeleton := node.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var controller := SkaterAnimationController.new()
-	controller.configure(player)
+	controller.configure(player, review_kickflip)
 	return {"node": node, "player": player, "skeleton": skeleton, "controller": controller}
 
 
@@ -117,6 +117,115 @@ func ollie_clock_follows_launch() -> bool:
 		var air_time := player.current_animation_position / player.get_animation(c.AIR).length
 		ok = _check(c.pose_name == c.AIR and absf(air_time - 0.5) < 0.001,
 				"%s must discard the previous ollie's descent speed" % interruption) and ok
+	f.node.free()
+	return ok
+
+
+func kickflip_review_follows_flat_flight() -> bool:
+	var f := _fixture(true)
+	var c: SkaterAnimationController = f.controller
+	var player: AnimationPlayer = f.player
+	var ok := true
+	for charge_ticks in [2, 3, 15]:
+		var sim := PlayerSim.new()
+		if not sim.setup_from_path("res://tests/levels/runtime/flat.ssk"):
+			f.node.free()
+			return false
+		c.reset()
+		var launched := false
+		var landed := false
+		var launch_speed := 0.0
+		var last_progress := 0.0
+		var seen_apex := false
+		for tick in range(charge_ticks + 120):
+			sim.set_input(Vector2.ZERO, false, false, tick < charge_ticks, tick == charge_ticks)
+			sim.tick()
+			var air := sim.state.is_airborne()
+			var popped := sim.ollie_just_popped
+			sim.ollie_just_popped = false
+			var speed := sim.state.velocity.z
+			c.tick(DT, air, false, sim.ollie_charge, popped, false, speed,
+					LogicalPosePresenter3D._flat_review_air(sim))
+			if popped:
+				launched = true
+				launch_speed = speed
+			if launched and not air:
+				landed = c.pose_name == c.LAND
+				break
+			if air and launch_speed < c.MIN_SNAP_SPEED:
+				ok = _check(c.pose_name == c.AIR, "A weak tap must use the restrained air pose during review") and ok
+			elif air:
+				var progress := player.current_animation_position / player.get_animation(c.KICKFLIP).length
+				var expected := clampf(0.5 * (1.0 - speed / launch_speed), 0.0, 1.0)
+				ok = _check(c.pose_name == c.KICKFLIP and absf(progress - expected) < 0.001
+						and progress >= last_progress, "The kickflip must follow the measured air arc continuously") and ok
+				seen_apex = seen_apex or (last_progress <= 0.5 and progress >= 0.5)
+				last_progress = progress
+		ok = _check(launched and landed, "Each review jump must hand off to landing on real contact") and ok
+		if charge_ticks >= 3:
+			ok = _check(seen_apex and last_progress > 0.94, "The flip must span the apex and reach its catch before contact") and ok
+	# Departures from a rail, ramp or transfer cannot arm a flat-ground flip.
+	c.reset()
+	c.tick(DT, true, false, 0.0, true, false, 480.0, false)
+	ok = _check(c.pose_name == c.OLLIE, "A non-flat pop must retain its normal pose") and ok
+	c.tick(DT, true, false, 0.0, true, false, 480.0, true)
+	ok = _check(c.pose_name == c.OLLIE, "An airborne charge release must not start a kickflip") and ok
+	c.reset()
+	c.tick(DT, true, false, 0.0, true, false, 480.0, true)
+	for speed in [-480.0, -520.0, -600.0]:
+		c.tick(DT, true, false, 0.0, false, false, speed, true)
+		ok = _check(c.pose_name == c.KICKFLIP and is_equal_approx(player.current_animation_position,
+				player.get_animation(c.KICKFLIP).length), "A lower landing must hold the completed catch") and ok
+	c.tick(DT, true, true, 0.0, false, false, -620.0, true)
+	ok = _check(c.pose_name == c.FALL, "A fall must interrupt a reviewed flip") and ok
+	f.node.free()
+	return ok
+
+
+func kickflip_roll_and_catch() -> bool:
+	var f := _fixture(true)
+	var player: AnimationPlayer = f.player
+	var skel: Skeleton3D = f.skeleton
+	var marker := _bone(skel, "board_pose")
+	var front := _bone(skel, "foot.L")
+	var rear := _bone(skel, "foot.R")
+	var front_sole := _sole_contacts(f.node, skel, front)
+	var rear_sole := _sole_contacts(f.node, skel, rear)
+	var clip := SkaterAnimationController.KICKFLIP
+	var duration := player.get_animation(clip).length
+	player.play(clip, 0.0)
+	var previous_roll := 0.0
+	var total_roll := 0.0
+	var nose_forward := true
+	var cleared_inversion := false
+	var rear_first := false
+	var caught := true
+	for tick in range(61):
+		player.seek(duration * tick / 60.0, true)
+		player.advance(0.0)
+		var board := _board_pose(skel, marker)
+		var nose := board.basis.x.normalized()
+		var remove_pitch := Quaternion(Vector3.RIGHT, nose).inverse()
+		var normal := remove_pitch * board.basis.y.normalized()
+		var roll := atan2(normal.z, normal.y)
+		total_roll += wrapf(roll - previous_roll, -PI, PI)
+		previous_roll = roll
+		nose_forward = nose_forward and nose.dot(Vector3.RIGHT) > 0.7
+		var lead := skel.get_bone_global_pose(front)
+		var trail := skel.get_bone_global_pose(rear)
+		if normal.y < -0.9:
+			cleared_inversion = cleared_inversion or ((remove_pitch * lead.origin).y > 0.28
+					and (remove_pitch * trail.origin).y > 0.28)
+		var lead_seated := _touches_deck(front_sole, board.affine_inverse() * lead, 0.012)
+		var rear_seated := _touches_deck(rear_sole, board.affine_inverse() * trail, 0.012)
+		if tick >= 38 and absf(total_roll) > TAU * 0.96:
+			rear_first = rear_first or (rear_seated and not lead_seated)
+		if tick >= 52:
+			caught = caught and lead_seated and rear_seated and normal.y > 0.98
+	var ok := _check(nose_forward and absf(total_roll + TAU) < 0.08,
+			"The board must roll once toward its toe edge about its longitudinal axis")
+	ok = _check(cleared_inversion, "Both feet must lift clear while the deck is upside down") and ok
+	ok = _check(rear_first and caught, "The rear sole must catch first, with both soles seated before landing") and ok
 	f.node.free()
 	return ok
 

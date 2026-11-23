@@ -125,6 +125,11 @@ the board level for tail clearance. The legs extend on descent and contact
 triggers landing recovery. Animation clocks stop with the pause menu.
 The simulation supplies the board’s height throughout the trick.
 
+To preview the kickflip, start a debug build with `godot --path . -- --review-trick=kickflip`
+and release a charged ollie on flat ground. The front shoe flicks past the nose
+as the deck rolls once. The back shoe catches it first, then the front shoe
+settles over the bolts before touchdown.
+
 Board yaw is presentation-owned and independent of facing; hang apex co-rotates
 the board, and depth-turn yaw is temporary on both. Hang keeps coping lean.
 Depth input adds a centered local-Y body turn mirrored by facing. During a fall,

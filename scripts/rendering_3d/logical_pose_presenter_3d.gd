@@ -132,6 +132,20 @@ func _build_meshes() -> void:
 	tail.material_override = tail_mat
 	_board.add_child(tail)
 
+	# Two silver marks at the trucks make the underside readable during a flip.
+	var truck_mark := PlaneMesh.new()
+	truck_mark.size = Vector2(board_size.x * 0.055, board_size.z * 0.76)
+	var silver := StandardMaterial3D.new()
+	silver.albedo_color = Color(0.83, 0.85, 0.82)
+	truck_mark.material = silver
+	for truck_x: float in [-0.29, 0.29]:
+		var mark := MeshInstance3D.new()
+		mark.mesh = truck_mark
+		mark.rotation.x = PI
+		mark.position = Vector3(truck_x * board_size.x, -board_size.y * 0.5 - 0.0002, 0.0)
+		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_board.add_child(mark)
+
 	_board_fall_mat = StandardMaterial3D.new()
 	_board_fall_mat.albedo_color = Color(0.09, 0.10, 0.12, 1.0)
 
@@ -204,7 +218,7 @@ func _configure_skater_animation(root: Node) -> void:
 		return
 	_skater_anim = players[0]
 	_skater_animator = SkaterAnimationController.new()
-	_skater_animator.configure(_skater_anim)
+	_skater_animator.configure(_skater_anim, DebugTools.review_kickflip)
 
 
 func _collect_animation_players(node: Node, out: Array[AnimationPlayer]) -> void:
@@ -575,9 +589,21 @@ func _physics_process(delta: float) -> void:
 	if _ragdoll != null:
 		_ragdoll.apply_to_skeleton()
 	elif _skater_animator != null and _player != null:
+		var review_air := false
+		if DebugTools.review_kickflip and (popped or _skater_animator.pose_name == SkaterAnimationController.KICKFLIP):
+			review_air = _flat_review_air(_player.call("get_sim"))
 		_skater_animator.tick(delta, bool(_player.call("is_airborne")), falling,
 			float(_player.call("ollie_charge_frac")), popped,
-			bool(_player.call("is_grinding")), float(_player.call("air_vertical_velocity")))
+			bool(_player.call("is_grinding")), float(_player.call("air_vertical_velocity")), review_air)
+
+
+static func _flat_review_air(sim: PlayerSim) -> bool:
+	if sim == null or sim.state == null or not sim.state.is_airborne():
+		return false
+	if sim.state.is_hanging() or sim.state.has_maneuver():
+		return false
+	var patch: SupportPatch = sim.model.patches.get(sim.state.air_launch_surface_id)
+	return patch != null and patch.kind in [SimKinds.SurfaceKind.FLOOR, SimKinds.SurfaceKind.DECK]
 
 
 func _refresh_fall_body_planes() -> void:

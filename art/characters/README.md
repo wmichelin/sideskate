@@ -34,7 +34,7 @@ at **1** and direct FK bone rotation at **0**. Bone collections separate the
 deform skeleton, fingers and controls. Left and right bones have different colors.
 
 The gameplay actions are `ride_idle`, `ollie_charge`, `ollie_charge_hold`,
-`ollie_pop`, `airborne`, `landing`, `grind` and `fall`. `crouch_preview` and `rig_check` remain authoring
+`ollie_pop`, `kickflip`, `airborne`, `landing`, `grind` and `fall`. `crouch_preview` and `rig_check` remain authoring
 previews. Gameplay clips use a sideways stance with knees bending forward inside
 the foot positions through the crouch, airborne tuck and landing.
 Charge eases into a rearward hip shift and arm backswing, then holds a gentle
@@ -45,6 +45,13 @@ fold forward. The hips follow as the board levels and the front shoe settles
 over its bolts. The legs extend for contact, then the knees absorb the
 landing before the wrists settle. The poses use Deckhand Lab’s four-step ollie
 as a reference. [Watch the Short](https://www.youtube.com/shorts/TXai_3tW-N0)
+
+The kickflip spans the entire flight. The front foot slides up the steep nose,
+flicks diagonally off the front corner and stays extended while the deck turns once
+under the rider. The rear foot catches the tail bolts first on a slightly
+nose-down deck. The lead foot joins before landing. The shoe targets cancel the
+rotating board marker during the flip. [Dan Corrigan’s reference](https://www.youtube.com/watch?v=jC47GDAPyOs&t=2s)
+
 The `board_pose` animation marker drives the existing game's board tilt from the
 same baked clip as the feet. It adds no gameplay translation or collision motion.
 The face has static geometry, without facial controls or expressions.
@@ -85,12 +92,13 @@ blender --background --factory-startup --python-exit-code 1 \
 ./tools/check.sh tests --test test_logical_pose.gd --out artifacts/checks/character
 ./tools/check.sh tests --test test_skater_animation.gd --out artifacts/checks/character
 ./tools/check.sh gameplay --scenario animation --out artifacts/checks/character
+./tools/check.sh gameplay --scenario animation --review-trick kickflip --out artifacts/checks/kickflip-review
 GODOT="$(python3 tools/godot.py)" # Or set your Godot 4.7 executable path.
 "$GODOT" --headless --path . --script res://tools/art/verify_skater.gd
 ```
 
 The build checks every vertex's bone membership and normalized weights, verifies
-mesh deformation, and samples all ten actions for finite geometry and IK target
+mesh deformation, and samples all eleven actions for finite geometry and IK target
 tracking. Godot checks the imported skin, absence of authoring control bones,
 clip availability and bone movement when playing the exported animation.
 

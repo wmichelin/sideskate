@@ -157,7 +157,7 @@ func _parse_args() -> Dictionary:
 	var i := 0
 	while i < argv.size():
 		var arg := argv[i]
-		if arg == "--no-debug-tools":
+		if arg in ["--no-debug-tools", DebugTools.KICKFLIP_REVIEW_ARG]:
 			i += 1
 			continue
 		if arg not in ["--pair", "--level", "--pose", "--out", "--mode", "--wait-frames", "--scenario", "--report"]:
@@ -511,11 +511,11 @@ func _animation_story() -> void:
 	await _capture("skater-held-charge")
 	_key(KEY_SPACE, false)
 	await _ticks(5)
-	_skater_pose("pop", SkaterAnimationController.OLLIE)
+	_skater_pose("pop", SkaterAnimationController.KICKFLIP if DebugTools.review_kickflip else SkaterAnimationController.OLLIE)
 	await _capture("skater-pop")
 	var reached := await _until(func(): return sim.state.is_airborne() and sim.state.velocity.z <= 0, 120)
 	_check("skater:reached_apex", reached, _snapshot())
-	_skater_pose("air", SkaterAnimationController.AIR)
+	_skater_pose("air", SkaterAnimationController.KICKFLIP if DebugTools.review_kickflip else SkaterAnimationController.AIR)
 	await _capture("skater-air")
 	reached = await _until(func(): return sim.state.is_grounded(), 120)
 	_check("skater:real_landing", reached, _snapshot())
