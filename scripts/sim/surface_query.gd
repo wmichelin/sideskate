@@ -193,7 +193,7 @@ func edge_anchor_sample(edge: TopologyEdge, z: float) -> Dictionary:
 ## Next acid/spine targets: facing half-plane, opposite side, above the hang
 ## lip (wall top / open cope — same height the plan touches), never the lip
 ## you already own. Ranked nearest-first (same order as HUD).
-func transfer_candidates(state: SimState) -> Array:
+func transfer_candidates(state: SimState, max_speed: float) -> Array:
 	var out: Array = []
 	if model == null or state == null:
 		return out
@@ -218,10 +218,33 @@ func transfer_candidates(state: SimState) -> Array:
 		var hang_h := transfer_hang_height(str(c.coping_id), state.position.y)
 		if is_nan(hang_h) or state.position.z <= hang_h + SimTolerances.CONTACT_EPS:
 			continue
+		var vertical_speed := state.velocity.z if state.is_airborne() else 0.0
+		var land_time := _transfer_land_time(state.position.z - hang_h, vertical_speed)
+		if land_time <= 0.0 or float(c.distance) > max_speed * land_time:
+			continue
 		var ranked: Dictionary = c.duplicate()
 		ranked["height"] = hang_h
+		ranked["land_time"] = land_time
 		out.append(ranked)
 	return out
+
+
+## Time to the descending lip contact used by AirSolver._step_transfer.
+## Gravity updates velocity before position, so after t seconds of fixed ticks,
+## height changes by v*t + g*t*(t + dt)/2. A transfer uses at least one tick.
+func _transfer_land_time(height_above_lip: float, vertical_speed: float) -> float:
+	var clearance := height_above_lip - SimTolerances.CONTACT_EPS
+	var gravity := SimTolerances.GRAVITY
+	var dt := SimTolerances.FIXED_DT
+	var v := vertical_speed + gravity * dt * 0.5
+	var discriminant := v * v - 2.0 * gravity * clearance
+	if discriminant < 0.0:
+		return 0.0
+	# This form of the descending root also handles a constant-speed descent.
+	var denominator := sqrt(discriminant) - v
+	if denominator <= 0.0:
+		return 0.0
+	return maxf(dt, 2.0 * clearance / denominator)
 
 
 ## Only an open pipe or wall anchor can receive a transfer.

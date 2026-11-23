@@ -165,7 +165,7 @@ func _ready() -> void:
 		1.0,
 		_player,
 		"acid_coping_cells",
-		16.0,
+		SimTolerances.DEFAULT_ACID_COPING_CELLS,
 		_on_acid_cells_changed,
 		_refresh_acid_cells_label
 	)

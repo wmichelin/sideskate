@@ -32,7 +32,9 @@ Logical axes in this document: **X** left/right, **Z** near/far, **height** up. 
 | **Acid** | — | Explicit descending transfer onto a pipe, using the same transfer input and `TRANSFER` plan. |
 
 Spine and acid select a candidate in the facing half-plane, on the opposite side,
-above the target's effective hang lip. A tap accepts immediately; holding transfer
+above the target's effective hang lip. The gap must be within the phase's cast
+range and reachable at the current maximum skating speed before gravity brings
+the skater down to lip contact. A tap accepts immediately; holding transfer
 accepts after `transfer_hold_delay` (default 0.08 seconds) of continuous eligibility.
 Both use normal gravity and a time-phased `TRANSFER` plan: X and lean advance from
 0→1, facing stays fixed, and arrival clears `vx` and re-anchors air-out. Depth stays
@@ -162,7 +164,7 @@ returns a stable feature / owner id, surface, projection, normal, and time.
 | `CHECKPOINT_HISTORY_SEC` | `1.5` | Lava respawn restores this many seconds back on floor/deck |
 | `APEX_FACING_DELAY` | `0.05` s | Centered local-Y hang turn duration into the source pipe |
 | `FACING_COPING_CELLS` | `3` | Spine cast range in cells |
-| `ACID_COPING_CELLS` | `16` | Acid cast range in cells |
+| `ACID_COPING_CELLS` | `4` | Maximum acid cast range in cells. Remaining airtime can shorten the reach. |
 | `VOID_FLOOR` | `-200` | Invisible safety floor under the park AABB |
 | `RAIL_OFFSET` | `56` | Rail top above its layer base |
 | `RAIL_SNAP_RADIUS` | `36` | Maximum distance for an eligible airborne grind mount |

@@ -38,11 +38,11 @@ func capture(state: SimState, model: ParkModel, _query: SurfaceQuery = null) -> 
 
 
 ## On-demand HUD / test fill (not called from PlayerSim.tick).
-func refresh_transfer_candidates(state: SimState, query: SurfaceQuery) -> void:
+func refresh_transfer_candidates(state: SimState, query: SurfaceQuery, max_speed: float) -> void:
 	candidates.clear()
 	if state == null or query == null:
 		return
-	for c in query.transfer_candidates(state):
+	for c in query.transfer_candidates(state, max_speed):
 		candidates.append({
 			"id": c.coping_id,
 			"dist": c.distance,

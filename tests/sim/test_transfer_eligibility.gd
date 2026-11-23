@@ -5,6 +5,8 @@ extends RefCounted
 func cases() -> Array:
 	return [
 		"cast_boundaries",
+		"acid_rejects_distant_and_late_drops",
+		"held_acid_reaches_nearby_pipe_at_skating_speed",
 		"legal_destinations",
 		"_layered_next_spine_keeps_l1_past_l0_lip",
 		"_transfer_rejects_below_hang_lip_after_floor_ollie",
@@ -17,7 +19,7 @@ func run() -> bool:
 		ok = bool(call(method)) and ok
 	return ok
 
-func _approach(features: String, distance_cells: float, vertical_speed: float) -> PlayerSim:
+func _approach(features: String, distance_cells: float, vertical_speed: float, height: float = 180.0) -> PlayerSim:
 	var row := "=".repeat(20) + features + "=".repeat(4)
 	var text := "ssk 2\n---\nlayer 0\nheight 0\n%s\n@%s\n%s\n" % [row, row.substr(1), row]
 	var sim := PlayerSim.new()
@@ -25,7 +27,7 @@ func _approach(features: String, distance_cells: float, vertical_speed: float) -
 		return null
 	sim.state.mode = SimState.Mode.AIRBORNE
 	sim.state.surface_id = ""
-	sim.state.position = Vector3((20.0 - distance_cells) * sim.model.cell_w, sim.model.depth * 0.5, 180.0)
+	sim.state.position = Vector3((20.0 - distance_cells) * sim.model.cell_w, sim.model.depth * 0.5, height)
 	sim.state.velocity = Vector3(0, 0, vertical_speed)
 	sim.state.set_facing_side("r")
 	sim.state.note_air_height(sim.state.position.z)
@@ -41,7 +43,8 @@ func cast_boundaries() -> bool:
 		for vertical_speed in [-100.0, 100.0]:
 			var limit: int = limits[1] if vertical_speed < 0.0 else limits[0]
 			for extra_cell in [0, 1]:
-				var sim := _approach("((", limit + extra_cell, vertical_speed)
+				# Give every in-range candidate enough airtime to isolate the cast limit.
+				var sim := _approach("((", limit + extra_cell, vertical_speed, 1000.0)
 				if sim == null:
 					success = false
 					continue
@@ -54,9 +57,53 @@ func cast_boundaries() -> bool:
 	SimTolerances.ACID_COPING_CELLS = original_acid
 	return success
 
+func acid_rejects_distant_and_late_drops() -> bool:
+	for approach in [
+		{"cells": 8.0, "height": 800.0, "vz": -100.0, "max_speed": 880.0},
+		{"cells": 3.5, "height": 180.0, "vz": -680.0, "max_speed": 880.0},
+		{"cells": 2.5, "height": 180.0, "vz": -100.0, "max_speed": 320.0},
+	]:
+		var sim := _approach("((", approach.cells, approach.vz, approach.height)
+		if sim == null:
+			return false
+		sim.max_speed = approach.max_speed
+		var start_x := sim.state.position.x
+		for tick in 90:
+			sim.set_input(Vector2.ZERO, true, tick == 0)
+			sim.tick()
+			if (sim.state.has_maneuver() or sim.transfer_hold_eligible > 0.0
+					or not is_equal_approx(sim.state.position.x, start_x)):
+				push_error("T pulled toward an unreachable pipe: %s, tick %d" % [approach, tick])
+				return false
+			if sim.state.is_grounded():
+				break
+	return true
+
+func held_acid_reaches_nearby_pipe_at_skating_speed() -> bool:
+	# Near the speed limit, even the final tick onto the lip must stay in budget.
+	var sim := _approach("((", 3.5, -100.0, 178.0)
+	if sim == null:
+		return false
+	var target: PipeSurface = sim.model.pipes[sim.model.all_pipe_ids()[0]]
+	var accepted := false
+	for tick in 60:
+		var previous_x := sim.state.position.x
+		sim.set_input(Vector2.ZERO, true, false)
+		sim.tick()
+		if absf(sim.state.position.x - previous_x) > sim.max_speed * SimTolerances.FIXED_DT + 0.001:
+			push_error("Acid exceeded skating speed on tick %d" % tick)
+			return false
+		accepted = accepted or sim.state.has_maneuver()
+		if sim.state.is_grounded():
+			break
+	if not accepted or sim.state.surface_id != target.id or sim.state.falling:
+		push_error("Holding T did not complete the nearby acid drop")
+		return false
+	return true
+
 func legal_destinations() -> bool:
 	for features in ["<<", "<<=(("]:
-		var sim := _approach(features, 2.0, -100.0)
+		var sim := _approach(features, 0.5, -100.0)
 		if sim == null:
 			return false
 		sim.set_input(Vector2.ZERO, true, true)
@@ -104,7 +151,7 @@ func _layered_next_spine_keeps_l1_past_l0_lip() -> bool:
 	sim.state.tangent_velocity = Vector2(300.0, 0.0)
 	sim.state.set_facing_side("l")
 	sim.debug.capture(sim.state, sim.model, sim.query)
-	sim.debug.refresh_transfer_candidates(sim.state, sim.query)
+	sim.debug.refresh_transfer_candidates(sim.state, sim.query, sim.max_speed)
 	for c in sim.debug.candidates:
 		if str(c.get("id", "")) == l1_right.coping_id:
 			push_error("next spine: L1 counted while below its lip %s" % [c])
@@ -117,7 +164,7 @@ func _layered_next_spine_keeps_l1_past_l0_lip() -> bool:
 	sim.state.velocity = Vector3(-200.0, 0.0, 50.0)
 	sim.state.set_facing_side("l")
 	sim.debug.capture(sim.state, sim.model, sim.query)
-	sim.debug.refresh_transfer_candidates(sim.state, sim.query)
+	sim.debug.refresh_transfer_candidates(sim.state, sim.query, sim.max_speed)
 	if sim.debug.candidates.is_empty() \
 			or str(sim.debug.candidates[0].get("id", "")) != l1_right.coping_id:
 		push_error(
@@ -141,7 +188,7 @@ func _layered_next_spine_keeps_l1_past_l0_lip() -> bool:
 	sim.state.tangent_velocity = Vector2(-200.0, 0.0)
 	sim.state.set_facing_side("r")
 	sim.debug.capture(sim.state, sim.model, sim.query)
-	sim.debug.refresh_transfer_candidates(sim.state, sim.query)
+	sim.debug.refresh_transfer_candidates(sim.state, sim.query, sim.max_speed)
 	var self_cope := l1_left.coping_id
 	for c in sim.debug.candidates:
 		if str(c.get("id", "")) == self_cope:
@@ -190,7 +237,7 @@ func _transfer_rejects_below_hang_lip_after_floor_ollie() -> bool:
 	sim.state.set_facing_side("r")
 	sim.state.clear_hang()
 	sim.state.maneuver = null
-	var cands := sim.query.transfer_candidates(sim.state)
+	var cands := sim.query.transfer_candidates(sim.state, sim.max_speed)
 	for c in cands:
 		if str(c.get("coping_id", "")) == l0l.coping_id:
 			push_error(
@@ -256,7 +303,7 @@ func _transfer_shared_x_spine_reanchors_hang() -> bool:
 	sim.state.set_facing_side("l")
 	sim.state.begin_hang(src_edge.id)
 	sim.state.maneuver = null
-	var cands := sim.query.transfer_candidates(sim.state)
+	var cands := sim.query.transfer_candidates(sim.state, sim.max_speed)
 	if cands.is_empty() or str(cands[0].coping_id) != l0r.coping_id:
 		push_error("shared-x transfer: HUD/cands want L0 right got %s" % [cands])
 		return false

@@ -31,7 +31,8 @@ const DECK_LAND_MIN_ABOVE := 20.0
 ## How far back (seconds of safe floor/deck time) lava respawn restores.
 static var CHECKPOINT_HISTORY_SEC: float = 1.5
 static var FACING_COPING_CELLS: int = 3
-static var ACID_COPING_CELLS: int = 16
+const DEFAULT_ACID_COPING_CELLS := 4
+static var ACID_COPING_CELLS: int = DEFAULT_ACID_COPING_CELLS
 static var GRAVITY: float = -1900.0
 ## Seconds of centered local-Y hang turn into the source pipe (0 = instant).
 static var APEX_FACING_DELAY: float = 0.05

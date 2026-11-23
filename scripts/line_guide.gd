@@ -147,6 +147,13 @@ func _show_crossing(sim: PlayerSim, transfer: String) -> void:
 		visible = state.position.x < runout + 6.0 * sim.model.cell_w
 		_hint.text = "Keep rolling through the bowl, or retry the crossing."
 	elif state.is_hanging():
-		_hint.text = ("Press %s now to cross to green." % transfer) if state.velocity.z < 0.0 else "Wait for the top, then transfer on the way down."
+		if state.velocity.z >= 0.0:
+			_hint.text = "Wait for the top, then transfer on the way down."
+		else:
+			var candidates := sim.query.transfer_candidates(state, sim.max_speed)
+			if not candidates.is_empty() and candidates[0].coping_id == target.coping_id:
+				_hint.text = "Press %s now to cross to green." % transfer
+			else:
+				_hint.text = "Green is out of reach. Ride back down and try again."
 	else:
 		_hint.text = "Coast up the gold lip. Press %s on descent to cross to green." % transfer

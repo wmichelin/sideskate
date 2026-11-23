@@ -32,7 +32,7 @@ const BODY_CYLINDER_H_M := 0.22
 @export_range(0.0, 0.5, 0.01) var transfer_hold_delay: float = 0.08
 @export_range(0.0, 45.0, 0.5) var depth_turn_degrees: float = 18.0
 @export var facing_coping_cells: int = 3
-@export var acid_coping_cells: int = 16
+@export var acid_coping_cells: int = SimTolerances.DEFAULT_ACID_COPING_CELLS
 ## Air spin yaw rate while Q/E held (rad/s).
 @export_range(0.1, 12.0, 0.05) var spin_rate: float = 7.95
 ## Half-width around N×180° for a successful spin land (degrees).
@@ -542,7 +542,7 @@ func fall_anim_frac() -> float:
 func next_facing_coping_debug() -> String:
 	if _sim == null or _sim.state == null or _sim.query == null:
 		return "—"
-	var cands: Array = _sim.query.transfer_candidates(_sim.state)
+	var cands: Array = _sim.query.transfer_candidates(_sim.state, _sim.max_speed)
 	if cands.is_empty():
 		return "no coping"
 	var c: Dictionary = cands[0]

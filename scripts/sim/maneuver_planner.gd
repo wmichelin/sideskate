@@ -13,12 +13,12 @@ func _init(m: ParkModel = null, q: SurfaceQuery = null) -> void:
 
 
 ## Transfer button: lerp world X onto the next opposite lip while holding facing.
-func try_transfer(state: SimState) -> Dictionary:
+func try_transfer(state: SimState, max_speed: float) -> Dictionary:
 	if state == null or not state.alive or state.has_maneuver():
 		return _reject("busy")
 	if not state.is_airborne() and not state.is_grounded():
 		return _reject("bad state")
-	var cands := query.transfer_candidates(state)
+	var cands := query.transfer_candidates(state, max_speed)
 	if cands.is_empty():
 		return _reject("no transfer target")
 	var c: Dictionary = cands[0]
@@ -53,21 +53,8 @@ func try_transfer(state: SimState) -> Dictionary:
 	# Upright lean at ballistic apex; if already falling, upright at mid pull.
 	var g_abs := absf(SimTolerances.GRAVITY)
 	var vz0 := plan.start_velocity.z
-	plan.rise_time = vz0 / g_abs if vz0 > 0.0 else 0.0
-	plan.land_time = _ballistic_time_to_height(
-		plan.start_position.z,
-		vz0,
-		plan.land_height,
-		SimTolerances.GRAVITY,
-	)
-	if plan.land_time <= 0.0001:
-		return _reject("no ballistic path to dest hang lip")
-	if plan.land_time + 0.0001 < plan.rise_time:
-		# Rising past lip height; still need the fall after apex.
-		var apex_h := plan.start_position.z + vz0 * vz0 / maxf(2.0 * g_abs, 0.001)
-		plan.land_time = plan.rise_time + _ballistic_time_to_height(
-			apex_h, 0.0, plan.land_height, SimTolerances.GRAVITY
-		)
+	plan.rise_time = vz0 / g_abs if vz0 > 0.0 and g_abs > 0.0 else 0.0
+	plan.land_time = float(c.land_time)
 	if plan.rise_time > 0.0001 and plan.land_time > 0.0001:
 		plan.apex_frac = clampf(plan.rise_time / plan.land_time, 0.0, 1.0)
 	else:
@@ -88,34 +75,6 @@ func _transfer_carry_along(state: SimState) -> float:
 	if state.is_airborne():
 		return absf(state.velocity.x)
 	return 0.0
-
-
-## Smallest t ≥ 0 where h0 + vz0·t + ½g·t² reaches h_land under constant g.
-func _ballistic_time_to_height(h0: float, vz0: float, h_land: float, g: float) -> float:
-	if h0 <= h_land + SimTolerances.CONTACT_EPS:
-		return 0.0
-	var a := 0.5 * g
-	var b := vz0
-	var c := h0 - h_land
-	if absf(a) < 0.0001:
-		if absf(b) < 0.0001:
-			return 0.0
-		var t_lin := -c / b
-		return t_lin if t_lin >= 0.0 else 0.0
-	var disc := b * b - 4.0 * a * c
-	if disc < 0.0:
-		return 0.0
-	var root := sqrt(disc)
-	var t0 := (-b - root) / (2.0 * a)
-	var t1 := (-b + root) / (2.0 * a)
-	var best := INF
-	if t0 >= -0.0001:
-		best = minf(best, maxf(t0, 0.0))
-	if t1 >= -0.0001:
-		best = minf(best, maxf(t1, 0.0))
-	if best >= INF:
-		return 0.0
-	return best
 
 
 ## Pipe lip = ±90°; ramp peak = ±45°. Geometric lean −outward×θ (matches hang).

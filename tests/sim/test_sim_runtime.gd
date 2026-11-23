@@ -7418,7 +7418,7 @@ func _transfer_button_lerps_x_holds_facing() -> bool:
 	sim.state.set_facing_side("l")
 	sim.state.clear_hang()
 	sim.state.maneuver = null
-	var cands := sim.query.transfer_candidates(sim.state)
+	var cands := sim.query.transfer_candidates(sim.state, sim.max_speed)
 	if cands.is_empty() or str(cands[0].coping_id) != l1_right.coping_id:
 		push_error("transfer lerp: expected L1 right candidate got %s" % [cands])
 		return false
@@ -7527,7 +7527,7 @@ func _spine_hang_until_transfer_candidate() -> Dictionary:
 	for _rise in range(12):
 		sim.set_input(Vector2.ZERO, false, false)
 		sim.tick()
-		var cands := sim.query.transfer_candidates(sim.state)
+		var cands := sim.query.transfer_candidates(sim.state, sim.max_speed)
 		if not cands.is_empty() and str(cands[0].coping_id) == dest.coping_id:
 			return {"sim": sim, "dest": dest}
 	return {}
@@ -7634,7 +7634,7 @@ func _transfer_spine_remount_preserves_along() -> bool:
 	for _rise in range(12):
 		sim.set_input(Vector2.ZERO, false, false)
 		sim.tick()
-		cands = sim.query.transfer_candidates(sim.state)
+		cands = sim.query.transfer_candidates(sim.state, sim.max_speed)
 		if not cands.is_empty() and str(cands[0].coping_id) == dest.coping_id:
 			break
 	if cands.is_empty() or str(cands[0].coping_id) != dest.coping_id:
@@ -7736,7 +7736,7 @@ func _transfer_acid_from_deck_air_preserves_along() -> bool:
 	sim.state.maneuver = null
 	sim.state.set_facing_side("r")
 	sim.state.alive = true
-	var cands := sim.query.transfer_candidates(sim.state)
+	var cands := sim.query.transfer_candidates(sim.state, sim.max_speed)
 	if cands.is_empty() or str(cands[0].coping_id) != left.coping_id:
 		push_error("deck acid along: want left coping got %s" % [cands])
 		return false

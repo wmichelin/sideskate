@@ -643,7 +643,7 @@ func _update_transfer_hold(delta: float) -> void:
 	if not action_held:
 		transfer_hold_eligible = 0.0
 		return
-	if query.transfer_candidates(state).is_empty():
+	if query.transfer_candidates(state, max_speed).is_empty():
 		transfer_hold_eligible = 0.0
 		return
 	transfer_hold_eligible += maxf(delta, 0.0)
@@ -658,7 +658,7 @@ func _try_actions() -> void:
 		and transfer_hold_eligible + 0.0001 >= maxf(transfer_hold_delay, 0.0)
 	)
 	if action_just or hold_ready:
-		var tr := planner.try_transfer(state)
+		var tr := planner.try_transfer(state, max_speed)
 		if bool(tr.get("ok", false)):
 			var tplan: ManeuverPlan = tr.plan
 			if state.is_grounded():
