@@ -25,6 +25,40 @@ def positive(value):
     return number
 
 
+def complete_jpeg(path):
+    try:
+        with path.open("rb") as image:
+            if image.read(2) != b"\xff\xd8" or image.seek(0, os.SEEK_END) < 4:
+                return False
+            image.seek(-2, os.SEEK_END)
+            return image.read(2) == b"\xff\xd9"
+    except FileNotFoundError:
+        return False
+
+
+def ensure_frame_sheets(folder: Path, frames: int, ffmpeg: str):
+    """Build 4×4 JPEG sheets from the same decoded frames used in the review."""
+    if type(frames) is not int or frames < 1:
+        raise ValueError(f"{folder.name} needs a positive frame count")
+    names = [f"sheet-{i}.jpg" for i in range((frames + 15) // 16)]
+    if all(complete_jpeg(folder / name) for name in names):
+        return
+    # Each tile keeps its source dimensions up to 1024px per side. The sheet
+    # therefore fits a 4096px image even for portrait or large imported takes.
+    scale = "scale='min(iw,1024)':'min(ih,1024)':force_original_aspect_ratio=decrease"
+    with TemporaryDirectory(dir=folder, prefix=".sheets-") as temporary:
+        stage = Path(temporary)
+        subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin",
+                        "-i", str(folder / "take.webm"), "-map", "0:v:0",
+                        "-vf", f"{scale},tile=4x4", "-vsync", "0", "-q:v", "2",
+                        "-start_number", "0", str(stage / "sheet-%d.jpg")], check=True)
+        if len(list(stage.glob("sheet-*.jpg"))) != len(names) or not all(complete_jpeg(stage / name) for name in names):
+            raise ValueError(f"{folder.name} did not yield the expected {len(names)} frame sheets")
+        # Never expose a partially encoded JPEG, including after an interrupted backfill.
+        for name in names:
+            (stage / name).replace(folder / name)
+
+
 def prepare(args):
     slug = re.sub(r"[^a-z0-9]+", "-", args.name.lower()).strip("-")
     if not slug or args.first < 0:
@@ -61,6 +95,7 @@ def prepare(args):
         counts = re.findall(r"^frame=(\d+)$", result.stdout, re.MULTILINE)
         if not counts or int(counts[-1]) != args.frames:
             raise ValueError("The source ends before the requested last frame")
+        ensure_frame_sheets(stage, args.frames, args.ffmpeg)
         selection = "+".join(f"eq(n\\,{n})" for n in sorted(poses))
         subprocess.run([*ffmpeg, "-i", str(movie), "-vf", f"select={selection},scale=240:-2",
                         "-vsync", "0", "-start_number", "0", str(stage / "pose-%d.jpg")], check=True)
@@ -147,7 +182,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
                     db.row_factory = sqlite3.Row
                     rows = db.execute("SELECT frame, author, body FROM notes WHERE take = ? ORDER BY id", (take,))
                     return self.send_json([dict(row) for row in rows])
-            if kind == "media" and re.fullmatch(r"take\.webm|pose-[0-9]+\.jpg", resource):
+            if kind == "media" and re.fullmatch(r"take\.webm|(?:pose|sheet)-[0-9]+\.jpg", resource):
                 file = self.server.data / take / resource
                 if file.is_file():
                     if resource == "take.webm":
@@ -182,6 +217,9 @@ class ReviewHandler(BaseHTTPRequestHandler):
 
 
 def serve(args):
+    for review in sorted(args.data.glob("*/review.json")):
+        if re.fullmatch(TAKE_ID, review.parent.name):
+            ensure_frame_sheets(review.parent, json.loads(review.read_text())["frames"], args.ffmpeg)
     database = args.data / "notes.sqlite3"
     with sqlite3.connect(database) as db:
         db.execute("CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, take TEXT, frame INTEGER, author TEXT, body TEXT)")
@@ -208,6 +246,7 @@ if __name__ == "__main__":
     add.add_argument("--ffmpeg", default=os.environ.get("FFMPEG", "ffmpeg"))
     web = commands.add_parser("serve")
     web.add_argument("--port", type=int, default=8175)
+    web.add_argument("--ffmpeg", default=os.environ.get("FFMPEG", "ffmpeg"))
     args = parser.parse_args()
     try:
         args.data.mkdir(parents=True, exist_ok=True)

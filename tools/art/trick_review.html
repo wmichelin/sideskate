@@ -22,10 +22,8 @@
   button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
   button:disabled { opacity: .5; cursor: default }
   a, .frame { color: var(--accent) }
-  video { display: block; width: 100%; aspect-ratio: 16/9; max-height: 44vh; object-fit: contain; background: #10161a; border-radius: 6px }
-  #screen { position: relative; display: block; width: 100%; padding: 0; border: 0; background: transparent }
-  #screen video { pointer-events: none }
-  #picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 6px; pointer-events: none }
+  #screen { display: block; width: 100%; padding: 0; border: 0; background: transparent }
+  #picture { display: block; width: 100%; aspect-ratio: 16/9; max-height: 44vh; object-fit: contain; background: #10161a; border-radius: 6px; pointer-events: none }
   input[type=range] { display: block; width: 100%; margin: 14px 0; accent-color: var(--accent) }
   .tools { flex-wrap: wrap }
   #readout { margin-left: auto; font: 14px ui-monospace, monospace; color: var(--muted) }
@@ -57,7 +55,6 @@
 <main hidden>
   <section aria-label="Recorded trick">
     <button id="screen" type="button" aria-label="Play video">
-      <video id="movie" muted playsinline preload="auto"></video>
       <canvas id="picture" aria-hidden="true"></canvas>
     </button>
     <input id="scrub" type="range" min="0" value="0" step="1" aria-label="Review frame">
@@ -76,11 +73,12 @@
 </main>
 <script>
   const el = id => document.getElementById(id);
-  const movie = el('movie'), scrub = el('scrub'), body = el('body');
+  const scrub = el('scrub'), body = el('body');
   const picture = el('picture'), context = picture.getContext('2d');
   const drafts = new Map();
-  let takes = [], take, frame = 0, notesKey = '', loading = false;
-  let paintedFrame = -1, animationRequest = 0;
+  const sheetSide = 4, framesPerSheet = sheetSide * sheetSide;
+  let takes = [], take, frame = 0, notesKey = '';
+  let sheets = new Map(), lastSheet = -1, playing = false, timer = 0, generation = 0;
   const frameName = n => 'Frame ' + n;
   const showError = e => { el('status').textContent = e.message; };
   async function json(url, opts) {
@@ -103,63 +101,90 @@
     el('prev').disabled = frame === 0;
     el('next').disabled = frame === take.frames - 1;
   }
-  function seek(n, updateLink = true) {
-    movie.pause();
-    drawFrame(n);
-    movie.currentTime = frame === 0 ? 0 : (frame + .25) / take.fps;
-    if (updateLink) history.replaceState(null, '', frameLink(frame));
-  }
-  function playMovie() {
-    movie.play().catch(e => { if (e.name !== 'AbortError') showError(e); });
-  }
-  function replay() {
-    if (loading || !take) return;
-    movie.pause();
-    movie.currentTime = 0;
-    drawFrame(0);
-    playMovie();
-  }
-  function togglePlay() {
-    if (loading || !take) return;
-    if (movie.ended || (movie.paused && frame === take.frames - 1)) replay();
-    else if (movie.paused) playMovie();
-    else { movie.pause(); history.replaceState(null, '', frameLink(frame)); }
-  }
-  function updatePlayControls() {
-    const label = movie.paused ? 'Play' : 'Pause';
+  function setPlaying(value) {
+    clearTimeout(timer);
+    generation++; // A seek, replay or revision switch supersedes any image still loading.
+    playing = value;
+    const label = playing ? 'Pause' : 'Play';
     el('play').textContent = label;
     el('screen').setAttribute('aria-label', label + ' video');
   }
-  // Embedded browsers can keep decoding after their video-frame callbacks stop.
-  // Paint the same frame the reviewer sees in the scrubber, including after seeks.
-  function paintPicture() {
-    if (loading || !take || movie.seeking || movie.readyState < movie.HAVE_CURRENT_DATA) return;
-    const n = Math.min(take.frames - 1, Math.floor(movie.currentTime * take.fps));
-    if (n === paintedFrame) return;
-    context.drawImage(movie, 0, 0, picture.width, picture.height);
-    paintedFrame = n;
-    if (!movie.paused) drawFrame(n);
+  function sheetAt(index) {
+    const cache = sheets;
+    if (!cache.has(index)) {
+      const img = new Image();
+      const ready = new Promise((resolve, reject) => {
+        img.onload = () => resolve(img);
+        img.onerror = () => {
+          if (cache.get(index) === ready) cache.delete(index);
+          reject(new Error('Could not load these frames. Tap Replay to try again.'));
+        };
+      });
+      cache.set(index, ready);
+      img.src = '/media/' + take.id + '/sheet-' + index + '.jpg';
+    }
+    return cache.get(index);
   }
-  function animate() {
-    animationRequest = 0;
-    paintPicture();
-    if (!movie.paused && !movie.ended && !loading) animationRequest = requestAnimationFrame(animate);
+  async function showFrame(n, current) {
+    const index = Math.floor(n / framesPerSheet);
+    try {
+      const image = await sheetAt(index);
+      if (generation !== current) return false;
+      const w = image.naturalWidth / sheetSide, h = image.naturalHeight / sheetSide;
+      if (picture.width !== w || picture.height !== h) { picture.width = w; picture.height = h; }
+      const tile = n % framesPerSheet;
+      context.drawImage(image, (tile % sheetSide) * w, Math.floor(tile / sheetSide) * h, w, h, 0, 0, w, h);
+      drawFrame(n);
+      if (index !== lastSheet) {
+        lastSheet = index;
+        const count = Math.ceil(take.frames / framesPerSheet), next = (index + 1) % count;
+        if (!sheets.has(next)) sheetAt(next).catch(() => {}); // Retry on demand if preloading failed.
+        // Keep a short trick ready to replay. Bound decoded image memory on longer recordings.
+        const keep = Math.max(2, Math.floor(18 * 1024 * 1024 / (image.naturalWidth * image.naturalHeight)));
+        for (const key of sheets.keys()) {
+          if (sheets.size <= keep) break;
+          if (key !== index && key !== next) sheets.delete(key);
+        }
+      }
+      return true;
+    } catch (e) {
+      if (generation === current) { setPlaying(false); showError(e); }
+      return false;
+    }
   }
-  movie.onplay = () => {
-    updatePlayControls();
-    if (!animationRequest) animationRequest = requestAnimationFrame(animate);
+  function seek(n, updateLink = true) {
+    setPlaying(false);
+    drawFrame(n);
+    if (updateLink) history.replaceState(null, '', frameLink(frame));
+    return showFrame(frame, generation);
+  }
+  function playFrom(first) {
+    el('status').textContent = '';
+    setPlaying(true);
+    const current = generation, interval = 1000 / (take.fps * Number(el('speed').value));
+    let start;
+    async function tick() {
+      const now = performance.now();
+      const elapsed = start === undefined ? 0 : Math.floor((now - start) / interval);
+      if (!await showFrame((first + elapsed) % take.frames, current) || generation !== current) return;
+      // Start at the first painted frame and hold the clock if a sheet needed the network.
+      if (start === undefined) start = performance.now();
+      else if (performance.now() - now > interval) start += performance.now() - now;
+      timer = setTimeout(tick, Math.max(1, start + (elapsed + 1) * interval - performance.now()));
+    }
+    tick();
+  }
+  el('play').onclick = el('screen').onclick = () => {
+    if (playing) { setPlaying(false); history.replaceState(null, '', frameLink(frame)); }
+    else playFrom(frame === take.frames - 1 ? 0 : frame);
   };
-  movie.onpause = updatePlayControls;
-  movie.onended = () => { if (movie.ended) replay(); };
-  movie.ontimeupdate = paintPicture;
-  movie.onloadeddata = movie.onseeked = () => { paintedFrame = -1; paintPicture(); };
-  el('play').onclick = el('screen').onclick = togglePlay;
-  el('replay').onclick = replay;
+  el('replay').onclick = () => { history.replaceState(null, '', frameLink(0)); playFrom(0); };
   el('prev').onclick = () => seek(frame - 1);
   el('next').onclick = () => seek(frame + 1);
   scrub.oninput = () => seek(Number(scrub.value), false);
   scrub.onchange = () => history.replaceState(null, '', frameLink(frame));
-  el('speed').onchange = () => { movie.playbackRate = Number(el('speed').value); };
+  el('speed').onchange = () => { if (playing) playFrom(frame); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && playing) setPlaying(false); });
 
   async function refreshNotes() {
     if (!take) return;
@@ -185,8 +210,9 @@
   async function openTake(id, initial = 0) {
     const selected = takes.find(t => t.id === id);
     if (!selected) return;
-    loading = true; movie.pause(); take = selected; notesKey = ''; el('status').textContent = '';
-    document.querySelector('main').hidden = true;
+    sheets = new Map(); lastSheet = -1; take = selected; notesKey = ''; el('status').textContent = '';
+    context.clearRect(0, 0, picture.width, picture.height);
+    document.querySelector('main').hidden = false;
     el('name').textContent = take.name;
     el('takes').value = take.id;
     el('reference').hidden = !take.reference;
@@ -200,19 +226,10 @@
       number.textContent = frameName(p.frame); img.src = '/media/' + id + '/pose-' + i + '.jpg'; img.alt = '';
       button.append(img, label, number); button.onclick = () => seek(p.frame); el('poses').append(button);
     }
-    const filename = selected.mp4 && movie.canPlayType('video/mp4') ? 'take.mp4' : 'take.webm';
-    movie.onloadedmetadata = () => {
-      movie.onloadedmetadata = null;
-      picture.width = movie.videoWidth; picture.height = movie.videoHeight; paintedFrame = -1;
-      loading = false; document.querySelector('main').hidden = false;
-      movie.playbackRate = Number(el('speed').value); seek(initial);
-    };
-    movie.onerror = () => showError(new Error('This browser could not decode the recording.'));
-    movie.src = '/media/' + id + '/' + filename;
-    await refreshNotes();
+    await Promise.all([seek(initial), refreshNotes()]);
   }
   el('takes').onchange = () => openTake(el('takes').value).catch(showError);
-  body.onfocus = () => { movie.pause(); history.replaceState(null, '', frameLink(frame)); };
+  body.onfocus = () => { if (playing) setPlaying(false); history.replaceState(null, '', frameLink(frame)); };
   body.oninput = () => {
     if (body.value) drafts.set(take.id, {frame: drafts.get(take.id)?.frame ?? frame, body: body.value});
     else drafts.delete(take.id);
