@@ -29,6 +29,7 @@ func _gate_geometry() -> bool:
 	var displaced_checked := false
 	for path in [
 		GameSession.WARM_UP_LEVEL, GameSession.RAIL_LEVEL, GameSession.AIR_OUT_LEVEL, GameSession.SUNSET_LEVEL,
+		GameSession.HARBOR_LEVEL, GameSession.LAVA_LEVEL, GameSession.BOWLS_LEVEL,
 		"res://debug_levels/offset_demo.ssk",
 		"res://debug_levels/plaza_default.ssk", "res://debug_levels/spine_demo.ssk",
 		"res://debug_levels/layered_demo.ssk", "res://debug_levels/variable_height_ramps.ssk",

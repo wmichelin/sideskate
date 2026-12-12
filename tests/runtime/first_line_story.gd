@@ -27,7 +27,7 @@ func _ride() -> void:
 	if not host._check(device + ":tutorial_menu", first != null and first.text == "Tutorial"
 			and choices.count("Tutorial") == 1 and "First Line" not in choices and "Sunset Run" in choices
 			and "Layers" not in choices and "Offset Demo" not in choices and "Air Out" not in choices
-			and (DebugTools.available or choices == ["Tutorial", "Sunset Run"]), {"choices": choices}):
+			and (DebugTools.available or choices == ["Tutorial", "Harbor Yard", "Lava Loop", "Moonlit Bowls", "Sunset Run"]), {"choices": choices}):
 		return
 	if device == "keyboard":
 		await host._capture("tutorial-menu")

@@ -6,6 +6,13 @@ extends Control
 
 const LEVELS_DIR := "res://levels"
 const DEBUG_LEVELS_DIR := "res://debug_levels"
+const PARK_LINES := {
+	GameSession.WARM_UP_LEVEL: ["3 LESSONS", UiChrome.MINT],
+	GameSession.HARBOR_LEVEL: ["STREET RAILS", Color("#79e4fb")],
+	GameSession.LAVA_LEVEL: ["GAP JUMPS", Color("#ff9984")],
+	GameSession.BOWLS_LEVEL: ["SPINES", Color("#d8b7ff")],
+	GameSession.SUNSET_LEVEL: ["FREE SKATE", UiChrome.GOLD],
+}
 const CONTROLS_SCENE := preload("res://scenes/controls_panel.tscn")
 
 @onready var _list: VBoxContainer = %LevelList
@@ -92,24 +99,25 @@ func _populate_levels() -> void:
 func _add_level_button(path: String, display: String) -> void:
 	var btn := Button.new()
 	btn.text = display.capitalize() if path.get_base_dir() == LEVELS_DIR else display
-	UiChrome.apply_menu_button(btn, 23, Vector2(420, 64))
+	UiChrome.apply_menu_button(btn, 21, Vector2(420, 52))
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var arrow := Label.new()
-	arrow.text = "›"
-	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	arrow.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	arrow.offset_left = -44
-	arrow.offset_top = -24
-	arrow.add_theme_font_override("font", UiChrome.BOLD)
-	arrow.add_theme_font_size_override("font_size", 32)
-	arrow.add_theme_color_override("font_color", UiChrome.INK)
-	arrow.visible = false
-	btn.add_child(arrow)
-	btn.focus_entered.connect(arrow.show)
-	btn.focus_exited.connect(arrow.hide)
+	if PARK_LINES.has(path):
+		btn.draw.connect(_draw_line.bind(btn, PARK_LINES[path][0], PARK_LINES[path][1]))
 	btn.pressed.connect(_on_level_pressed.bind(path))
 	_list.add_child(btn)
 	_buttons.append(btn)
+
+
+func _draw_line(button: Button, caption: String, accent: Color) -> void:
+	var active := button.has_focus() or button.get_draw_mode() != BaseButton.DRAW_NORMAL
+	var color := UiChrome.INK if active else accent
+	var y := button.size.y * 0.5
+	var right := button.size.x - 50.0
+	button.draw_string(UiChrome.BOLD, Vector2(right - 155, y + 5), caption,
+			HORIZONTAL_ALIGNMENT_RIGHT, 155, 14, color)
+	for i in 3:
+		var x := right + 12 + i * 7
+		button.draw_line(Vector2(x, y + 7), Vector2(x + 4, y - 7), color, 3, true)
 
 
 func _scan_level_paths(dir_path: String) -> PackedStringArray:

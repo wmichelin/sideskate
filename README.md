@@ -44,6 +44,18 @@ on the green pipe, choose **Sunset Run**. Each lesson holds on a clean finish.
 Press Enter or Square or tap the mint button to advance. Hold Ollie to keep
 skating in the same park.
 
+**Harbor Yard** starts in line with a long rail. Grind it, drift toward the fence
+for the second rail and cut back toward the camera for the last one. The banks
+along the edges give you another way across.
+
+**Lava Loop** has three ramp jumps. Build speed on the straight and ride up each
+ramp to clear the lava. To go around the gaps, take the near lane, then the
+fence lane, then the near lane again. Watch for the rails on those routes.
+
+**Moonlit Bowls** links three bowls with two spines. Get up to speed, let go of
+steering before the first lip and hold Transfer through both crossings. Skate
+around the first spine near the camera or the second along the fence.
+
 **Sunset Run** has a flat runway between two quarter pipes. Skate right and
 slightly toward the fence to find the gold rail. The starting lane stays clear
 for flips. Hold Space or Cross for a quarter second, release for an ollie, then
