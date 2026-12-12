@@ -326,7 +326,7 @@ async function phoneTutorial() {
   await waitForPark(page);
   const ready = await snapshot(page, 'phone-tutorial-ready');
   await snapshot(page, 'phone-full-viewport', true);
-  // The top-center lesson card is separate from the virtual joystick/action pad.
+  // The top-center lesson card is separate from the steering strip and trick buttons.
   const card = [0.17, 0.02, 0.77, 0.19];
   check('phone:tutorial_tap_opens_lesson', menuTitle(ready) < MENU_WORDMARK_FRACTION && difference(menu, ready) > 0.08);
   const cdp = await context.newCDPSession(page);
@@ -418,20 +418,20 @@ async function touchSmoke() {
   await waitForPark(page);
   const spawn = await snapshot(page, 'touch-spawn');
   check('touch:tap_starts_level', menuTitle(spawn) < MENU_WORDMARK_FRACTION);
-  // Top-left Pause label is absent from the desktop game and visible on touch.
+  // Top-left pause icon is absent from the desktop game and visible on touch.
   const pauseInk = pixelsIn(spawn, [0.035, 0.08, 0.115, 0.18], (r, g, b) => r > 185 && g > 185 && b > 175);
-  check('touch:controls_visible', pauseInk > 0.006, { label_light_fraction: pauseInk });
+  check('touch:controls_visible', pauseInk > 0.006, { icon_light_fraction: pauseInk });
   const cdp = await context.newCDPSession(page);
-  const stick = await touchPoint(page, 198, 494);
-  const outward = await touchPoint(page, 308, 494);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...stick, id: 0 }] });
+  const center = await touchPoint(page, 228, 544);
+  const outward = await touchPoint(page, 335, 544);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...center, id: 0 }] });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...outward, id: 0 }] });
   await sleep(400);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await sleep(100);
   const moved = await snapshot(page, 'touch-movement');
   const changed = difference(spawn, moved, [0.30, 0.15, 0.78, 0.83]);
-  check('touch:joystick_changes_world', changed > 0.005, { changed_fraction: changed });
+  check('touch:steering_strip_changes_world', changed > 0.005, { changed_fraction: changed });
   const pause = await touchPoint(page, 96, 96);
   await page.touchscreen.tap(pause.x, pause.y);
   await sleep(300);

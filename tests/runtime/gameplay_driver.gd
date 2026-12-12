@@ -945,55 +945,60 @@ func _touch_tricks_story() -> void:
 	var sim := _sim()
 	await _ticks(10)
 	await _capture("touch-controls")
-	_touch("OllieButton", true, 1)
+	_touch("TrickButton", true, 1)
 	await _ticks(18)
-	_drag_to_button("FlipButton", 1)
+	_touch("TrickButton", false, 1)
+	await _ticks(4)
+	await _capture("touch-flip-ready", func(): return sim.state.is_airborne())
+	_touch("TrickButton", true, 1)
+	await _ticks(3)
+	_touch("TrickButton", false, 1)
 	await _ticks(1)
-	_check("touch:slide_to_flip", sim.state.is_airborne() and sim.tricks.active == TrickRun.Kind.KICKFLIP, _snapshot())
-	_touch("FlipButton", false, 1)
+	_check("touch:tap_to_flip", sim.state.is_airborne() and sim.tricks.active == TrickRun.Kind.KICKFLIP, _snapshot())
 	var landed := await _until(func(): return sim.state.is_grounded(), 90)
-	_check("touch:slide_lands", landed and sim.tricks.landed == TrickRun.Kind.KICKFLIP, _snapshot())
+	_check("touch:flip_lands", landed and sim.tricks.landed == TrickRun.Kind.KICKFLIP, _snapshot())
 
 	if not await _load_level(FIXTURES + "rail.ssk"):
 		return
 	sim = _sim()
-	_touch("OllieButton", true, 1)
+	_touch("TrickButton", true, 1)
 	await _ticks(18)
 	_check("touch:charged", sim.ollie_charge > 0.99, _snapshot())
-	_drag_to_button("GrindButton", 1)
-	_touch("StickBase", true, 0, Vector2(0, -135))
+	_drag_to_button("CatchButton", 1)
+	_touch("Steering", true, 0)
+	_drag_to_button("Steering", 0, Vector2(0, -110))
 	await _ticks(7)
-	_touch("StickBase", false, 0)
+	_touch("Steering", false, 0)
 	var reached := await _until(func(): return sim.state.is_grinding(), 90)
 	if not _check("touch:rail_mount", reached, _snapshot()):
 		return
-	_touch("GrindButton", false, 1)
+	_touch("CatchButton", false, 1)
 	await _ticks(20)
 	_checkpoint("touch_grind")
 	await _capture("touch-grind")
-	_touch("OllieButton", true, 1)
+	_touch("TrickButton", true, 1)
 	await _ticks(18)
-	_touch("OllieButton", false, 1)
+	_touch("TrickButton", false, 1)
 	await _ticks(1)
 	_check("touch:ollie_off_rail", sim.state.is_airborne() and sim.state.velocity.z > 0.0, _snapshot())
 	_skater_pose("touch_rail_ollie", SkaterAnimationController.OLLIE)
 	await _ticks(6)
-	_touch("FlipButton", true, 3)
+	_touch("TrickButton", true, 3)
 	await _ticks(2)
-	_touch("FlipButton", false, 3)
+	_touch("TrickButton", false, 3)
+	await _ticks(2)
 	_skater_pose("touch_rail_flip", SkaterAnimationController.KICKFLIP)
 
-	for button in ["SpinLeftButton", "SpinRightButton"]:
+	for button in ["spin-left", "spin-right"]:
 		if not await _load_level(FIXTURES + "spin_landing.ssk"):
 			return
 		sim = _sim()
-		_touch("OllieButton", true, 1)
+		_touch("TrickButton", true, 1)
 		await _ticks(25)
-		_touch("OllieButton", false, 1)
-		_touch(button, true, 2)
-		var direction := 1.0 if button == "SpinLeftButton" else -1.0
+		var direction := 1.0 if button == "spin-left" else -1.0
+		_drag_to_button("TrickButton", 1, Vector2(-direction * 95, 0))
 		reached = await _until(func(): return sim.state.is_airborne() and direction * sim.state.spin_yaw >= PI, 60)
-		_touch(button, false, 2)
+		_touch("TrickButton", false, 1)
 		if not _check("touch:" + button + ":half_turn", reached, _snapshot()):
 			return
 		await _capture("touch-" + button)
@@ -1003,10 +1008,10 @@ func _touch_tricks_story() -> void:
 		await _ticks(20)
 
 
-func _drag_to_button(button: String, index: int) -> void:
+func _drag_to_button(button: String, index: int, offset := Vector2.ZERO) -> void:
 	var control := get_tree().current_scene.get_node("TouchControls").get_node("%" + button) as Control
 	var event := InputEventScreenDrag.new()
-	event.position = get_viewport().get_final_transform() * control.get_global_rect().get_center()
+	event.position = get_viewport().get_final_transform() * (control.get_global_rect().get_center() + offset)
 	event.index = index
 	_events.append(event)
 
