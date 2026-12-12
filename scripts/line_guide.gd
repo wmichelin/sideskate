@@ -94,14 +94,17 @@ func _show_tutorial(sim: PlayerSim, pop: String, grind: String, touch: bool) -> 
 			_charge.value = sim.ollie_charge
 			if sim.ollie_charge < 1.0:
 				_title.text = "Part 1 · Rail 1/4 · Charge an ollie"
-				_hint.text = "Hold %s to roll and charge. At the gold stripes, release it and hold %s." % [pop, grind]
+				_hint.text = "Hold Ollie to roll. At the gold stripes, slide up to Grind and hold." if touch else (
+						"Hold %s to roll and charge. At the gold stripes, release it and hold %s." % [pop, grind])
 			else:
 				_title.text = "Part 1 · Rail 2/4 · Jump at the stripes"
-				_hint.text = "At the gold stripes, release %s and hold %s." % [pop, grind]
+				_hint.text = "At the gold stripes, slide from Ollie to Grind and hold." if touch else (
+						"At the gold stripes, release %s and hold %s." % [pop, grind])
 				var to_stripe := RailLine.takeoff_x(sim.rail_line.rail, sim.model.cell_w) - sim.state.position.x
 				if absf(to_stripe) <= sim.model.cell_w:
 					_title.text = "Part 1 · Rail 2/4 · Jump now"
-					_hint.text = "Release %s and hold %s to catch the rail." % [pop, grind]
+					_hint.text = "Slide up to Grind now and hold it." if touch else (
+							"Release %s and hold %s to catch the rail." % [pop, grind])
 		RailLine.Phase.POPPED:
 			_title.text = "Part 1 · Rail 3/4 · Catch the rail"
 			_hint.text = "Hold %s in the air and let go of steering." % grind
@@ -128,7 +131,8 @@ func _show_rail_miss(reason: RailLine.MissReason, pop: String, grind: String, to
 			_hint.text = "Hold %s while your board is in the air over the rail." % grind
 		RailLine.MissReason.LOST_BALANCE:
 			_title.text = "Lost balance"
-			_hint.text = "Center the stick as soon as you catch the rail." if touch or GameSession.using_gamepad else "Release the direction keys as soon as you catch the rail."
+			_hint.text = "Let go of steering as soon as you catch the rail." if touch else (
+					"Center the stick as soon as you catch the rail." if GameSession.using_gamepad else "Release the direction keys as soon as you catch the rail.")
 		RailLine.MissReason.MISALIGNED:
 			_title.text = "Passed beside the rail"
 			_hint.text = "Line up between the dashed lane markings before you jump."
@@ -147,8 +151,11 @@ func _show_crossing(sim: PlayerSim, transfer: String, touch: bool) -> void:
 	var source := _markings.crossing_source
 	var target := _markings.crossing_target
 	var state := sim.state
-	var steer := "Push right" if touch or GameSession.using_gamepad else "Skate right with D"
-	var release := "Center the stick" if touch or GameSession.using_gamepad else "Release D"
+	var steer := "Push right" if GameSession.using_gamepad else "Skate right with D"
+	var release := "Center the stick" if GameSession.using_gamepad else "Release D"
+	if touch:
+		steer = "Press →"
+		release = "Lift your left thumb"
 	# Follow the actual air-out and transfer. Reaching the other side by a
 	# fly-out or a deck ride-off does not demonstrate this lesson.
 	if _crossing in [Crossing.COMPLETE, Crossing.MISSED]:

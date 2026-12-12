@@ -52,7 +52,8 @@ func _physics_process(delta: float) -> void:
 		visible = false
 		return
 	visible = true
-	var can_flip := run.can_flip(sim.state.velocity.z)
+	var mobile := touch.is_overlay_active()
+	var can_flip := run.can_flip(sim.state.velocity.z, mobile and absf(sim.last_wish.y) > 0.5)
 	if sim.ollie_charge > 0.0 or can_flip or (active and run.progress == 0.0):
 		_feedback = 0.0
 	if run.award > 0:
@@ -63,15 +64,21 @@ func _physics_process(delta: float) -> void:
 		_show("Flip earlier", UiChrome.GOLD)
 		_feedback = 0.45
 	elif _feedback <= 0.0 or (active and run.active != TrickRun.Kind.OLLIE):
-		var flip := "Flip" if touch.is_overlay_active() else ("Square" if GameSession.using_gamepad else "F")
+		var flip := "Tap Flip" if mobile else ("Square" if GameSession.using_gamepad else "F")
 		if active or run.launch_speed > 0.0:
 			var hint := "   ·   %s to kickflip" % flip if can_flip else ""
 			var launch := "Air-out" if sim.state.is_hanging() else "Fly-out"
 			_show((TrickRun.NAMES[run.active] if active else launch) + hint, UiChrome.GOLD)
+		elif mobile:
+			if sim.state.is_airborne():
+				_show("Slide sideways to spin", UiChrome.MINT)
+			elif sim.ollie_charge > 0.0:
+				_show("Lift to jump  ·  Slide ↔ to spin", UiChrome.GOLD)
+			else:
+				_show("Hold Ollie, then lift to jump", Color.WHITE)
 		else:
 			var pop := "Cross" if GameSession.using_gamepad else "Space"
-			var sequence := "Ollie  →  Flip" if touch.is_overlay_active() else "%s  Ollie   →   %s  Kickflip" % [pop, flip]
-			_show(sequence, Color.WHITE)
+			_show("%s  Ollie   →   %s  Kickflip" % [pop, flip], Color.WHITE)
 	_card.pivot_offset = _card.size * 0.5
 	_card.scale = Vector2.ONE * (1.0 + 0.12 * smoothstep(0.82, 1.0, _feedback))
 	_charge.position = _card.position + Vector2(0, _card.size.y)

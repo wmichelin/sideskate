@@ -20,3 +20,16 @@ static func rows() -> Array:
 	if DebugTools.available:
 		controls.append(["Y", "Debug fall"])
 	return controls
+
+
+static func touch_rows() -> Array:
+	return [
+		["Steer", "Hold ← or →. Lift to coast."],
+		["Change lanes", "Drag up or down on the steering strip."],
+		["Ollie", "Hold to charge. Lift to jump."],
+		["Kickflip", "Tap the same button when it says Flip."],
+		["Tre / double flip", "Steer up / down as you tap Flip."],
+		["Spin", "Slide sideways on the trick button. Lift to stop."],
+		["Grind", "Slide from Ollie up to Grind and hold near a rail."],
+		["Transfer", "Hold Transfer as you ride up the pipe."],
+	]

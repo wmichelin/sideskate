@@ -439,6 +439,16 @@ async function touchSmoke() {
   check('touch:pause_button_changes_ui', difference(moved, paused) > 0.03);
   await sleep(500);
   check('touch:pause_frame_stable', difference(paused, await snapshot(page)) < 0.001);
+  const controls = await touchPoint(page, 640, 365);
+  await page.touchscreen.tap(controls.x, controls.y);
+  await sleep(350);
+  const guide = await snapshot(page, 'touch-controls-guide');
+  const mint = pixelsIn(guide, [0.07, 0.22, 0.31, 0.74], (r, g, b) => r < 145 && g > 180 && b > 140);
+  check('touch:gesture_guide_visible', mint > 0.008, { mint_fraction: mint });
+  const back = await touchPoint(page, 640, 585);
+  await page.touchscreen.tap(back.x, back.y);
+  await sleep(350);
+  check('touch:guide_back_to_pause', difference(paused, await snapshot(page), [0.1, 0.02, 0.9, 0.30]) < 0.005);
   const quit = await touchPoint(page, 640, 430);
   await page.touchscreen.tap(quit.x, quit.y);
   await sleep(300);

@@ -189,14 +189,29 @@ Tunable sim values sync into `SimTolerances` / `PlayerSim` each physics tick. Ca
 | [`rendering_3d/skater_animation_controller.gd`](../scripts/rendering_3d/skater_animation_controller.gd) | Gameplay-driven clip transitions and fixed-tick animation playback |
 | [`rendering_3d/fall_box_constraint.gd`](../scripts/rendering_3d/fall_box_constraint.gd) | RiderFall / BoardFall plane clamp (visual only) |
 | [`platform_caps.gd`](../scripts/platform_caps.gd) | OS feature gates (`should_show_touch_controls`) |
-| [`touch_controls.gd`](../scripts/touch_controls.gd) | Mobile stick and action buttons |
+| [`touch_controls.gd`](../scripts/touch_controls.gd) | Mobile steering and trick gestures |
+| [`touch_pad.gd`](../scripts/touch_pad.gd) | Draw the steering strip, action labels and charge ring |
 | [`tests/runtime/gameplay_driver.gd`](../tests/runtime/gameplay_driver.gd) | Real scene/input scenarios, checkpoints, screenshots and recordings |
 | [`tests/runtime/physics_observer.gd`](../tests/runtime/physics_observer.gd) | Observe scenario state after the player's physics tick |
 | [`tools/check.sh`](../tools/check.sh) | Supervised setup, tests, gameplay, render and local Web checks |
 
 ## Mobile touch controls
 
-When `PlatformCaps.should_show_touch_controls()` is true — native `OS.has_feature("mobile")`, or HTML5 phone/tablet (mobile UA, iPadOS touch, or `(pointer: coarse)`) — `TouchControls` overlays an in-level virtual stick, Ollie, Flip, Transfer, Grind, Spin L, Spin R, and Pause. Hold Ollie to charge and release it to jump. Hold Grind near a rail or a spin button in the air. Desktop web stays keyboard-only until a real screen touch enables the pad. Joypad input hides it; a new screen touch restores it. Controls synthesize the same InputMap actions as the keyboard, with separate device ownership. Pausing, hiding, losing focus, or leaving the scene cancels virtual holds while preserving held keyboard/gamepad inputs. Main/pause menus rely on ordinary Buttons (no virtual pad).
+On mobile, **Controls** in either menu lists the gestures. The tutorial limits the available moves to each lesson.
+
+| Move | Gesture |
+|------|---------|
+| Steer | Hold either arrow on the left strip. Slide across to reverse. Lift or return to the center to coast. |
+| Change depth | Drag up for farther or down for nearer, relative to where you touched the strip. Start in the center to change depth alone. |
+| Ollie | Hold the gold button to charge. The ring shows charge. Lift to jump. |
+| Flip | Tap the same button when it turns mint and reads **Flip**. The tap registers on lift. Steer up for a tre flip or down for a double kickflip. |
+| Spin | Slide sideways from the round button while charging or in the air. Hold to keep turning and lift to stop. |
+| Grind | Slide up from **Ollie** onto **Grind** and hold, or hold **Grind** separately near a rail. |
+| Transfer | Hold **Transfer** on the pipe approach or tap it when a target is available. |
+
+The upper button shows **Transfer** on pipes, walls, air-outs and eligible transfers, or in parks with pipes and no rails. Otherwise it shows **Grind** in parks with rails. A held action stays with its finger until release. Input uses the existing InputMap actions with separate device ownership. Only the simulation decides whether a trick, grind or transfer succeeds.
+
+`PlatformCaps.should_show_touch_controls()` enables the overlay on native mobile and HTML5 phones and tablets. A real screen touch also enables it on desktop web. Joypad input hides it and another screen touch restores it. Pause, hiding, focus loss and scene exit clear touch holds while preserving physical inputs.
 
 ### Fall bout
 

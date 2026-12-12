@@ -121,7 +121,7 @@ func _draw_trick() -> void:
 	match primary:
 		&"ollie":
 			title = "Ollie"
-			hint = "RELEASE" if primary_down else "HOLD"
+			hint = "%d%%" % roundi(charge * 100) if primary_down else "HOLD"
 		&"flip":
 			title = "Flip"
 			hint = "TAP"
