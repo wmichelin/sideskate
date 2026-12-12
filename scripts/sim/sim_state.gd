@@ -89,7 +89,7 @@ var spin_settle_to: float = 0.0
 var spin_settle_elapsed: float = 0.0
 ## After settle hits N×π: hold one tick so board sees it, then handoff-clear.
 var spin_pending_rebase: bool = false
-## Recorded landing momentum; retained in version-1 snapshots, never turns the rider.
+## Signed roll speed at spin contact, before any subsequent ground steering.
 var spin_land_momentum_x: float = 0.0
 ## Grind lock: along-X rail ride.
 var grind_rail_id: String = ""
@@ -147,6 +147,16 @@ func set_facing_side(side: String) -> void:
 	facing_yaw = 0.0
 
 
+## Keep the board's spin intact. During settle the visual base must account
+## for the half-turns still present in spin_yaw until the rebase.
+func face_momentum(momentum_x: float) -> void:
+	if absf(momentum_x) <= SimTolerances.FACING_SPEED_EPS:
+		return
+	set_facing_side("r" if momentum_x > 0.0 else "l")
+	if spin_settling or spin_pending_rebase:
+		visual_facing = facing_after_half_turns(facing, roundi(spin_settle_to / PI))
+
+
 func clear_hang() -> void:
 	hang_edge_id = ""
 	hang_launch_edge_id = ""
@@ -197,27 +207,20 @@ func cancel_spin_land_settle() -> void:
 
 
 ## After successful land classify: lerp contact → nearest N×π (co-rotate board).
-## Momentum never chooses the landing facing: backwards landings stay backwards.
+## Without roll momentum, keep the completed turn.
 func begin_spin_land_settle(nearest: float, momentum_x: float) -> void:
 	spin_settle_from = spin_yaw
 	spin_settle_to = nearest
 	spin_settle_elapsed = 0.0
 	spin_land_momentum_x = momentum_x
-	spin_pending_rebase = false
-	# Gameplay facing from the snap target immediately (visual yaw still lerps).
-	var saved_yaw := spin_yaw
-	spin_yaw = nearest
-	var face := facing_from_spin_yaw()
-	spin_yaw = saved_yaw
-	facing = face
+	facing = facing_after_half_turns(spin_takeoff_facing, roundi(nearest / PI))
 	visual_facing = spin_takeoff_facing
 	facing_yaw = 0.0
-	if absf(spin_settle_from - spin_settle_to) < 0.0001:
+	spin_settling = absf(spin_settle_from - spin_settle_to) >= 0.0001
+	spin_pending_rebase = not spin_settling
+	if spin_pending_rebase:
 		spin_yaw = spin_settle_to
-		spin_settling = false
-		spin_pending_rebase = true
-		return
-	spin_settling = true
+	face_momentum(spin_land_momentum_x)
 
 
 ## Advance land settle / deferred rebase. Call every physics tick while alive.

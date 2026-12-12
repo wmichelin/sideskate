@@ -8,8 +8,6 @@ var query: SurfaceQuery
 var crash: CrashClassifier
 ## Synced from PlayerSim each tick — lip band for ramp free-air upright.
 var ollie_lip_frac: float = 0.50
-## Derived at each step entry; only a new/reversed roll changes ground facing.
-var _step_motion_x: float = 0.0
 
 
 func _init(m: ParkModel = null, q: SurfaceQuery = null) -> void:
@@ -77,10 +75,6 @@ func step(
 	if not state.is_grounded() or not state.alive:
 		return
 	assert(delta > 0.0)
-	var facing_surface := state.surface_id
-	if model.walls.has(facing_surface):
-		facing_surface = model.walls[facing_surface].source_pipe_id
-	_step_motion_x = state.tangent_velocity.x * _slope_outward(facing_surface)
 	# Feet must sit on the analytical surface — never remain buried in solids.
 	_ensure_surface_contact(state)
 	if not state.is_grounded() or not state.alive:
@@ -109,6 +103,9 @@ func step(
 		push_error("GroundSolver: unknown surface %s" % state.surface_id)
 		state.mode = SimState.Mode.AIRBORNE
 
+	if state.is_grounded() and state.alive and not state.falling and not state.request_fall:
+		state.face_momentum(roll_momentum_x(state))
+
 
 func _step_patch(
 	state: SimState,
@@ -132,11 +129,9 @@ func _step_patch(
 	# AirSolver later permits only a real descending ride-surface crossing.
 	if not on_deck:
 		if _mount_slope_at(state, state.position.x, state.position.y, state.tangent_velocity.x):
-			_update_facing_slope(state, state.surface_id)
 			return
 	# Stuck under a deck volume (floor wrap / clip) → only legal pose is the top.
 	if _rescue_deck_top(state):
-		_update_facing(state)
 		return
 	state.tangent_velocity.x = _integrate_axis(
 		state.tangent_velocity.x, wish.x, max_speed, accel, brake, friction, delta
@@ -154,24 +149,17 @@ func _step_patch(
 	# World/space: axis-slide. Deck/pipe/wall: remount onto ride surface — never pin.
 	var contained := _contain_ground_xz(state, next)
 	if bool(contained.get("remounted", false)):
-		if model.pipes.has(state.surface_id) or model.ramps.has(state.surface_id):
-			_update_facing_slope(state, state.surface_id)
-		else:
-			_update_facing(state)
 		return
 	if not bool(contained.get("ok", false)):
-		_update_facing(state)
 		return
 	next = contained.pos
 	# Entering a pipe/ramp footprint from floor → mount. From deck → free air
 	# (AirSolver requires a real descending ride-surface crossing).
 	if not on_deck:
 		if _mount_slope_at(state, next.x, next.y, state.tangent_velocity.x):
-			_update_facing_slope(state, state.surface_id)
 			return
 	if patch.contains_xz(next.x, next.y):
 		state.position = next
-		_update_facing(state)
 		return
 	# Left patch — try seam to neighboring support or air.
 	var top := query.top_support(next.x, next.y, patch.height + SimTolerances.CONTACT_EPS)
@@ -194,11 +182,9 @@ func _step_patch(
 			state.tangent_velocity.x = state.tangent_velocity.x * _slope_outward(state.surface_id)
 		if top.get("lethal", false):
 			state.alive = false
-		_update_facing(state)
 		return
 	# World rim: stay on this patch — never fall out of the level into the void.
 	if _stay_grounded_at_world_rim(state, patch, next):
-		_update_facing(state)
 		return
 	# Ride-off into air (holes / unsupported interior edges / deck→pipe).
 	state.position = Vector3(next.x, next.y, patch.height)
@@ -288,7 +274,6 @@ func _step_pipe(
 			new_z,
 			pipe.height_at_theta(new_z, new_theta)
 		)
-		_update_facing_pipe(state, pipe)
 		return
 	state.u = 1.0
 	state.v = clampf((new_z - pipe.z_min) / maxf(pipe.z_max - pipe.z_min, 0.001), 0.0, 1.0)
@@ -324,7 +309,6 @@ func _step_pipe(
 				new_z,
 				pipe.height_at_theta(new_z, down_th)
 			)
-			_update_facing_pipe(state, pipe)
 
 
 func _step_ramp(
@@ -380,7 +364,6 @@ func _step_ramp(
 			new_z,
 			ramp.height_at_theta(new_z, th)
 		)
-		_update_facing_slope(state, ramp.id)
 		return
 	state.u = 1.0
 	state.v = clampf((new_z - ramp.z_min) / maxf(ramp.z_max - ramp.z_min, 0.001), 0.0, 1.0)
@@ -499,7 +482,6 @@ func _step_wall(
 			new_z,
 			source.height_at_theta(new_z, theta)
 		)
-		_update_facing_pipe(state, source)
 		return
 	if new_height >= top:
 		state.u = 1.0
@@ -510,7 +492,6 @@ func _step_wall(
 	state.u = wall.u_at_height(new_z, new_height)
 	state.v = clampf((new_z - wall.z_min) / maxf(wall.z_max - wall.z_min, 0.001), 0.0, 1.0)
 	state.position = wall.position_at(new_z, state.u)
-	_update_facing_pipe(state, source)
 
 
 func _cross_wall_top(state: SimState, wall: WallSurface, z: float) -> void:
@@ -601,7 +582,6 @@ func _leave_slope_at_lip(state: SimState, surf, z: float) -> void:
 	state.tangent_velocity.x = maxf(state.tangent_velocity.x, 0.0)
 	state.tangent_velocity.y = world_vz
 	state.velocity = Vector3.ZERO
-	_update_facing_slope(state, str(surf.id))
 
 
 func try_mount_surface(state: SimState, x: float, z: float, h: float) -> bool:
@@ -908,7 +888,6 @@ func _leave_slope_at_z_end(state: SimState, surf, proposed_z: float) -> bool:
 				state.tangent_velocity = Vector2(world_vx, world_vz)
 			if top.get("lethal", false):
 				state.alive = false
-			_update_facing(state)
 			return true
 	if not model.is_traversable_xz(x, proposed_z):
 		return false
@@ -1280,29 +1259,13 @@ func _ground_on_border_deck(state: SimState) -> bool:
 	)
 
 
-func _update_facing(state: SimState) -> void:
-	_update_facing_from_motion(state, state.tangent_velocity.x)
-
-
-func _update_facing_pipe(state: SimState, pipe: PipeSurface) -> void:
-	_update_facing_slope(state, pipe.id)
-
-
-func _update_facing_slope(state: SimState, surface_id: String) -> void:
-	# Facing follows world X, not along-arc sign.
-	var world_vx := state.tangent_velocity.x * _slope_outward(surface_id)
-	_update_facing_from_motion(state, world_vx)
-
-
-func _update_facing_from_motion(state: SimState, world_vx: float) -> void:
-	if state.spin_settling or state.spin_pending_rebase:
-		return
-	# Landing may face against momentum. Continuing that roll must not turn
-	# the rider; preserve existing steering when starting or reversing a roll.
-	if absf(_step_motion_x) > 1.0 and _step_motion_x * world_vx > 0.0:
-		return
-	if absf(world_vx) > 1.0:
-		state.set_facing_side("r" if world_vx > 0.0 else "l")
+## Signed roll speed in world X. Along is positive toward either coping,
+## including on the vertical wall where instantaneous X velocity is zero.
+func roll_momentum_x(state: SimState) -> float:
+	var surface := state.surface_id
+	if model.walls.has(surface):
+		surface = model.walls[surface].source_pipe_id
+	return state.tangent_velocity.x * _slope_outward(surface)
 
 
 ## Hard ceiling on along / world-X speed (gravity and seeds included).

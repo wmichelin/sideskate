@@ -4,11 +4,12 @@ const PLAYER := preload("res://scripts/player.gd")
 
 
 func cases() -> Array:
-	return ["backwards_coast", "ground_roll_reversal", "spun_landing_continuity"]
+	return ["momentum_coast", "pipe_return", "stationary_spin", "ground_roll_reversal", "spun_landing_continuity"]
 
 
 func run() -> bool:
-	return backwards_coast() and ground_roll_reversal() and spun_landing_continuity()
+	return (momentum_coast() and pipe_return() and stationary_spin()
+			and ground_roll_reversal() and spun_landing_continuity())
 
 
 func _check(ok: bool, reason: String) -> bool:
@@ -47,7 +48,7 @@ func _dispose(player) -> void:
 	player.free()
 
 
-func backwards_coast() -> bool:
+func momentum_coast() -> bool:
 	for side in ["l", "r"]:
 		var player = _fixture(side)
 		var sim: PlayerSim = player._sim
@@ -60,14 +61,62 @@ func backwards_coast() -> bool:
 			sim.tick()
 			var after := _capture(player)
 			if not _check(sim.state.is_grounded() and not sim.state.falling
-					and sim.state.facing == side and absf(sim.state.tangent_velocity.x - speed) < 0.01
-					and absf(angle_difference(before.x, after.x)) < 0.01
+					and sim.state.facing != side and absf(sim.state.tangent_velocity.x - speed) < 0.01
+					and absf(angle_difference(before.x + PI, after.x)) < 0.01
 					and absf(angle_difference(before.y, after.y)) < 0.01,
-					"Backwards landing must keep rider, board and momentum through coasting: %s tick %s" % [side, tick]):
+					"Landing must face the roll without changing board yaw or speed: %s tick %s" % [side, tick]):
 				_dispose(player)
 				return false
 		_dispose(player)
 	return true
+
+
+func pipe_return() -> bool:
+	for direction in [-1.0, 1.0]:
+		var sim := PlayerSim.new()
+		if not sim.setup_from_text(FileAccess.get_file_as_string("res://tests/levels/runtime/pipe.ssk")):
+			return false
+		var riding_back := "l" if direction > 0.0 else "r"
+		var launched := false
+		var completed_spin := false
+		var remounted := false
+		for tick in 180:
+			var s := sim.state
+			var climbing := not launched and s.u < 0.89
+			sim.set_input(Vector2(direction if climbing else 0.0, 0), false, false,
+					false, false, launched and not completed_spin, false)
+			sim.tick()
+			launched = launched or s.is_hanging()
+			completed_spin = completed_spin or s.spin_yaw >= TAU
+			if launched and s.is_grounded():
+				if not remounted and not _check(completed_spin and sim.model.pipes.has(s.surface_id)
+						and s.tangent_velocity.x < 0.0,
+						"360 must land downhill on the source pipe: direction=%s yaw=%s surface=%s" % [
+							direction, s.spin_yaw, s.surface_id]):
+					return false
+				remounted = true
+				if not _check(not s.falling and s.facing == riding_back,
+						"Pipe return must face into the bowl from contact through coast: %s" % direction):
+					return false
+				if sim.model.patches.has(s.surface_id):
+					break
+		if not _check(remounted and sim.model.patches.has(sim.state.surface_id)
+				and sim.state.tangent_velocity.x * direction < 0.0, "Pipe return must roll onto the flat"):
+			return false
+	return true
+
+
+func stationary_spin() -> bool:
+	var player = _fixture("r")
+	var sim: PlayerSim = player._sim
+	sim.state.position.z = 2.0
+	sim.state.velocity.z = -150.0
+	sim.state.spin_yaw = PI
+	sim.tick()
+	var ok := _check(sim.state.is_grounded() and not sim.state.falling and sim.state.facing == "l",
+			"A stationary 180 has no roll direction and keeps the completed turn")
+	_dispose(player)
+	return ok
 
 
 func ground_roll_reversal() -> bool:
@@ -100,7 +149,8 @@ func spun_landing_continuity() -> bool:
 				var speed := 300.0 if side == "r" else -300.0
 				sim.state.velocity = Vector3(speed, 0, 0)
 				var target: float = turns * PI + residual
-				var previous := _capture(player)
+				var start := _capture(player)
+				var previous := start
 				# Drive real spin input in fixed ticks, including both half-turn crossings.
 				while absf(sim.state.spin_yaw) < absf(target):
 					sim.set_input(Vector2.ZERO, false, false, false, false, target > 0, target < 0)
@@ -112,7 +162,7 @@ func spun_landing_continuity() -> bool:
 						return false
 					previous = current
 				var contact_residual: float = sim.state.spin_yaw - turns * PI
-				var snapped: Vector2 = previous - Vector2.ONE * contact_residual
+				var board_target := previous.y - contact_residual
 				sim.state.position.z = 2.0
 				sim.state.velocity.z = -150.0
 				for tick in 45:
@@ -120,15 +170,16 @@ func spun_landing_continuity() -> bool:
 					sim.tick()
 					var current := _capture(player)
 					if not _check(sim.state.is_grounded() and not sim.state.falling
-							and absf(angle_difference(previous.x, current.x)) < 0.15
+							and sim.state.facing == side
+							and absf(angle_difference(start.x, current.x)) < 0.3
 							and absf(angle_difference(previous.y, current.y)) < 0.15,
-							"Landing/settle/rebase must not reverse rider or board: %s turns %s tick %s" % [side, turns, tick]):
+							"Rider must face momentum while board settles continuously: %s turns %s tick %s" % [side, turns, tick]):
 						_dispose(player)
 						return false
 					previous = current
-				if not _check(absf(angle_difference(snapped.x, previous.x)) < 0.01
-						and absf(angle_difference(snapped.y, previous.y)) < 0.01,
-						"Settled landing must keep the completed trick's orientation"):
+				if not _check(absf(angle_difference(start.x, previous.x)) < 0.01
+						and absf(angle_difference(board_target, previous.y)) < 0.01,
+						"Rider must face the roll and board must keep the completed spin"):
 					_dispose(player)
 					return false
 				_dispose(player)

@@ -63,10 +63,11 @@ func _enter_grind(state: SimState, rail_id: String) -> void:
 	state.grind_remount_cooldown = 0.0
 	# Drop any air-spin residue so grind / leave start upright and aligned.
 	state.spin_yaw = 0.0
+	state.cancel_spin_land_settle()
+	state.face_momentum(state.grind_along)
 	state.spin_takeoff_facing = state.facing
 	state.spin_handoff = false
 	state.board_align_to_facing = true
-	state.cancel_spin_land_settle()
 	state.velocity = Vector3.ZERO
 	state.tangent_velocity = Vector2.ZERO
 	state.position.x = clampf(state.position.x, rail.x_min, rail.x_max)

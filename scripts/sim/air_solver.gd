@@ -58,15 +58,13 @@ func _step_air_spin(state: SimState, delta: float) -> void:
 
 
 ## Land / seat spin gate. Returns false if fall requested (caller should stop mount work).
-## `momentum_x`: horizontal travel sign source (air vx or post-mount tangent x).
+## Use the mounted roll speed, or zero at an airborne transfer destination.
 func resolve_land_spin(state: SimState, momentum_x: float) -> bool:
 	if state == null or not state.alive:
 		return false
-	# No air-spin this bout — leave facing / yaw alone (transfer hold_facing, etc.).
-	if absf(state.spin_yaw) < 0.0001:
-		return true
-	# Already settling / holding snap from this seat — do not re-classify.
-	if state.spin_settling or state.spin_pending_rebase:
+	# A transfer can already be settling when its destination pipe mounts.
+	if absf(state.spin_yaw) < 0.0001 or state.spin_settling or state.spin_pending_rebase:
+		state.face_momentum(momentum_x)
 		return true
 	var nearest := roundf(state.spin_yaw / PI) * PI
 	var err := absf(state.spin_yaw - nearest)
@@ -173,8 +171,11 @@ func step(
 	_step_air_spin(state, delta)
 	if state.has_maneuver():
 		_step_maneuver(state, wish, delta)
-		return
-	_step_free(state, wish, delta)
+	else:
+		_step_free(state, wish, delta)
+	# Every mount has now picked its surface and projected the landing velocity.
+	if state.is_grounded() and state.alive and not state.falling and not state.request_fall:
+		resolve_land_spin(state, ground.roll_momentum_x(state))
 
 
 ## ---- Single-owner air contact pipeline -------------------------------------
@@ -781,7 +782,6 @@ func _mount_pipe_owner(state: SimState, pipe_id: String, contact: Dictionary) ->
 		state.velocity = Vector3.ZERO
 		state.clear_hang()
 		state.clear_air_peak()
-		resolve_land_spin(state, world_vel.x if absf(world_vel.x) > 1.0 else along)
 		return true
 	if not force_lip and not bool(proj.get("ok", false)):
 		return false
@@ -799,7 +799,6 @@ func _mount_pipe_owner(state: SimState, pipe_id: String, contact: Dictionary) ->
 	state.velocity = Vector3.ZERO
 	state.clear_hang()
 	state.clear_air_peak()
-	resolve_land_spin(state, world_vel.x if absf(world_vel.x) > 1.0 else along)
 	return true
 
 
@@ -858,11 +857,9 @@ func _mount_ramp_owner(state: SimState, ramp_id: String, contact: Dictionary) ->
 	state.v = float(rproj.v)
 	state.position = rproj.point
 	state.tangent_velocity = Vector2(along, state.velocity.y)
-	var mom_r := state.velocity.x
 	state.velocity = Vector3.ZERO
 	state.clear_hang()
 	state.clear_air_peak()
-	resolve_land_spin(state, mom_r if absf(mom_r) > 1.0 else along)
 	return true
 
 
@@ -897,12 +894,10 @@ func _mount_support_top(state: SimState, contact: Dictionary, from_height: float
 	state.v = 0.0
 	state.position = Vector3(state.position.x, state.position.y, sh)
 	state.tangent_velocity = Vector2(state.velocity.x, state.velocity.y)
-	var mom_pad := state.velocity.x
 	state.velocity = Vector3.ZERO
 	state.facing_yaw = 0.0
 	state.clear_hang()
 	state.clear_air_peak()
-	resolve_land_spin(state, mom_pad)
 	if patch.lethal:
 		state.alive = false
 	return true
@@ -2287,13 +2282,9 @@ func _try_land(state: SimState, from_height: float = NAN) -> void:
 		state.v = 0.0
 		state.tangent_velocity = Vector2(state.velocity.x, state.velocity.y)
 		state.facing_yaw = 0.0
-	var land_mom := world_vel.x
-	if absf(land_mom) < 1.0:
-		land_mom = state.tangent_velocity.x
 	state.velocity = Vector3.ZERO
 	state.clear_hang()
 	state.clear_air_peak()
-	resolve_land_spin(state, land_mom)
 	if top.get("lethal", false):
 		state.alive = false
 
@@ -2512,11 +2503,9 @@ func _force_near_pad_deck_land(state: SimState, hit: Dictionary) -> bool:
 	state.v = 0.0
 	state.position = Vector3(state.position.x, state.position.y, deck.height)
 	state.tangent_velocity = Vector2(state.velocity.x, vz)
-	var mom := state.velocity.x
 	state.velocity = Vector3.ZERO
 	state.clear_hang()
 	state.clear_air_peak()
-	resolve_land_spin(state, mom)
 	return true
 
 
@@ -2597,7 +2586,6 @@ func _try_return_to_anchor(state: SimState, from_height: float) -> bool:
 		state.tangent_velocity = Vector2(along, vz)
 	state.clear_hang()
 	state.clear_air_peak()
-	resolve_land_spin(state, along)
 	return true
 
 

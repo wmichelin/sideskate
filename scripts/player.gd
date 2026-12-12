@@ -377,9 +377,11 @@ func _capture_pose_snapshots() -> void:
 	var facing := 1.0 if visual_facing_h == "r" else -1.0
 	var falling := _sim != null and _sim.state != null and _sim.state.falling
 	var force_snap := _board_force_snap or (_was_falling_board and not falling)
+	var spin_yaw := 0.0
 	var spin_handoff := false
 	var yaw_rebase := false
 	if _sim != null and _sim.state != null:
+		spin_yaw = _sim.state.spin_yaw
 		if _sim.state.spin_handoff:
 			spin_handoff = true
 			yaw_rebase = true
@@ -395,7 +397,7 @@ func _capture_pose_snapshots() -> void:
 	# Mirror by facing: +Z turns either nose toward +Z, not the same screen side.
 	next.depth_turn_yaw = deg_to_rad(depth_turn_degrees) * _last_wish.y * facing
 	next.board_yaw = _board_yaw.tick(
-		facing, facing_yaw, force_snap or not _pose_snap_ready, spin_handoff
+		facing, facing_yaw - spin_yaw, force_snap or not _pose_snap_ready, spin_handoff, spin_yaw
 	)
 	next.yaw_rebase = yaw_rebase
 	_board_force_snap = false

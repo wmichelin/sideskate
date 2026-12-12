@@ -97,7 +97,7 @@ func cases() -> PackedStringArray:
 		"_air_spin_land_near_pi_snaps_no_fall",
 		"_air_spin_land_near_half_pi_falls",
 		"_air_spin_hold_through_land_uses_contact_angle",
-		"_air_spin_backwards_land_keeps_facing_and_board_ref",
+		"_air_spin_exact_180_faces_momentum",
 		"_rail_mount_air_hold_r",
 		"_rail_no_r_rejects",
 		"_rail_grounded_r_no_mount",
@@ -1298,6 +1298,9 @@ func _air_out_reenter_pipe_not_fake_uphill() -> bool:
 			"air-out pipe reenter: fall-dominant near-lip must not seed uphill (along=%.1f u=%.2f)"
 			% [landed_along, landed_u]
 		)
+		return false
+	if landed_along >= 0.0 or sim.state.facing != "l" or sim.state.visual_facing != "l":
+		push_error("Right pipe return must face downhill despite incoming +X speed")
 		return false
 	var a0 := landed_along
 	for _j in range(15):
@@ -7958,48 +7961,28 @@ func _air_spin_hold_through_land_uses_contact_angle() -> bool:
 	return false
 
 
-func _air_spin_backwards_land_keeps_facing_and_board_ref() -> bool:
+func _air_spin_exact_180_faces_momentum() -> bool:
 	var sim := _air_spin_floor_setup()
 	if sim == null:
 		push_error("air spin back: setup")
 		return false
 	var floor: SupportPatch = sim.model.patches[sim.state.air_launch_surface_id]
-	# 180 from takeoff r → facing l; travel +X must remain a backwards landing.
+	# An exact 180 can rebase on the contact tick, without a settle interval.
 	sim.state.spin_yaw = PI
-	sim.state.spin_takeoff_facing = "r"
 	sim.state.facing = "l"
-	sim.state.visual_facing = "l"
 	sim.state.velocity = Vector3(300.0, 0.0, -80.0)
 	sim.state.position.z = floor.height + 5.0
-	var board := BoardYawTracker.new()
-	board.snap_to_facing(-1.0) ## nose left (facing l)
-	var board_before := board.yaw
-	# Simulate contact and the complete settle/rebase.
-	for _i in range(120):
+	for _i in range(30):
 		sim.set_input(Vector2.ZERO, false, false)
 		sim.tick()
-		if sim.state.is_grounded() and not sim.state.falling:
-			if sim.state.spin_settling or sim.state.spin_pending_rebase:
-				continue
-			break
-	if not sim.state.is_grounded() or sim.state.falling:
-		push_error(
-			"air spin back: expected clean land got grounded=%s falling=%s"
-			% [sim.state.is_grounded(), sim.state.falling]
-		)
-		return false
-	if sim.state.facing != "l":
-		push_error("air spin back: landing must retain left facing despite +X momentum, got %s" % sim.state.facing)
-		return false
-	# Rebase must not snap the board to momentum.
-	board.tick(-1.0, 0.0, false)
-	if absf(board.yaw - board_before) > 0.01:
-		push_error(
-			"air spin back: board yaw moved during rebase %.3f → %.3f"
-			% [board_before, board.yaw]
-		)
-		return false
-	return true
+		if sim.state.is_grounded():
+			if sim.state.falling or sim.state.facing != "r" or sim.state.visual_facing != "r" \
+					or not is_equal_approx(sim.state.tangent_velocity.x, 300.0):
+				push_error("Exact 180 must face +X at touchdown and keep the roll speed")
+				return false
+			return true
+	push_error("Exact 180 never reached the floor")
+	return false
 
 
 ## ---- Rail grind -------------------------------------------------------------
@@ -8033,10 +8016,14 @@ func _rail_mount_air_hold_r() -> bool:
 	if sim == null:
 		push_error("rail mount: setup")
 		return false
+	sim.state.set_facing_side("l")
 	for _i in range(30):
 		sim.set_input(Vector2.ZERO, false, false, false, false, false, false, true)
 		sim.tick()
 		if sim.state.is_grinding():
+			if sim.state.facing != "r" or sim.state.visual_facing != "r" or sim.state.grind_along != 200.0:
+				push_error("Rail mount must face the signed entry speed")
+				return false
 			return true
 		if sim.state.falling:
 			push_error("rail mount: fell before grind")

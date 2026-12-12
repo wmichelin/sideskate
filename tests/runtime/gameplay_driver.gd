@@ -443,7 +443,8 @@ func _spin_landing_story() -> void:
 		await _ticks(30)
 		_key(KEY_SPACE, false)
 		_key(spin_key, true)
-		var previous := _landing_yaws()
+		var start := _landing_yaws()
+		var previous := start
 		var max_step := Vector2.ZERO
 		var released := false
 		var saw_air := false
@@ -451,7 +452,9 @@ func _spin_landing_story() -> void:
 		for tick in 150:
 			await _ticks(1)
 			var current := _landing_yaws()
-			max_step.x = maxf(max_step.x, absf(angle_difference(previous.x, current.x)))
+			# A backwards 180 changes the rider's stance only on touchdown.
+			if not (saw_air and sim.state.is_grounded() and coast_ticks == 0):
+				max_step.x = maxf(max_step.x, absf(angle_difference(previous.x, current.x)))
 			max_step.y = maxf(max_step.y, absf(angle_difference(previous.y, current.y)))
 			previous = current
 			saw_air = saw_air or sim.state.is_airborne()
@@ -463,14 +466,16 @@ func _spin_landing_story() -> void:
 				if coast_ticks >= 45:
 					break
 		_key(spin_key, false)
-		var landed_side := "l" if side == "r" else "r"
-		_check("spin-landing:%s:backwards_coast" % side, released and coast_ticks == 45
-			and not sim.state.falling and sim.state.facing == landed_side
+		_check("spin-landing:%s:momentum_coast" % side, released and coast_ticks == 45
+			and not sim.state.falling and sim.state.facing == side and sim.tricks.half_turns == 1
+			and absf(angle_difference(start.x, previous.x)) < 0.01
+			and absf(angle_difference(start.y + PI, previous.y)) < 0.01
 			and sim.state.tangent_velocity.x * (1.0 if side == "r" else -1.0) > 50.0, _snapshot())
 		_check("spin-landing:%s:continuous_orientation" % side, max_step.x < 0.2 and max_step.y < 0.2,
 			{"max_rider_step": max_step.x, "max_board_step": max_step.y})
 		_checkpoint("spin_landing_" + side)
 		await _capture("spin-landing-" + side)
+	await _pipe_story("pipe-spin")
 
 
 func _skater_pose(label: String, expected: StringName) -> bool:
@@ -606,7 +611,8 @@ func _pipe_story(story: String) -> void:
 		return
 	var sim := _sim()
 	_key(KEY_D, true)
-	var reached := await _until(func(): return sim.state.is_grounded() and sim.model.pipes.has(sim.state.surface_id) and sim.state.u > 0.65, 180)
+	var climb_u := 0.89 if story == "pipe-spin" else 0.65
+	var reached := await _until(func(): return sim.state.is_grounded() and sim.model.pipes.has(sim.state.surface_id) and sim.state.u > climb_u, 180)
 	_key(KEY_D, false)
 	_check(story + ":climbed_pipe", reached, _snapshot())
 	if not reached:
@@ -619,7 +625,21 @@ func _pipe_story(story: String) -> void:
 	var source_edge := sim.state.hang_edge_id
 	var source_pipe := str(sim.model.edges[source_edge].from_surface_id)
 	var anchor_x := sim.state.position.x
-	if story == "fly-out":
+	if story == "pipe-spin":
+		_key(KEY_Q, true)
+		reached = await _until(func(): return sim.state.spin_yaw >= TAU, 60)
+		_key(KEY_Q, false)
+		_check("pipe-spin:360", reached and sim.state.is_hanging(), _snapshot())
+		var board_before := _landing_yaws().y
+		reached = await _until(func(): return sim.state.is_grounded(), 90)
+		_check("pipe-spin:downhill", reached and sim.state.surface_id == source_pipe
+			and sim.state.facing == "l" and sim.state.tangent_velocity.x < 0.0 and not sim.state.falling
+			and absf(angle_difference(board_before, _landing_yaws().y)) < 0.15, _snapshot())
+		reached = await _until(func(): return sim.model.patches.has(sim.state.surface_id), 30)
+		_check("pipe-spin:roll_away", reached and sim.state.tangent_velocity.x < 0.0
+			and absf(angle_difference(_landing_yaws().x, PI)) < 0.01 and not sim.state.falling, _snapshot())
+		await _ticks(14)
+	elif story == "fly-out":
 		_key(KEY_D, true)
 		await _ticks(1)
 		_key(KEY_D, false)

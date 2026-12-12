@@ -3,7 +3,8 @@ extends RefCounted
 ## Presentation board yaw: snap on spawn/restore; co-rotate with hang apex facing_yaw.
 
 var yaw: float = 0.0
-var _prev_facing_yaw: float = 0.0
+var _prev_apex_yaw: float = 0.0
+var _prev_spin_yaw: float = 0.0
 var _inited: bool = false
 
 
@@ -12,22 +13,20 @@ func snap_to_facing(facing_h: float) -> void:
 	_inited = true
 
 
+## The automatic apex turn and player spin can finish on different ticks.
+## Ignore each reset independently so neither unwinds the other on landing.
 func tick(
-	facing_h: float, facing_yaw: float, force_snap: bool = false, spin_handoff: bool = false
+	facing_h: float, apex_yaw: float, force_snap: bool = false,
+	spin_handoff: bool = false, spin_yaw: float = 0.0,
 ) -> float:
 	if force_snap or not _inited:
 		snap_to_facing(facing_h)
-		_prev_facing_yaw = facing_yaw
-		return yaw
-	var dyaw := angle_difference(_prev_facing_yaw, facing_yaw)
-	var handoff := (
-		spin_handoff
-		or (
-			absf(absf(_prev_facing_yaw) - PI) < 0.01
-			and absf(facing_yaw) < 0.01
-		)
-	)
-	if absf(dyaw) > 0.0001 and not handoff:
-		yaw += dyaw
-	_prev_facing_yaw = facing_yaw
+	else:
+		var apex_handoff := absf(absf(_prev_apex_yaw) - PI) < 0.01 and absf(apex_yaw) < 0.01
+		if not apex_handoff:
+			yaw += angle_difference(_prev_apex_yaw, apex_yaw)
+		if not spin_handoff:
+			yaw += angle_difference(_prev_spin_yaw, spin_yaw)
+	_prev_apex_yaw = apex_yaw
+	_prev_spin_yaw = spin_yaw
 	return yaw
