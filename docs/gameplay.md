@@ -60,12 +60,12 @@ Stick → wish. Per axis:
 | Mode | Enter | X | Height |
 |------|-------|---|--------|
 | **Air-out** | Leave a compiled open pipe/wall edge with along | Locked to that edge anchor | Ballistic |
-| **Free** (fly-out / deck-out) | Outward X-dominant stick in `FLY_OUT_ABOVE`, or ride-off | Unlocked; ballistic (no friction — stick steers only while held) | Gravity only |
+| **Free** (fly-out / deck-out) | Outward X-dominant stick in `FLY_OUT_ABOVE`, or ride-off | Unlocked; ballistic (keyboard left/right still steers) | Gravity only |
 | **Maneuver** | Fly-out unlock, or transfer-button X-lerp | Plan owns X (transfer) / unlock seed (fly-out) | Gravity (transfer) / plan seed (fly-out) |
 
 **Fly-out / deck-out:** same unlock — clear X-lock, keep rising height, seed outward free-air X from climb/air speed, and **reset surface lean upright**. Stick must be outward to accept; after unlock X is ballistic. Cross-story walls gate the height window on the connected upper lip; outward stick stays with the source-pipe climb direction.
 
-**Air spin:** hold **Q** (CCW) / **E** (CW) while airborne (including transfer) to yaw. Does not change `velocity.x`. Release freezes yaw; landing always freezes at contact. Live `facing` flips at odd *N×180°* from bout takeoff. Land within tunable window of nearest *N×180°* (debug **spin land°**, default 45°) or fall. A successful landing faces the rider along the roll immediately. The board finishes the nearest half-turn over **spin settle** (default 0.15s) and keeps that orientation. A 180 still scores a half-turn. Spin rate: debug **spin rate** (default 7.95 rad/s).
+**Air spin** uses left/right on the left stick or touch strip while airborne, including during transfers. Center it or lift to stop spinning. Up/down still changes depth. Steering resumes on landing. To fly out with the stick, steer outward on the approach to the lip. Keyboard and shoulder buttons still spin with **Q** / **L1** (CCW) and **E** / **R1** (CW). Does not change `velocity.x`. Release freezes yaw; landing always freezes at contact. Live `facing` flips at odd *N×180°* from bout takeoff. Land within tunable window of nearest *N×180°* (debug **spin land°**, default 45°) or fall. A successful landing faces the rider along the roll immediately. The board finishes the nearest half-turn over **spin settle** (default 0.15s) and keeps that orientation. A 180 still scores a half-turn. Spin rate: debug **spin rate** (default 7.95 rad/s).
 
 **Rail grind:** glyph `-` (along-X), represented by `SimState.Mode.GRINDING`.
 Airborne near a rail + hold **R** mounts when no hang, transfer, fall or remount
@@ -118,9 +118,11 @@ low-poly skater (`assets/characters/ssk_skater.glb`) on a red **nose** / blue
 `SkaterAnimationController` observes completed physics ticks and blends riding,
 charge crouch, successful ollie pop, airborne, landing and grind clips. The fall clip serves as a fallback for rigs without the crash joints.
 Holding Ollie lowers the rider into a crouch. Release for a plain ollie.
-After an ollie or a quarter-pipe launch, tap **F** /
-**Square** / **Flip** for a kickflip. Hold up (W) or down (S) at that press for
-a tre flip or double kickflip. Steering still applies. A fresh press on the
+After an ollie or a quarter-pipe launch, flick the right stick or swipe on **Flip**.
+Sideways does a kickflip, up a tre flip and down a double kickflip. Flicks
+work while spinning and leave depth input alone. Tapping **Flip** does a kickflip.
+**F** or **Square** still does a kickflip, with up/down at that press for a
+tre flip or double kickflip. A fresh press on the
 takeoff tick also works. Holding Flip before takeoff does not queue a trick.
 An air-out or fly-out opens the same flip window without an ollie. A plain
 pipe launch earns no points. A flip started during air-out continues through
@@ -204,8 +206,8 @@ On mobile, **Controls** in either menu lists the gestures. The tutorial limits t
 | Steer | Hold either arrow on the left strip. Slide across to reverse. Lift or return to the center to coast. |
 | Change depth | Drag up for farther or down for nearer, relative to where you touched the strip. Start in the center to change depth alone. |
 | Ollie | Hold the gold button to charge. The ring shows charge. Lift to jump. |
-| Flip | Tap the same button when it turns mint and reads **Flip**. The tap registers on lift. Steer up for a tre flip or down for a double kickflip. |
-| Spin | Slide sideways from the round button while charging or in the air. Hold to keep turning and lift to stop. |
+| Flip | Tap or swipe sideways on **Flip** for a kickflip. Swipe up for a tre flip or down for a double kickflip. |
+| Spin | Hold left or right on the steering strip in the air. Lift or center to stop. |
 | Grind | Slide up from **Ollie** onto **Grind** and hold, or hold **Grind** separately near a rail. |
 | Transfer | Hold **Transfer** on the pipe approach or tap it when a target is available. |
 

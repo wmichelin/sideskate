@@ -53,7 +53,7 @@ func _physics_process(delta: float) -> void:
 		return
 	visible = true
 	var mobile := touch.is_overlay_active()
-	var can_flip := run.can_flip(sim.state.velocity.z, mobile and absf(sim.last_wish.y) > 0.5)
+	var can_flip := run.can_flip(sim.state.velocity.z)
 	if sim.ollie_charge > 0.0 or can_flip or (active and run.progress == 0.0):
 		_feedback = 0.0
 	if run.award > 0:
@@ -71,9 +71,9 @@ func _physics_process(delta: float) -> void:
 			_show((TrickRun.NAMES[run.active] if active else launch) + hint, UiChrome.GOLD)
 		elif mobile:
 			if sim.state.is_airborne():
-				_show("Slide sideways to spin", UiChrome.MINT)
+				_show("Hold ← or → on the left to spin", UiChrome.MINT)
 			elif sim.ollie_charge > 0.0:
-				_show("Lift to jump  ·  Slide ↔ to spin", UiChrome.GOLD)
+				_show("Lift to jump  ·  Spin on the left", UiChrome.GOLD)
 			else:
 				_show("Hold Ollie, then lift to jump", Color.WHITE)
 		else:

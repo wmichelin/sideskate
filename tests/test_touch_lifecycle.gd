@@ -91,7 +91,7 @@ func _pad(down: bool) -> void:
 func pause_cancels_and_resumes() -> bool:
 	_setup()
 	_finger("Steering", true, 0, Vector2(100, 0))
-	var ok := _check(Input.get_action_strength("move_right") > 0.5, "Real touch must steer right")
+	var ok := _check(Input.get_action_strength("stick_right") > 0.5, "Real touch must steer right")
 	_finger("TrickButton", true, 1)
 	ok = _check(Input.is_action_pressed("ollie"), "Second finger must hold ollie while steering") and ok
 	# Pause button uses real GUI routing; no manufactured player state.
@@ -101,11 +101,11 @@ func pause_cancels_and_resumes() -> bool:
 	ok = _check(_tree.paused and not _touch.is_overlay_active(), "Touch pause must hide gameplay controls") and ok
 	_finger("Steering", false, 0)
 	_finger("TrickButton", false, 1)
-	ok = _check(not Input.is_action_pressed("move_right") and not Input.is_action_pressed("ollie"), "Pausing must cancel held virtual actions before resume") and ok
+	ok = _check(not Input.is_action_pressed("stick_right") and not Input.is_action_pressed("ollie"), "Pausing must cancel held virtual actions before resume") and ok
 	_pause.close_pause()
 	_touch._process(0.0)
 	_finger("Steering", true, 0, Vector2(100, 0))
-	ok = _check(Input.get_action_strength("move_right") > 0.5, "Fresh touch must work after resume") and ok
+	ok = _check(Input.get_action_strength("stick_right") > 0.5, "Fresh touch must work after resume") and ok
 	_finger("Steering", false)
 	_teardown()
 	return ok
@@ -119,7 +119,7 @@ func touch_restores_after_gamepad() -> bool:
 	var ok := _check(not _touch.is_overlay_active(), "Controller input must hide touch controls")
 	_pad(false)
 	_finger("Steering", true, 0, Vector2(100, 0))
-	ok = _check(_touch.is_overlay_active() and Input.get_action_strength("move_right") > 0.5, "Deliberate touch must restore controls after gamepad use") and ok
+	ok = _check(_touch.is_overlay_active() and Input.get_action_strength("stick_right") > 0.5, "Deliberate touch must restore controls after gamepad use") and ok
 	_finger("Steering", false)
 	_teardown()
 	return ok
@@ -149,9 +149,9 @@ func focus_and_visibility_cancel() -> bool:
 	_setup()
 	_finger("Steering", true, 0, Vector2(100, 0))
 	_touch.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
-	var ok := _check(not Input.is_action_pressed("move_right"), "Focus loss must release touch movement")
+	var ok := _check(not Input.is_action_pressed("stick_right"), "Focus loss must release touch movement")
 	_finger("Steering", true, 1, Vector2(100, 0))
-	ok = _check(not Input.is_action_pressed("move_right"), "Unfocused controls must ignore new touches") and ok
+	ok = _check(not Input.is_action_pressed("stick_right"), "Unfocused controls must ignore new touches") and ok
 	_finger("Steering", false, 1)
 	_finger("Steering", false, 0)
 	_touch.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
@@ -182,7 +182,7 @@ func trick_buttons_accept_independent_holds() -> bool:
 	_finger("Steering", true, 0, Vector2(100, 0))
 	_finger("CatchButton", true, 1)
 	_finger("TrickButton", true, 2)
-	var ok := _check(Input.get_axis("move_left", "move_right") > 0.5
+	var ok := _check(Input.get_axis("stick_left", "stick_right") > 0.5
 		and Input.is_action_pressed("grind") and Input.is_action_pressed("ollie"),
 		"Independent fingers must steer, charge an ollie and hold grind")
 	_finger("TrickButton", false, 2)
@@ -192,10 +192,10 @@ func trick_buttons_accept_independent_holds() -> bool:
 	for pair in [[-90, "rotate_left"], [90, "rotate_right"]]:
 		_finger("TrickButton", true, 1)
 		_drag("TrickButton", 1, Vector2(pair[0], 0))
-		ok = _check(Input.is_action_pressed(pair[1]) and Input.is_action_pressed("move_right"),
-			"%s must work while steering" % pair[1]) and ok
+		ok = _check(not Input.is_action_pressed(pair[1]) and Input.is_action_pressed("stick_right")
+			and Input.is_action_pressed("ollie"), "Horizontal drag must preserve charge and steering") and ok
 		_finger("TrickButton", false, 1)
-		ok = _check(not Input.is_action_pressed(pair[1]), "%s must release its action" % pair[1]) and ok
+		ok = _check(not Input.is_action_pressed("ollie"), "Lift releases charge") and ok
 	_finger("Steering", false)
 	_teardown()
 	return ok
@@ -206,10 +206,10 @@ func trick_input_cancels_on_focus_loss() -> bool:
 	_finger("TrickButton", true, 0)
 	_drag("TrickButton", 0, Vector2(90, 0))
 	_finger("CatchButton", true, 1)
-	var ok := _check(Input.is_action_pressed("rotate_right") and Input.is_action_pressed("grind"),
+	var ok := _check(Input.is_action_pressed("ollie") and Input.is_action_pressed("grind"),
 		"Both trick buttons must engage before focus loss")
 	_touch.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
-	ok = _check(not Input.is_action_pressed("rotate_right") and not Input.is_action_pressed("grind"),
+	ok = _check(not Input.is_action_pressed("ollie") and not Input.is_action_pressed("grind"),
 		"Focus loss must clear all touch-owned trick holds") and ok
 	_finger("TrickButton", false, 0)
 	_finger("CatchButton", false, 1)
@@ -231,7 +231,7 @@ func slide_from_ollie() -> bool:
 			"Grazing the rim must preserve the charge")
 	_drag("CatchButton", 1)
 	ok = _check(not Input.is_action_pressed("ollie") and Input.is_action_pressed("grind")
-			and Input.is_action_pressed("move_right"), "Sliding into Grind must pop and keep steering") and ok
+			and Input.is_action_pressed("stick_right"), "Sliding into Grind must pop and keep steering") and ok
 	_drag("TrickButton", 1)
 	ok = _check(Input.is_action_pressed("grind") and not Input.is_action_pressed("ollie"),
 			"The new hold must survive drift") and ok
@@ -264,16 +264,16 @@ func steering_keeps_first_finger() -> bool:
 	_finger("Steering", true, 0, Vector2(100, 55))
 	_finger("Steering", true, 1, Vector2(-100, 0))
 	_finger("Steering", false, 1)
-	var ok := _check(Input.get_action_strength("move_right") > 0.5 and not Input.is_action_pressed("move_up"),
+	var ok := _check(Input.get_action_strength("stick_right") > 0.5 and not Input.is_action_pressed("move_up"),
 			"Keep a straight line despite slight drift or another finger")
 	_drag("Steering", 0, Vector2(90, -90))
-	ok = _check(Input.is_action_pressed("move_right") and Input.is_action_pressed("move_up"),
+	ok = _check(Input.is_action_pressed("stick_right") and Input.is_action_pressed("move_up"),
 			"Deliberate diagonal steering must still work") and ok
 	_drag("Steering", 0)
-	ok = _check(Input.get_axis("move_left", "move_right") == 0 and Input.is_action_pressed("move_up"),
+	ok = _check(Input.get_axis("stick_left", "stick_right") == 0 and Input.is_action_pressed("move_up"),
 			"A centered drag retains depth relative to the initial contact") and ok
 	_drag("Steering", 0, Vector2(-100, 55))
-	ok = _check(Input.is_action_pressed("move_left") and not Input.is_action_pressed("move_up"),
+	ok = _check(Input.is_action_pressed("stick_left") and not Input.is_action_pressed("move_up"),
 			"Crossing the strip reverses steering without lifting") and ok
 	_finger("Steering", false, 0)
 	_teardown()
@@ -283,7 +283,7 @@ func steering_keeps_first_finger() -> bool:
 func second_controller_steers_and_ollies() -> bool:
 	_setup()
 	var ok := true
-	for pair in [[JOY_AXIS_LEFT_X, -1.0, "move_left"], [JOY_AXIS_LEFT_X, 1.0, "move_right"],
+	for pair in [[JOY_AXIS_LEFT_X, -1.0, "stick_left"], [JOY_AXIS_LEFT_X, 1.0, "stick_right"],
 			[JOY_AXIS_LEFT_Y, -1.0, "move_up"], [JOY_AXIS_LEFT_Y, 1.0, "move_down"]]:
 		for strength: float in [pair[1], 0.0]:
 			var event := InputEventJoypadMotion.new()

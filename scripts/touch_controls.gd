@@ -7,7 +7,7 @@ const Pad := preload("res://scripts/touch_pad.gd")
 const JOYPAD_MOTION_DEADZONE := 0.25
 const GAMEPLAY_ACTIONS := [&"move_left", &"move_right", &"move_up", &"move_down",
 		&"ollie", &"flip", &"grind", &"transfer", &"rotate_left", &"rotate_right"]
-const SPIN_DISTANCE := 65.0
+const FLIP_SWIPE := 40.0
 const NO_FINGER := -1
 const MOUSE := -2
 ## InputEventAction tracks this source separately from keyboard/gamepad events.
@@ -82,12 +82,14 @@ func _physics_process(_delta: float) -> void:
 	var sim: PlayerSim = _player.get_sim()
 	if sim == null:
 		return
+	var airborne := sim.state.is_airborne()
+	_root.set_airborne(airborne)
 	# Never change the action under a held finger.
 	if _trick_finger == NO_FINGER:
 		var action := &"ollie"
-		if _lesson == Lesson.NONE and sim.state.is_airborne():
-			var compound := absf(sim.last_wish.y) > 0.5
-			action = &"flip" if sim.tricks.can_flip(sim.state.velocity.z, compound) else &"spin"
+		if _lesson == Lesson.NONE and airborne:
+			action = &"flip" if sim.tricks.can_flip(sim.state.velocity.z) else &""
+		_root.trick.visible = _lesson != Lesson.AIR_OUT and action != &""
 		_root.set_primary(action, false, 0.0)
 	elif _root.primary == &"ollie":
 		_root.set_primary(&"ollie", true, sim.ollie_charge)
@@ -152,9 +154,8 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 			_steering_finger = NO_FINGER
 			_steer(Vector2.ZERO)
 		elif index == _trick_finger:
-			# An airborne tap flips on lift so a sideways drag can spin without flipping.
 			if _root.primary == &"flip" and not canceled:
-				_set_action(&"flip", true)
+				_flip(&"flip_right")
 			_release_trick()
 		elif index == _catch_finger:
 			_release_catch()
@@ -185,24 +186,29 @@ func _drag(index: int, pos: Vector2) -> bool:
 		return true
 	if index != _trick_finger:
 		return index == _catch_finger
-	if _root.primary in [&"rotate_left", &"rotate_right"]:
-		return true
 	var delta := pos - _trick_start
 	if _root.primary == &"ollie" and _catch_finger == NO_FINGER and _root.catch_button.visible \
 			and _root.catch_button.get_global_rect().grow(-12).has_point(pos):
 		_release_trick()
 		_press_catch(index)
-	elif _lesson == Lesson.NONE and absf(delta.x) >= SPIN_DISTANCE and absf(delta.x) > absf(delta.y):
-		_set_action(&"ollie", false)
-		var spin := &"rotate_left" if delta.x < 0 else &"rotate_right"
-		_root.set_primary(spin, true, 0.0)
-		_set_action(spin, true)
+	elif _root.primary == &"flip" and delta.length() >= FLIP_SWIPE:
+		if absf(delta.y) > absf(delta.x):
+			_flip(&"flip_up" if delta.y < 0 else &"flip_down")
+		else:
+			_flip(&"flip_left" if delta.x < 0 else &"flip_right")
+		_release_trick()
 	return true
+
+
+func _flip(action: StringName) -> void:
+	_set_action(action, true)
+	_set_action(action, false)
 
 
 func _release_trick() -> void:
 	_trick_finger = NO_FINGER
-	_set_action(_root.primary, false)
+	if _root.primary == &"ollie":
+		_set_action(&"ollie", false)
 	_root.set_primary(&"ollie", false, 0.0)
 
 
@@ -303,8 +309,8 @@ static func _safe_rect(bounds: Rect2, to_screen: Transform2D, safe_pixels: Rect2
 
 func _steer(value: Vector2) -> void:
 	_root.steer(value)
-	_set_move_axis(&"move_left", -value.x)
-	_set_move_axis(&"move_right", value.x)
+	_set_move_axis(&"stick_left", -value.x)
+	_set_move_axis(&"stick_right", value.x)
 	_set_move_axis(&"move_up", -value.y)
 	_set_move_axis(&"move_down", value.y)
 

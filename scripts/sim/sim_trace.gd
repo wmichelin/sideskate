@@ -223,7 +223,7 @@ static func _replay_events(data: Dictionary, sim: PlayerSim, legacy_line: bool) 
 		if event.kind == "tick" and (not event.get("delta") is float \
 				or not is_finite(event.delta) or event.delta <= 0.0):
 			return {"ok": false, "index": index, "error": "Invalid physics delta"}
-		if not SimSnapshot.same_shape(event.input, sim.input_snapshot()) \
+		if not SimSnapshot.same_shape(event.input, sim.input_snapshot(not event.input.has("flip_direction"))) \
 				or not SimSnapshot.all_numbers_finite(event.input) \
 				or not sim.apply_tuning(event.tuning):
 			return {"ok": false, "index": index, "error": "Invalid recording input/tuning"}

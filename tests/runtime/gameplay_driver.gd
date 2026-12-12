@@ -523,6 +523,41 @@ func _flip_story() -> void:
 		_check(label + ":clean_landing", landed and sim.tricks.score == score and not sim.state.falling, _snapshot())
 		await _ticks(24)
 
+	await _stick_tricks_story()
+
+
+func _stick_tricks_story() -> void:
+	if not await _load_level(FIXTURES + "spin_landing.ssk"):
+		return
+	var sim := _sim()
+	for flick: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		var label := "sticks:" + str(flick)
+		var kind := TrickRun.Kind.KICKFLIP
+		if flick.y != 0.0:
+			kind = TrickRun.Kind.TRE_FLIP if flick.y < 0 else TrickRun.Kind.DOUBLE_KICKFLIP
+		var side := flick.x + flick.y
+		_axis(JOY_AXIS_LEFT_X, side)
+		_pad(JOY_BUTTON_A, true)
+		await _ticks(20)
+		_check(label + ":steer", sim.last_wish.x == side, _snapshot())
+		_pad(JOY_BUTTON_A, false)
+		await _ticks(3)
+		_axis(JOY_AXIS_RIGHT_X, flick.x)
+		_axis(JOY_AXIS_RIGHT_Y, flick.y)
+		await _ticks(2)
+		_check(label + ":flip_and_spin", sim.tricks.active == kind and sim.last_wish == Vector2.ZERO
+				and sim.state.spin_yaw * side < 0.0, _snapshot())
+		_axis(JOY_AXIS_RIGHT_X, 0.0)
+		_axis(JOY_AXIS_RIGHT_Y, 0.0)
+		var reached := await _until(func(): return absf(sim.state.spin_yaw) >= PI, 45)
+		_axis(JOY_AXIS_LEFT_X, 0.0)
+		var yaw := sim.state.spin_yaw
+		await _ticks(2)
+		_check(label + ":stop", reached and sim.state.is_airborne() and sim.state.spin_yaw == yaw, _snapshot())
+		var landed := await _until(func(): return sim.state.is_grounded(), 65)
+		_check(label + ":land", landed and sim.tricks.landed == kind and sim.tricks.half_turns == 1, _snapshot())
+		await _ticks(12)
+
 
 func _pipe_flip_story() -> void:
 	for fly_out in [false, true]:
@@ -996,14 +1031,23 @@ func _touch_tricks_story() -> void:
 		_touch("TrickButton", true, 1)
 		await _ticks(25)
 		var direction := 1.0 if button == "spin-left" else -1.0
-		_drag_to_button("TrickButton", 1, Vector2(-direction * 95, 0))
-		reached = await _until(func(): return sim.state.is_airborne() and direction * sim.state.spin_yaw >= PI, 60)
 		_touch("TrickButton", false, 1)
+		await _ticks(3)
+		_touch("Steering", true, 0, Vector2(-direction * 105, 0))
+		_touch("TrickButton", true, 1)
+		_drag_to_button("TrickButton", 1, Vector2(0, -direction * 70))
+		_touch("TrickButton", false, 1)
+		await _ticks(2)
+		var kind := TrickRun.Kind.TRE_FLIP if direction > 0 else TrickRun.Kind.DOUBLE_KICKFLIP
+		_check("touch:" + button + ":flip", sim.tricks.active == kind and sim.last_wish == Vector2.ZERO, _snapshot())
+		reached = await _until(func(): return sim.state.is_airborne() and direction * sim.state.spin_yaw >= PI, 60)
+		_touch("Steering", false, 0)
 		if not _check("touch:" + button + ":half_turn", reached, _snapshot()):
 			return
 		await _capture("touch-" + button)
 		reached = await _until(func(): return sim.state.is_grounded(), 90)
-		_check("touch:" + button + ":land", reached and not sim.state.falling, _snapshot())
+		_check("touch:" + button + ":land", reached and not sim.state.falling
+				and sim.tricks.landed == kind and sim.tricks.half_turns == 1, _snapshot())
 		_checkpoint("touch_land_" + button)
 		await _ticks(20)
 

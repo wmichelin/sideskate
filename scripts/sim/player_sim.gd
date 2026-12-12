@@ -45,6 +45,7 @@ var rotate_right: bool = false
 var grind_held: bool = false
 var tricks := TrickRun.new()
 var flip_just := false
+var flip_direction := 0.0
 var rail_line: RailLine
 ## Presentation latch: set when an ollie impulse actually fires; consume via player.
 var ollie_just_popped: bool = false
@@ -111,6 +112,7 @@ func _finish_setup() -> bool:
 		air.rail_crashed.connect(rail_line.note_rail_crash)
 	tricks = TrickRun.new()
 	flip_just = false
+	flip_direction = 0.0
 	state = ground.spawn_state()
 	_seed_checkpoint_from_state()
 	ollie_available = state != null and state.is_grounded()
@@ -133,6 +135,7 @@ func set_input(
 	rotate_right_down: bool = false,
 	grind_down: bool = false,
 	flip_edge: bool = false,
+	flip_axis: float = NAN,
 ) -> void:
 	last_wish = wish
 	action_held = action_down
@@ -143,6 +146,7 @@ func set_input(
 	rotate_right = rotate_right_down
 	grind_held = grind_down
 	flip_just = flip_edge
+	flip_direction = (wish.y if is_nan(flip_axis) else flip_axis) if flip_edge else 0.0
 	if not action_held:
 		transfer_hold_eligible = 0.0
 
@@ -311,8 +315,9 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	# Refresh charge peak after surface changes this tick (floor→pipe mount).
 	_refresh_ollie_charge_peak()
 	_apply_lava_kill()
-	tricks.observe(state, pop_from_support, contact_yaw, flip_just, wish.y, plan)
+	tricks.observe(state, pop_from_support, contact_yaw, flip_just, flip_direction, plan)
 	flip_just = false
+	flip_direction = 0.0
 	if rail_line != null:
 		rail_line.observe(state, _is_checkpoint_surface(state.surface_id))
 	_note_checkpoint()
@@ -920,6 +925,7 @@ const INPUT_FIELDS := [
 	"rotate_right",
 	"grind_held",
 	"flip_just",
+	"flip_direction",
 ]
 
 
@@ -955,8 +961,11 @@ const SNAPSHOT_FIELDS := [
 ]
 
 
-func input_snapshot() -> Dictionary:
-	return SimSnapshot.fields(self, INPUT_FIELDS)
+func input_snapshot(legacy := false) -> Dictionary:
+	var data := SimSnapshot.fields(self, INPUT_FIELDS)
+	if legacy:
+		data.erase("flip_direction")
+	return data
 
 
 func restore_input(data: Dictionary) -> void:
@@ -964,6 +973,7 @@ func restore_input(data: Dictionary) -> void:
 		data.last_wish, data.action_held, data.action_just,
 		data.ollie_pressed, data.ollie_just_released,
 		data.rotate_left, data.rotate_right, data.grind_held, data.flip_just,
+		data.get("flip_direction", data.last_wish.y),
 	)
 
 
@@ -1022,6 +1032,10 @@ static func snapshot_hash(snapshot: Dictionary) -> String:
 		identity.state.erase(key)
 	identity.state.erase("last_reject")
 	identity.sim.erase("ollie_just_popped")
+	# Preserve v2 hashes when the flip direction is implied by movement.
+	var input: Dictionary = identity.input
+	if input.get("flip_direction") == (input.last_wish.y if input.flip_just else 0.0):
+		input.erase("flip_direction")
 	return SimSnapshot.digest(identity)
 
 
@@ -1047,6 +1061,8 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	expected.state["maneuver"] = null
 	if rail_line != null and checked.get("rail_line") is Dictionary:
 		checked.rail_line = RailLine.upgrade_snapshot(checked.rail_line)
+	if checked.get("input") is Dictionary and not checked.input.has("flip_direction"):
+		expected.input.erase("flip_direction")
 	if not SimSnapshot.same_shape(checked, expected):
 		return false
 	# The only nonfinite gameplay value is the documented "no air peak" sentinel.

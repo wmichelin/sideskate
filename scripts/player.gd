@@ -156,20 +156,29 @@ func _physics_process(_delta: float) -> void:
 		Input.get_axis("move_left", "move_right"),
 		Input.get_axis("move_down", "move_up")
 	)
+	var stick_x := Input.get_axis("stick_left", "stick_right")
+	var airborne := _sim.state.is_airborne()
+	if not airborne:
+		wish.x = clampf(wish.x + stick_x, -1.0, 1.0)
 	_last_wish = wish
 	var action_down := Input.is_action_pressed("transfer")
 	var action_edge := Input.is_action_just_pressed("transfer")
 	var ollie_down := Input.is_action_pressed("ollie")
 	var ollie_released := Input.is_action_just_released("ollie")
-	var rot_l := Input.is_action_pressed("rotate_left")
-	var rot_r := Input.is_action_pressed("rotate_right")
+	var rot_l := Input.is_action_pressed("rotate_left") or (airborne and stick_x < -0.25)
+	var rot_r := Input.is_action_pressed("rotate_right") or (airborne and stick_x > 0.25)
 	var grind_down := Input.is_action_pressed("grind")
+	var flip_up := Input.is_action_just_pressed("flip_up")
+	var flip_down := Input.is_action_just_pressed("flip_down")
+	var sideways := Input.is_action_just_pressed("flip_left") or Input.is_action_just_pressed("flip_right")
+	var flick := flip_up or flip_down or sideways
+	var flip_direction := float(int(flip_up) - int(flip_down)) if flick else wish.y
 	_sync_tuning_to_sim()
 	if DebugTools.available and Input.is_action_just_pressed("fall"):
 		_sim.begin_fall()
 	_sim.set_input(
 		wish, action_down, action_edge, ollie_down, ollie_released, rot_l, rot_r, grind_down,
-		Input.is_action_just_pressed("flip")
+		flick or Input.is_action_just_pressed("flip"), flip_direction,
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.
 	_sim.tick(SimTolerances.FIXED_DT)

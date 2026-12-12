@@ -14,10 +14,11 @@ imports are handled by the check commands.
 
 | Input | Action |
 |-------|--------|
-| WASD / arrows / left stick | Move (W = farther) |
+| WASD / arrows / left stick | Steer on the ground. In the air, hold the left stick sideways to spin. |
 | Space / Cross (×) | Hold to charge ollie; release to jump |
 | F / Square (□) / Flip | Tap in the air after an ollie or quarter-pipe launch to kickflip |
-| Up + Flip / Down + Flip | Tre flip / double kickflip |
+| Right stick or swipe on Flip | Sideways for kickflip, up for tre flip, down for double kickflip |
+| Up + F / Down + F | Tre flip / double kickflip |
 | P / T / R2 | Spine (rising) / acid drop (falling) |
 | Q / L1 · E / R1 | Air spin CCW / CW |
 | R / Triangle (△) | Grind lock (airborne near rail) |
@@ -42,7 +43,7 @@ on the green pipe, choose **Skate Sunset Run** or keep skating.
 **Sunset Run** has a flat runway between two quarter pipes. Skate right and
 slightly toward the fence to find the gold rail. The starting lane stays clear
 for flips. Hold Space or Cross for a quarter second, release for an ollie, then
-tap Flip during the rise. Try adding Q or E for a spin. Land within 45° of a
+tap Flip during the rise. Hold left or right on the left stick or touch strip to spin. Center it to stop. Land within 45° of a
 half-turn to keep the points.
 
 On a quarter pipe, coast through the lip and tap Flip on the way up to

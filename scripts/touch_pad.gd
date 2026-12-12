@@ -18,6 +18,7 @@ var primary := &"ollie"
 var secondary := &"grind"
 var charge := 0.0
 var primary_down := false
+var airborne := false
 var secondary_down := false
 
 
@@ -33,6 +34,12 @@ func _ready() -> void:
 func steer(value: Vector2) -> void:
 	if value != direction:
 		direction = value
+		steering.queue_redraw()
+
+
+func set_airborne(value: bool) -> void:
+	if airborne != value:
+		airborne = value
 		steering.queue_redraw()
 
 
@@ -96,7 +103,10 @@ func _draw_steering() -> void:
 	for sign_y: int in [-1, 1]:
 		var axis := Vector2(0, sign_y)
 		_arrow(steering, c + axis * 48, axis, 14, MINT if sign_y * direction.y > 0 else EDGE)
-	steering.draw_circle(c + Vector2(0, direction.y * 27), 10, MINT if direction.y else PAPER, true, -1, true)
+	if airborne:
+		_text(steering, "SPIN", c.y + 7, 20, MINT)
+	else:
+		steering.draw_circle(c + Vector2(0, direction.y * 27), 10, MINT if direction.y else PAPER, true, -1, true)
 
 
 func _draw_catch() -> void:
@@ -116,20 +126,12 @@ func _draw_trick() -> void:
 	trick.draw_circle(c, r - 10, INK if primary_down else fill, true, -1, true)
 	if charge > 0.0:
 		trick.draw_arc(c, r - 5, -PI / 2, TAU * charge - PI / 2, 100, GOLD, 9, true)
-	var title := "Spin"
-	var hint := "SLIDE"
-	match primary:
-		&"ollie":
-			title = "Ollie"
-			hint = "%d%%" % roundi(charge * 100) if primary_down else "HOLD"
-		&"flip":
-			title = "Flip"
-			hint = "TAP"
-		&"rotate_left", &"rotate_right":
-			hint = "LEFT" if primary == &"rotate_left" else "RIGHT"
-	if primary == &"spin":
-		for side: int in [-1, 1]:
-			var axis := Vector2(side, 0)
-			_arrow(trick, c + axis * 77 - Vector2(0, 8), axis, 12, color)
+	var title := "Ollie"
+	var hint := "%d%%" % roundi(charge * 100) if primary_down else "HOLD"
+	if primary == &"flip":
+		title = "Flip"
+		hint = "TAP"
+		for axis in [Vector2.UP, Vector2.DOWN]:
+			_arrow(trick, c + axis * 69, axis, 12, color)
 	_text(trick, title, c.y + 6, 38, color)
 	_text(trick, hint, c.y + 40, 20, color)

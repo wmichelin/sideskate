@@ -34,7 +34,7 @@ func cancel() -> void:
 	too_late = false
 
 
-func observe(state: SimState, popped: bool, contact_yaw: float, flip: bool, depth: float,
+func observe(state: SimState, popped: bool, contact_yaw: float, flip: bool, flip_direction: float,
 		plan: ManeuverPlan = null) -> void:
 	award = 0
 	too_late = false
@@ -54,7 +54,7 @@ func observe(state: SimState, popped: bool, contact_yaw: float, flip: bool, dept
 		# Keep the same arc when an air-out continues into a fly-out.
 		launch_speed = maxf(launch_speed, speed)
 	if flip and launch_speed > 0.0 and active in [NONE, Kind.OLLIE]:
-		_try_flip(speed, depth)
+		_try_flip(speed, flip_direction)
 	if active == NONE:
 		return
 	var arc := clampf(0.5 * (1.0 - speed / launch_speed), 0.0, 1.0)
@@ -78,8 +78,8 @@ func can_flip(speed: float, compound := false) -> bool:
 			and speed + launch_speed > absf(SimTolerances.GRAVITY) * required)
 
 
-func _try_flip(speed: float, depth: float) -> void:
-	var compound := absf(depth) > 0.5
+func _try_flip(speed: float, flip_direction: float) -> void:
+	var compound := absf(flip_direction) > 0.5
 	if not can_flip(speed, compound):
 		too_late = true
 		return
@@ -87,7 +87,7 @@ func _try_flip(speed: float, depth: float) -> void:
 	progress = 0.0
 	active = Kind.KICKFLIP
 	if compound:
-		active = Kind.TRE_FLIP if depth > 0 else Kind.DOUBLE_KICKFLIP
+		active = Kind.TRE_FLIP if flip_direction > 0 else Kind.DOUBLE_KICKFLIP
 
 
 func _land(state: SimState, contact_yaw: float) -> void:
