@@ -49,7 +49,7 @@ def prepare_project(team: str, bundle_id: str, build: str, simulator: bool) -> P
     project = OUTPUT / "project"
     with check.staged_export(project) as stage:
         check.export_release(engine, env, 180, LOGS, "iOS Prod", stage / "SideSkate.ipa",
-                             (team or UNSIGNED, bundle_id, build))
+                             (team or UNSIGNED, bundle_id, build, "simulator" if simulator else "device"))
         check.audit_package(engine, env, 180, LOGS, stage / "SideSkate.pck")
         if simulator:
             prepare_simulator(stage, version)

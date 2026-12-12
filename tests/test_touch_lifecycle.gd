@@ -10,7 +10,7 @@ var _old_accumulated: bool
 
 
 func cases() -> Array:
-	return ["pause_cancels_and_resumes", "touch_restores_after_gamepad", "cancel_preserves_physical_input", "focus_and_visibility_cancel", "teardown_releases_owned_actions",
+	return ["safe_area_respects_letterboxing", "pause_cancels_and_resumes", "touch_restores_after_gamepad", "cancel_preserves_physical_input", "focus_and_visibility_cancel", "teardown_releases_owned_actions",
 		"trick_buttons_accept_independent_holds", "trick_input_cancels_on_focus_loss",
 		"second_controller_steers_and_ollies"]
 
@@ -233,3 +233,13 @@ func second_controller_steers_and_ollies() -> bool:
 			"The same controller must engage and release ollie") and ok
 	_teardown()
 	return ok
+
+
+func safe_area_respects_letterboxing() -> bool:
+	var canvas := Rect2(0, 0, 1280, 720)
+	var screen := Transform2D(Vector2(2, 0), Vector2(0, 2), Vector2(280, 0))
+	var inside := TouchControls._safe_rect(canvas, screen, Rect2(180, 0, 2760, 1400))
+	var notch := TouchControls._safe_rect(canvas, screen, Rect2(320, 0, 2480, 1440))
+	var unavailable := TouchControls._safe_rect(canvas, screen, Rect2())
+	return _check(inside == Rect2(0, 0, 1280, 700) and notch == Rect2(20, 0, 1240, 720)
+			and unavailable == canvas, "Only insets overlapping the game move touch controls")

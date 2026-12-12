@@ -80,6 +80,7 @@ func _ready() -> void:
 	_stick_base.gui_input.connect(_on_stick_gui_input)
 	visibility_changed.connect(_cancel_when_inactive)
 	_root.visibility_changed.connect(_cancel_when_inactive)
+	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
 	_refresh_visibility()
 
@@ -239,20 +240,26 @@ func _apply_safe_area() -> void:
 		_root.offset_right = -16.0
 		_root.offset_bottom = -16.0
 		return
-	var win := DisplayServer.window_get_size()
-	var safe := DisplayServer.get_display_safe_area()
-	if win.x <= 0 or win.y <= 0:
+	if not OS.has_feature("mobile"):
 		return
-	var left := maxi(0, safe.position.x)
-	var top := maxi(0, safe.position.y)
-	var right := maxi(0, win.x - (safe.position.x + safe.size.x))
-	var bottom := maxi(0, win.y - (safe.position.y + safe.size.y))
-	if (win.x - left - right) < int(win.x * 0.5) or (win.y - top - bottom) < int(win.y * 0.5):
-		return
-	_root.offset_left = float(left)
-	_root.offset_top = float(top)
-	_root.offset_right = float(-right)
-	_root.offset_bottom = float(-bottom)
+	var viewport := get_viewport()
+	var bounds := viewport.get_visible_rect()
+	var safe := _safe_rect(bounds, viewport.get_screen_transform(), DisplayServer.get_display_safe_area())
+	_root.offset_left = safe.position.x - bounds.position.x
+	_root.offset_top = safe.position.y - bounds.position.y
+	_root.offset_right = safe.end.x - bounds.end.x
+	_root.offset_bottom = safe.end.y - bounds.end.y
+
+
+static func _safe_rect(bounds: Rect2, to_screen: Transform2D, safe_pixels: Rect2) -> Rect2:
+	# Insets are physical pixels. Letterboxing may already protect the entire
+	# playfield, so intersect in canvas coordinates before moving the buttons.
+	if is_zero_approx(to_screen.determinant()):
+		return bounds
+	var safe := bounds.intersection(to_screen.affine_inverse() * safe_pixels)
+	if safe.size.x < bounds.size.x * 0.5 or safe.size.y < bounds.size.y * 0.5:
+		return bounds
+	return safe
 
 
 func _on_stick_gui_input(event: InputEvent) -> void:

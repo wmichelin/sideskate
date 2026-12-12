@@ -5,7 +5,7 @@ extends SceneTree
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var preset := ConfigFile.new()
-	if args.size() not in [1, 4] or preset.load("res://export/html5_prod.cfg") != OK:
+	if args.size() not in [1, 5] or preset.load("res://export/html5_prod.cfg") != OK:
 		push_error("Expected a release preset and a destination for the resolved preset")
 		quit(1)
 		return
@@ -23,7 +23,7 @@ func _initialize() -> void:
 		_collect_loaded(directory, selected)
 	selected.sort()
 	preset.set_value("preset.0", "export_files", selected)
-	if args.size() == 4:
+	if args.size() == 5:
 		var ios := _ios_preset(preset, args)
 		if ios == null:
 			push_error("Failed to prepare iOS release assets")
@@ -53,6 +53,8 @@ func _ios_preset(base: ConfigFile, args: PackedStringArray) -> ConfigFile:
 	for key in base.get_section_keys("preset.0"):
 		if not preset.has_section_key("preset.0", key):
 			preset.set_value("preset.0", key, base.get_value("preset.0", key))
+	if args[3] == "simulator":
+		preset.set_value("preset.0", "custom_features", "ios_simulator")
 	var section := "preset.0.options"
 	preset.set_value(section, "application/app_store_team_id", args[0])
 	preset.set_value(section, "application/bundle_identifier", args[1])
