@@ -17,11 +17,11 @@ func _setup_environment() -> void:
 		return
 	if we.environment == null:
 		var env := Environment.new()
-		env.background_mode = Environment.BG_COLOR
-		env.background_color = Color(0.08, 0.1, 0.14, 1)
+		env.background_mode = Environment.BG_CANVAS
+		env.background_canvas_max_layer = -10
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color(0.35, 0.38, 0.42)
-		env.ambient_light_energy = 0.55
+		env.ambient_light_color = Color("#c2caef")
+		env.ambient_light_energy = 0.68
 		we.environment = env
 	# Keep soft key shadows — deck wood vs floor blue-grey needs the contrast.
 	# Cap distance so spine_demo's 100m farm does not cascade the whole park.

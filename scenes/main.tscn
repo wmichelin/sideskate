@@ -25,6 +25,8 @@
 
 [ext_resource type="Script" path="res://scripts/rendering_3d/trick_hud.gd" id="26_tricks"]
 
+[ext_resource type="Script" path="res://scripts/rendering_3d/skyline.gd" id="27_skyline"]
+
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.09
 height = 0.22
@@ -49,18 +51,23 @@ script = ExtResource("7_main")
 
 [node name="SkateAudio" parent="." instance=ExtResource("25_audio")]
 
+[node name="Skyline" type="CanvasLayer" parent="."]
+script = ExtResource("27_skyline")
+
 [node name="World3D" type="Node3D" parent="." unique_id=266196311]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="World3D" unique_id=765849474]
 
 [node name="KeyLight" type="DirectionalLight3D" parent="World3D" unique_id=1484092810]
 transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 400, 0)
-light_energy = 1.15
+light_color = Color(1, 0.83, 0.66, 1)
+light_energy = 1.05
 shadow_enabled = true
 
 [node name="FillLight" type="DirectionalLight3D" parent="World3D" unique_id=1896369180]
-transform = Transform3D(0.707, 0, -0.707, 0, 1, 0, 0.707, 0, 0.707, 0, 200, 0)
-light_energy = 0.35
+transform = Transform3D(-0.866, 0.171, -0.470, 0, 0.940, 0.342, 0.5, 0.296, -0.814, 0, 200, 0)
+light_color = Color(0.88, 0.91, 1, 1)
+light_energy = 0.82
 
 [node name="LevelVisual3D" type="Node3D" parent="World3D" unique_id=1792379249]
 script = ExtResource("13_vis3d")

@@ -5,22 +5,46 @@ extends Node3D
 ## Do not merge park-wide: wide AABB forces drawing the whole farm.
 
 
-const LevelGeometryScript := preload("res://scripts/mesh/level_geometry.gd")
+const PARK := preload("res://assets/shaders/park.gdshader")
+# Material key → pigment and shader surface type.
+const FINISHES := {
+	"floor": ["#8795b2", 0],
+	"pipe_ride": ["#36b7b7", 1],
+	"ramp_ride": ["#ec8560", 1],
+	"deck": ["#e3af79", 2],
+	"deck_wall": ["#384366", 3],
+	"pipe_wall": ["#2a3559", 3],
+	"ramp_wall": ["#40436c", 3],
+	"lava": ["#fa301a", 4],
+	"rail": ["#ffb931", 5],
+	"rail_post": ["#394361", 5],
+}
 
 @export var level_path: NodePath = NodePath("../../RampLevel")
 
 var _level: RampLevel
 var _mesh_root: Node3D
+var _fence := MeshInstance3D.new()
+var _lava_time := 0.0
 var mesh_count: int = 0
 var last_aabb: AABB = AABB()
 var source_model: ParkModel
-var _materials: Dictionary = {} ## material_key → StandardMaterial3D
+var _materials: Dictionary[String, ShaderMaterial] = {}
+@onready var _rider := get_node_or_null("../PlayerVisual") as Node3D
 
 
 func _ready() -> void:
+	process_priority = 5
 	_mesh_root = Node3D.new()
 	_mesh_root.name = "Meshes"
 	add_child(_mesh_root)
+	_fence.name = "BackdropFence"
+	_fence.mesh = QuadMesh.new()
+	var finish := ShaderMaterial.new()
+	finish.shader = preload("res://assets/shaders/boundary.gdshader")
+	_fence.material_override = finish
+	_fence.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_fence)
 	_level = get_node_or_null(level_path) as RampLevel
 	if _level != null:
 		if not _level.rebuilt.is_connected(_on_rebuilt):
@@ -42,6 +66,8 @@ func rebuild() -> void:
 	mesh_count = 0
 	last_aabb = AABB()
 	source_model = _level.model
+	(_fence.mesh as QuadMesh).size = Vector2(WorldSpace.logic_to_meters(source_model.width), 0.88)
+	_fence.position = WorldSpace.logical_to_world(source_model.width * 0.5, source_model.depth + 1.0, 41.0)
 	set_meta("sim_model_hash", source_model.model_hash)
 	var parts: Array = _level.geometry_parts
 	for part in parts:
@@ -73,40 +99,21 @@ func _clear_meshes() -> void:
 		child.queue_free()
 
 
-func _material_for(key: String) -> StandardMaterial3D:
-	if _materials.has(key):
-		return _materials[key]
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	# Double-sided: trough cameras often see deck undersides / thin ride ribbons.
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	match key:
-		"lava":
-			mat.albedo_color = Color(0.72, 0.12, 0.05, 1.0)
-			mat.emission_enabled = true
-			mat.emission = Color(0.6, 0.08, 0.02)
-			mat.emission_energy_multiplier = 1.2
-		"deck":
-			mat.albedo_color = Color(0.55, 0.48, 0.32, 1.0)
-		"deck_wall":
-			mat.albedo_color = Color(0.38, 0.32, 0.22, 1.0)
-		"pipe_ride":
-			mat.albedo_color = Color(0.42, 0.38, 0.48, 1.0)
-		"pipe_wall":
-			mat.albedo_color = Color(0.28, 0.24, 0.32, 1.0)
-		"ramp_ride":
-			mat.albedo_color = Color(0.48, 0.40, 0.36, 1.0)
-		"ramp_wall":
-			mat.albedo_color = Color(0.32, 0.26, 0.22, 1.0)
-		"rail":
-			mat.albedo_color = Color(0.72, 0.74, 0.78, 1.0)
-			mat.metallic = 0.65
-			mat.roughness = 0.35
-		"rail_post":
-			mat.albedo_color = Color(0.55, 0.57, 0.62, 1.0)
-			mat.metallic = 0.55
-			mat.roughness = 0.45
-		_:
-			mat.albedo_color = Color(0.32, 0.38, 0.42, 1.0)
-	_materials[key] = mat
-	return mat
+func _material_for(key: String) -> ShaderMaterial:
+	if not _materials.has(key):
+		var mat := ShaderMaterial.new()
+		mat.shader = PARK
+		var finish: Array = FINISHES[key]
+		mat.set_shader_parameter("tint", Color(finish[0]))
+		mat.set_shader_parameter("surface", finish[1])
+		_materials[key] = mat
+	return _materials[key]
+
+
+func _process(delta: float) -> void:
+	if _materials.has("lava"):
+		_lava_time += delta
+		_materials["lava"].set_shader_parameter("lava_time", _lava_time)
+	if _rider != null:
+		for material: ShaderMaterial in _materials.values():
+			material.set_shader_parameter("rider", _rider.global_position)
