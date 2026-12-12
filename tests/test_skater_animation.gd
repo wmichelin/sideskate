@@ -55,10 +55,10 @@ func successful_ollie_and_landing() -> bool:
 	var c: SkaterAnimationController = f.controller
 	c.tick(DT, false, false, 1.0, false, false, 0)
 	c.tick(DT, true, false, 0, true, false, 450)
-	var ok := _check(c.pose_name == c.KICKFLIP, "A charged ollie must start the full-flight flip")
+	var ok := _check(c.pose_name == c.OLLIE, "A charged ollie starts with the pop")
 	for i in 30:
 		c.tick(DT, true, false, 0, false, false, -100)
-	ok = _check(c.pose_name == c.KICKFLIP, "A descending ollie must finish its flip") and ok
+	ok = _check(c.pose_name == c.AIR, "A descending ollie must extend for landing") and ok
 	c.tick(DT, false, false, 0, false, false, 0)
 	ok = _check(c.pose_name == c.LAND, "Real airborne-to-ground contact must trigger landing") and ok
 	for i in 30:
@@ -83,7 +83,7 @@ func hang_ollie_clock_follows_launch() -> bool:
 		var pelvis := _bone(skeleton, "pelvis")
 		for tick in range(ascent_ticks * 2 + 1):
 			var speed := launch_speed - tick * 32.0
-			c.tick(DT, true, false, 0.0, tick == 0, false, speed, false)
+			c.tick(DT, true, false, 0.0, tick == 0, false, speed)
 			var rising := speed > 0.0
 			var clip := c.OLLIE if rising else c.AIR
 			var fraction := 1.0 - speed / launch_speed if rising else -speed / launch_speed
@@ -138,14 +138,15 @@ func kickflip_follows_flat_flight() -> bool:
 		var last_progress := 0.0
 		var seen_apex := false
 		for tick in range(charge_ticks + 120):
-			sim.set_input(Vector2.ZERO, false, false, tick < charge_ticks, tick == charge_ticks)
+			sim.set_input(Vector2.ZERO, false, false, tick < charge_ticks, tick == charge_ticks,
+					false, false, false, tick == charge_ticks)
 			sim.tick()
 			var air := sim.state.is_airborne()
 			var popped := sim.ollie_just_popped
 			sim.ollie_just_popped = false
 			var speed := sim.state.velocity.z
 			c.tick(DT, air, false, sim.ollie_charge, popped, false, speed,
-					LogicalPosePresenter3D._is_free_air(sim))
+					sim.tricks)
 			if popped:
 				launched = true
 				launch_speed = speed
@@ -166,17 +167,24 @@ func kickflip_follows_flat_flight() -> bool:
 			ok = _check(seen_apex and last_progress > 0.94, "The flip must span the apex and reach its catch before contact") and ok
 	# A pop during a hang or transfer and a stale airborne release keep their normal poses.
 	c.reset()
-	c.tick(DT, true, false, 0.0, true, false, 480.0, false)
+	c.tick(DT, true, false, 0.0, true, false, 480.0)
 	ok = _check(c.pose_name == c.OLLIE, "A pop during a hang or transfer must retain its normal pose") and ok
-	c.tick(DT, true, false, 0.0, true, false, 480.0, true)
+	c.tick(DT, true, false, 0.0, true, false, 480.0)
 	ok = _check(c.pose_name == c.OLLIE, "An airborne charge release must not start a kickflip") and ok
 	c.reset()
-	c.tick(DT, true, false, 0.0, true, false, 480.0, true)
+	var tricks := TrickRun.new()
+	var state := SimState.new()
+	state.mode = SimState.Mode.AIRBORNE
+	state.velocity.z = 480.0
+	tricks.observe(state, true, 0.0, true, 0.0)
+	c.tick(DT, true, false, 0.0, true, false, 480.0, tricks)
 	for speed in [-480.0, -520.0, -600.0]:
-		c.tick(DT, true, false, 0.0, false, false, speed, true)
+		state.velocity.z = speed
+		tricks.observe(state, false, 0.0, false, 0.0)
+		c.tick(DT, true, false, 0.0, false, false, speed, tricks)
 		ok = _check(c.pose_name == c.KICKFLIP and is_equal_approx(player.current_animation_position,
 				player.get_animation(c.KICKFLIP).length), "A lower landing must hold the completed catch") and ok
-	c.tick(DT, true, true, 0.0, false, false, -620.0, true)
+	c.tick(DT, true, true, 0.0, false, false, -620.0, tricks)
 	ok = _check(c.pose_name == c.FALL, "A fall must interrupt a flip") and ok
 	f.node.free()
 	return ok
@@ -191,15 +199,15 @@ func charged_ramp_ollie_flips() -> bool:
 	var flipped := false
 	for tick in range(180):
 		var release := sim.state.is_grounded() and sim.model.ramps.has(sim.state.surface_id) and sim.state.u > 0.15
-		sim.set_input(Vector2.RIGHT, false, false, not release, release)
+		sim.set_input(Vector2.RIGHT, false, false, not release, release, false, false, false, release)
 		sim.tick()
 		c.tick(DT, sim.state.is_airborne(), sim.state.falling, sim.ollie_charge,
-				sim.ollie_just_popped, false, sim.state.velocity.z, LogicalPosePresenter3D._is_free_air(sim))
+				sim.ollie_just_popped, false, sim.state.velocity.z, sim.tricks)
 		if release:
 			flipped = sim.ollie_just_popped and sim.model.ramps.has(sim.state.air_launch_surface_id) and c.pose_name == c.KICKFLIP
 			break
 	f.node.free()
-	return _check(flipped, "Releasing a charged ollie while riding a ramp must start the full flip")
+	return _check(flipped, "A flip press with a charged ramp pop must start the full flip")
 
 
 func kickflip_roll_and_catch() -> bool:
@@ -339,7 +347,7 @@ func ride_off_and_fall_recovery() -> bool:
 	c.tick(DT, false, false, 0, false, true, 0)
 	ok = _check(c.pose_name == c.GRIND, "Rail contact must use the balance pose") and ok
 	c.tick(DT, true, false, 0, true, false, 350)
-	ok = _check(c.pose_name == c.KICKFLIP, "A charged rail ollie must flip off the rail") and ok
+	ok = _check(c.pose_name == c.OLLIE, "A charged rail ollie starts with a plain pop") and ok
 	f.node.free()
 	return ok
 
@@ -654,6 +662,6 @@ func held_crouch_stays_alive_and_planted() -> bool:
 	ok = _check(high - low > 0.008 and high - low < 0.04,
 		"Full charge must retain gentle balance motion instead of freezing or replaying the crouch") and ok
 	c.tick(DT, true, false, 0, true, false, 650)
-	ok = _check(c.pose_name == c.KICKFLIP, "Release must flip directly from the held crouch") and ok
+	ok = _check(c.pose_name == c.OLLIE, "Release must pop directly from the held crouch") and ok
 	f.node.free()
 	return ok

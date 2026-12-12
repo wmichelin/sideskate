@@ -43,7 +43,6 @@ var _depth: PseudoDepthBody
 var _player: Node
 var _was_falling: bool = false
 var _body_mat: StandardMaterial3D
-var _board_fall_mat: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -109,53 +108,17 @@ func _build_meshes() -> void:
 	_board.position = Vector3(0.0, board_clearance + board_size.y * 0.5, 0.0)
 	add_child(_board)
 
-	var board_half_size := Vector3(board_size.x * 0.5, board_size.y, board_size.z)
-	var nose := MeshInstance3D.new()
-	nose.name = "BoardNose"
-	var nose_mesh := BoxMesh.new()
-	nose_mesh.size = board_half_size
-	nose.mesh = nose_mesh
-	nose.position = Vector3(board_size.x * 0.25, 0.0, 0.0)
-	var nose_mat := StandardMaterial3D.new()
-	nose_mat.albedo_color = Color(0.9, 0.12, 0.12, 1.0)
-	nose.material_override = nose_mat
-	_board.add_child(nose)
+	var deck := MeshInstance3D.new()
+	deck.mesh = Skateboard.build(board_size)
+	_board.add_child(deck)
 
-	var tail := MeshInstance3D.new()
-	tail.name = "BoardTail"
-	var tail_mesh := BoxMesh.new()
-	tail_mesh.size = board_half_size
-	tail.mesh = tail_mesh
-	tail.position = Vector3(-board_size.x * 0.25, 0.0, 0.0)
-	var tail_mat := StandardMaterial3D.new()
-	tail_mat.albedo_color = Color(0.15, 0.35, 0.95, 1.0)
-	tail.material_override = tail_mat
-	_board.add_child(tail)
-
-	# Two silver marks at the trucks make the underside readable during a flip.
-	var truck_mark := PlaneMesh.new()
-	truck_mark.size = Vector2(board_size.x * 0.055, board_size.z * 0.76)
-	var silver := StandardMaterial3D.new()
-	silver.albedo_color = Color(0.83, 0.85, 0.82)
-	truck_mark.material = silver
-	for truck_x: float in [-0.29, 0.29]:
-		var mark := MeshInstance3D.new()
-		mark.mesh = truck_mark
-		mark.rotation.x = PI
-		mark.position = Vector3(truck_x * board_size.x, -board_size.y * 0.5 - 0.0002, 0.0)
-		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_board.add_child(mark)
-
-	_board_fall_mat = StandardMaterial3D.new()
-	_board_fall_mat.albedo_color = Color(0.09, 0.10, 0.12, 1.0)
-
-	_rider_fall = _make_fall_body("RiderFall", body_size, 4.0, _body_mat, true)
+	_rider_fall = _make_fall_body("RiderFall", body_size, 4.0, _body.mesh, _body_mat)
 	if _supports_ragdoll:
 		var torso_size := Vector3(0.36, 0.45, 0.24) * _skater_uniform_scale()
 		_rider_fall.box_size = torso_size
 		var torso_shape := _rider_fall.get_child(0) as CollisionShape3D
 		(torso_shape.shape as BoxShape3D).size = torso_size
-	_board_fall = _make_fall_body("BoardFall", board_size, 1.0, _board_fall_mat, false)
+	_board_fall = _make_fall_body("BoardFall", board_size, 1.0, deck.mesh)
 	_board_fall.linear_damp = 0.8
 	_board_fall.angular_damp = 0.4
 	# World-space siblings so the moving pose root doesn't drag the rigid bodies.
@@ -236,7 +199,7 @@ func _make_rider_mesh(size: Vector3) -> CapsuleMesh:
 
 
 func _make_fall_body(
-	p_name: String, size: Vector3, mass_value: float, mat: Material, with_mark: bool
+	p_name: String, size: Vector3, mass_value: float, mesh: Mesh, mat: Material = null
 ) -> FallBoxConstraint:
 	var body := FallBoxConstraint.new()
 	body.name = p_name
@@ -260,15 +223,10 @@ func _make_fall_body(
 	body.add_child(fall_cs)
 	var fall_mesh := MeshInstance3D.new()
 	fall_mesh.name = "FallMesh"
-	if with_mark:
-		fall_mesh.mesh = _make_rider_mesh(size)
-	else:
-		var fall_box_mesh := BoxMesh.new()
-		fall_box_mesh.size = size
-		fall_mesh.mesh = fall_box_mesh
+	fall_mesh.mesh = mesh
 	fall_mesh.material_override = mat
 	body.add_child(fall_mesh)
-	if with_mark:
+	if mesh == _body.mesh:
 		var fall_mark := MeshInstance3D.new()
 		fall_mark.name = "FallFacingMark"
 		fall_mark.mesh = _make_facing_triangle(0.07, 0.09, 0.04)
@@ -378,11 +336,12 @@ func apply_pose(pose: LogicalPose) -> void:
 		_board.position = board_pos
 		_board.rotation = Vector3(0.0, pose.board_yaw + pose.depth_turn_yaw, 0.0)
 		if _skater_skeleton != null and _board_pose_bone >= 0 and not _skater_on_fall:
-			# The same baked pose drives soles and board: no second timing curve,
-			# gameplay jump offset, or change to the analytical support plane.
+			# Start with the authored foot slide and pitch. Compound rotations
+			# fit between the flick and catch, while both shoes are clear.
 			var marker := _skater_skeleton.get_bone_global_pose(_board_pose_bone)
 			var rest := _skater_skeleton.get_bone_global_rest(_board_pose_bone)
 			var local_tilt := (marker * rest.affine_inverse()).basis.orthonormalized()
+			local_tilt = _skater_animator.board_rotation(local_tilt)
 			var rider_yaw := Basis(Vector3.UP, skater_yaw)
 			var board_tilt := rider_yaw * local_tilt * rider_yaw.inverse()
 			_board.basis = board_tilt * _board.basis
@@ -589,17 +548,10 @@ func _physics_process(delta: float) -> void:
 	if _ragdoll != null:
 		_ragdoll.apply_to_skeleton()
 	elif _skater_animator != null and _player != null:
-		var free_air := false
-		if popped or _skater_animator.pose_name == SkaterAnimationController.KICKFLIP:
-			free_air = _is_free_air(_player.call("get_sim"))
-		_skater_animator.tick(delta, bool(_player.call("is_airborne")), falling,
-			float(_player.call("ollie_charge_frac")), popped,
-			bool(_player.call("is_grinding")), float(_player.call("air_vertical_velocity")), free_air)
-
-
-static func _is_free_air(sim: PlayerSim) -> bool:
-	return sim != null and sim.state != null and sim.state.is_airborne() \
-			and not sim.state.is_hanging() and not sim.state.has_maneuver()
+		var sim: PlayerSim = _player.call("get_sim")
+		if sim != null:
+			_skater_animator.tick(delta, sim.state.is_airborne(), falling, sim.ollie_charge,
+				popped, sim.state.is_grinding(), sim.state.velocity.z, sim.tricks)
 
 
 func _refresh_fall_body_planes() -> void:

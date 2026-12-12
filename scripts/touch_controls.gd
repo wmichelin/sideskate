@@ -14,6 +14,7 @@ const ACTION_BUTTONS := {
 	&"ollie": "%OllieButton",
 	&"transfer": "%TransferButton",
 	&"grind": "%GrindButton",
+	&"flip": "%FlipButton",
 	&"rotate_left": "%SpinLeftButton",
 	&"rotate_right": "%SpinRightButton",
 }

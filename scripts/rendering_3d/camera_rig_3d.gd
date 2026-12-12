@@ -8,17 +8,18 @@ extends Node3D
 ## Presentation RiderFall body (reparented under World3D) — lateral track while falling.
 @export var fall_box_path: NodePath = NodePath("../RiderFall")
 ## Radial distance from focus (zoom).
-@export var distance: float = 3.1
+@export var distance: float = 2.85
 ## Elevation angle in degrees. 0 = horizon behind; positive = above looking down.
-@export var pitch_deg: float = 48.5
+@export var pitch_deg: float = 32.0
 ## Orbit yaw in degrees around the focus (0 = behind, looking +Z into the park).
 @export var yaw_deg: float = 0.0
-@export var fov_deg: float = 90.0
-@export var look_ahead: float = 0.8
-@export var screen_y_bias: float = 0.08
+@export var fov_deg: float = 64.0
+@export var look_ahead: float = 0.42
+@export var screen_y_bias: float = 0.115
 ## Direct follow — no extra physics-step lag; presenter already interpolates.
 @export var follow_smooth: float = 0.0
 
+var _framing := 0.0
 var _cam: Camera3D
 var _target: Node3D
 var _player: Node
@@ -63,7 +64,19 @@ func focus_with_fall_lock(target_pos: Vector3, falling: bool) -> Vector3:
 
 
 func _process(delta: float) -> void:
-	_cam.fov = fov_deg
+	# Ease in through the crouch and catch. Widen when skating fast so
+	# upcoming transitions stay visible. The follow target never changes.
+	var framing := 0.0
+	if _player != null and _player.has_method("get_sim"):
+		var sim: PlayerSim = _player.get_sim()
+		if sim != null:
+			framing = 9.0 * absf(sim.state.tangent_velocity.x) / maxf(sim.max_speed, 1.0)
+			if sim.tricks.active != TrickRun.NONE:
+				framing = -13.0 * (1.0 - smoothstep(0.62, 1.0, sim.tricks.progress))
+			elif sim.ollie_charge > 0:
+				framing = -7.0 * sim.ollie_charge
+	_framing = lerpf(_framing, framing, 1.0 - exp(-10.0 * delta))
+	_cam.fov = clampf(fov_deg + _framing, 10.0, 150.0)
 	var focus := _focus_point()
 	var desired := focus + _orbit_offset()
 	if follow_smooth > 0.0:

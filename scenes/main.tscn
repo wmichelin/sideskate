@@ -23,6 +23,8 @@
 [ext_resource type="Script" path="res://scripts/rendering_3d/park_markings.gd" id="24_markings"]
 [ext_resource type="PackedScene" path="res://scenes/skate_audio.tscn" id="25_audio"]
 
+[ext_resource type="Script" path="res://scripts/rendering_3d/trick_hud.gd" id="26_tricks"]
+
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.09
 height = 0.22
@@ -92,6 +94,9 @@ cast_shadow = 0
 script = ExtResource("24_markings")
 
 [node name="LineGuide" parent="." instance=ExtResource("23_guide")]
+
+[node name="TrickHud" type="CanvasLayer" parent="."]
+script = ExtResource("26_tricks")
 
 [node name="GrindBalanceHud" type="CanvasLayer" parent="."]
 script = ExtResource("22_grindhud")

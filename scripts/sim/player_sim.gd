@@ -44,7 +44,7 @@ var rotate_right: bool = false
 ## Grind lock hold (R). Required to mount; not required to stay locked.
 var grind_held: bool = false
 var tricks := TrickRun.new()
-var trick_just := false
+var flip_just := false
 var rail_line: RailLine
 ## Presentation latch: set when an ollie impulse actually fires; consume via player.
 var ollie_just_popped: bool = false
@@ -110,7 +110,7 @@ func _finish_setup() -> bool:
 		grind.balance_lost.connect(rail_line.note_balance_loss)
 		air.rail_crashed.connect(rail_line.note_rail_crash)
 	tricks = TrickRun.new()
-	trick_just = false
+	flip_just = false
 	state = ground.spawn_state()
 	_seed_checkpoint_from_state()
 	ollie_available = state != null and state.is_grounded()
@@ -132,7 +132,7 @@ func set_input(
 	rotate_left_down: bool = false,
 	rotate_right_down: bool = false,
 	grind_down: bool = false,
-	trick_edge: bool = false,
+	flip_edge: bool = false,
 ) -> void:
 	last_wish = wish
 	action_held = action_down
@@ -142,7 +142,7 @@ func set_input(
 	rotate_left = rotate_left_down
 	rotate_right = rotate_right_down
 	grind_held = grind_down
-	trick_just = trick_edge
+	flip_just = flip_edge
 	if not action_held:
 		transfer_hold_eligible = 0.0
 
@@ -257,8 +257,6 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		# through L0/L1 union walls after a crash).
 		_apply_fall_planar()
 	else:
-		if trick_just:
-			tricks.cycle()
 		_update_ollie_charge(delta)
 		var supported := state.is_grounded() or state.is_grinding()
 		_try_ollie_jump()
@@ -312,8 +310,8 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	# Refresh charge peak after surface changes this tick (floor→pipe mount).
 	_refresh_ollie_charge_peak()
 	_apply_lava_kill()
-	tricks.observe(state, pop_from_support, contact_yaw)
-	trick_just = false
+	tricks.observe(state, pop_from_support, contact_yaw, flip_just, wish.y)
+	flip_just = false
 	if rail_line != null:
 		rail_line.observe(state, _is_checkpoint_surface(state.surface_id))
 	_note_checkpoint()
@@ -920,7 +918,7 @@ const INPUT_FIELDS := [
 	"rotate_left",
 	"rotate_right",
 	"grind_held",
-	"trick_just",
+	"flip_just",
 ]
 
 
@@ -964,7 +962,7 @@ func restore_input(data: Dictionary) -> void:
 	set_input(
 		data.last_wish, data.action_held, data.action_just,
 		data.ollie_pressed, data.ollie_just_released,
-		data.rotate_left, data.rotate_right, data.grind_held, data.trick_just,
+		data.rotate_left, data.rotate_right, data.grind_held, data.flip_just,
 	)
 
 

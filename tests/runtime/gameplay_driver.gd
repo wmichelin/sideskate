@@ -7,7 +7,7 @@ const OBSERVER := preload("res://tests/runtime/physics_observer.gd")
 const TEARDOWN := preload("res://tests/support/gameplay_teardown.gd")
 const STORIES := [
 	"air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak",
-	"grind", "fall", "lava", "animation", "spin-landing", "wall-return", "touch-tricks",
+	"grind", "fall", "lava", "animation", "flips", "spin-landing", "wall-return", "touch-tricks",
 	"ramp-ride", "park-load", "tutorial",
 ]
 const SCENARIOS := ["spawn", "gameplay", "all", "practice"] + STORIES
@@ -367,6 +367,8 @@ func _story(story: String) -> void:
 			await _fall_story()
 		"lava":
 			await _lava_story()
+		"flips":
+			await _flip_story()
 		"animation":
 			await _animation_story()
 		"spin-landing":
@@ -479,6 +481,42 @@ func _skater_pose(label: String, expected: StringName) -> bool:
 		{"expected": expected, "actual": actual, "state": _snapshot()})
 
 
+func _flip_story() -> void:
+	if not await _load_level("res://levels/sunset.ssk"):
+		return
+	var sim := _sim()
+	var score := 0
+	for kind in TrickRun.Kind.values():
+		var label: String = TrickRun.NAMES[kind]
+		_key(KEY_SPACE, true)
+		await _ticks(16)
+		_key(KEY_SPACE, false)
+		await _ticks(8)
+		_check(label + ":starts_as_ollie", sim.tricks.active == TrickRun.Kind.OLLIE, _snapshot())
+		_skater_pose(label + ":slide", SkaterAnimationController.OLLIE)
+		match kind:
+			TrickRun.Kind.KICKFLIP:
+				_pad(JOY_BUTTON_X, true)
+			TrickRun.Kind.TRE_FLIP:
+				_key(KEY_W, true)
+				_key(KEY_F, true)
+			TrickRun.Kind.DOUBLE_KICKFLIP:
+				_key(KEY_S, true)
+				_key(KEY_F, true)
+		await _ticks(2)
+		_key(KEY_W, false)
+		_key(KEY_S, false)
+		_key(KEY_F, false)
+		_pad(JOY_BUTTON_X, false)
+		_check(label + ":air_input", sim.tricks.active == kind, _snapshot())
+		await _ticks(11)
+		await _capture("air-" + label.replace(" ", "-"), func(): return sim.state.is_airborne())
+		var landed := await _until(func(): return sim.state.is_grounded(), 65)
+		score += TrickRun.POINTS[kind]
+		_check(label + ":clean_landing", landed and sim.tricks.score == score and not sim.state.falling, _snapshot())
+		await _ticks(24)
+
+
 func _animation_story() -> void:
 	if not await _load_level(FIXTURES + "flat.ssk"):
 		return
@@ -511,7 +549,11 @@ func _animation_story() -> void:
 	await _capture("skater-held-charge")
 	_key(KEY_SPACE, false)
 	await _ticks(5)
-	_skater_pose("pop", SkaterAnimationController.KICKFLIP)
+	_skater_pose("pop", SkaterAnimationController.OLLIE)
+	_key(KEY_F, true)
+	await _ticks(1)
+	_key(KEY_F, false)
+	_skater_pose("flip", SkaterAnimationController.KICKFLIP)
 	await _capture("skater-pop")
 	var inverted := await _until(func(): return sim.state.is_airborne() and presenter._board.global_basis.y.y < -0.5, 25)
 	_check("skater:ollie_turns_visible_deck_over", inverted, _snapshot())
@@ -877,7 +919,12 @@ func _touch_tricks_story() -> void:
 	_touch("OllieButton", false, 1)
 	await _ticks(1)
 	_check("touch:ollie_off_rail", sim.state.is_airborne() and sim.state.velocity.z > 0.0, _snapshot())
-	_skater_pose("touch_rail_ollie", SkaterAnimationController.KICKFLIP)
+	_skater_pose("touch_rail_ollie", SkaterAnimationController.OLLIE)
+	await _ticks(6)
+	_touch("FlipButton", true, 3)
+	await _ticks(2)
+	_touch("FlipButton", false, 3)
+	_skater_pose("touch_rail_flip", SkaterAnimationController.KICKFLIP)
 
 	for button in ["SpinLeftButton", "SpinRightButton"]:
 		if not await _load_level(FIXTURES + "spin_landing.ssk"):

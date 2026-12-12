@@ -15,7 +15,10 @@ const FALL := &"fall"
 const REQUIRED := [RIDE, CHARGE, CHARGE_HOLD, OLLIE, KICKFLIP, AIR, LAND, GRIND, FALL]
 # The steep snap needs clearance under the tail. One- and two-tick taps
 # use the level-board air pose; stronger launches can play the whole snap.
-const MIN_SNAP_SPEED := 280.0
+const MIN_SNAP_SPEED := TrickRun.MIN_SNAP_SPEED
+
+var _trick := TrickRun.NONE
+var _flip_progress := 0.0
 
 var pose_name: StringName = &""
 var elapsed: float = 0.0
@@ -49,7 +52,8 @@ func reset() -> void:
 
 
 func tick(delta: float, airborne: bool, falling: bool, charge: float,
-		popped: bool, grinding: bool, vertical_velocity: float, free_air := true) -> void:
+		popped: bool, grinding: bool, vertical_velocity: float,
+		tricks: TrickRun = null) -> void:
 	if _player == null:
 		return
 	if falling:
@@ -60,9 +64,8 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 		elif vertical_velocity > 0.0 and _previous_vertical_speed <= 0.0:
 			_ollie_launch_speed = 0.0
 		var snap := _ollie_launch_speed >= MIN_SNAP_SPEED
-		var flip := (popped and not _was_airborne) or (not popped and pose_name == KICKFLIP)
-		if free_air and snap and flip:
-			_transition(KICKFLIP, 0.035)
+		if tricks != null and tricks.active not in [TrickRun.NONE, TrickRun.Kind.OLLIE]:
+			_transition(KICKFLIP, 0.055)
 		elif vertical_velocity > 0.0 and snap:
 			_transition(OLLIE, 0.035)
 		else:
@@ -92,7 +95,9 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 			_sample_progress(1.0 - vertical_velocity / _ollie_launch_speed)
 		KICKFLIP:
 			# One roll spans the full ballistic arc. Hold the catch over a lower landing.
-			_sample_progress(0.5 * (1.0 - vertical_velocity / _ollie_launch_speed))
+			_trick = tricks.active
+			_flip_progress = tricks.progress
+			_sample_progress(_flip_progress)
 		AIR:
 			# A popped descent opens the tuck over its own arc. Ride-offs use fall speed.
 			var descent_speed := _ollie_launch_speed if _ollie_launch_speed > 0.0 else 650.0
@@ -101,6 +106,19 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 				# A tap only needs a shallow tuck on its way to the contact pose.
 				extension = lerpf(0.7, 1.0, extension)
 			_sample_progress(extension)
+
+
+func board_rotation(authored: Basis) -> Basis:
+	if pose_name != KICKFLIP:
+		return authored
+	# The clip flicks at frame 12 and finishes its roll at frame 41 of 60.
+	var turn := TAU * smoothstep(12.0 / 60.0, 41.0 / 60.0, _flip_progress)
+	match _trick:
+		TrickRun.Kind.TRE_FLIP:
+			return Basis(Vector3.UP, turn) * authored
+		TrickRun.Kind.DOUBLE_KICKFLIP:
+			return authored * Basis(Vector3.RIGHT, -turn)
+	return authored
 
 
 func _sample_progress(fraction: float) -> void:

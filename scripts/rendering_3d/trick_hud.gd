@@ -1,0 +1,81 @@
+extends CanvasLayer
+## Read the completed tick, including one-tick awards even at low render FPS.
+
+const BOLD := preload("res://assets/fonts/DejaVuSans-Bold.ttf")
+const MINT := Color("#70ffd0")
+const GOLD := Color("#ffcf57")
+const INK := Color("#10182e")
+@onready var player: Node = $"../Player"
+@onready var touch: TouchControls = $"../TouchControls"
+var _caption := Label.new()
+var _score := Label.new()
+var _charge := ColorRect.new()
+var _card := PanelContainer.new()
+var _feedback := 0.0
+
+
+func _ready() -> void:
+	layer = 23
+	process_physics_priority = 12
+	add_child(_card)
+	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_card.offset_top = -36
+	_card.offset_bottom = -36
+	var style := UiChrome.button_style(INK, INK)
+	style.set_corner_radius_all(5)
+	style.border_color = MINT
+	style.set_border_width_all(0)
+	style.border_width_left = 5
+	_card.add_theme_stylebox_override("panel", style)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	_card.add_child(row)
+	for label in [_caption, _score]:
+		row.add_child(label)
+		label.add_theme_font_override("font", BOLD)
+		label.add_theme_font_size_override("font_size", 19)
+	_score.add_theme_color_override("font_color", GOLD)
+	_charge.color = GOLD
+	_charge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_charge)
+
+
+func _physics_process(delta: float) -> void:
+	var sim: PlayerSim = player.get_sim()
+	if sim == null:
+		return
+	var run := sim.tricks
+	_feedback = maxf(0.0, _feedback - delta)
+	_score.text = "%05d" % run.score
+	var active := run.active != TrickRun.NONE
+	if sim.state.falling or not sim.state.alive:
+		_feedback = 0
+		visible = false
+		return
+	visible = true
+	if run.award > 0:
+		var spin := "%d° " % (run.half_turns * 180) if run.half_turns else ""
+		_show(spin + TrickRun.NAMES[run.landed] + "   +" + str(run.award), MINT)
+		_feedback = 1.0
+	elif run.too_late:
+		_show("Flip earlier", GOLD)
+		_feedback = 0.45
+	elif _feedback <= 0.0 or (active and run.active != TrickRun.Kind.OLLIE):
+		var flip := "Flip" if touch.is_overlay_active() else ("Square" if GameSession.using_gamepad else "F")
+		if active:
+			var hint := "   ·   %s to kickflip" % flip if run.active == TrickRun.Kind.OLLIE else ""
+			_show(TrickRun.NAMES[run.active] + hint, GOLD)
+		else:
+			var pop := "Ollie" if touch.is_overlay_active() else ("Cross" if GameSession.using_gamepad else "Space")
+			_show("%s  Ollie     %s  Kickflip" % [pop, flip], Color.WHITE)
+	_card.pivot_offset = _card.size * 0.5
+	_card.scale = Vector2.ONE * (1.0 + 0.12 * smoothstep(0.82, 1.0, _feedback))
+	_charge.position = _card.position + Vector2(0, _card.size.y)
+	_charge.size = Vector2(_card.size.x * sim.ollie_charge, 4)
+
+
+func _show(text: String, color: Color) -> void:
+	_caption.text = text
+	_caption.add_theme_color_override("font_color", color)

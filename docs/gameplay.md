@@ -117,13 +117,21 @@ low-poly skater (`assets/characters/ssk_skater.glb`) on a red **nose** / blue
 **tail** board. The capsule remains the fallback for an unassigned skinned rider.
 `SkaterAnimationController` observes completed physics ticks and blends riding,
 charge crouch, successful ollie pop, airborne, landing and grind clips. The fall clip serves as a fallback for rigs without the crash joints.
-Holding Ollie lowers the rider into a crouch. Releasing a charged ollie from
-the ground, a ramp or a rail into free air currently plays Kickflip V3. The front
-shoe flicks past the nose as the deck rolls once. The rear shoe catches it first
-and the front shoe settles over the bolts before touchdown. The clip follows
-the simulated flight from release through the apex to landing. Very low taps
-keep the board level for tail clearance. Ride-offs, hangs and transfers keep
-their existing air poses. The pause menu stops the animation clock.
+Holding Ollie lowers the rider into a crouch. Release for a plain ollie.
+After popping into free air from the ground, a ramp or a rail, tap **F** /
+**Square** / **Flip** for a kickflip. Hold up (W) or down (S) at that press for
+a tre flip or double kickflip. Steering still applies. A fresh press on the
+release tick also works. Holding Flip before release does not queue a trick.
+
+`TrickRun` accepts one flip per pop and estimates time back to launch height.
+Allow 0.29 s for a kickflip and 0.42 s for a compound flip. Very low taps
+keep the board level. Hangs, transfers and ride-offs retain their air poses.
+The board follows the rider's baked flick and catch with an extra yaw or roll
+for compound flips. Landing after the catch awards 50 / 100 / 250 / 300 points
+for ollie / kickflip / tre flip / double kickflip, plus 100 per half-turn.
+A fall, lava or early contact cancels the trick. The total lasts for one park
+session. Recording format v2 includes flip edges and trick state. Version 1
+recordings cannot be replayed in this build.
 
 Board yaw is presentation-owned and independent of facing; hang apex co-rotates
 the board, and depth-turn yaw is temporary on both. Hang keeps coping lean.
@@ -185,7 +193,7 @@ Tunable sim values sync into `SimTolerances` / `PlayerSim` each physics tick. Ca
 
 ## Mobile touch controls
 
-When `PlatformCaps.should_show_touch_controls()` is true — native `OS.has_feature("mobile")`, or HTML5 phone/tablet (mobile UA, iPadOS touch, or `(pointer: coarse)`) — `TouchControls` overlays an in-level virtual stick, Ollie, Transfer, Grind, Spin L, Spin R, and Pause. Hold Ollie to charge and release it to jump. Hold Grind near a rail or a spin button in the air. Desktop web stays keyboard-only until a real screen touch enables the pad. Joypad input hides it; a new screen touch restores it. Controls synthesize the same InputMap actions as the keyboard, with separate device ownership. Pausing, hiding, losing focus, or leaving the scene cancels virtual holds while preserving held keyboard/gamepad inputs. Main/pause menus rely on ordinary Buttons (no virtual pad).
+When `PlatformCaps.should_show_touch_controls()` is true — native `OS.has_feature("mobile")`, or HTML5 phone/tablet (mobile UA, iPadOS touch, or `(pointer: coarse)`) — `TouchControls` overlays an in-level virtual stick, Ollie, Flip, Transfer, Grind, Spin L, Spin R, and Pause. Hold Ollie to charge and release it to jump. Hold Grind near a rail or a spin button in the air. Desktop web stays keyboard-only until a real screen touch enables the pad. Joypad input hides it; a new screen touch restores it. Controls synthesize the same InputMap actions as the keyboard, with separate device ownership. Pausing, hiding, losing focus, or leaving the scene cancels virtual holds while preserving held keyboard/gamepad inputs. Main/pause menus rely on ordinary Buttons (no virtual pad).
 
 ### Fall bout
 

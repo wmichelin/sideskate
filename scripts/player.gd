@@ -168,7 +168,8 @@ func _physics_process(_delta: float) -> void:
 	if DebugTools.available and Input.is_action_just_pressed("fall"):
 		_sim.begin_fall()
 	_sim.set_input(
-		wish, action_down, action_edge, ollie_down, ollie_released, rot_l, rot_r, grind_down
+		wish, action_down, action_edge, ollie_down, ollie_released, rot_l, rot_r, grind_down,
+		Input.is_action_just_pressed("flip")
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.
 	_sim.tick(SimTolerances.FIXED_DT)

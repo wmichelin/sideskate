@@ -27,7 +27,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("retry_line"):
 		_change_level(_level.level_path)
-	elif _next_park.visible and event.is_action_pressed("tutorial_next_park"):
+	elif _next_park.visible and event.is_action_pressed("tutorial_next_park") \
+			and not (_player.is_airborne() and event.is_action("flip")):
 		_change_level(GameSession.LAYERS_LEVEL)
 	else:
 		return

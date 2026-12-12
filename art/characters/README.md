@@ -46,8 +46,8 @@ over its bolts. The legs extend for contact, then the knees absorb the
 landing before the wrists settle. The poses use Deckhand Lab’s four-step ollie
 as a reference. [Watch the Short](https://www.youtube.com/shorts/TXai_3tW-N0)
 
-Charged ollies into free air currently use the V3 `kickflip` clip for the entire
-flight. The hips turn toward the nose as the left
+A charged ollie uses `ollie_pop` and `airborne`. An airborne Flip press
+blends into the V3 `kickflip` clip over the remaining flight. The hips turn toward the nose as the left
 knee rises. The lower leg extends forward to flick the nose, then draws back
 over the front bolts. The rear foot catches the tail bolts first on a slightly
 nose-down deck. The lead foot joins before landing. The shoe targets cancel the

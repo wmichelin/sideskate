@@ -1,0 +1,78 @@
+class_name Skateboard
+extends RefCounted
+## Model space is centered on the crash box. +X is the red nose, the grip
+## plane is at half height and the axles sit directly under the stance.
+
+const NOSE := Color("#ff463c")
+const TAIL := Color("#356fff")
+const GRIP := Color("#18213c")
+const MAPLE := Color("#ffcb82")
+const CREAM := Color("#fff6cc")
+const STEEL := Color("#889bba")
+
+
+static func build(size: Vector3) -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.roughness = 0.65
+	surface.set_material(material)
+	for side: float in [-1.0, 1.0]:
+		_deck_half(surface, size, side)
+		var axle := Vector3(side * size.x * 0.26, -size.y * 0.16, 0)
+		_cylinder(surface, axle, size.y * 0.16, size.z * 0.85, STEEL)
+		for edge: float in [-1.0, 1.0]:
+			var wheel := axle + Vector3.BACK * edge * size.z * 0.36
+			_cylinder(surface, wheel, size.y * 0.34, size.z * 0.17, CREAM)
+			_cylinder(surface, wheel, size.y * 0.14, size.z * 0.18, GRIP)
+	return surface.commit()
+
+
+static func _deck_half(st: SurfaceTool, size: Vector3, side: float) -> void:
+	# Longitudinal stations (distance, half-width, kick height).
+	var stations := [Vector3(0, 1, 0), Vector3(0.1, 1, 0), Vector3(0.59, 1, 0),
+		Vector3(0.65, 1, 0), Vector3(0.73, 1, 0), Vector3(0.86, 0.92, 0.16),
+		Vector3(0.95, 0.68, 0.27), Vector3(1, 0.34, 0.32)]
+	var color := NOSE if side > 0 else TAIL
+	var ply := Vector3.DOWN * size.y * 0.24
+	var a := Vector3.ZERO
+	var b := Vector3.ZERO
+	for i in stations.size():
+		var station: Vector3 = stations[i]
+		var c := Vector3(side * station.x * 0.5, 0.5 + station.z, station.y * 0.5) * size
+		var d := Vector3(c.x, c.y, -c.z)
+		if i > 0:
+			var grip := (CREAM if i == 3 else GRIP) if i <= 4 else color
+			_quad(st, a, b, d, c, grip)
+			_quad(st, a + ply, b + ply, d + ply, c + ply, CREAM if i in [1, 3] else color)
+			_quad(st, a, c, c + ply, a + ply, MAPLE)
+			_quad(st, b, d, d + ply, b + ply, MAPLE)
+		a = c
+		b = d
+	_quad(st, a, b, b + ply, a + ply, MAPLE)
+
+
+static func _cylinder(st: SurfaceTool, center: Vector3, radius: float, width: float, color: Color) -> void:
+	var front := center + Vector3.FORWARD * width * 0.5
+	var back := center - Vector3.FORWARD * width * 0.5
+	for i in 12:
+		var a := Vector3.RIGHT.rotated(Vector3.BACK, TAU * i / 12.0) * radius
+		var b := Vector3.RIGHT.rotated(Vector3.BACK, TAU * (i + 1) / 12.0) * radius
+		_quad(st, front + a, front + b, back + b, back + a, color)
+		_triangle(st, front, front + b, front + a, color)
+		_triangle(st, back, back + a, back + b, color)
+
+
+static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
+	_triangle(st, a, b, c, color)
+	_triangle(st, a, c, d, color)
+
+
+static func _triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
+	st.set_color(color)
+	st.set_normal((c - a).cross(b - a).normalized())
+	st.add_vertex(a)
+	st.add_vertex(b)
+	st.add_vertex(c)
