@@ -5,7 +5,7 @@ const DT := 1.0 / 60.0
 
 
 func cases() -> Array:
-	return ["charge_holds_and_cancels", "successful_ollie_and_landing", "hang_ollie_clock_follows_launch", "kickflip_follows_flat_flight", "charged_ramp_ollie_flips", "kickflip_roll_and_catch", "kickflip_front_leg_tracks_nose", "short_ollies_clear_the_floor", "ride_off_and_fall_recovery", "planted_feet_and_board", "pop_slides_with_rear_foot_planted", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
+	return ["charge_holds_and_cancels", "successful_ollie_and_landing", "hang_ollie_clock_follows_launch", "kickflip_follows_flat_flight", "charged_ramp_ollie_flips", "kickflip_roll_and_catch", "airborne_flip_rotations", "kickflip_front_leg_tracks_nose", "short_ollies_clear_the_floor", "ride_off_and_fall_recovery", "planted_feet_and_board", "pop_slides_with_rear_foot_planted", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
 
 
 func run() -> bool:
@@ -254,6 +254,45 @@ func kickflip_roll_and_catch() -> bool:
 			"The board must roll once toward its toe edge about its longitudinal axis")
 	ok = _check(cleared_inversion, "Both feet must lift clear while the deck is upside down") and ok
 	ok = _check(rear_first and caught, "The rear sole must catch first, with both soles seated before landing") and ok
+	f.node.free()
+	return ok
+
+
+func airborne_flip_rotations() -> bool:
+	var f := _fixture()
+	var controller: SkaterAnimationController = f.controller
+	var skeleton: Skeleton3D = f.skeleton
+	var marker := _bone(skeleton, "board_pose")
+	var ok := true
+	for kind in TrickRun.Kind.values():
+		var sim := PlayerSim.new()
+		sim.setup_from_path("res://tests/levels/runtime/flat.ssk")
+		controller.reset()
+		var roll := 0.0
+		var yaw := 0.0
+		var deck := Basis.IDENTITY
+		for tick in 70:
+			var flip: bool = tick == 24 and kind != TrickRun.Kind.OLLIE
+			var depth: float = [0.0, 0.0, 1.0, -1.0][kind] if flip else 0.0
+			sim.set_input(Vector2(0, depth), false, false, tick < 16, tick == 16,
+					false, false, false, flip)
+			sim.tick()
+			if tick > 16 and sim.state.is_grounded():
+				break
+			controller.tick(DT, sim.state.is_airborne(), false, sim.ollie_charge,
+					sim.ollie_just_popped, false, sim.state.velocity.z, sim.tricks)
+			sim.ollie_just_popped = false
+			deck = controller.board_rotation(Skateboard.marker_rotation(skeleton, marker))
+			# Remove the shove and nose pitch to measure rotation around the long axis.
+			yaw += angle_difference(yaw, atan2(-deck.x.z, deck.x.x))
+			var level := Basis(Vector3.UP, -yaw) * deck
+			var normal := Quaternion(level.x.normalized(), Vector3.RIGHT) * level.y
+			roll += angle_difference(roll, atan2(normal.z, normal.y))
+		var rolls := 2 if kind == TrickRun.Kind.DOUBLE_KICKFLIP else int(kind != TrickRun.Kind.OLLIE)
+		var turns := int(kind == TrickRun.Kind.TRE_FLIP)
+		ok = _check(absf(roll + TAU * rolls) < 0.08 and absf(yaw - TAU * turns) < 0.08
+				and deck.y.y > 0.99, "%s roll %.2f, yaw %.2f, must finish upright" % [
+					TrickRun.NAMES[kind], roll, yaw]) and ok
 	f.node.free()
 	return ok
 
