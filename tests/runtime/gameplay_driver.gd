@@ -940,21 +940,34 @@ func _grind_story() -> void:
 
 
 func _touch_tricks_story() -> void:
-	if not await _load_level(FIXTURES + "rail.ssk"):
+	if not await _load_level(GameSession.SUNSET_LEVEL):
 		return
 	var sim := _sim()
+	await _ticks(10)
+	await _capture("touch-controls")
+	_touch("OllieButton", true, 1)
+	await _ticks(18)
+	_drag_to_button("FlipButton", 1)
+	await _ticks(1)
+	_check("touch:slide_to_flip", sim.state.is_airborne() and sim.tricks.active == TrickRun.Kind.KICKFLIP, _snapshot())
+	_touch("FlipButton", false, 1)
+	var landed := await _until(func(): return sim.state.is_grounded(), 90)
+	_check("touch:slide_lands", landed and sim.tricks.landed == TrickRun.Kind.KICKFLIP, _snapshot())
+
+	if not await _load_level(FIXTURES + "rail.ssk"):
+		return
+	sim = _sim()
 	_touch("OllieButton", true, 1)
 	await _ticks(18)
 	_check("touch:charged", sim.ollie_charge > 0.99, _snapshot())
-	_touch("OllieButton", false, 1)
-	_touch("GrindButton", true, 2)
+	_drag_to_button("GrindButton", 1)
 	_touch("StickBase", true, 0, Vector2(0, -135))
 	await _ticks(7)
 	_touch("StickBase", false, 0)
 	var reached := await _until(func(): return sim.state.is_grinding(), 90)
 	if not _check("touch:rail_mount", reached, _snapshot()):
 		return
-	_touch("GrindButton", false, 2)
+	_touch("GrindButton", false, 1)
 	await _ticks(20)
 	_checkpoint("touch_grind")
 	await _capture("touch-grind")
@@ -988,6 +1001,14 @@ func _touch_tricks_story() -> void:
 		_check("touch:" + button + ":land", reached and not sim.state.falling, _snapshot())
 		_checkpoint("touch_land_" + button)
 		await _ticks(20)
+
+
+func _drag_to_button(button: String, index: int) -> void:
+	var control := get_tree().current_scene.get_node("TouchControls").get_node("%" + button) as Control
+	var event := InputEventScreenDrag.new()
+	event.position = get_viewport().get_final_transform() * control.get_global_rect().get_center()
+	event.index = index
+	_events.append(event)
 
 
 func _touch(button: String, down: bool, index: int, offset := Vector2.ZERO) -> void:

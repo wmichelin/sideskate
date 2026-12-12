@@ -12,6 +12,7 @@ var _old_accumulated: bool
 func cases() -> Array:
 	return ["safe_area_respects_letterboxing", "pause_cancels_and_resumes", "touch_restores_after_gamepad", "cancel_preserves_physical_input", "focus_and_visibility_cancel", "teardown_releases_owned_actions",
 		"trick_buttons_accept_independent_holds", "trick_input_cancels_on_focus_loss",
+		"slide_from_ollie", "slide_respects_lesson_and_other_fingers", "stick_keeps_first_finger",
 		"second_controller_steers_and_ollies"]
 
 
@@ -56,6 +57,15 @@ func _finger(control: String, down: bool, index: int = 0, offset := Vector2.ZERO
 	var event := InputEventScreenTouch.new()
 	event.position = node.get_global_rect().get_center() + offset
 	event.pressed = down
+	event.index = index
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+func _drag(control: String, index: int, offset := Vector2.ZERO) -> void:
+	var node := _touch.get_node("%" + control) as Control
+	var event := InputEventScreenDrag.new()
+	event.position = node.get_global_rect().get_center() + offset
 	event.index = index
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
@@ -204,6 +214,61 @@ func trick_input_cancels_on_focus_loss() -> bool:
 	_finger("GrindButton", true, 1)
 	ok = _check(Input.is_action_pressed("grind"), "A fresh grind touch must work after focus returns") and ok
 	_finger("GrindButton", false, 1)
+	_teardown()
+	return ok
+
+
+func slide_from_ollie() -> bool:
+	_setup()
+	_finger("StickBase", true, 0, Vector2(100, 0))
+	var ok := true
+	for pair in [["FlipButton", "flip"], ["GrindButton", "grind"]]:
+		_finger("OllieButton", true, 1)
+		var target: Control = _touch.get_node("%" + pair[0])
+		_drag(pair[0], 1, Vector2(target.size.x / 2 - 3, 0))
+		ok = _check(Input.is_action_pressed("ollie") and not Input.is_action_pressed(pair[1]),
+				"Grazing the rim must preserve the charge") and ok
+		_drag(pair[0], 1)
+		ok = _check(not Input.is_action_pressed("ollie") and Input.is_action_pressed(pair[1])
+				and Input.is_action_pressed("move_right"), "Sliding into %s must pop and keep steering" % pair[1]) and ok
+		_drag("OllieButton", 1)
+		ok = _check(Input.is_action_pressed(pair[1]) and not Input.is_action_pressed("ollie"),
+				"The new hold must survive drift") and ok
+		_finger("OllieButton", false, 1)
+		ok = _check(not Input.is_action_pressed(pair[1]), "Lifting must release the new hold") and ok
+	_finger("StickBase", false)
+	_teardown()
+	return ok
+
+
+func slide_respects_lesson_and_other_fingers() -> bool:
+	_setup()
+	_touch.show_lesson(TouchControls.Lesson.RAIL)
+	_finger("OllieButton", true, 1)
+	_drag("FlipButton", 1)
+	var ok := _check(Input.is_action_pressed("ollie") and not Input.is_action_pressed("flip"),
+			"A hidden button must not take an ollie")
+	_finger("GrindButton", true, 2)
+	_drag("GrindButton", 1)
+	_finger("GrindButton", false, 1)
+	ok = _check(Input.is_action_pressed("grind") and not Input.is_action_pressed("ollie"),
+			"Another finger still owns grind") and ok
+	_finger("GrindButton", false, 2)
+	_teardown()
+	return ok
+
+
+func stick_keeps_first_finger() -> bool:
+	_setup()
+	_finger("StickBase", true, 0, Vector2(100, -10))
+	_finger("StickBase", true, 1, Vector2(-100, 0))
+	_finger("StickBase", false, 1)
+	var ok := _check(Input.get_action_strength("move_right") > 0.5 and not Input.is_action_pressed("move_up"),
+			"Keep a straight line despite slight drift or another finger")
+	_drag("StickBase", 0, Vector2(90, -90))
+	ok = _check(Input.is_action_pressed("move_right") and Input.is_action_pressed("move_up"),
+			"Deliberate diagonal steering must still work") and ok
+	_finger("StickBase", false, 0)
 	_teardown()
 	return ok
 

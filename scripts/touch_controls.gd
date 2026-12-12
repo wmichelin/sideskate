@@ -5,6 +5,8 @@ extends CanvasLayer
 const _PlatformCaps := preload("res://scripts/platform_caps.gd")
 
 const STICK_DEADZONE := 0.15
+## A small vertical wobble while rolling straight should not steer off a rail.
+const STRAIGHT_TOLERANCE := 0.15
 const JOYPAD_MOTION_DEADZONE := 0.25
 const MOVE_LEFT := &"move_left"
 const MOVE_RIGHT := &"move_right"
@@ -50,6 +52,8 @@ static func axes_from_stick(v: Vector2, deadzone: float = STICK_DEADZONE) -> Dic
 	if length <= deadzone:
 		return out
 	var n := v / length
+	if absf(n.y) < STRAIGHT_TOLERANCE:
+		n = Vector2(signf(n.x), 0.0)
 	var mag := clampf((length - deadzone) / maxf(1.0 - deadzone, 0.0001), 0.0, 1.0)
 	var scaled := n * mag
 	if scaled.x < 0.0:
@@ -73,8 +77,7 @@ func _ready() -> void:
 	for action: StringName in ACTION_BUTTONS:
 		var button := get_node(ACTION_BUTTONS[action]) as Button
 		_style_hit_button(button, 30 if action == &"ollie" else 22)
-		# Gameplay holds belong to individual fingers until they lift, including
-		# when they drift off the button. Avoid GUI mouse emulation and its click timer.
+		# Track fingers directly to avoid GUI mouse emulation and its click timer.
 		button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.toggle_mode = true
 		_action_buttons[action] = button
@@ -126,6 +129,10 @@ func _input(event: InputEvent) -> void:
 		if _handle_action_pointer(event.index, event.position, event.pressed and not event.canceled):
 			get_viewport().set_input_as_handled()
 			return
+	elif event is InputEventScreenDrag and _finger_actions.has(event.index):
+		_slide_from_ollie(event.index, event.position)
+		get_viewport().set_input_as_handled()
+		return
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.device != InputEvent.DEVICE_ID_EMULATION and _handle_action_pointer(-2, event.position, event.pressed):
 			get_viewport().set_input_as_handled()
@@ -160,6 +167,19 @@ func _handle_action_pointer(index: int, position: Vector2, down: bool) -> bool:
 				_set_action(action, true)
 				return true
 	return false
+
+
+## Move one thumb from charge to a trick. Cross well into the target before
+## releasing Ollie. Once there, keep the new hold even if the finger drifts.
+func _slide_from_ollie(index: int, position: Vector2) -> void:
+	if _finger_actions[index] != &"ollie":
+		return
+	for action in [&"flip", &"grind"]:
+		var button := _action_buttons[action]
+		if button.is_visible_in_tree() and button.get_global_rect().grow(-16).has_point(position):
+			_handle_action_pointer(index, position, false)
+			_handle_action_pointer(index, position, true)
+			return
 
 
 func show_lesson(lesson: Lesson) -> void:
@@ -270,7 +290,9 @@ func _on_stick_gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
-		if st.pressed:
+		if st.pressed and not st.canceled:
+			if _stick_active:
+				return
 			_stick_active = true
 			_stick_touch_index = st.index
 			_update_stick_from_local(st.position)
@@ -290,9 +312,11 @@ func _on_stick_gui_input(event: InputEvent) -> void:
 	# Mouse fallback for editor / forced desktop tests
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if mb.button_index != MOUSE_BUTTON_LEFT:
+		if mb.device == InputEvent.DEVICE_ID_EMULATION or mb.button_index != MOUSE_BUTTON_LEFT:
 			return
 		if mb.pressed:
+			if _stick_active:
+				return
 			_stick_active = true
 			_stick_touch_index = -2
 			_update_stick_from_local(mb.position)
