@@ -51,3 +51,33 @@ The Simulator uses the Compatibility renderer with reduced 3D resolution, smalle
 shadows and no MSAA to limit software rendering costs. These overrides only
 apply to the simulator export. Check graphics performance and
 multi-finger controls on a physical device before inviting testers.
+
+## TestFlight
+
+First verify the archive locally. This works without an Apple account and
+produces an unsigned archive that cannot be installed or uploaded.
+
+```sh
+python3 tools/ios.py archive
+```
+
+For distribution, sign in to **Xcode → Settings → Apple Accounts** with an
+active [Apple Developer Program](https://developer.apple.com/programs/enroll/)
+team. Register the explicit bundle ID under that team, then create the matching
+iOS app in [App Store Connect](https://appstoreconnect.apple.com/apps).
+Use the registered identifier for every build of the same app.
+
+The following command creates a fresh signed device archive and **uploads it to
+Apple**. Set `TEAM_ID` to the team's ten-character ID. Choose an unused,
+increasing build number and pass `--bundle-id` if you changed the identifier.
+Xcode automatic signing can create signing assets on the selected team.
+
+```sh
+python3 tools/ios.py testflight --team "$TEAM_ID" --build 1
+```
+
+Each run keeps its archive and logs under `build/ios/archives/`. If the upload
+times out, check [build status](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/)
+before retrying. After processing, complete any required export compliance
+questions and add the build to the intended [TestFlight group](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/).
+The script does not invite testers or submit an App Store release.

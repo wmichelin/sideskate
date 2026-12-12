@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import platform
 import plistlib
 from pathlib import Path
@@ -89,29 +90,82 @@ def verify_app(app: Path, platform: str, bundle_id: str, build: str) -> None:
     print(f"PASS: {info['CFBundleShortVersionString']} ({build}) {app}")
 
 
-def main() -> None:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["device", "simulator"])
+    parser.add_argument("action", choices=["device", "simulator", "archive", "testflight"],
+                        help="Local builds are unsigned. Only testflight signs and uploads to Apple.")
     parser.add_argument("--bundle-id", default=BUNDLE_ID)
-    parser.add_argument("--build", default="1")
-    args = parser.parse_args()
+    parser.add_argument("--build", help="Positive build number. Required for TestFlight.")
+    parser.add_argument("--team", default="", help="Apple Developer Program team ID for TestFlight")
+    args = parser.parse_args(argv)
+    if args.action == "testflight":
+        if args.team == UNSIGNED or not re.fullmatch(r"[A-Z0-9]{10}", args.team):
+            parser.error("TestFlight requires --team with your 10-character developer team ID")
+        if args.build is None:
+            parser.error("TestFlight requires an explicit --build number")
+    elif args.team:
+        parser.error("--team is only used with testflight")
+    if args.build is None:
+        args.build = "1"
     if not re.fullmatch(r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", args.bundle_id):
         parser.error("Expected a reverse-DNS bundle identifier")
     if not re.fullmatch(r"[1-9][0-9]*", args.build):
         parser.error("Use a positive integer build number")
+    return args
+
+
+def upload(archive: Path, team: str) -> None:
+    options = archive.parent / "ExportOptions.plist"
+    options.write_bytes(plistlib.dumps({
+        "method": "app-store-connect",
+        "destination": "upload",
+        "signingStyle": "automatic",
+        "teamID": team,
+        "manageAppVersionAndBuildNumber": False,
+        "uploadSymbols": True,
+    }))
+    command = ["xcodebuild", "-exportArchive", "-archivePath", str(archive),
+               "-exportOptionsPlist", str(options), "-exportPath", str(archive.parent / "export"),
+               "-allowProvisioningUpdates"]
+    log = archive.parent / "upload.log"
+    if check.run(command, log, 1800, godot.engine_env()):
+        raise RuntimeError(f"Xcode upload failed. See {log}")
+    print("Upload complete. Check processing status in App Store Connect → TestFlight.")
+
+
+def main() -> None:
+    args = parse_args()
     simulator = args.action == "simulator"
-    project = prepare_project("", args.bundle_id, args.build, simulator)
+    publish = args.action == "testflight"
+    project = prepare_project(args.team, args.bundle_id, args.build, simulator)
     print(f"Xcode project: {project}", flush=True)
     sdk = "iphonesimulator" if simulator else "iphoneos"
     destination = "generic/platform=iOS Simulator" if simulator else "generic/platform=iOS"
     data = OUTPUT / "DerivedData"
     command = ["xcodebuild", "-project", str(project), "-scheme", "SideSkate", "-configuration", "Release",
-               "-destination", destination, "-derivedDataPath", str(data), "CODE_SIGNING_ALLOWED=NO", "build"]
+               "-destination", destination, "-derivedDataPath", str(data)]
+    command.append("-allowProvisioningUpdates" if publish else "CODE_SIGNING_ALLOWED=NO")
     log = LOGS / f"{args.action}.log"
+    if args.action == "archive" or publish:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        folder = OUTPUT / "archives" / f"{args.action}-{args.build}-{stamp}"
+        folder.mkdir(parents=True)
+        archive = folder / "SideSkate.xcarchive"
+        command.extend(["-archivePath", str(archive), "archive"])
+        app = archive / "Products/Applications/SideSkate.app"
+        log = folder / "archive.log"
+    else:
+        command.append("build")
+        app = data / "Build/Products" / f"Release-{sdk}" / "SideSkate.app"
     if check.run(command, log, 600, godot.engine_env()):
         raise RuntimeError(f"Xcode build failed. See {log}")
-    app = data / "Build/Products" / f"Release-{sdk}" / "SideSkate.app"
     verify_app(app, sdk, args.bundle_id, args.build)
+    if publish:
+        subprocess.run(["codesign", "--verify", "--strict", str(app)], check=True)
+        properties = plistlib.loads((archive / "Info.plist").read_bytes())["ApplicationProperties"]
+        if properties.get("Team") != args.team:
+            raise RuntimeError("Archive team differs from the requested signing team")
+        upload(archive, args.team)
 
 
 if __name__ == "__main__":
