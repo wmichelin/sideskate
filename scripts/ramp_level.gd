@@ -6,7 +6,7 @@ const _PerspectiveMath := preload("res://scripts/perspective_math.gd")
 const ContactMath := preload("res://scripts/contact_math.gd")
 const _LevelGeometry := preload("res://scripts/mesh/level_geometry.gd")
 
-@export var level_path: String = "res://levels/layers.ssk"
+@export var level_path: String = GameSession.SUNSET_LEVEL
 
 @export_group("World scale")
 ## Logical units per ASCII column. Level width = columns × this.

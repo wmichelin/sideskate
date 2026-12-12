@@ -6174,7 +6174,7 @@ func _l0_floor_ollie_remounts_same_pad() -> bool:
 	# Regression: launch-pad edge-leave corridor must not block same-pad ollie
 	# lands (L0 floor support_top was Corridor'd → fall-through).
 	var sim := PlayerSim.new()
-	if not sim.setup_from_path("res://levels/layers.ssk"):
+	if not sim.setup_from_path("res://debug_levels/layered_demo.ssk"):
 		push_error("l0 ollie remount: setup")
 		return false
 	var floor_id := ""
@@ -6248,7 +6248,7 @@ func _l1_floor_leave_falls_into_lava_hole() -> bool:
 	# layers: L1 floor over the lava gap must free-air leave into the `.` hole
 	# band (then die on L0 lava) — not oscillate remounting the same floor.
 	var sim := PlayerSim.new()
-	if not sim.setup_from_path("res://levels/layers.ssk"):
+	if not sim.setup_from_path("res://debug_levels/layered_demo.ssk"):
 		push_error("l1→lava: setup")
 		return false
 	var cell_h := sim.model.cell_h

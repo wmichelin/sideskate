@@ -14,7 +14,11 @@ func _initialize() -> void:
 	_check("package_mounted", ProjectSettings.load_resource_pack(args[0]))
 	_scan("res://")
 	var expected_levels := args.slice(2)
-	var packaged_levels := DirAccess.get_files_at("res://levels")
+	var packaged_levels: PackedStringArray = []
+	for path in files:
+		if path.ends_with(".ssk"):
+			packaged_levels.append(path.trim_prefix("res://levels/"))
+	packaged_levels.sort()
 	_check("release_catalog", packaged_levels == expected_levels)
 	for level in expected_levels:
 		var path := "res://levels/" + level

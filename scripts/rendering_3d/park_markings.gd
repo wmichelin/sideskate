@@ -7,7 +7,9 @@ const MINT := Color("#6ee6ba")
 const CHALK := Color("#dae3dd")
 
 @onready var level: RampLevel = $"../../RampLevel"
+var crossing_source: PipeSurface
 var crossing_target: PipeSurface
+var release_x: float
 
 
 func _ready() -> void:
@@ -26,10 +28,17 @@ func _rebuild() -> void:
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	paint.set_material(material)
 	var targets: Array = []
-	if level.level_path == "res://levels/offset_demo.ssk":
+	if level.level_path == GameSession.AIR_OUT_LEVEL:
 		targets = SurfaceQuery.new(model).copings_in_direction(
 			model.spawn_x, model.spawn_z, model.spawn_height, 1.0, model.grid_w)
+	crossing_source = model.pipes.get(targets[0].coping.pipe_id) if targets.size() >= 2 else null
 	crossing_target = model.pipes.get(targets[1].coping.pipe_id) if targets.size() >= 2 else null
+	if crossing_source != null:
+		release_x = crossing_source.x_at_theta(model.spawn_z, 0.0) - 4.0 * model.cell_w
+		var half_lane := 2.5 * model.cell_h
+		for x: float in [release_x - 8.0, release_x]:
+			_strip(paint, Vector3(x, model.spawn_z - half_lane, model.spawn_height + 0.55),
+					Vector3(x, model.spawn_z + half_lane, model.spawn_height + 0.55), Vector3(2.4, 0, 0), GOLD)
 	for id in model.all_pipe_ids():
 		var pipe: PipeSurface = model.pipes[id]
 		var color := CHALK.darkened(0.24)

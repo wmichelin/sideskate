@@ -284,7 +284,7 @@ async function desktopSmoke() {
     check(level + ':keyboard_movement_changes_world', movedDifference > 0.005, { changed_fraction: movedDifference });
     if (level === 'first_line') await quitLevel(page, level);
     else await pauseCycle(page, level);
-    if (level === 'layers') {
+    if (level === 'sunset') {
       // Restart at a standstill so other movement cannot satisfy the jump check.
       for (let row = 0; row < index; row++) await press(page, 'ArrowDown');
       await press(page, 'Enter', 1000);
@@ -411,9 +411,9 @@ async function touchSmoke() {
   });
   const page = await boot(context, 'touch');
   const rows = menuRows(await snapshot(page));
-  const layersRow = rows[levels.indexOf('layers')];
-  if (!layersRow) throw new Error('Cannot locate Layers in the release menu');
-  const button = await touchPoint(page, 316, 720 * layersRow);
+  const sunsetRow = rows[levels.indexOf('sunset')];
+  if (!sunsetRow) throw new Error('Cannot locate Sunset Run in the release menu');
+  const button = await touchPoint(page, 316, 720 * sunsetRow);
   await page.touchscreen.tap(button.x, button.y);
   await waitForPark(page);
   const spawn = await snapshot(page, 'touch-spawn');

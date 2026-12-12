@@ -40,7 +40,8 @@ var _stick_touch_index: int = -1
 var _held_actions: Dictionary[StringName, bool] = {}
 var _action_buttons: Dictionary[StringName, Button] = {}
 var _finger_actions: Dictionary[int, StringName] = {}
-var _rail_lesson := false
+enum Lesson { NONE, RAIL, AIR_OUT }
+var _lesson := Lesson.NONE
 
 
 static func axes_from_stick(v: Vector2, deadzone: float = STICK_DEADZONE) -> Dictionary:
@@ -161,13 +162,15 @@ func _handle_action_pointer(index: int, position: Vector2, down: bool) -> bool:
 	return false
 
 
-func show_rail_lesson(enabled: bool) -> void:
-	if _rail_lesson == enabled:
+func show_lesson(lesson: Lesson) -> void:
+	if _lesson == lesson:
 		return
-	_rail_lesson = enabled
-	for action: StringName in [&"transfer", &"rotate_left", &"rotate_right"]:
-		_action_buttons[action].visible = not enabled
-		if enabled:
+	_lesson = lesson
+	for action: StringName in _action_buttons:
+		var show_button := lesson == Lesson.NONE or (lesson == Lesson.RAIL and action in [&"ollie", &"grind"]) \
+				or (lesson == Lesson.AIR_OUT and action == &"transfer")
+		_action_buttons[action].visible = show_button
+		if not show_button:
 			for finger in _finger_actions.keys():
 				if _finger_actions[finger] == action:
 					_finger_actions.erase(finger)

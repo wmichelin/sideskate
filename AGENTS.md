@@ -78,7 +78,7 @@ errors, invariant diagnostics and non-boolean results fail the gate.
 
 Use `./tools/check.sh all` for tests, all gameplay stories and the five required
 render gates. Use `./tools/check.sh gameplay --scenario all` for real input/menu
-verification, or `--level res://levels/offset_demo.ssk --scenario spawn` for a
+verification, or `--level res://levels/sunset.ssk --scenario spawn` for a
 playable map. Inputs and gameplay assertions belong to physics ticks; capture
 only after the requested state and a rendered frame. The normal follow camera
 must remain active. Do not set presentation transforms to manufacture a scenario.

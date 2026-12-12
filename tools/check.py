@@ -218,7 +218,9 @@ def gameplay(binary: str, out: Path, args, env: dict[str, str], *, capture_only=
 
 
 def release_levels() -> list[str]:
-    levels = sorted(path.name for path in (ROOT / "levels").glob("*.ssk") if not path.name.startswith("_"))
+    directory = ROOT / "levels"
+    levels = sorted(path.relative_to(directory).as_posix() for path in directory.rglob("*.ssk")
+                    if not path.name.startswith("_"))
     if not levels:
         raise RuntimeError("No playable levels found for the release")
     return levels

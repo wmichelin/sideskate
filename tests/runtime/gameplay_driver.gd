@@ -386,7 +386,7 @@ func _story(story: String) -> void:
 
 
 func _wall_return_story() -> void:
-	if not await _load_level("res://levels/layers.ssk"):
+	if not await _load_level("res://debug_levels/layered_demo.ssk"):
 		return
 	var sim := _sim()
 	# Skate off the upper run into the left bowl and toward the middle deck span.
@@ -487,7 +487,7 @@ func _skater_pose(label: String, expected: StringName) -> bool:
 
 
 func _flip_story() -> void:
-	if not await _load_level("res://levels/sunset.ssk"):
+	if not await _load_level(GameSession.SUNSET_LEVEL):
 		return
 	var sim := _sim()
 	var score := 0
@@ -690,36 +690,12 @@ func _deck_transfer_story(story: String) -> void:
 
 
 func _offset_acid_story() -> void:
-	const LEVEL := "res://levels/offset_demo.ssk"
-	await _release_all()
-	_stop_recording()
-	GameSession.return_to_menu()
-	if not await _scene_ready(GameSession.MENU_SCENE):
+	if not await _load_level("res://debug_levels/offset_demo.ssk"):
 		return
-	# Start on whichever level currently has focus. Release and debug menus
-	# contain different numbers of parks, and new parks can sort ahead of Offset.
-	var menu := get_tree().current_scene
-	for i in range(menu.get_node("%LevelList").get_child_count()):
-		var focused := get_viewport().gui_get_focus_owner() as Button
-		if focused != null and focused.text.to_lower().replace(" ", "_") == "offset_demo":
-			break
-		await _tap(KEY_S)
-	var selected := get_viewport().gui_get_focus_owner() as Button
-	if not _check("offset-acid:menu_selection", selected != null and selected.text.to_lower().replace(" ", "_") == "offset_demo"):
-		return
-	await _capture("offset-acid-menu")
-	_key(KEY_ENTER, true)
-	await _ticks(1)
-	_key(KEY_ENTER, false)
-	var loaded := await _until(func(): return _sim() != null and GameSession.pending_level_path == LEVEL, 120)
-	if not _check("offset-acid:entered_from_menu", loaded and get_tree().current_scene.get_node("RampLevel").level_path == LEVEL):
-		return
-	_check_scene("load:" + LEVEL)
-	_start_recording()
 	var sim := _sim()
 	if report.scenario == "offset-acid":
 		await _capture("3d")
-	# Input starts on the same simulation tick regardless of the menu draw.
+	# Begin on a fixed physics tick regardless of capture timing.
 	await _until(func(): return sim.state.tick >= 30, 30)
 	if not _check("offset-acid:start_tick", sim.state.tick == 30, _snapshot()):
 		return
@@ -731,8 +707,6 @@ func _offset_acid_story() -> void:
 	var descending := await _until(func(): return sim.state.is_hanging() and sim.state.velocity.z < 0.0, 100)
 	if not _check("offset-acid:descending_air_out", descending, _snapshot()):
 		return
-	var hint: Label = get_tree().current_scene.get_node("LineGuide/%Hint")
-	_check("offset-acid:descent_prompt", "Press T now" in hint.text, {"hint": hint.text})
 	await _complete_transfer_story("offset-acid", false)
 
 
@@ -765,8 +739,6 @@ func _complete_transfer_story(story: String, rising: bool) -> void:
 	_check(story + ":target_remount", reached and sim.state.surface_id == target and not sim.state.falling, _snapshot())
 	await _capture(story)
 	if story == "offset-acid":
-		var hint: Label = get_tree().current_scene.get_node("LineGuide/%Hint")
-		_check("offset-acid:green_pipe_prompt", "down the green pipe" in hint.text, {"hint": hint.text})
 		reached = await _until(func():
 			var patch: SupportPatch = sim.model.patches.get(sim.state.surface_id)
 			return sim.state.is_grounded() and patch != null and patch.kind == SimKinds.SurfaceKind.FLOOR, 120)
@@ -777,7 +749,6 @@ func _complete_transfer_story(story: String, rising: bool) -> void:
 		await _ticks(5)
 		_check("offset-acid:roll_away", sim.state.alive and not sim.state.falling and sim.state.surface_id == floor_owner
 			and sim.state.position.x > floor_x + 5.0, _snapshot())
-		_check("offset-acid:bowl_prompt", "through the bowl" in hint.text, {"hint": hint.text})
 		_checkpoint("offset-acid_roll_away")
 		await _capture("offset-acid-roll-away")
 
@@ -793,7 +764,7 @@ func _park_load_story() -> void:
 			elif node is StaticBody3D:
 				created.bodies += 1
 	get_tree().node_added.connect(count_geometry)
-	if await _load_level("res://levels/offset_demo.ssk"):
+	if await _load_level("res://debug_levels/offset_demo.ssk"):
 		var main := get_tree().current_scene
 		var level := main.get_node("RampLevel") as RampLevel
 		var visual := main.get_node("World3D/LevelVisual3D") as LevelVisual3D
@@ -867,7 +838,7 @@ func _ramp_ride_story() -> void:
 
 func _grind_story() -> void:
 	for balance_fall in [false, true]:
-		var path := FIXTURES + "rail.ssk" if balance_fall else "res://levels/sunset.ssk"
+		var path := FIXTURES + "rail.ssk" if balance_fall else GameSession.SUNSET_LEVEL
 		if not await _load_level(path):
 			return
 		var sim := _sim()

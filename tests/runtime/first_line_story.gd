@@ -25,7 +25,9 @@ func _ride() -> void:
 	var first := host.get_viewport().gui_get_focus_owner() as Button
 	var choices := menu.get_node("%LevelList").get_children().map(func(row): return row.text)
 	if not host._check(device + ":tutorial_menu", first != null and first.text == "Tutorial"
-			and choices.count("Tutorial") == 1 and "First Line" not in choices and "Layers" in choices and "Sunset Run" in choices, {"choices": choices}):
+			and choices.count("Tutorial") == 1 and "First Line" not in choices and "Sunset Run" in choices
+			and "Layers" not in choices and "Offset Demo" not in choices and "Air Out" not in choices
+			and (DebugTools.available or choices == ["Tutorial", "Sunset Run"]), {"choices": choices}):
 		return
 	if device == "keyboard":
 		await host._capture("tutorial-menu")
@@ -33,9 +35,9 @@ func _ride() -> void:
 	if not host._check(device + ":tutorial_loaded", await host._until(func(): return host._sim() != null, 120)
 			and host._sim().rail_line != null and GameSession.pending_level_path == GameSession.TUTORIAL_LEVEL):
 		return
+	await host._until(func(): return host._sim() != null and host._sim().state.tick >= 12, 30)
 	var sim: PlayerSim = host._sim()
 	host._start_recording()
-	await host._until(func(): return sim.state.tick >= 12, 30)
 	var guide := host.get_tree().current_scene.get_node("LineGuide") as CanvasLayer
 	var button: String = {"keyboard": "Space", "pad": "Cross", "touch": "Ollie"}[device]
 	host._check(device + ":first_lesson", guide.visible and "1/4" in guide.get_node("%Title").text
@@ -144,7 +146,7 @@ func _clean_line() -> void:
 		return
 	var mounted: bool = await host._until(func(): return sim.state.is_grinding(), 90)
 	_action("grind", false)
-	if not host._check(device + ":target_rail", mounted and sim.state.grind_rail_id == rail.id and "Balance" in title.text):
+	if not host._check(device + ":target_rail", mounted and sim.state.grind_rail_id == rail.id and "Balance" in title.text, {"title": title.text, "state": host._snapshot()}):
 		return
 	await host._ticks(8)
 	host._checkpoint(device + "_practice_grind")
@@ -156,15 +158,79 @@ func _clean_line() -> void:
 			and sim.state.is_grounded() and sim.state.tangent_velocity.x > 0), 90)):
 		return
 	var next := guide.get_node("%NextPark") as Button
-	host._check(device + ":tutorial_finished", "Tutorial complete" == title.text and next.is_visible_in_tree())
+	host._check(device + ":rail_finished", "Part 1 complete" == title.text and next.is_visible_in_tree() and "Part 2" in next.text)
 	if device == "touch":
 		host._check("touch:free_skate_controls", host.get_tree().current_scene.get_node("TouchControls/%SpinRightButton").is_visible_in_tree())
 	host._checkpoint(device + "_practice_complete")
 	await host._capture(device + "-practice-rollaway")
 	host._stop_recording()
 	await _select(next, KEY_ENTER, JOY_BUTTON_X)
-	host._check(device + ":continue_to_layers", await host._until(func(): return host._sim() != null and host._sim() != sim, 120)
-			and host.get_tree().current_scene.get_node("RampLevel").level_path == GameSession.LAYERS_LEVEL
+	if not host._check(device + ":continue_to_air_out", await host._until(func(): return host._sim() != null and host._sim() != sim, 120)
+			and host.get_tree().current_scene.get_node("RampLevel").level_path == GameSession.AIR_OUT_LEVEL):
+		return
+	await _air_out()
+
+
+func _air_out() -> void:
+	await host._ticks(3)
+	var sim: PlayerSim = host._sim()
+	host._start_recording()
+	if device == "keyboard":
+		# Holding right through the lip must not count as an air-out.
+		_action("right", true)
+		var missed: bool = await host._until(func(): return sim.state.is_airborne() and not sim.state.is_hanging(), 120)
+		_action("right", false)
+		var scene: Node = host.get_tree().current_scene
+		if not host._check("keyboard:fly_out_feedback", missed and "Missed" in scene.get_node("LineGuide/%Title").text
+				and not scene.get_node("LineGuide/%NextPark").visible, host._snapshot()):
+			return
+		host._stop_recording()
+		await _select(scene.get_node("LineGuide/%Retry"), KEY_BACKSPACE, JOY_BUTTON_BACK)
+		if not host._check("keyboard:retry_part_two", await host._until(func(): return host._sim() != null and host._sim() != sim, 120)
+				and GameSession.pending_level_path == GameSession.AIR_OUT_LEVEL):
+			return
+		sim = host._sim()
+		host._start_recording()
+		await host._ticks(3)
+	var guide: CanvasLayer = host.get_tree().current_scene.get_node("LineGuide")
+	var hint := guide.get_node("%Hint") as Label
+	var next := guide.get_node("%NextPark") as Button
+	var transfer: String = {"keyboard": "T", "pad": "R2", "touch": "Transfer"}[device]
+	if not host._check(device + ":air_out_instructions", guide.visible and transfer in hint.text
+			and "gold stripes" in hint.text and not next.visible, {"hint": hint.text}):
+		return
+	if device == "touch":
+		var controls: Node = host.get_tree().current_scene.get_node("TouchControls")
+		host._check("touch:transfer_controls", controls.get_node("%TransferButton").is_visible_in_tree()
+				and not controls.get_node("%OllieButton").is_visible_in_tree())
+	await host._capture(device + "-air-out-start")
+	_action("right", true)
+	_action("transfer", true)
+	var markings: ParkMarkings = host.get_tree().current_scene.get_node("World3D/ParkMarkings")
+	var stripe: bool = await host._until(func(): return sim.state.position.x >= markings.release_x, 100)
+	_action("right", false)
+	if not host._check(device + ":release_at_gold", stripe and "now" in hint.text and sim.action_held, {"hint": hint.text}):
+		return
+	var rising: bool = await host._until(func(): return sim.state.is_hanging(), 60)
+	if not host._check(device + ":air_out", rising and sim.state.velocity.z > 0.0 and "green pipe" in hint.text, host._snapshot()):
+		return
+	var crossing: bool = await host._until(func(): return sim.state.has_maneuver(), 60)
+	_action("transfer", false)
+	if not host._check(device + ":held_transfer", crossing and sim.state.maneuver.start_velocity.z > 0.0
+			and sim.state.maneuver.dest_pipe_id == markings.crossing_target.id and not next.visible, host._snapshot()):
+		return
+	await host._ticks(8)
+	await host._capture(device + "-air-out", func(): return sim.state.has_maneuver())
+	var landed: bool = await host._until(func(): return sim.state.is_grounded(), 60)
+	if not host._check(device + ":tutorial_finished", landed and sim.state.surface_id == markings.crossing_target.id
+			and not sim.state.falling and next.is_visible_in_tree() and "Sunset Run" in next.text
+			and guide.get_node("%Title").text == "Tutorial complete", host._snapshot()):
+		return
+	await host._capture(device + "-tutorial-complete")
+	host._stop_recording()
+	await _select(next, KEY_ENTER, JOY_BUTTON_X)
+	host._check(device + ":continue_to_sunset", await host._until(func(): return host._sim() != null and host._sim() != sim, 120)
+			and host.get_tree().current_scene.get_node("RampLevel").level_path == GameSession.SUNSET_LEVEL
 			and not host.get_tree().current_scene.get_node("LineGuide").visible)
 
 
@@ -182,17 +248,19 @@ func _select(button: Button, key: Key, pad: JoyButton) -> void:
 
 func _action(action: String, down: bool) -> void:
 	if device == "keyboard":
-		host._key({"right": KEY_D, "ollie": KEY_SPACE, "grind": KEY_R}[action], down)
+		host._key({"right": KEY_D, "ollie": KEY_SPACE, "grind": KEY_R, "transfer": KEY_T}[action], down)
 	elif device == "pad":
 		if action == "right":
 			host._axis(JOY_AXIS_LEFT_X, 1.0 if down else 0.0)
+		elif action == "transfer":
+			host._axis(JOY_AXIS_TRIGGER_RIGHT, 1.0 if down else 0.0)
 		else:
 			host._pad(JOY_BUTTON_A if action == "ollie" else JOY_BUTTON_Y, down)
 	else:
 		var controls: Node = host.get_tree().current_scene.get_node("TouchControls")
 		var target: Control = controls.get_node({"right": "%StickBase", "ollie": "%OllieButton",
-				"grind": "%GrindButton"}[action])
-		_finger(target, down, {"right": 0, "ollie": 1, "grind": 2}[action],
+				"grind": "%GrindButton", "transfer": "%TransferButton"}[action])
+		_finger(target, down, {"right": 0, "ollie": 1, "grind": 2, "transfer": 3}[action],
 				Vector2(target.size.x * 0.48, 0) if action == "right" else Vector2.ZERO)
 
 

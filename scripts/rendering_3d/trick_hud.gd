@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Read the completed tick, including one-tick awards even at low render FPS.
 
 @onready var player: Node = $"../Player"
+@onready var guide: CanvasLayer = $"../LineGuide"
 @onready var touch: TouchControls = $"../TouchControls"
 var _caption := Label.new()
 var _score := Label.new()
@@ -46,7 +47,7 @@ func _physics_process(delta: float) -> void:
 	_feedback = maxf(0.0, _feedback - delta)
 	_score.text = "%05d" % run.score
 	var active := run.active != TrickRun.NONE
-	if sim.state.falling or not sim.state.alive:
+	if guide.visible or sim.state.falling or not sim.state.alive:
 		_feedback = 0
 		visible = false
 		return

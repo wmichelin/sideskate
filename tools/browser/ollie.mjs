@@ -3,8 +3,8 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 // The tighter follow camera can take the shadow offscreen at the apex.
-// On Layers, measure the painted tips relative to the fixed far edge of
-// the upper plaza instead. The screencast can crop the canvas on macOS.
+// On Sunset Run, measure the painted tips relative to the fixed far edge of
+// the plaza instead. The screencast can crop the canvas on macOS.
 function deckToEdge(image) {
   const { width, height, data } = image;
   let left = width, right = -1, bottom = -1, red = 0, blue = 0;
@@ -72,9 +72,9 @@ export async function observeOllie(page, label, setHeld, check, out) {
     gaps = [];
     observingJump = true;
     await setHeld(true);
-    // Charge from rest, before skating toward another surface.
+    // Allow a full 250 ms charge from rest on the flat runway.
     await Promise.all([
-      page.waitForTimeout(160),
+      page.waitForTimeout(300),
       page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))),
     ]);
     await setHeld(false);

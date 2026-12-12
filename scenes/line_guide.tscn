@@ -78,7 +78,7 @@ layout_mode = 2
 size_flags_vertical = 0
 focus_mode = 0
 mouse_default_cursor_shape = 2
-text = "Skate Layers"
+text = "Part 2"
 
 [node name="Retry" type="Button" parent="Card/Row"]
 unique_name_in_owner = true

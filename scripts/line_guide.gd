@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## Displays the completed physics tick. Retry reloads the authored start.
 
+enum Crossing { APPROACH, AIR_OUT, TRANSFER, COMPLETE, MISSED }
+
 @onready var _level: RampLevel = $"../RampLevel"
 @onready var _player: Node = $"../Player"
 @onready var _markings: ParkMarkings = $"../World3D/ParkMarkings"
@@ -10,6 +12,8 @@ extends CanvasLayer
 @onready var _retry: Button = %Retry
 @onready var _charge: ProgressBar = %Charge
 @onready var _next_park: Button = %NextPark
+
+var _crossing := Crossing.APPROACH
 var _changing_level := false
 var _touch_layout := false
 
@@ -17,7 +21,7 @@ var _touch_layout := false
 func _ready() -> void:
 	visible = false
 	_retry.pressed.connect(func(): _change_level(_level.level_path))
-	_next_park.pressed.connect(_change_level.bind(GameSession.LAYERS_LEVEL))
+	_next_park.pressed.connect(_advance)
 	_size_controls(false)
 	process_physics_priority = 5
 
@@ -29,10 +33,14 @@ func _input(event: InputEvent) -> void:
 		_change_level(_level.level_path)
 	elif _next_park.visible and event.is_action_pressed("tutorial_next_park") \
 			and not (_player.is_airborne() and event.is_action("flip")):
-		_change_level(GameSession.LAYERS_LEVEL)
+		_advance()
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+
+func _advance() -> void:
+	_change_level(GameSession.AIR_OUT_LEVEL if _level.level_path == GameSession.TUTORIAL_LEVEL else GameSession.SUNSET_LEVEL)
 
 
 func _change_level(path: String) -> void:
@@ -55,8 +63,7 @@ func _physics_process(_delta: float) -> void:
 	if sim == null:
 		return
 	var practice := sim.rail_line != null
-	_touch.show_rail_lesson(_level.level_path == GameSession.TUTORIAL_LEVEL and practice and sim.rail_line.phase != RailLine.Phase.COMPLETE)
-	visible = practice or _level.level_path == "res://levels/offset_demo.ssk"
+	visible = practice or _level.level_path == GameSession.AIR_OUT_LEVEL
 	if not visible:
 		return
 	var touch := _touch.is_overlay_active()
@@ -67,11 +74,18 @@ func _physics_process(_delta: float) -> void:
 	var transfer := "Transfer" if touch else ("R2" if GameSession.using_gamepad else "T")
 	_retry.text = "Retry" if touch else ("Retry · Select" if GameSession.using_gamepad else "Retry · Backspace")
 	_charge.visible = practice and sim.rail_line.phase == RailLine.Phase.APPROACH
-	_next_park.visible = practice and _level.level_path == GameSession.TUTORIAL_LEVEL and sim.rail_line.phase == RailLine.Phase.COMPLETE
-	if not practice:
-		_show_crossing(sim, transfer)
-		return
-	_show_tutorial(sim, pop, grind, touch)
+	if practice:
+		_show_tutorial(sim, pop, grind, touch)
+		_next_park.visible = _level.level_path == GameSession.TUTORIAL_LEVEL and sim.rail_line.phase == RailLine.Phase.COMPLETE
+	else:
+		_show_crossing(sim, transfer, touch)
+		_next_park.visible = _crossing == Crossing.COMPLETE
+	if _next_park.visible:
+		_touch.show_lesson(TouchControls.Lesson.NONE)
+		var destination := "Part 2" if practice else "Skate Sunset Run"
+		_next_park.text = destination if touch else destination + (" · Square" if GameSession.using_gamepad else " · Enter")
+	else:
+		_touch.show_lesson(TouchControls.Lesson.RAIL if practice else TouchControls.Lesson.AIR_OUT)
 
 
 func _show_tutorial(sim: PlayerSim, pop: String, grind: String, touch: bool) -> void:
@@ -79,30 +93,29 @@ func _show_tutorial(sim: PlayerSim, pop: String, grind: String, touch: bool) -> 
 		RailLine.Phase.APPROACH:
 			_charge.value = sim.ollie_charge
 			if sim.ollie_charge < 1.0:
-				_title.text = "Tutorial 1/4 · Charge an ollie"
-				_hint.text = "Hold %s to roll and charge. At gold, release it and hold %s." % [pop, grind]
+				_title.text = "Part 1 · Rail 1/4 · Charge an ollie"
+				_hint.text = "Hold %s to roll and charge. At the gold stripes, release it and hold %s." % [pop, grind]
 			else:
-				_title.text = "Tutorial 2/4 · Jump at the stripes"
+				_title.text = "Part 1 · Rail 2/4 · Jump at the stripes"
 				_hint.text = "At the gold stripes, release %s and hold %s." % [pop, grind]
 				var to_stripe := RailLine.takeoff_x(sim.rail_line.rail, sim.model.cell_w) - sim.state.position.x
 				if absf(to_stripe) <= sim.model.cell_w:
-					_title.text = "Tutorial 2/4 · Jump now"
+					_title.text = "Part 1 · Rail 2/4 · Jump now"
 					_hint.text = "Release %s and hold %s to catch the rail." % [pop, grind]
 		RailLine.Phase.POPPED:
-			_title.text = "Tutorial 3/4 · Catch the rail"
+			_title.text = "Part 1 · Rail 3/4 · Catch the rail"
 			_hint.text = "Hold %s in the air and let go of steering." % grind
 		RailLine.Phase.GRIND:
-			_title.text = "Tutorial 3/4 · Balance"
+			_title.text = "Part 1 · Rail 3/4 · Balance"
 			_hint.text = "Keep steering centered and coast off the end of the rail."
 		RailLine.Phase.RUNOUT:
-			_title.text = "Tutorial 4/4 · Roll away"
+			_title.text = "Part 1 · Rail 4/4 · Roll away"
 			_hint.text = "Let the board land and roll through the green arrows."
 		RailLine.Phase.MISSED:
 			_show_rail_miss(sim.rail_line.miss_reason, pop, grind, touch)
 		RailLine.Phase.COMPLETE:
-			_title.text = "Tutorial complete"
-			_hint.text = "Clean landing. Keep skating or try the next park."
-			_next_park.text = "Skate Layers" if touch else ("Skate Layers · Square" if GameSession.using_gamepad else "Skate Layers · Enter")
+			_title.text = "Part 1 complete"
+			_hint.text = "Next, air out over a pipe and transfer to the other side."
 
 
 func _show_rail_miss(reason: RailLine.MissReason, pop: String, grind: String, touch: bool) -> void:
@@ -130,31 +143,46 @@ func _show_rail_miss(reason: RailLine.MissReason, pop: String, grind: String, to
 			_hint.text = "Retry to line up with the gold stripes again."
 
 
-func _show_crossing(sim: PlayerSim, transfer: String) -> void:
+func _show_crossing(sim: PlayerSim, transfer: String, touch: bool) -> void:
+	var source := _markings.crossing_source
 	var target := _markings.crossing_target
-	if target == null:
-		visible = false
-		return
 	var state := sim.state
-	var runout := target.x_at_theta(state.position.y, 0.0)
-	_title.text = "Offset Demo"
+	var steer := "Push right" if touch or GameSession.using_gamepad else "Skate right with D"
+	var release := "Center the stick" if touch or GameSession.using_gamepad else "Release D"
+	# Follow the actual air-out and transfer. Reaching the other side by a
+	# fly-out or a deck ride-off does not demonstrate this lesson.
+	if _crossing in [Crossing.COMPLETE, Crossing.MISSED]:
+		return
 	if state.falling:
-		_hint.text = "Retry to start at the gold lip."
-	elif state.has_maneuver() and state.maneuver.dest_coping_id == target.coping_id:
-		_hint.text = "Crossing to the green lip."
-	elif state.surface_id == target.id or (state.is_hanging() and sim.model.edges[state.hang_edge_id].from_surface_id == target.id):
-		_hint.text = "Coast down the green pipe into the bowl."
-	elif state.is_grounded() and state.position.x >= runout:
-		visible = state.position.x < runout + 6.0 * sim.model.cell_w
-		_hint.text = "Keep rolling through the bowl, or retry the crossing."
-	elif state.is_hanging():
-		if state.velocity.z >= 0.0:
-			_hint.text = "Wait for the top, then transfer on the way down."
-		else:
-			var candidates := sim.query.transfer_candidates(state, sim.max_speed)
-			if not candidates.is_empty() and candidates[0].coping_id == target.coping_id:
-				_hint.text = "Press %s now to cross to green." % transfer
-			else:
-				_hint.text = "Green is out of reach. Ride back down and try again."
+		_miss_crossing("Stay centered and let the pipe carry you up.")
+	elif _crossing == Crossing.TRANSFER:
+		if state.is_grounded() and state.surface_id == target.id:
+			_crossing = Crossing.COMPLETE
+			_title.text = "Tutorial complete"
+			_hint.text = "You landed on the green pipe. Keep skating or try Sunset Run."
+	elif _crossing == Crossing.AIR_OUT and state.has_maneuver() and state.maneuver.dest_pipe_id == target.id:
+		_crossing = Crossing.TRANSFER
+		_title.text = "Part 2 · Transfer"
+		_hint.text = "Let go of %s and coast down the green pipe." % transfer
+	elif state.is_hanging() and sim.model.edges[state.hang_edge_id].from_surface_id == source.id:
+		_crossing = Crossing.AIR_OUT
+		_title.text = "Part 2 · Air-out"
+		_hint.text = "Hold %s to cross to the green pipe." % transfer
+	elif _crossing == Crossing.AIR_OUT and state.is_grounded():
+		_miss_crossing("Hold %s as you air out. Stay in the center lane." % transfer)
+	elif state.is_airborne() or state.position.x > source.coping_x_at(state.position.y):
+		_miss_crossing("%s at the gold stripes. Let the pipe launch you straight up." % release)
+	elif state.tangent_velocity.x < -SimTolerances.FACING_SPEED_EPS:
+		_miss_crossing("Build speed by skating right until you reach the gold stripes.")
+	elif state.position.x >= _markings.release_x:
+		_title.text = "Part 2 · Air out"
+		_hint.text = "%s now. Keep holding %s as the pipe launches you." % [release, transfer]
 	else:
-		_hint.text = "Coast up the gold lip. Press %s on descent to cross to green." % transfer
+		_title.text = "Part 2 · Air out and transfer"
+		_hint.text = "%s and hold %s. %s at the gold stripes to air out. Keep holding %s." % [steer, transfer, release, transfer]
+
+
+func _miss_crossing(hint: String) -> void:
+	_crossing = Crossing.MISSED
+	_title.text = "Missed the crossing · Retry"
+	_hint.text = hint

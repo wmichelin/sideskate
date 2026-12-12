@@ -26,19 +26,28 @@ imports are handled by the check commands.
 
 ## Levels
 
-Choose **Tutorial** to learn the First Line rail. Hold Ollie to start rolling and fill the charge meter. At the gold stripes, release Ollie and hold Grind. Center your steering and coast through the green arrows. Each lesson shows the buttons for your input device. Backspace, Back/Select on a controller, or the Retry button restarts the run. After a clean landing, keep skating or select **Skate Layers** with Enter, Square, or a tap.
+Choose **Tutorial** for two lessons.
 
-**Sunset Run** gives you a long flat runway between two quarter pipes. Hold Space
-or Cross for a quarter second, release for an ollie, then tap Flip during the rise.
-The flip needs a fresh press on each jump. Try adding Q or E for a spin. Land
-within 45° of a half-turn to keep the points.
+1. **Grind the rail.** Hold Ollie to roll and charge. At the gold stripes, release
+   Ollie and hold Grind. Center your steering and coast through the green arrows.
+   Select **Part 2** with Enter, Square, or a tap.
+2. **Air out and transfer.** Skate right while holding Transfer (T or R2).
+   At the gold stripes, release D or center the stick. The pipe launches you
+   straight up. Keep holding Transfer until you cross to the green pipe.
+   Holding right through the lip causes a fly-out.
 
-**Layers** is a free-skate park.
+Backspace, Back/Select, or **Retry** restarts the current lesson. After landing
+on the green pipe, choose **Skate Sunset Run** or keep skating.
 
-**Offset Demo** marks its first crossing in gold and green. Coast up the gold lip and press Transfer on descent.
+**Sunset Run** has a flat runway between two quarter pipes. Skate right and
+slightly toward the fence to find the gold rail. The starting lane stays clear
+for flips. Hold Space or Cross for a quarter second, release for an ollie, then
+tap Flip during the rise. Try adding Q or E for a spin. Land within 45° of a
+half-turn to keep the points.
 
-ASCII `.ssk` files in `levels/` (playable). Debug/prototype maps live in
-`debug_levels/` and only appear in the menu when debug tools are available.
+The menu lists maps at the top of `levels/`. The second lesson lives in
+`levels/tutorial/`. Layers and Offset Demo remain available as `layered_demo`
+and `offset_demo` in `debug_levels/` with debug tools enabled.
 Format: [docs/level_format.md](docs/level_format.md).
 
 ## Unattended checks
@@ -72,7 +81,7 @@ For focused iteration:
 ./tools/check.sh gameplay --scenario all
 ./tools/check.sh gameplay --scenario tutorial  # menu, lessons, retry and next park with all three input devices
 ./tools/check.sh replay       # compare 30/60/120 FPS and replay every recording
-./tools/check.sh gameplay --level res://levels/offset_demo.ssk --scenario spawn
+./tools/check.sh gameplay --level res://levels/sunset.ssk --scenario spawn
 ./tools/check.sh render --level plaza_default
 ./tools/render_iteration.sh plaza_default spawn pair
 ```
