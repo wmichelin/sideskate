@@ -15,6 +15,12 @@
   in the working tree.
 - Treat committing completed work as part of delivery. When a push is requested,
   push the commits and verify that the remote branch matches the local commit.
+- For completed, validated SideSkate game fixes, the owner wants publishing
+  included by default unless they request a preview, a local change or a hold.
+  Push to `origin/main`, verify the remote commit, publish the tested Web build
+  to `wmichelin/sideskater:html5` on itch.io and distribute the same revision
+  through TestFlight to the existing SideSkate Internal and SideSkate Beta groups.
+  Verify each destination and report any pending Apple review separately.
 - Preserve unrelated user changes and keep generated builds, recordings and
   temporary verification artifacts out of commits.
 
