@@ -43,6 +43,8 @@ var rotate_left: bool = false
 var rotate_right: bool = false
 ## Grind lock hold (R). Required to mount; not required to stay locked.
 var grind_held: bool = false
+var tricks := TrickRun.new()
+var trick_just := false
 var rail_line: RailLine
 ## Presentation latch: set when an ollie impulse actually fires; consume via player.
 var ollie_just_popped: bool = false
@@ -107,6 +109,8 @@ func _finish_setup() -> bool:
 	if rail_line != null:
 		grind.balance_lost.connect(rail_line.note_balance_loss)
 		air.rail_crashed.connect(rail_line.note_rail_crash)
+	tricks = TrickRun.new()
+	trick_just = false
 	state = ground.spawn_state()
 	_seed_checkpoint_from_state()
 	ollie_available = state != null and state.is_grounded()
@@ -128,6 +132,7 @@ func set_input(
 	rotate_left_down: bool = false,
 	rotate_right_down: bool = false,
 	grind_down: bool = false,
+	trick_edge: bool = false,
 ) -> void:
 	last_wish = wish
 	action_held = action_down
@@ -137,6 +142,7 @@ func set_input(
 	rotate_left = rotate_left_down
 	rotate_right = rotate_right_down
 	grind_held = grind_down
+	trick_just = trick_edge
 	if not action_held:
 		transfer_hold_eligible = 0.0
 
@@ -152,6 +158,7 @@ func begin_fall() -> void:
 func _begin_fall() -> void:
 	if state == null or not state.alive or state.falling:
 		return
+	tricks.cancel()
 	state.clear_hang()
 	var was_grinding := state.is_grinding()
 	state.clear_grind()
@@ -233,6 +240,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		return
 	_inside_tick = true
 	var previous_surface_id := state.surface_id
+	var pop_from_support := false
 	state.tick += 1
 	var falling := state.falling
 	var wish := Vector2.ZERO if falling else last_wish
@@ -249,8 +257,12 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		# through L0/L1 union walls after a crash).
 		_apply_fall_planar()
 	else:
+		if trick_just:
+			tricks.cycle()
 		_update_ollie_charge(delta)
+		var supported := state.is_grounded() or state.is_grinding()
 		_try_ollie_jump()
+		pop_from_support = supported and state.is_airborne()
 		_update_transfer_hold(delta)
 		_try_actions()
 	var planned_surface_change := state.has_maneuver()
@@ -286,6 +298,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 				rail_line.note_unheld_mount(grind.mount_candidate(state))
 		if not state.is_grinding():
 			air.step(state, wish, delta, max_speed, max_speed_z)
+	var contact_yaw := state.spin_yaw
 	if not falling and not state.falling:
 		state.step_spin_land_settle(delta)
 	if state.request_fall:
@@ -299,6 +312,8 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	# Refresh charge peak after surface changes this tick (floor→pipe mount).
 	_refresh_ollie_charge_peak()
 	_apply_lava_kill()
+	tricks.observe(state, pop_from_support, contact_yaw)
+	trick_just = false
 	if rail_line != null:
 		rail_line.observe(state, _is_checkpoint_surface(state.surface_id))
 	_note_checkpoint()
@@ -834,6 +849,7 @@ func _assert_invariants(previous_surface_id: String, planned_surface_change: boo
 func _restore_to_checkpoint() -> void:
 	if model == null or query == null or ground == null:
 		return
+	tricks.cancel()
 	_sync_checkpoint_mirror()
 	var sid := checkpoint_surface_id
 	var pos := checkpoint_position
@@ -904,6 +920,7 @@ const INPUT_FIELDS := [
 	"rotate_left",
 	"rotate_right",
 	"grind_held",
+	"trick_just",
 ]
 
 
@@ -947,7 +964,7 @@ func restore_input(data: Dictionary) -> void:
 	set_input(
 		data.last_wish, data.action_held, data.action_just,
 		data.ollie_pressed, data.ollie_just_released,
-		data.rotate_left, data.rotate_right, data.grind_held,
+		data.rotate_left, data.rotate_right, data.grind_held, data.trick_just,
 	)
 
 
@@ -992,6 +1009,7 @@ func gameplay_snapshot() -> Dictionary:
 		"model_hash": model.model_hash if model != null else "",
 		"state": state.to_dict() if state != null else {},
 		"sim": SimSnapshot.fields(self, SNAPSHOT_FIELDS),
+		"tricks": SimSnapshot.fields(tricks, TrickRun.FIELDS),
 		"input": input_snapshot(), "tuning": tuning_snapshot(),
 	}
 	if rail_line != null:
@@ -1043,8 +1061,12 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 			"surface_id": "", "position": Vector3.ZERO, "facing": "r",
 		}):
 			return false
+	var restored_tricks := TrickRun.new()
+	if not restored_tricks.restore(checked.tricks):
+		return false
 	if rail_line != null and not rail_line.restore(checked.rail_line):
 		return false
+	tricks = restored_tricks
 	state = SimState.from_dict(snapshot.state)
 	restore_input(snapshot.input)
 	SimSnapshot.restore_fields(self, snapshot.sim, SNAPSHOT_FIELDS)

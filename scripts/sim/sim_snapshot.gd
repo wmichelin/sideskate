@@ -1,6 +1,6 @@
 class_name SimSnapshot
 extends RefCounted
-## Version 1 canonical data uses sorted string dictionary keys and Godot 4's
+## Version 2 canonical data uses sorted string dictionary keys and Godot 4's
 ## little-endian Variant encoding (objects forbidden). Scalar floats retain
 ## IEEE-754 binary64 precision, vectors retain the engine's component precision;
 ## INF sentinels survive unchanged. There is no decimal quantization and no
@@ -8,7 +8,7 @@ extends RefCounted
 ## JSON transport wraps those bytes in base64 rather than losing Vector types,
 ## large integers or the air_peak_height = -INF sentinel in JSON numbers.
 
-const VERSION := 1
+const VERSION := 2
 const ENCODING := "godot4-variant-le-base64"
 
 
