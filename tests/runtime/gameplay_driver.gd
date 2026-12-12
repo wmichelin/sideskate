@@ -847,7 +847,8 @@ func _ramp_ride_story() -> void:
 
 func _grind_story() -> void:
 	for balance_fall in [false, true]:
-		if not await _load_level(FIXTURES + "rail.ssk"):
+		var path := FIXTURES + "rail.ssk" if balance_fall else "res://levels/sunset.ssk"
+		if not await _load_level(path):
 			return
 		var sim := _sim()
 		_key(KEY_D, true)
@@ -857,7 +858,8 @@ func _grind_story() -> void:
 		_key(KEY_SPACE, false)
 		_key(KEY_R, true)
 		_key(KEY_W, true)
-		await _ticks(7)
+		# Sunset Run's rail is two rows behind the spawn lane.
+		await _ticks(7 if balance_fall else 14)
 		_key(KEY_W, false)
 		var reached := await _until(func(): return sim.state.is_grinding(), 100)
 		if not _check("grind:input_mount", reached, _snapshot()):
