@@ -184,7 +184,29 @@ async function boot(context, label) {
     networkLog.push({ context: label, url: response.url(), status: response.status() });
     if (response.status() >= 400) report.errors.push(label + ' HTTP ' + response.status() + ': ' + response.url());
   });
+  if (label === 'desktop') {
+    // Hold one real asset so even a fast loopback load must paint partial progress.
+    await page.route('**/*.pck', async route => {
+      try {
+        const progress = await page.waitForFunction(() => {
+          const bar = document.querySelector('#status-progress');
+          return bar?.offsetWidth && bar.position > 0 && bar.position < 1 && bar.position;
+        }, null, { timeout: 15000 });
+        check('desktop:download_progress', true, { fraction: await progress.jsonValue() });
+      } catch (error) {
+        check('desktop:download_progress', false, { error: error.message });
+      } finally {
+        await route.continue();
+      }
+    }, { times: 1 });
+  }
   await page.goto(args.url, { waitUntil: 'domcontentloaded', timeout: Math.min(args.timeout, 90000) });
+  if (label === 'desktop') {
+    await page.waitForFunction(() => document.querySelector('#status-progress')?.position === 1
+      && document.querySelector('#phase')?.innerText.includes('Starting'));
+    await page.locator('#status').waitFor({ state: 'detached' });
+    check('desktop:download_to_startup', true);
+  }
   await page.locator('#canvas').waitFor({ state: 'visible', timeout: 30000 });
   await menuReady(page, label + ':release_menu');
   await snapshot(page, label + '-menu');
