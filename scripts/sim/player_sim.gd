@@ -263,7 +263,8 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		pop_from_support = supported and state.is_airborne()
 		_update_transfer_hold(delta)
 		_try_actions()
-	var planned_surface_change := state.has_maneuver()
+	# Fly-out is consumed by the air solver in the same tick.
+	var plan: ManeuverPlan = state.maneuver
 	if crash != null:
 		crash.set_ollie_lip_frac(ollie_lip_frac)
 	if state.is_grinding():
@@ -310,13 +311,13 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	# Refresh charge peak after surface changes this tick (floor→pipe mount).
 	_refresh_ollie_charge_peak()
 	_apply_lava_kill()
-	tricks.observe(state, pop_from_support, contact_yaw, flip_just, wish.y)
+	tricks.observe(state, pop_from_support, contact_yaw, flip_just, wish.y, plan)
 	flip_just = false
 	if rail_line != null:
 		rail_line.observe(state, _is_checkpoint_surface(state.surface_id))
 	_note_checkpoint()
 	_assert_finite()
-	_assert_invariants(previous_surface_id, planned_surface_change)
+	_assert_invariants(previous_surface_id, plan != null)
 	debug.capture(state, model, query)
 	action_just = false
 	ollie_just_released = false

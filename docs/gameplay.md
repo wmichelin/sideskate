@@ -118,14 +118,17 @@ low-poly skater (`assets/characters/ssk_skater.glb`) on a red **nose** / blue
 `SkaterAnimationController` observes completed physics ticks and blends riding,
 charge crouch, successful ollie pop, airborne, landing and grind clips. The fall clip serves as a fallback for rigs without the crash joints.
 Holding Ollie lowers the rider into a crouch. Release for a plain ollie.
-After popping into free air from the ground, a ramp or a rail, tap **F** /
+After an ollie or a quarter-pipe launch, tap **F** /
 **Square** / **Flip** for a kickflip. Hold up (W) or down (S) at that press for
 a tre flip or double kickflip. Steering still applies. A fresh press on the
-release tick also works. Holding Flip before release does not queue a trick.
+takeoff tick also works. Holding Flip before takeoff does not queue a trick.
+An air-out or fly-out opens the same flip window without an ollie. A plain
+pipe launch earns no points. A flip started during air-out continues through
+a fly-out.
 
-`TrickRun` accepts one flip per pop and estimates time back to launch height.
+`TrickRun` accepts one flip per launch and estimates time back to launch height.
 Allow 0.29 s for a kickflip and 0.42 s for a compound flip. Very low taps
-keep the board level. Hangs, transfers and ride-offs retain their air poses.
+keep the board level. Transfers cancel the trick. Ordinary ride-offs retain their air poses.
 The board follows the rider's baked flick and catch with an extra yaw or roll
 for compound flips. Landing after the catch awards 50 / 100 / 250 / 300 points
 for ollie / kickflip / tre flip / double kickflip, plus 100 per half-turn.

@@ -16,7 +16,7 @@ imports are handled by the check commands.
 |-------|--------|
 | WASD / arrows / left stick | Move (W = farther) |
 | Space / Cross (×) | Hold to charge ollie; release to jump |
-| F / Square (□) / Flip | Tap after popping an ollie to kickflip |
+| F / Square (□) / Flip | Tap in the air after an ollie or quarter-pipe launch to kickflip |
 | Up + Flip / Down + Flip | Tre flip / double kickflip |
 | P / T / R2 | Spine (rising) / acid drop (falling) |
 | Q / L1 · E / R1 | Air spin CCW / CW |
@@ -44,6 +44,10 @@ slightly toward the fence to find the gold rail. The starting lane stays clear
 for flips. Hold Space or Cross for a quarter second, release for an ollie, then
 tap Flip during the rise. Try adding Q or E for a spin. Land within 45° of a
 half-turn to keep the points.
+
+On a quarter pipe, coast through the lip and tap Flip on the way up to
+kickflip back into the pipe. For a fly-out, steer outward at the lip and
+tap Flip while rising. Both work without charging an ollie.
 
 The menu lists maps at the top of `levels/`. The second lesson lives in
 `levels/tutorial/`. Layers and Offset Demo remain available as `layered_demo`
@@ -88,7 +92,7 @@ For focused iteration:
 
 Use an existing playable `.ssk` path for `--level`; debug map basenames also work.
 Gameplay scenarios are `spawn`, `gameplay` (menu/movement/ollie/pause), `air-out`,
-`fly-out`, `spine`, `acid`, `ramp-peak`, `grind`, `fall`, `lava`, `animation`, `flips`, and `all`.
+`fly-out`, `spine`, `acid`, `ramp-peak`, `grind`, `fall`, `lava`, `animation`, `flips`, `pipe-flips`, and `all`.
 Use `--max-fps 30`, `60`, or `120` to compare native gameplay hashes at equal
 physics checkpoints; physics remains at 60 Hz. Only capture pose `spawn` is
 supported. Legacy `pair` performs real Escape → pause

@@ -4,7 +4,8 @@ const FLAT := "res://tests/levels/runtime/flat.ssk"
 
 
 func cases() -> Array:
-	return ["airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window"]
+	return ["airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
+		"pipe_kickflip", "pipe_fly_out", "pipe_ollie", "charged_pipe_flip", "pipe_no_flip", "pipe_transfer"]
 
 
 func run() -> bool:
@@ -121,3 +122,137 @@ func timing_window() -> bool:
 		return false
 	_finish(sim)
 	return sim.tricks.landed == TrickRun.Kind.OLLIE and sim.tricks.score == 150
+
+
+func _pipe_session() -> PlayerSim:
+	var sim := PlayerSim.new()
+	sim.setup_from_text(FileAccess.get_file_as_string("res://tests/levels/runtime/spine.ssk"))
+	return sim
+
+
+func _climb(sim: PlayerSim, charge := false) -> bool:
+	for tick in 100:
+		sim.set_input(Vector2.RIGHT, false, false, charge)
+		sim.tick()
+		if sim.model.pipes.has(sim.state.surface_id) and sim.state.u > 0.65:
+			return true
+	return false
+
+
+func _air_out(sim: PlayerSim) -> bool:
+	if not _climb(sim):
+		return false
+	for tick in 30:
+		sim.set_input(Vector2.ZERO, false, false)
+		sim.tick()
+		if sim.state.is_hanging():
+			return true
+	return false
+
+
+func pipe_kickflip() -> bool:
+	var sim := _pipe_session()
+	if not sim.start_recording() or not _air_out(sim):
+		return false
+	var plain := _pipe_session()
+	if not plain.restore_snapshot(sim.gameplay_snapshot()):
+		return false
+	for tick in 70:
+		var flip := tick == 6
+		sim.set_input(Vector2.ZERO, false, false, false, false, false, false, false, flip)
+		plain.set_input(Vector2.ZERO, false, false)
+		sim.tick()
+		plain.tick()
+		if sim.state.state_hash() != plain.state.state_hash():
+			return false
+		if flip and (not sim.state.is_hanging() or sim.tricks.active != TrickRun.Kind.KICKFLIP):
+			return false
+		if sim.state.is_grounded():
+			break
+	var replay := SimTrace.replay(sim.stop_recording(), _pipe_session())
+	return (replay.ok and replay.final_hash == sim.gameplay_hash() and plain.tricks.score == 0
+			and sim.state.facing == "l" and sim.tricks.landed == TrickRun.Kind.KICKFLIP
+			and sim.tricks.award == 100 and sim.tricks.score == 100)
+
+
+func pipe_fly_out() -> bool:
+	for before in [true, false]:
+		var sim := _pipe_session()
+		if not _air_out(sim):
+			return false
+		if before:
+			_flip(sim)
+		sim.set_input(Vector2.RIGHT, false, false)
+		sim.tick()
+		if not sim.state.is_airborne() or sim.state.is_hanging():
+			return false
+		if not before:
+			_flip(sim)
+		_flip(sim, 1.0)
+		if sim.tricks.active != TrickRun.Kind.KICKFLIP:
+			return false
+	return true
+
+
+func pipe_ollie() -> bool:
+	var sim := _pipe_session()
+	if not _climb(sim, true):
+		return false
+	sim.set_input(Vector2.ZERO, false, false, false, true, false, false, false, true)
+	sim.tick()
+	if not sim.state.is_hanging() or sim.tricks.active != TrickRun.Kind.KICKFLIP:
+		return false
+	_finish(sim)
+	return sim.tricks.landed == TrickRun.Kind.KICKFLIP and sim.tricks.score == 100
+
+
+func charged_pipe_flip() -> bool:
+	var sim := _pipe_session()
+	if not _climb(sim, true):
+		return false
+	for tick in 30:
+		sim.set_input(Vector2.ZERO, false, false, true)
+		sim.tick()
+		if sim.state.is_hanging():
+			break
+	if not sim.state.is_hanging():
+		return false
+	for tick in 10:
+		sim.set_input(Vector2.ZERO, false, false, true, false, false, false, false, tick == 0)
+		sim.tick()
+	var before := sim.tricks.progress
+	sim.set_input(Vector2.ZERO, false, false, false, true)
+	sim.tick()
+	if before <= 0.0 or sim.tricks.progress < before or sim.tricks.active != TrickRun.Kind.KICKFLIP:
+		return false
+	_finish(sim)
+	return sim.tricks.landed == TrickRun.Kind.KICKFLIP and sim.tricks.score == 100
+
+
+func pipe_no_flip() -> bool:
+	var sim := _pipe_session()
+	if not _air_out(sim) or not sim.tricks.can_flip(sim.state.velocity.z):
+		return false
+	for tick in 60:
+		if not sim.tricks.can_flip(sim.state.velocity.z):
+			break
+		sim.tick()
+	_flip(sim)
+	if not sim.tricks.too_late:
+		return false
+	_finish(sim)
+	return sim.tricks.score == 0 and not sim.tricks.can_flip(800.0)
+
+
+func pipe_transfer() -> bool:
+	var sim := _pipe_session()
+	if not _air_out(sim):
+		return false
+	_flip(sim)
+	for tick in 22:
+		sim.set_input(Vector2.ZERO, true, true)
+		sim.tick()
+		if sim.state.has_maneuver():
+			_finish(sim)
+			return sim.tricks.active == TrickRun.NONE and sim.tricks.score == 0
+	return false

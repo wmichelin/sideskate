@@ -8,7 +8,7 @@ static func rows() -> Array:
 	var controls := [
 		["WASD / arrows / stick", "Move (W = farther)"],
 		["Space / Cross (×)", "Hold to charge, release to ollie"],
-		["F / Square (□)", "After an ollie, tap to kickflip"],
+		["F / Square (□)", "Kickflip off a pipe or ollie"],
 		["Up / down + flip", "Tre flip / double kickflip"],
 		["P / T / R2", "Spine (rising) / acid drop (falling)"],
 		["Q / L1 · E / R1", "Air spin left (CCW) / right (CW)"],

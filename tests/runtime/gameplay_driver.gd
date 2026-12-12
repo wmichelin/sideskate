@@ -7,7 +7,7 @@ const OBSERVER := preload("res://tests/runtime/physics_observer.gd")
 const TEARDOWN := preload("res://tests/support/gameplay_teardown.gd")
 const STORIES := [
 	"air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak",
-	"grind", "fall", "lava", "animation", "flips", "spin-landing", "wall-return", "touch-tricks",
+	"grind", "fall", "lava", "animation", "flips", "pipe-flips", "spin-landing", "wall-return", "touch-tricks",
 	"ramp-ride", "park-load", "tutorial",
 ]
 const SCENARIOS := ["spawn", "gameplay", "all", "practice"] + STORIES
@@ -369,6 +369,8 @@ func _story(story: String) -> void:
 			await _lava_story()
 		"flips":
 			await _flip_story()
+		"pipe-flips":
+			await _pipe_flip_story()
 		"animation":
 			await _animation_story()
 		"spin-landing":
@@ -520,6 +522,51 @@ func _flip_story() -> void:
 		score += TrickRun.POINTS[kind]
 		_check(label + ":clean_landing", landed and sim.tricks.score == score and not sim.state.falling, _snapshot())
 		await _ticks(24)
+
+
+func _pipe_flip_story() -> void:
+	for fly_out in [false, true]:
+		if not await _load_level(GameSession.SUNSET_LEVEL):
+			return
+		var sim := _sim()
+		var label := "fly-out-kickflip" if fly_out else "air-out-kickflip"
+		# Coast up the transition earlier for the short rear deck.
+		var climb_u := 0.08 if fly_out else 0.70
+		_key(KEY_A, true)
+		var reached := await _until(func(): return (sim.model.pipes.has(sim.state.surface_id)
+				and sim.state.u > climb_u), 120)
+		_key(KEY_A, false)
+		if not _check(label + ":climb", reached, _snapshot()):
+			return
+		var pipe_id := sim.state.surface_id
+		reached = await _until(func(): return sim.state.is_hanging(), 45)
+		if not _check(label + ":launch", reached and sim.tricks.active == TrickRun.NONE
+				and sim.tricks.can_flip(sim.state.velocity.z), _snapshot()):
+			return
+		if fly_out:
+			_key(KEY_A, true)
+			await _ticks(1)
+			_key(KEY_A, false)
+			_key(KEY_D, true)
+		await _ticks(4)
+		_key(KEY_F, true)
+		await _ticks(1)
+		_key(KEY_F, false)
+		_check(label + ":flick", sim.tricks.active == TrickRun.Kind.KICKFLIP
+				and sim.state.is_hanging() != fly_out, _snapshot())
+		_skater_pose(label, SkaterAnimationController.KICKFLIP)
+		await _until(func(): return sim.tricks.progress >= 0.38, 25)
+		await _capture(label, func(): return (sim.state.is_airborne()
+				and sim.tricks.active == TrickRun.Kind.KICKFLIP))
+		reached = await _until(func(): return sim.state.is_grounded(), 70)
+		_key(KEY_D, false)
+		var patch: SupportPatch = sim.model.patches.get(sim.state.surface_id)
+		var deck := patch != null and patch.kind == SimKinds.SurfaceKind.DECK
+		_check(label + ":land", reached and not sim.state.falling and sim.tricks.score == 100
+				and sim.tricks.landed == TrickRun.Kind.KICKFLIP
+				and (deck if fly_out else sim.state.surface_id == pipe_id and sim.state.facing == "r"), _snapshot())
+		_checkpoint(label)
+		await _ticks(18)
 
 
 func _animation_story() -> void:

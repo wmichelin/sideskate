@@ -52,7 +52,8 @@ func _physics_process(delta: float) -> void:
 		visible = false
 		return
 	visible = true
-	if sim.ollie_charge > 0.0 or (active and run.progress == 0.0):
+	var can_flip := run.can_flip(sim.state.velocity.z)
+	if sim.ollie_charge > 0.0 or can_flip or (active and run.progress == 0.0):
 		_feedback = 0.0
 	if run.award > 0:
 		var spin := "%d° " % (run.half_turns * 180) if run.half_turns else ""
@@ -63,9 +64,10 @@ func _physics_process(delta: float) -> void:
 		_feedback = 0.45
 	elif _feedback <= 0.0 or (active and run.active != TrickRun.Kind.OLLIE):
 		var flip := "Flip" if touch.is_overlay_active() else ("Square" if GameSession.using_gamepad else "F")
-		if active:
-			var hint := "   ·   %s to kickflip" % flip if run.can_flip(sim.state.velocity.z) else ""
-			_show(TrickRun.NAMES[run.active] + hint, UiChrome.GOLD)
+		if active or run.launch_speed > 0.0:
+			var hint := "   ·   %s to kickflip" % flip if can_flip else ""
+			var launch := "Air-out" if sim.state.is_hanging() else "Fly-out"
+			_show((TrickRun.NAMES[run.active] if active else launch) + hint, UiChrome.GOLD)
 		else:
 			var pop := "Cross" if GameSession.using_gamepad else "Space"
 			var sequence := "Ollie  →  Flip" if touch.is_overlay_active() else "%s  Ollie   →   %s  Kickflip" % [pop, flip]
