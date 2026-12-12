@@ -71,7 +71,7 @@ func _ready() -> void:
 	_pause_btn.pressed.connect(_on_pause_pressed)
 	for action: StringName in ACTION_BUTTONS:
 		var button := get_node(ACTION_BUTTONS[action]) as Button
-		_style_hit_button(button, 32 if action == &"ollie" else 24)
+		_style_hit_button(button, 30 if action == &"ollie" else 22)
 		# Gameplay holds belong to individual fingers until they lift, including
 		# when they drift off the button. Avoid GUI mouse emulation and its click timer.
 		button.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -366,19 +366,24 @@ func _reset_stick_visual() -> void:
 
 func _style_chrome() -> void:
 	_style_hit_button(_pause_btn, 26)
-	_stick_base.add_theme_stylebox_override("panel", _panel_style(Color(0.12, 0.13, 0.15, 0.75)))
-	_stick_knob.add_theme_stylebox_override("panel", _panel_style(Color(0.95, 0.65, 0.3, 0.85)))
+	_stick_base.add_theme_stylebox_override("panel", _panel_style(Color(UiChrome.INK, 0.58)))
+	_stick_knob.add_theme_stylebox_override("panel", _panel_style(Color(UiChrome.GOLD, 0.94)))
 
 
 func _style_hit_button(btn: Button, font_size: int) -> void:
-	var normal := _panel_style(Color(0.12, 0.13, 0.15, 0.82))
-	var pressed := _panel_style(Color(0.95, 0.65, 0.3, 0.9))
+	var normal := _panel_style(Color(UiChrome.INK, 0.78))
+	var pressed := _panel_style(UiChrome.MINT)
+	if btn == %FlipButton or btn == %OllieButton:
+		normal.set_border_width_all(3)
+		normal.border_color = UiChrome.MINT if btn == %FlipButton else UiChrome.GOLD
+	btn.add_theme_font_override("font", UiChrome.BOLD)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_font_size_override("font_size", font_size)
 	btn.add_theme_stylebox_override("normal", normal)
-	btn.add_theme_stylebox_override("hover", pressed)
-	btn.add_theme_stylebox_override("pressed", pressed)
-	btn.add_theme_color_override("font_color", Color(0.96, 0.93, 0.88, 1.0))
+	btn.add_theme_color_override("font_color", Color("#fffbed"))
+	for state in ["pressed", "hover", "hover_pressed"]:
+		btn.add_theme_stylebox_override(state, pressed)
+		btn.add_theme_color_override("font_" + state + "_color", UiChrome.INK)
 
 
 func _panel_style(bg: Color) -> StyleBoxFlat:

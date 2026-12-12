@@ -26,6 +26,7 @@
 [ext_resource type="Script" path="res://scripts/rendering_3d/trick_hud.gd" id="26_tricks"]
 
 [ext_resource type="Script" path="res://scripts/rendering_3d/skyline.gd" id="27_skyline"]
+[ext_resource type="Script" path="res://scripts/rendering_3d/trick_effects.gd" id="28_effects"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.09
@@ -101,6 +102,9 @@ cast_shadow = 0
 script = ExtResource("24_markings")
 
 [node name="LineGuide" parent="." instance=ExtResource("23_guide")]
+
+[node name="TrickEffects" type="Node2D" parent="."]
+script = ExtResource("28_effects")
 
 [node name="TrickHud" type="CanvasLayer" parent="."]
 script = ExtResource("26_tricks")

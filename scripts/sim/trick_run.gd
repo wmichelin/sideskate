@@ -62,12 +62,16 @@ func observe(state: SimState, popped: bool, contact_yaw: float, flip: bool, dept
 		progress = lerpf(1.0, start, remaining)
 
 
-func _try_flip(speed: float, depth: float) -> void:
+func can_flip(speed: float, compound := false) -> bool:
 	# Estimate time back to takeoff height. Higher terrain can interrupt
 	# the trick early, in which case the catch gate still applies.
-	var compound := absf(depth) > 0.5
 	var required := MIN_COMPOUND_TIME if compound else MIN_FLIP_TIME
-	if speed + launch_speed <= absf(SimTolerances.GRAVITY) * required:
+	return active == Kind.OLLIE and speed + launch_speed > absf(SimTolerances.GRAVITY) * required
+
+
+func _try_flip(speed: float, depth: float) -> void:
+	var compound := absf(depth) > 0.5
+	if not can_flip(speed, compound):
 		too_late = true
 		return
 	flip_speed = speed

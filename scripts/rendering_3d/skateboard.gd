@@ -22,6 +22,7 @@ static func build(size: Vector3) -> ArrayMesh:
 	for side: float in [-1.0, 1.0]:
 		_deck_half(surface, size, side)
 		var axle := Vector3(side * size.x * 0.26, -size.y * 0.16, 0)
+		_cylinder(surface, axle + Vector3.UP * size.y * 0.28, size.y * 0.19, size.z * 0.42, STEEL)
 		_cylinder(surface, axle, size.y * 0.16, size.z * 0.85, STEEL)
 		for edge: float in [-1.0, 1.0]:
 			var wheel := axle + Vector3.BACK * edge * size.z * 0.36
