@@ -127,7 +127,7 @@ func _draw_trick() -> void:
 	if charge > 0.0:
 		trick.draw_arc(c, r - 5, -PI / 2, TAU * charge - PI / 2, 100, GOLD, 9, true)
 	var title := "Ollie"
-	var hint := "%d%%" % roundi(charge * 100) if primary_down else "HOLD"
+	var hint := "%d%%" % roundi(charge * 100) if charge > 0.0 else "HOLD"
 	if primary == &"flip":
 		title = "Flip"
 		hint = "TAP"

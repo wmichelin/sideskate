@@ -84,15 +84,12 @@ func _physics_process(_delta: float) -> void:
 		return
 	var airborne := sim.state.is_airborne()
 	_root.set_airborne(airborne)
-	# Never change the action under a held finger.
-	if _trick_finger == NO_FINGER:
-		var action := &"ollie"
-		if _lesson == Lesson.NONE and airborne:
-			action = &"flip" if sim.tricks.can_flip(sim.state.velocity.z) else &""
-		_root.trick.visible = _lesson != Lesson.AIR_OUT and action != &""
-		_root.set_primary(action, false, 0.0)
-	elif _root.primary == &"ollie":
-		_root.set_primary(&"ollie", true, sim.ollie_charge)
+	# A held Flip becomes Ollie when the window closes. Keep an existing
+	# Ollie hold intact through a pipe launch or after a swipe.
+	var held := _trick_finger != NO_FINGER
+	var can_flip := _lesson == Lesson.NONE and airborne and sim.tricks.can_flip(sim.state.velocity.z)
+	var flip := can_flip and (not held or _root.primary == &"flip")
+	_root.set_primary(&"flip" if flip else &"ollie", held, sim.ollie_charge if held else 0.0)
 	if _catch_finger == NO_FINGER and _lesson == Lesson.NONE:
 		var action := _catch_action(sim)
 		_root.catch_button.visible = action != &""
@@ -173,8 +170,8 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 		_trick_finger = index
 		_trick_start = pos
 		_root.set_primary(_root.primary, true, 0.0)
-		if _root.primary == &"ollie":
-			_set_action(&"ollie", true)
+		# The sim only charges on support. A tap can still flip in the air.
+		_set_action(&"ollie", true)
 		return true
 	return false
 
@@ -187,7 +184,8 @@ func _drag(index: int, pos: Vector2) -> bool:
 	if index != _trick_finger:
 		return index == _catch_finger
 	var delta := pos - _trick_start
-	if _root.primary == &"ollie" and _catch_finger == NO_FINGER and _root.catch_button.visible \
+	if _root.primary == &"ollie" and not _root.airborne \
+			and _catch_finger == NO_FINGER and _root.catch_button.visible \
 			and _root.catch_button.get_global_rect().grow(-12).has_point(pos):
 		_release_trick()
 		_press_catch(index)
@@ -196,7 +194,7 @@ func _drag(index: int, pos: Vector2) -> bool:
 			_flip(&"flip_up" if delta.y < 0 else &"flip_down")
 		else:
 			_flip(&"flip_left" if delta.x < 0 else &"flip_right")
-		_release_trick()
+		_root.set_primary(&"ollie", true, 0.0)
 	return true
 
 
@@ -207,9 +205,8 @@ func _flip(action: StringName) -> void:
 
 func _release_trick() -> void:
 	_trick_finger = NO_FINGER
-	if _root.primary == &"ollie":
-		_set_action(&"ollie", false)
-	_root.set_primary(&"ollie", false, 0.0)
+	_set_action(&"ollie", false)
+	_root.set_primary(_root.primary, false, 0.0)
 
 
 func _press_catch(index: int) -> void:

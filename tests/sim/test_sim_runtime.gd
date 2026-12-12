@@ -34,6 +34,7 @@ func cases() -> PackedStringArray:
 		"_ollie_jump_airborne_adds_impulse",
 		"_ramp_air_ollie_peak_matches_lip_ollie",
 		"_ollie_single_charge_replenishes_on_ground",
+		"_ollie_held_through_landing",
 		"_ollie_on_pipe_pops_world_up_not_along_tangent",
 		"_ollie_on_pipe_lip_enters_hang",
 		"_ollie_pipe_lip_outward_deck_no_crash",
@@ -3364,6 +3365,38 @@ func _ollie_single_charge_replenishes_on_ground() -> bool:
 		return false
 	if not sim.ollie_available:
 		push_error("ground contact should replenish ollie charge")
+		return false
+	return true
+
+
+func _ollie_held_through_landing() -> bool:
+	var sim := PlayerSim.new()
+	if not sim.setup_from_path("res://tests/levels/sim/sim_halfpipe.ssk"):
+		return false
+	sim.ollie_accel = 0.0
+	sim.set_input(Vector2.ZERO, false, false, true)
+	for _i in 18:
+		sim.tick()
+	sim.set_input(Vector2.ZERO, false, false, false, true)
+	sim.tick()
+	if not sim.state.is_airborne():
+		return false
+	sim.set_input(Vector2.ZERO, false, false, true)
+	for _i in 120:
+		sim.tick()
+		if sim.state.is_grounded():
+			break
+		if sim.ollie_charge != 0.0:
+			push_error("A held ollie must not build charge before contact")
+			return false
+	var step := SimTolerances.FIXED_DT * 1000.0 / sim.ollie_charge_ms
+	if not sim.state.is_grounded() or not is_equal_approx(sim.ollie_charge, step):
+		push_error("Expected one tick of ollie charge on touchdown, got %s" % sim.ollie_charge)
+		return false
+	sim.set_input(Vector2.ZERO, false, false, false, true)
+	sim.tick()
+	if not sim.state.is_airborne() or sim.state.velocity.z <= 0.0:
+		push_error("Releasing immediately after landing should jump again")
 		return false
 	return true
 

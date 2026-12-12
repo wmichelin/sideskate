@@ -244,6 +244,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		return
 	_inside_tick = true
 	var previous_surface_id := state.surface_id
+	var started_supported := state.is_grounded() or state.is_grinding()
 	var pop_from_support := false
 	state.tick += 1
 	var falling := state.falling
@@ -262,9 +263,8 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		_apply_fall_planar()
 	else:
 		_update_ollie_charge(delta)
-		var supported := state.is_grounded() or state.is_grinding()
 		_try_ollie_jump()
-		pop_from_support = supported and state.is_airborne()
+		pop_from_support = started_supported and state.is_airborne()
 		_update_transfer_hold(delta)
 		_try_actions()
 	# Fly-out is consumed by the air solver in the same tick.
@@ -295,8 +295,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		state.tick_grind_remount_cooldown(delta)
 		if not falling and grind != null:
 			if grind_held:
-				if grind.try_mount(state, grind_held):
-					ollie_available = true
+				grind.try_mount(state, grind_held)
 			elif rail_line != null and rail_line.phase == RailLine.Phase.POPPED and state.velocity.x > 0.0:
 				rail_line.note_unheld_mount(grind.mount_candidate(state))
 		if not state.is_grinding():
@@ -311,7 +310,11 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		_apply_fall_planar()
 	if falling or state.falling:
 		_tick_fall(delta)
-	_replenish_ollie_on_ground()
+	if state.alive and (state.is_grounded() or state.is_grinding()):
+		ollie_available = true
+		# Count contact once, even if the hold began before touchdown.
+		if not started_supported and not falling and ollie_pressed:
+			_update_ollie_charge(delta)
 	# Refresh charge peak after surface changes this tick (floor→pipe mount).
 	_refresh_ollie_charge_peak()
 	_apply_lava_kill()
@@ -491,11 +494,6 @@ func _refresh_ollie_charge_peak() -> void:
 	if state == null or not state.is_grounded():
 		return
 	ollie_charge_peak_height = _ollie_peak_height_for_surface()
-
-
-func _replenish_ollie_on_ground() -> void:
-	if state != null and state.alive and (state.is_grounded() or state.is_grinding()):
-		ollie_available = true
 
 
 ## Ballistic peak height → initial up-speed under current gravity: v = √(2|g|h).

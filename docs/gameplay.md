@@ -117,7 +117,7 @@ low-poly skater (`assets/characters/ssk_skater.glb`) on a red **nose** / blue
 **tail** board. The capsule remains the fallback for an unassigned skinned rider.
 `SkaterAnimationController` observes completed physics ticks and blends riding,
 charge crouch, successful ollie pop, airborne, landing and grind clips. The fall clip serves as a fallback for rigs without the crash joints.
-Holding Ollie lowers the rider into a crouch. Release for a plain ollie.
+Holding Ollie lowers the rider into a crouch. A hold started in midair begins charging on the landing tick, including when mounting a rail. Release after landing for the next ollie.
 After an ollie or a quarter-pipe launch, flick the right stick or swipe on **Flip**.
 Sideways does a kickflip, up a tre flip and down a double kickflip. Flicks
 work while spinning and leave depth input alone. Tapping **Flip** does a kickflip.
@@ -205,8 +205,8 @@ On mobile, **Controls** in either menu lists the gestures. The tutorial limits t
 |------|---------|
 | Steer | Hold either arrow on the left strip. Slide across to reverse. Lift or return to the center to coast. |
 | Change depth | Drag up for farther or down for nearer, relative to where you touched the strip. Start in the center to change depth alone. |
-| Ollie | Hold the gold button to charge. The ring shows charge. Lift to jump. |
-| Flip | Tap or swipe sideways on **Flip** for a kickflip. Swipe up for a tre flip or down for a double kickflip. |
+| Ollie | Hold the round button through landing to charge the next ollie. The gold ring shows charge. Lift to jump. |
+| Flip | Tap or swipe sideways on **Flip** for a kickflip. Swipe up for a tre flip or down for a double kickflip. When the flip window closes or you swipe, the button returns to Ollie and keeps your hold. |
 | Spin | Hold left or right on the steering strip in the air. Lift or center to stop. |
 | Grind | Slide up from **Ollie** onto **Grind** and hold, or hold **Grind** separately near a rail. |
 | Transfer | Hold **Transfer** on the pipe approach or tap it when a target is available. |

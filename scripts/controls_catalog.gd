@@ -27,7 +27,7 @@ static func touch_rows() -> Array:
 	return [
 		["Steer", "Hold ← or →. Lift to coast."],
 		["Change lanes", "Drag up or down on the steering strip."],
-		["Ollie", "Hold to charge. Lift to jump."],
+		["Ollie", "Hold through landing to charge. Lift to jump."],
 		["Kickflip", "Tap Flip or swipe sideways on it."],
 		["Tre / double flip", "Swipe up / down on Flip."],
 		["Spin", "Hold ← or → in the air. Lift to stop."],
