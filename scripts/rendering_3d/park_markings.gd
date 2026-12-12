@@ -35,10 +35,7 @@ func _rebuild() -> void:
 	crossing_target = model.pipes.get(targets[1].coping.pipe_id) if targets.size() >= 2 else null
 	if crossing_source != null:
 		release_x = crossing_source.x_at_theta(model.spawn_z, 0.0) - 4.0 * model.cell_w
-		var half_lane := 2.5 * model.cell_h
-		for x: float in [release_x - 8.0, release_x]:
-			_strip(paint, Vector3(x, model.spawn_z - half_lane, model.spawn_height + 0.55),
-					Vector3(x, model.spawn_z + half_lane, model.spawn_height + 0.55), Vector3(2.4, 0, 0), GOLD)
+		_takeoff(paint, Vector3(release_x, model.spawn_z, model.spawn_height + 0.55), 2.5 * model.cell_h)
 	for id in model.all_pipe_ids():
 		var pipe: PipeSurface = model.pipes[id]
 		var color := CHALK.darkened(0.24)
@@ -78,9 +75,7 @@ func _practice_paint(paint: SurfaceTool, model: ParkModel, rail: RailSurface) ->
 					Vector3(0, 1.6, 0), color)
 			x += 1.15 * cw
 	var takeoff := RailLine.takeoff_x(rail, cw)
-	for x: float in [takeoff - 8.0, takeoff]:
-		_strip(paint, Vector3(x, rail.z - cz, height), Vector3(x, rail.z + cz, height),
-				Vector3(2.4, 0, 0), GOLD)
+	_takeoff(paint, Vector3(takeoff, rail.z, height), cz)
 	# A pair of open chevrons points down the safe runout.
 	for i in 2:
 		var x := rail.x_max + (2.5 + i * 0.75) * cw
@@ -88,6 +83,19 @@ func _practice_paint(paint: SurfaceTool, model: ParkModel, rail: RailSurface) ->
 		for side in [-1.0, 1.0]:
 			_strip(paint, Vector3(x, rail.z + side * cz * 0.75, height), tip,
 					Vector3(3.0, 0, 0), MINT)
+
+
+func _takeoff(paint: SurfaceTool, center: Vector3, half_lane: float) -> void:
+	# High-contrast gate, with two arrows visible before the stripes reach the rider.
+	var span := Vector3(0, half_lane, 0)
+	for offset in [0.0, -11.0]:
+		var line := center + Vector3(offset, 0, 0)
+		_strip(paint, line - span, line + span, Vector3(3.8, 0, 0), GOLD)
+	for offset in [-82.0, -51.0]:
+		var start := center + Vector3(offset, 0, 0)
+		for side in [-1.0, 1.0]:
+			_strip(paint, start + Vector3(0, side * 27.0, 0), start + Vector3(17, 0, 0),
+					Vector3(4, 0, 0), GOLD)
 
 
 func _strip(paint: SurfaceTool, a: Vector3, b: Vector3, half_width: Vector3, color: Color) -> void:

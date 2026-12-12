@@ -31,7 +31,7 @@ var _trick_start := Vector2.ZERO
 var _catch_finger := NO_FINGER
 ## Only actions currently held by this overlay.
 var _held_actions: Dictionary[StringName, bool] = {}
-enum Lesson { NONE, RAIL, AIR_OUT }
+enum Lesson { NONE, WARM_UP, RAIL, AIR_OUT }
 var _lesson := Lesson.NONE
 
 
@@ -87,7 +87,7 @@ func _physics_process(_delta: float) -> void:
 	# A held Flip becomes Ollie when the window closes. Keep an existing
 	# Ollie hold intact through a pipe launch or after a swipe.
 	var held := _trick_finger != NO_FINGER
-	var can_flip := _lesson == Lesson.NONE and airborne and sim.tricks.can_flip(sim.state.velocity.z)
+	var can_flip := _lesson in [Lesson.NONE, Lesson.WARM_UP] and airborne and sim.tricks.can_flip(sim.state.velocity.z)
 	var flip := can_flip and (not held or _root.primary == &"flip")
 	_root.set_primary(&"flip" if flip else &"ollie", held, sim.ollie_charge if held else 0.0)
 	if _catch_finger == NO_FINGER and _lesson == Lesson.NONE:
@@ -228,7 +228,7 @@ func show_lesson(lesson: Lesson) -> void:
 	_release_trick()
 	_release_catch()
 	_root.trick.visible = lesson != Lesson.AIR_OUT
-	_root.catch_button.visible = true
+	_root.catch_button.visible = lesson != Lesson.WARM_UP
 	_root.set_secondary(&"transfer" if lesson == Lesson.AIR_OUT else &"grind", false)
 
 

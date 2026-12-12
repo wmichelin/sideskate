@@ -3,7 +3,8 @@ extends Node
 
 const GAMEPLAY_SCENE := "res://scenes/main.tscn"
 const MENU_SCENE := "res://scenes/start_menu.tscn"
-const TUTORIAL_LEVEL := "res://levels/first_line.ssk"
+const WARM_UP_LEVEL := "res://levels/tutorial/warm_up.ssk"
+const RAIL_LEVEL := "res://levels/first_line.ssk"
 const AIR_OUT_LEVEL := "res://levels/tutorial/air_out.ssk"
 const SUNSET_LEVEL := "res://levels/sunset.ssk"
 

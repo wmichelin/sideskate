@@ -14,6 +14,7 @@ const CONTROLS_SCENE := preload("res://scenes/controls_panel.tscn")
 
 var _controls_panel: Control = null
 var _open: bool = false
+var _was_paused := false
 
 
 func _ready() -> void:
@@ -41,6 +42,7 @@ func open_pause() -> void:
 	_root.visible = true
 	var tree := get_tree()
 	if tree != null:
+		_was_paused = tree.paused
 		tree.paused = true
 	_resume.grab_focus()
 
@@ -54,7 +56,7 @@ func close_pause() -> void:
 	hide()
 	var tree := get_tree()
 	if tree != null:
-		tree.paused = false
+		tree.paused = _was_paused
 	resumed.emit()
 
 

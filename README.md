@@ -27,18 +27,22 @@ imports are handled by the check commands.
 
 ## Levels
 
-Choose **Tutorial** for two lessons.
+Choose **Tutorial** to learn at your own pace.
 
-1. **Grind the rail.** Hold Ollie to roll and charge. At the gold stripes, release
+1. **Warm up.** Hold Ollie until the bar fills, then release and land on the flat.
+   Try another jump and tap Flip on the way up for a bonus, or continue to the rail.
+2. **Grind the rail.** Hold Ollie to roll and charge. At the gold stripes, release
    Ollie and hold Grind. Center your steering and coast through the green arrows.
-   Select **Part 2** with Enter, Square, or a tap.
-2. **Air out and transfer.** Skate right while holding Transfer (T or R2).
+   Select **Next · Transfer** with Enter, Square, or a tap.
+3. **Air out and transfer.** Skate right while holding Transfer (T or R2).
    At the gold stripes, release D or center the stick. The pipe launches you
    straight up. Keep holding Transfer until you cross to the green pipe.
    Holding right through the lip causes a fly-out.
 
 Backspace, Back/Select, or **Retry** restarts the current lesson. After landing
-on the green pipe, choose **Skate Sunset Run** or keep skating.
+on the green pipe, choose **Sunset Run**. Each lesson holds on a clean finish.
+Press Enter or Square or tap the mint button to advance. Hold Ollie to keep
+skating in the same park.
 
 **Sunset Run** has a flat runway between two quarter pipes. Skate right and
 slightly toward the fence to find the gold rail. The starting lane stays clear
@@ -50,7 +54,7 @@ On a quarter pipe, coast through the lip and tap Flip on the way up to
 kickflip back into the pipe. For a fly-out, steer outward at the lip and
 tap Flip while rising. Both work without charging an ollie.
 
-The menu lists maps at the top of `levels/`. The second lesson lives in
+The menu lists maps at the top of `levels/`. The warm-up and transfer lessons live in
 `levels/tutorial/`. Layers and Offset Demo remain available as `layered_demo`
 and `offset_demo` in `debug_levels/` with debug tools enabled.
 Format: [docs/level_format.md](docs/level_format.md).

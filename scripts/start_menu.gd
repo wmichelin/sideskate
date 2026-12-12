@@ -69,9 +69,9 @@ func _populate_levels() -> void:
 	_buttons.clear()
 
 	var paths := _scan_level_paths(LEVELS_DIR)
-	if paths.has(GameSession.TUTORIAL_LEVEL):
-		paths.erase(GameSession.TUTORIAL_LEVEL)
-		paths.insert(0, GameSession.TUTORIAL_LEVEL)
+	if paths.has(GameSession.RAIL_LEVEL):
+		paths.erase(GameSession.RAIL_LEVEL)
+		paths.insert(0, GameSession.WARM_UP_LEVEL)
 	if _debug_levels_enabled():
 		paths.append_array(_scan_level_paths(DEBUG_LEVELS_DIR))
 	if paths.is_empty():
@@ -80,7 +80,7 @@ func _populate_levels() -> void:
 
 	_status.text = "Tap a park to skate" if PlatformCaps.should_show_touch_controls() else "↑ ↓   Choose a park        Enter / Cross   Skate"
 	for path in paths:
-		var label := "Tutorial" if path == GameSession.TUTORIAL_LEVEL else _display_name_for(path)
+		var label := "Tutorial" if path == GameSession.WARM_UP_LEVEL else _display_name_for(path)
 		_add_level_button(path, label)
 
 	if not _buttons.is_empty():

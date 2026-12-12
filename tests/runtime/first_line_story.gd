@@ -32,8 +32,10 @@ func _ride() -> void:
 	if device == "keyboard":
 		await host._capture("tutorial-menu")
 	await _select(first, KEY_ENTER, JOY_BUTTON_A)
+	if not await _warm_up():
+		return
 	if not host._check(device + ":tutorial_loaded", await host._until(func(): return host._sim() != null, 120)
-			and host._sim().rail_line != null and GameSession.pending_level_path == GameSession.TUTORIAL_LEVEL):
+			and host._sim().rail_line != null and GameSession.pending_level_path == GameSession.RAIL_LEVEL):
 		return
 	await host._until(func(): return host._sim() != null and host._sim().state.tick >= 12, 30)
 	var sim: PlayerSim = host._sim()
@@ -60,6 +62,64 @@ func _ride() -> void:
 	if device == "keyboard" and not await _miss_catch_and_balance():
 		return
 	await _clean_line()
+
+
+func _warm_up() -> bool:
+	if not host._check(device + ":warm_up", await host._until(func(): return host._sim() != null, 120)
+			and GameSession.pending_level_path == GameSession.WARM_UP_LEVEL):
+		return false
+	await host._ticks(12)
+	var sim: PlayerSim = host._sim()
+	var guide: Node = host.get_tree().current_scene.get_node("LineGuide")
+	var next := guide.get_node("%NextPark") as Button
+	var title := guide.get_node("%Title") as Label
+	await host._capture(device + "-warm-up")
+	_action("ollie", true)
+	await host._ticks(4)
+	_action("ollie", false)
+	await host._ticks(40)
+	if not host._check(device + ":short_ollie_coaching", not next.visible and "longer" in title.text):
+		return false
+	_action("ollie", true)
+	await host._ticks(18)
+	_action("ollie", false)
+	await host._ticks(3)
+	if not host._check(device + ":wait_for_landing", sim.state.is_airborne() and not next.visible):
+		return false
+	if not host._check(device + ":ollie_landed", await host._until(func(): return next.visible, 75)
+			and sim.state.is_grounded() and "Next · Rail" in next.text and "Ollie landed" in title.text):
+		return false
+	await host._ticks(12)
+	var tick := sim.state.tick
+	await host._ticks(24)
+	if not host._check(device + ":hold_clean_finish", sim.state.tick == tick):
+		return false
+	await host._capture(device + "-ollie-finish")
+	if device == "keyboard":
+		await host._tap(KEY_ESCAPE)
+		var pause: Node = host.get_tree().current_scene.get_node("PauseMenu")
+		host._check("finish_pause", pause.is_open())
+		await host._tap(KEY_ESCAPE)
+		host._check("finish_resume", not pause.is_open() and sim.state.tick == tick)
+	_action("ollie", true)
+	await host._ticks(22)
+	_action("ollie", false)
+	await host._ticks(4)
+	if not host._check(device + ":practice_again", sim.state.is_airborne() and next.visible):
+		return false
+	if device == "touch":
+		_action("ollie", true)
+		await host._ticks(1)
+		_action("ollie", false)
+	elif device == "pad":
+		await _select(next, KEY_F, JOY_BUTTON_X)
+	else:
+		await host._tap(KEY_F)
+	if not host._check(device + ":bonus_flip", await host._until(func(): return sim.tricks.award > 0, 70)
+			and sim.tricks.landed == TrickRun.Kind.KICKFLIP and "Kickflip" in title.text and host._sim() == sim):
+		return false
+	await _select(next, KEY_ENTER, JOY_BUTTON_X)
+	return await host._until(func(): return host._sim() != null and host._sim() != sim, 120)
 
 
 func _see_miss(sim: PlayerSim, reason: RailLine.MissReason, title: String, instruction: String, label: String) -> bool:
@@ -164,10 +224,11 @@ func _clean_line() -> void:
 			and sim.state.is_grounded() and sim.state.tangent_velocity.x > 0), 90)):
 		return
 	var next := guide.get_node("%NextPark") as Button
-	host._check(device + ":rail_finished", "Part 1 complete" == title.text and next.is_visible_in_tree() and "Part 2" in next.text)
+	host._check(device + ":rail_finished", "Rail complete" == title.text and next.is_visible_in_tree() and "Next · Transfer" in next.text)
 	if device == "touch":
 		host._check("touch:free_skate_controls", host.get_tree().current_scene.get_node("TouchControls")._lesson == TouchControls.Lesson.NONE)
 	host._checkpoint(device + "_practice_complete")
+	await host._ticks(14)
 	await host._capture(device + "-practice-rollaway")
 	host._stop_recording()
 	await _select(next, KEY_ENTER, JOY_BUTTON_X)
@@ -233,6 +294,7 @@ func _air_out() -> void:
 			and not sim.state.falling and next.is_visible_in_tree() and "Sunset Run" in next.text
 			and guide.get_node("%Title").text == "Tutorial complete", host._snapshot()):
 		return
+	await host._ticks(14)
 	await host._capture(device + "-tutorial-complete")
 	host._stop_recording()
 	await _select(next, KEY_ENTER, JOY_BUTTON_X)

@@ -4,7 +4,7 @@
 [ext_resource type="FontFile" path="res://assets/fonts/DejaVuSans-Bold.ttf" id="2"]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
-bg_color = Color(0.065, 0.085, 0.105, 0.94)
+bg_color = Color(0.063, 0.09, 0.18, 0.96)
 border_width_left = 4
 border_color = Color(0.99, 0.76, 0.36, 1)
 corner_radius_top_left = 4
@@ -48,10 +48,30 @@ mouse_filter = 2
 theme_override_constants/separation = 3
 alignment = 1
 
+[node name="Steps" type="HBoxContainer" parent="Card/Row/Copy"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 22
+
+[node name="Ollie" type="Label" parent="Card/Row/Copy/Steps"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2")
+theme_override_font_sizes/font_size = 15
+
+[node name="Rail" type="Label" parent="Card/Row/Copy/Steps"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2")
+theme_override_font_sizes/font_size = 15
+
+[node name="Transfer" type="Label" parent="Card/Row/Copy/Steps"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2")
+theme_override_font_sizes/font_size = 15
+
 [node name="Title" type="Label" parent="Card/Row/Copy"]
 unique_name_in_owner = true
 theme_override_fonts/font = ExtResource("2")
-theme_override_colors/font_color = Color(1, 0.79, 0.45, 1)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 21
 
 [node name="Hint" type="Label" parent="Card/Row/Copy"]
@@ -75,15 +95,15 @@ show_percentage = false
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-size_flags_vertical = 0
+size_flags_vertical = 4
 focus_mode = 0
 mouse_default_cursor_shape = 2
-text = "Part 2"
+text = "Next"
 
 [node name="Retry" type="Button" parent="Card/Row"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 0
+size_flags_vertical = 4
 focus_mode = 0
 mouse_default_cursor_shape = 2
 text = "Retry"
