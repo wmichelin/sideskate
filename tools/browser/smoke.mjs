@@ -85,8 +85,8 @@ function difference(a, b, region = [0, 0, 1, 1]) {
 }
 
 function menuRows(image) {
-  // Sample inside the right half of each park button, away from its text.
-  const x = Math.floor(image.width * 0.35);
+  // Sample the clear space between park names and the right-aligned line labels.
+  const x = Math.floor(image.width * 0.25);
   const rows = [];
   let height = 0;
   for (let y = Math.floor(image.height * 0.34); y < Math.floor(image.height * 0.76); y++) {
@@ -331,8 +331,8 @@ async function phoneTutorial() {
   check('phone:tutorial_tap_opens_lesson', menuTitle(ready) < MENU_WORDMARK_FRACTION && difference(menu, ready) > 0.08);
   const cdp = await context.newCDPSession(page);
   const ollie = await touchPoint(page, 1110, 560);
-  // A short initial press releases well before the takeoff stripe. The full
-  // meter is tested on a fresh start because holding Ollie also propels the rider.
+  // Release before full charge and wait for the warm-up landing feedback.
+  // Start fresh for the full meter because holding Ollie also propels the rider.
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...ollie, id: 0 }] });
   await sleep(80);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -347,8 +347,7 @@ async function phoneTutorial() {
   const resetDifference = difference(ready, reset, card);
   check('phone:one_tap_retry_restores_lesson', missedDifference > 0.012 && resetDifference < 0.003,
     { changed_fraction_from_first_lesson: resetDifference, css_tap: retry });
-  // A held Ollie also propels the rider. The lesson hides its meter after the
-  // missed takeoff, so keep the rendered frame that actually shows the full bar.
+  // Keep the frame that actually shows the full bar before releasing Ollie.
   const brightGold = (r, g, b) => r > 195 && g > 125 && r > b * 1.6;
   const idleGold = pixelsIn(reset, card, brightGold);
   const field = playfieldIn(await page.locator('#canvas').boundingBox());
