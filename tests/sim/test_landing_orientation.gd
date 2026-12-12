@@ -72,6 +72,11 @@ func momentum_coast() -> bool:
 
 
 func pipe_return() -> bool:
+	# Release a clockwise 180 on the way up, or hold a counterclockwise 360 through the apex.
+	return _pipe_return(-PI) and _pipe_return(TAU)
+
+
+func _pipe_return(target: float) -> bool:
 	for direction in [-1.0, 1.0]:
 		var sim := PlayerSim.new()
 		if not sim.setup_from_text(FileAccess.get_file_as_string("res://tests/levels/runtime/pipe.ssk")):
@@ -83,15 +88,20 @@ func pipe_return() -> bool:
 		for tick in 180:
 			var s := sim.state
 			var climbing := not launched and s.u < 0.89
+			var spinning := launched and not completed_spin
 			sim.set_input(Vector2(direction if climbing else 0.0, 0), false, false,
-					false, false, launched and not completed_spin, false)
+					false, false, spinning and target > 0.0, spinning and target < 0.0)
 			sim.tick()
 			launched = launched or s.is_hanging()
-			completed_spin = completed_spin or s.spin_yaw >= TAU
+			completed_spin = completed_spin or absf(s.spin_yaw) >= absf(target)
+			if s.is_hanging() and not _check(is_zero_approx(s.facing_yaw)
+					and s.visual_facing == s.spin_takeoff_facing and s.facing == s.facing_from_spin_yaw(),
+					"Pipe apex added a turn to manual spin: spin=%s extra=%s" % [s.spin_yaw, s.facing_yaw]):
+				return false
 			if launched and s.is_grounded():
 				if not remounted and not _check(completed_spin and sim.model.pipes.has(s.surface_id)
 						and s.tangent_velocity.x < 0.0,
-						"360 must land downhill on the source pipe: direction=%s yaw=%s surface=%s" % [
+						"Spin must land downhill on the source pipe: direction=%s yaw=%s surface=%s" % [
 							direction, s.spin_yaw, s.surface_id]):
 					return false
 				remounted = true

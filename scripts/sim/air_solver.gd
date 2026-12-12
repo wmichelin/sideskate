@@ -1279,6 +1279,11 @@ func _hang_continuation_edge(z: float, side: int, lock_x: float) -> TopologyEdge
 func _update_hang_apex_facing(state: SimState, delta: float, _wish: Vector2) -> void:
 	if state.hang_apex_facing_done:
 		return
+	# A manual spin takes precedence until the automatic turn starts moving.
+	# Remember the choice through release so the turn can't fire later in this hang.
+	if state.hang_apex_timer <= 0.0 and not is_zero_approx(state.spin_yaw):
+		state.hang_apex_facing_done = true
+		return
 	var pipe := _hang_apex_into_pipe(state)
 	if pipe == null:
 		return

@@ -673,15 +673,19 @@ func _pipe_story(story: String) -> void:
 	var source_pipe := str(sim.model.edges[source_edge].from_surface_id)
 	var anchor_x := sim.state.position.x
 	if story == "pipe-spin":
+		var takeoff := _landing_yaws()
 		_key(KEY_Q, true)
 		reached = await _until(func(): return sim.state.spin_yaw >= TAU, 60)
 		_key(KEY_Q, false)
 		_check("pipe-spin:360", reached and sim.state.is_hanging(), _snapshot())
-		var board_before := _landing_yaws().y
+		var spun := _landing_yaws()
+		_check("pipe-spin:manual_yaw_only", sim.state.velocity.z < 0.0
+			and absf(angle_difference(takeoff.x + sim.state.spin_yaw, spun.x)) < 0.01
+			and absf(angle_difference(takeoff.y + sim.state.spin_yaw, spun.y)) < 0.01, _snapshot())
 		reached = await _until(func(): return sim.state.is_grounded(), 90)
 		_check("pipe-spin:downhill", reached and sim.state.surface_id == source_pipe
 			and sim.state.facing == "l" and sim.state.tangent_velocity.x < 0.0 and not sim.state.falling
-			and absf(angle_difference(board_before, _landing_yaws().y)) < 0.15, _snapshot())
+			and absf(angle_difference(spun.y, _landing_yaws().y)) < 0.15, _snapshot())
 		reached = await _until(func(): return sim.model.patches.has(sim.state.surface_id), 30)
 		_check("pipe-spin:roll_away", reached and sim.state.tangent_velocity.x < 0.0
 			and absf(angle_difference(_landing_yaws().x, PI)) < 0.01 and not sim.state.falling, _snapshot())
