@@ -42,8 +42,8 @@ func _populate_rows() -> void:
 		row.add_theme_constant_override("separation", 16)
 		var left := Label.new()
 		left.text = input_label
-		left.custom_minimum_size = Vector2(200, 0)
-		left.add_theme_color_override("font_color", Color(0.95, 0.6, 0.28, 0.95))
+		left.custom_minimum_size = Vector2(236, 0)
+		left.add_theme_color_override("font_color", UiChrome.MINT)
 		left.add_theme_font_size_override("font_size", 18)
 		var right := Label.new()
 		right.text = action_label

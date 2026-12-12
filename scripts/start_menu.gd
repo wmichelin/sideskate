@@ -19,7 +19,6 @@ var _controls_panel: Control = null
 
 
 func _ready() -> void:
-	# Smaller than level rows (420×48 / 20px); pinned bottom-right in the scene.
 	UiChrome.apply_menu_button(_controls_btn, 16, Vector2(180, 36))
 	_controls_btn.pressed.connect(_open_controls)
 	_populate_levels()
@@ -69,9 +68,6 @@ func _populate_levels() -> void:
 		child.free()
 	_buttons.clear()
 
-	var style_normal := UiChrome.button_style(Color(0.14, 0.16, 0.18, 0.95), Color(0.85, 0.55, 0.28, 0.55))
-	var style_hover := UiChrome.button_style(Color(0.22, 0.18, 0.12, 0.98), Color(0.95, 0.65, 0.3, 0.9))
-
 	var paths := _scan_level_paths(LEVELS_DIR)
 	if paths.has(GameSession.TUTORIAL_LEVEL):
 		paths.erase(GameSession.TUTORIAL_LEVEL)
@@ -82,10 +78,10 @@ func _populate_levels() -> void:
 		_status.text = "No levels found in res://levels/"
 		return
 
-	_status.text = "Tap the tutorial or a park" if PlatformCaps.should_show_touch_controls() else "Choose the tutorial or a park  ·  ↑↓ / WS  ·  Enter / Cross"
+	_status.text = "Tap a park to skate" if PlatformCaps.should_show_touch_controls() else "↑ ↓   Choose a park        Enter / Cross   Skate"
 	for path in paths:
 		var label := "Tutorial" if path == GameSession.TUTORIAL_LEVEL else _display_name_for(path)
-		_add_level_button(path, label, style_normal, style_hover)
+		_add_level_button(path, label)
 
 	if not _buttons.is_empty():
 		_buttons[0].grab_focus()
@@ -93,23 +89,24 @@ func _populate_levels() -> void:
 			_scroll.follow_focus = true
 
 
-func _add_level_button(
-	path: String,
-	display: String,
-	style_normal: StyleBoxFlat,
-	style_hover: StyleBoxFlat
-) -> void:
+func _add_level_button(path: String, display: String) -> void:
 	var btn := Button.new()
-	btn.text = display
-	var touch := PlatformCaps.should_show_touch_controls()
-	btn.custom_minimum_size = Vector2(420, 84 if touch else 48)
-	btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	btn.focus_mode = Control.FOCUS_ALL
-	btn.add_theme_font_size_override("font_size", 28 if touch else 20)
-	btn.add_theme_stylebox_override("normal", style_normal)
-	btn.add_theme_stylebox_override("hover", style_hover)
-	btn.add_theme_stylebox_override("pressed", style_hover)
-	btn.add_theme_stylebox_override("focus", style_hover)
+	btn.text = display.capitalize() if path.get_base_dir() == LEVELS_DIR else display
+	UiChrome.apply_menu_button(btn, 23, Vector2(420, 64))
+	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var arrow := Label.new()
+	arrow.text = "›"
+	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arrow.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	arrow.offset_left = -44
+	arrow.offset_top = -24
+	arrow.add_theme_font_override("font", UiChrome.BOLD)
+	arrow.add_theme_font_size_override("font_size", 32)
+	arrow.add_theme_color_override("font_color", UiChrome.INK)
+	arrow.visible = false
+	btn.add_child(arrow)
+	btn.focus_entered.connect(arrow.show)
+	btn.focus_exited.connect(arrow.hide)
 	btn.pressed.connect(_on_level_pressed.bind(path))
 	_list.add_child(btn)
 	_buttons.append(btn)

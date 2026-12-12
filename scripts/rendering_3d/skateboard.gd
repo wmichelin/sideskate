@@ -76,3 +76,9 @@ static func _triangle(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, color
 	st.add_vertex(a)
 	st.add_vertex(b)
 	st.add_vertex(c)
+
+
+static func marker_rotation(skeleton: Skeleton3D, bone: int) -> Basis:
+	var marker := skeleton.get_bone_global_pose(bone)
+	var rest := skeleton.get_bone_global_rest(bone)
+	return (marker * rest.affine_inverse()).basis.orthonormalized()

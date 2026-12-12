@@ -2,105 +2,78 @@
 
 [ext_resource type="Script" uid="uid://bbgyme7hy8511" path="res://scripts/start_menu.gd" id="1_menu"]
 [ext_resource type="FontFile" uid="uid://w7jdnx8g3kuy" path="res://assets/fonts/DejaVuSans-Bold.ttf" id="2_bold"]
+[ext_resource type="Shader" path="res://assets/shaders/sunset.gdshader" id="3_sunset"]
+[ext_resource type="PackedScene" path="res://scenes/title_rider.tscn" id="4_rider"]
+[ext_resource type="Script" path="res://scripts/title_art.gd" id="5_art"]
 
-[node name="StartMenu" type="Control" unique_id=1226282754]
-layout_mode = 3
+[sub_resource type="ShaderMaterial" id="Sky"]
+shader = ExtResource("3_sunset")
+shader_parameter/horizon = 0.72
+shader_parameter/sun_x = 0.75
+
+[node name="StartMenu" type="Control"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
 script = ExtResource("1_menu")
 
-[node name="Backdrop" type="ColorRect" parent="." unique_id=284070421]
-layout_mode = 1
+[node name="Backdrop" type="ColorRect" parent="."]
+material = SubResource("Sky")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.07, 0.08, 0.1, 1)
-
-[node name="Vignette" type="ColorRect" parent="." unique_id=1396698160]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
 mouse_filter = 2
-color = Color(0.05, 0.04, 0.03, 0.35)
 
-[node name="Center" type="VBoxContainer" parent="." unique_id=1145769380]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -280.0
-offset_top = -300.0
-offset_right = 280.0
-offset_bottom = 300.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 20
+[node name="TitleArt" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("5_art")
 
-[node name="Title" type="Label" parent="Center" unique_id=852506752]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.93, 0.88, 1)
+[node name="Portrait" type="SubViewportContainer" parent="."]
+layout_mode = 0
+stretch = true
+offset_left = 636.0
+offset_right = 1276.0
+offset_bottom = 720.0
+mouse_filter = 2
+
+[node name="Showcase" parent="Portrait" instance=ExtResource("4_rider")]
+
+[node name="Center" type="VBoxContainer" parent="."]
+offset_left = 76.0
+offset_top = 218.0
+offset_right = 556.0
+offset_bottom = 596.0
+theme_override_constants/separation = 14
+
+[node name="Subtitle" type="Label" parent="Center"]
+theme_override_colors/font_color = Color(0.39, 1, 0.8, 1)
 theme_override_fonts/font = ExtResource("2_bold")
-theme_override_font_sizes/font_size = 72
-text = "SIDESKATE"
-horizontal_alignment = 1
-
-[node name="Subtitle" type="Label" parent="Center" unique_id=1150537379]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.6, 0.28, 0.9)
 theme_override_font_sizes/font_size = 18
-text = "prototype"
-horizontal_alignment = 1
+text = "SELECT PARK"
 
-[node name="Spacer" type="Control" parent="Center" unique_id=1195061876]
-custom_minimum_size = Vector2(0, 12)
-layout_mode = 2
-
-[node name="StatusLabel" type="Label" parent="Center" unique_id=1586608835]
+[node name="LevelScroll" type="ScrollContainer" parent="Center"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.74, 0.78, 1)
-theme_override_font_sizes/font_size = 16
-text = "Select a level"
-horizontal_alignment = 1
-
-[node name="LevelScroll" type="ScrollContainer" parent="Center" unique_id=1832382713]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(460, 320)
-layout_mode = 2
-size_flags_horizontal = 4
 size_flags_vertical = 3
 follow_focus = true
 horizontal_scroll_mode = 0
 
-[node name="LevelList" type="VBoxContainer" parent="Center/LevelScroll" unique_id=895123543]
+[node name="LevelList" type="VBoxContainer" parent="Center/LevelScroll"]
 unique_name_in_owner = true
-layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
-alignment = 1
+
+[node name="StatusLabel" type="Label" parent="Center"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.77, 0.81, 0.92, 1)
+theme_override_font_sizes/font_size = 16
 
 [node name="ControlsButton" type="Button" parent="."]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -220.0
-offset_top = -56.0
-offset_right = -24.0
-offset_bottom = -20.0
-grow_horizontal = 0
-grow_vertical = 0
+offset_left = 76.0
+offset_top = 625.0
+offset_right = 265.0
+offset_bottom = 680.0
 text = "Controls"

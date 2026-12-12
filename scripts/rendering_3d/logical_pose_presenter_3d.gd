@@ -338,9 +338,7 @@ func apply_pose(pose: LogicalPose) -> void:
 		if _skater_skeleton != null and _board_pose_bone >= 0 and not _skater_on_fall:
 			# Start with the authored foot slide and pitch. Compound rotations
 			# fit between the flick and catch, while both shoes are clear.
-			var marker := _skater_skeleton.get_bone_global_pose(_board_pose_bone)
-			var rest := _skater_skeleton.get_bone_global_rest(_board_pose_bone)
-			var local_tilt := (marker * rest.affine_inverse()).basis.orthonormalized()
+			var local_tilt := Skateboard.marker_rotation(_skater_skeleton, _board_pose_bone)
 			local_tilt = _skater_animator.board_rotation(local_tilt)
 			var rider_yaw := Basis(Vector3.UP, skater_yaw)
 			var board_tilt := rider_yaw * local_tilt * rider_yaw.inverse()

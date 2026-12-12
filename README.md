@@ -16,6 +16,8 @@ imports are handled by the check commands.
 |-------|--------|
 | WASD / arrows / left stick | Move (W = farther) |
 | Space / Cross (×) | Hold to charge ollie; release to jump |
+| F / Square (□) / Flip | Tap after popping an ollie to kickflip |
+| Up + Flip / Down + Flip | Tre flip / double kickflip |
 | P / T / R2 | Spine (rising) / acid drop (falling) |
 | Q / L1 · E / R1 | Air spin CCW / CW |
 | R / Triangle (△) | Grind lock (airborne near rail) |
@@ -25,6 +27,11 @@ imports are handled by the check commands.
 ## Levels
 
 Choose **Tutorial** to learn the First Line rail. Hold Ollie to start rolling and fill the charge meter. At the gold stripes, release Ollie and hold Grind. Center your steering and coast through the green arrows. Each lesson shows the buttons for your input device. Backspace, Back/Select on a controller, or the Retry button restarts the run. After a clean landing, keep skating or select **Skate Layers** with Enter, Square, or a tap.
+
+**Sunset Run** gives you a long flat runway between two quarter pipes. Hold Space
+or Cross for a quarter second, release for an ollie, then tap Flip during the rise.
+The flip needs a fresh press on each jump. Try adding Q or E for a spin. Land
+within 45° of a half-turn to keep the points.
 
 **Layers** is a free-skate park.
 
@@ -72,7 +79,7 @@ For focused iteration:
 
 Use an existing playable `.ssk` path for `--level`; debug map basenames also work.
 Gameplay scenarios are `spawn`, `gameplay` (menu/movement/ollie/pause), `air-out`,
-`fly-out`, `spine`, `acid`, `ramp-peak`, `grind`, `fall`, `lava`, `animation`, and `all`.
+`fly-out`, `spine`, `acid`, `ramp-peak`, `grind`, `fall`, `lava`, `animation`, `flips`, and `all`.
 Use `--max-fps 30`, `60`, or `120` to compare native gameplay hashes at equal
 physics checkpoints; physics remains at 60 Hz. Only capture pose `spawn` is
 supported. Legacy `pair` performs real Escape → pause
@@ -94,6 +101,7 @@ With the engine/display setup above and `ffmpeg` installed:
 ```bash
 python3 tools/record_gameplay.py
 python3 tools/record_gameplay.py --scenario animation
+python3 tools/record_gameplay.py --scenario flips
 ```
 
 This drives real game inputs with the normal follow camera, checks the gameplay

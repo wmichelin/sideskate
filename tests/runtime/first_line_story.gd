@@ -25,7 +25,7 @@ func _ride() -> void:
 	var first := host.get_viewport().gui_get_focus_owner() as Button
 	var choices := menu.get_node("%LevelList").get_children().map(func(row): return row.text)
 	if not host._check(device + ":tutorial_menu", first != null and first.text == "Tutorial"
-			and choices.count("Tutorial") == 1 and "First Line" not in choices and "layers" in choices, {"choices": choices}):
+			and choices.count("Tutorial") == 1 and "First Line" not in choices and "Layers" in choices and "Sunset Run" in choices, {"choices": choices}):
 		return
 	if device == "keyboard":
 		await host._capture("tutorial-menu")

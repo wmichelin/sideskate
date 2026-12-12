@@ -85,11 +85,11 @@ function difference(a, b, region = [0, 0, 1, 1]) {
 }
 
 function menuRows(image) {
-  // Sample inside the left edge of each level button, away from its text.
+  // Sample inside the right half of each park button, away from its text.
   const x = Math.floor(image.width * 0.35);
   const rows = [];
   let height = 0;
-  for (let y = Math.floor(image.height * 0.37); y < Math.floor(image.height * 0.82); y++) {
+  for (let y = Math.floor(image.height * 0.34); y < Math.floor(image.height * 0.76); y++) {
     const at = (y * image.width + x) * 4;
     const reference = y * image.width * 4;
     const distance = Math.abs(image.data[at] - image.data[reference]) + Math.abs(image.data[at + 1] - image.data[reference + 1]) + Math.abs(image.data[at + 2] - image.data[reference + 2]);
@@ -100,7 +100,7 @@ function menuRows(image) {
       height = 0;
     }
   }
-  if (height > image.height * 0.03) rows.push(0.82 - height / image.height / 2);
+  if (height > image.height * 0.03) rows.push(0.76 - height / image.height / 2);
   return rows;
 }
 
@@ -109,7 +109,7 @@ function menuRows(image) {
 const MENU_WORDMARK_FRACTION = 0.14;
 
 function menuTitle(image) {
-  return pixelsIn(image, [0.30, 0.08, 0.70, 0.20], (r, g, b) => r > 180 && g > 180 && b > 170);
+  return pixelsIn(image, [0.06, 0.10, 0.48, 0.20], (r, g, b) => r > 180 && g > 180 && b > 170);
 }
 
 // Godot keeps the 16:9 playfield inside the browser canvas. Wider landscape
@@ -156,6 +156,16 @@ async function menuReady(page, label) {
   }
   await snapshot(page, label.replaceAll(':', '-') + '-timeout');
   throw new Error(label + ': exported menu did not appear');
+}
+
+// The first frame of a park may need to compile materials in SwiftShader.
+async function waitForPark(page) {
+  const until = performance.now() + 12000;
+  while (performance.now() < until) {
+    if (menuTitle(await snapshot(page)) < MENU_WORDMARK_FRACTION) return;
+    await sleep(100);
+  }
+  throw new Error("Park did not replace the menu after selection");
 }
 
 async function boot(context, label) {
@@ -225,13 +235,16 @@ async function desktopSmoke() {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   const page = await boot(context, 'desktop');
   const originalMenu = await snapshot(page);
+  const jacket = pixelsIn(originalMenu, [0.56, 0.12, 0.95, 0.70],
+    (r, g, b) => r > 165 && g > 60 && g < 155 && b < 90 && r > g * 1.45);
+  check("desktop:skater_on_right", jacket > 0.01, { orange_fraction: jacket });
   check("desktop:release_catalog", menuRows(originalMenu).length === levels.length, { levels, visible_level_rows: menuRows(originalMenu).length });
   const mapFrames = [];
   for (const [index, level] of levels.entries()) {
     if (index > 0) {
       for (let row = 0; row < index; row++) await press(page, 'ArrowDown');
       const focused = await snapshot(page, level + '-focus');
-      const focusDifference = difference(originalMenu, focused, [0.31, 0.37, 0.69, 0.54]);
+      const focusDifference = difference(originalMenu, focused, [0.06, 0.36, 0.43, 0.54]);
       check('desktop:keyboard_menu_navigation', focusDifference > 0.01, { changed_fraction: focusDifference });
     }
     await press(page, 'Enter', 1000);
@@ -286,9 +299,9 @@ async function phoneTutorial() {
   const rows = menuRows(menu);
   check('phone:tutorial_first_choice_and_shipped_parks_fit', rows.length === levels.length, { visible_rows: rows, levels });
   if (!rows.length) throw new Error('Missing phone Tutorial button');
-  const tutorial = await touchPoint(page, 640, 720 * rows[0]);
+  const tutorial = await touchPoint(page, 316, 720 * rows[0]);
   await page.touchscreen.tap(tutorial.x, tutorial.y);
-  await sleep(1000);
+  await waitForPark(page);
   const ready = await snapshot(page, 'phone-tutorial-ready');
   await snapshot(page, 'phone-full-viewport', true);
   // The top-center lesson card is separate from the virtual joystick/action pad.
@@ -378,9 +391,9 @@ async function touchSmoke() {
   const rows = menuRows(await snapshot(page));
   const layersRow = rows[levels.indexOf('layers')];
   if (!layersRow) throw new Error('Cannot locate Layers in the release menu');
-  const button = await touchPoint(page, 640, 720 * layersRow);
+  const button = await touchPoint(page, 316, 720 * layersRow);
   await page.touchscreen.tap(button.x, button.y);
-  await sleep(1200);
+  await waitForPark(page);
   const spawn = await snapshot(page, 'touch-spawn');
   check('touch:tap_starts_level', menuTitle(spawn) < MENU_WORDMARK_FRACTION);
   // Top-left Pause label is absent from the desktop game and visible on touch.
@@ -410,7 +423,7 @@ async function touchSmoke() {
   await menuReady(page, 'touch:return_to_menu');
   await snapshot(page, 'touch-returned-menu');
   await page.touchscreen.tap(button.x, button.y);
-  await sleep(1200);
+  await waitForPark(page);
   const ollie = await touchPoint(page, 1128, 540);
   const shot = await observeOllie(page, 'touch', held => cdp.send('Input.dispatchTouchEvent',
     held ? { type: 'touchStart', touchPoints: [{ ...ollie, id: 0 }] } : { type: 'touchEnd', touchPoints: [] }), check, args.out);
