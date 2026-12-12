@@ -224,47 +224,61 @@ def release_levels() -> list[str]:
     return levels
 
 
-def export_web(binary: str, out: Path, args, env: dict[str, str]) -> Path:
-    godot.require_web_template(godot.engine_version(binary))
-    destination = ROOT / "build/html5"
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    (ROOT / "build/.gdignore").touch()
+def export_release(binary: str, env: dict[str, str], timeout: float, logs: Path,
+                   name: str, target: Path, options: tuple[str, ...] = ()) -> None:
+    """Resolve the release catalog and restore the developer's presets even on failure."""
     preset = ROOT / "export_presets.cfg"
     previous = preset.read_bytes() if preset.exists() else None
-    working = Path(tempfile.mkdtemp(prefix=".html5-export-", dir=destination.parent))
-    staged = working / "html5"
-    staged.mkdir()
-    backup = working / "previous"
-    promoted = False
-    html = staged / "index.html"
-    log = out / "web/export.log"
-    try:
-        resolved = working / "export_presets.cfg"
-        catalog_log = out / "web/catalog.log"
-        code = run([binary, "--headless", "--path", str(ROOT), "--script", "res://tools/verification/prepare_export.gd", "--", str(resolved)], catalog_log, args.timeout, env)
-        if code or log_errors(catalog_log) or not resolved.is_file() or resolved.stat().st_size == 0:
+    with tempfile.TemporaryDirectory(dir=target.parent) as temporary:
+        resolved = Path(temporary) / "export_presets.cfg"
+        catalog_log = logs / "catalog.log"
+        code = run([binary, "--headless", "--path", str(ROOT), "--script",
+                    "res://tools/verification/prepare_export.gd", "--", *options, str(resolved)],
+                   catalog_log, timeout, env)
+        if code or log_errors(catalog_log) or not resolved.is_file() or not resolved.stat().st_size:
             raise RuntimeError(f"Could not prepare release export: {catalog_log}")
+        log = logs / "export.log"
         try:
             shutil.copyfile(resolved, preset)
-            code = run([binary, "--headless", "--path", str(ROOT), "--export-release", "HTML5 Prod", str(html)], log, args.timeout, env)
+            code = run([binary, "--headless", "--path", str(ROOT), "--export-release", name,
+                        str(target)], log, timeout, env)
         finally:
             if previous is None:
                 preset.unlink(missing_ok=True)
             else:
                 preset.write_bytes(previous)
         errors = log_errors(log)
-        if code or errors or any(not (staged / ("index." + suffix)).is_file() or (staged / ("index." + suffix)).stat().st_size == 0 for suffix in ("html", "js", "wasm", "pck")):
-            raise RuntimeError(f"Web export failed ({code}): {log}: {errors[:3]}")
-        audit = out / "web/package.json"
-        audit.unlink(missing_ok=True)
-        with tempfile.TemporaryDirectory(prefix="sideskate-package-") as temporary:
-            project = Path(temporary)
-            (project / "project.godot").write_text("config_version=5\n")
-            audit_log = out / "web/package.log"
-            code = run([binary, "--headless", "--path", str(project), "--script", str(ROOT / "tools/verification/export_audit.gd"), "--", str(staged / "index.pck"), str(audit), *release_levels()], audit_log, args.timeout, env)
-        validate_report(audit)
-        if code or log_errors(audit_log):
-            raise RuntimeError(f"Exported package audit failed: {audit_log}")
+        if code or errors:
+            raise RuntimeError(f"{name} export failed ({code}): {log}: {errors[:3]}")
+
+
+def audit_package(binary: str, env: dict[str, str], timeout: float, logs: Path, package: Path) -> None:
+    audit = logs / "package.json"
+    audit.unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory(prefix="sideskate-package-") as temporary:
+        project = Path(temporary)
+        (project / "project.godot").write_text("config_version=5\n")
+        audit_log = logs / "package.log"
+        code = run([binary, "--headless", "--path", str(project), "--script",
+                    str(ROOT / "tools/verification/export_audit.gd"), "--", str(package),
+                    str(audit), *release_levels()], audit_log, timeout, env)
+    validate_report(audit)
+    if code or log_errors(audit_log):
+        raise RuntimeError(f"Exported package audit failed: {audit_log}")
+
+
+@contextmanager
+def staged_export(destination: Path):
+    """Publish only a complete, validated export. Keep the previous build on failure."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    (ROOT / "build/.gdignore").touch()
+    working = Path(tempfile.mkdtemp(prefix=f".{destination.name}-export-", dir=destination.parent))
+    staged = working / destination.name
+    staged.mkdir()
+    backup = working / "previous"
+    promoted = False
+    try:
+        yield staged
         # Both directories share a filesystem. Keep the last valid build until
         # the fresh export and package audit pass, then replace it as a whole.
         if destination.exists():
@@ -284,6 +298,19 @@ def export_web(binary: str, out: Path, args, env: dict[str, str]) -> Path:
         # the previous build at the path reported above for manual recovery.
         if promoted or not backup.exists():
             shutil.rmtree(working)
+
+
+def export_web(binary: str, out: Path, args, env: dict[str, str]) -> Path:
+    godot.require_web_template(godot.engine_version(binary))
+    destination = ROOT / "build/html5"
+    with staged_export(destination) as staged:
+        html = staged / "index.html"
+        export_release(binary, env, args.timeout, out / "web", "HTML5 Prod", html)
+        for suffix in ("html", "js", "wasm", "pck"):
+            asset = staged / ("index." + suffix)
+            if not asset.is_file() or not asset.stat().st_size:
+                raise RuntimeError(f"Missing or empty Web export: {asset}")
+        audit_package(binary, env, args.timeout, out / "web", staged / "index.pck")
     print(f"PASS: local release export: {destination / 'index.html'}")
     return destination
 

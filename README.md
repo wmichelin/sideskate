@@ -129,6 +129,11 @@ browser checks with screenshots and console/network diagnostics under
 Release builds exclude debug tools/maps and do not retain ordinary sim traces;
 explicit diagnostic recording is separate from debug UI availability.
 
+## iOS
+
+Run `python3 tools/ios.py device` on macOS for an unsigned device build.
+See [iOS builds and Simulator setup](docs/ios.md) for requirements and testing.
+
 ## Deploy (itch.io HTML5)
 
 Prod page: [wmichelin.itch.io/sideskater](https://wmichelin.itch.io/sideskater)

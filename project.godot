@@ -28,6 +28,7 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/size/mode=2
 window/stretch/mode="canvas_items"
+window/handheld/orientation.ios=4
 window/vsync/vsync_mode=2
 window/vsync/delta_smoothing=true
 
@@ -154,3 +155,4 @@ ui_cancel={
 [rendering]
 
 anti_aliasing/quality/msaa_3d=2
+textures/vram_compression/import_etc2_astc=true
