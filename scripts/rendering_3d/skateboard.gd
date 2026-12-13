@@ -4,6 +4,7 @@ extends RefCounted
 ## plane is at half height and the axles sit directly under the stance.
 
 const AXLE_OFFSET := 0.26
+const WHEEL_OFFSET := 0.36
 const NOSE := Color("#ff463c")
 const TAIL := Color("#356fff")
 const GRIP := Color("#18213c")
@@ -56,7 +57,7 @@ static func build(size: Vector3) -> ArrayMesh:
 		_cylinder(surface, axle + Vector3.UP * size.y * 0.28, size.y * 0.19, size.z * 0.42, STEEL)
 		_cylinder(surface, axle, size.y * 0.16, size.z * 0.85, STEEL)
 		for edge: float in [-1.0, 1.0]:
-			var wheel := axle + Vector3.BACK * edge * size.z * 0.36
+			var wheel := axle + Vector3.BACK * edge * size.z * WHEEL_OFFSET
 			_cylinder(surface, wheel, size.y * 0.34, size.z * 0.17, CREAM)
 			_cylinder(surface, wheel, size.y * 0.14, size.z * 0.18, GRIP)
 	return surface.commit()

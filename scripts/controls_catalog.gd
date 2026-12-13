@@ -46,7 +46,7 @@ static func touch_rows() -> Array:
 		["Swipe → ↓ ←", "Kickflip / Heelflip / Double heelflip"],
 		["↘  /  ↙", "360 hardflip / 360 inward heel"],
 		["Deck out", "Hold out with no pipe to cross to."],
-		["Manual", "Hold Ollie on landing to coast in a manual."],
+		["Manual", "Hold on landing. Steer lanes on the left."],
 		["Grind", "Hold Ollie in air. Lift or swipe out."],
 		["Hold right drag ↑ / ↓", "Nosegrind / 5-0"],
 		["Hold ↖ / ↗", "Crook / Overcrook"],

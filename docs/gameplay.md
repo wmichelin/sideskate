@@ -77,7 +77,7 @@ The jump charges **while grounded or grinding**. Release pops up to charge% × `
 
 **Air spin** uses A/D, the left/right arrows, left stick or left thumb while airborne, including during transfers. Center it or lift to stop spinning. Up/down still changes depth. Steering resumes on ordinary landings. When no transfer is available, hold outward across the lip to fly out and continue spinning. Start the direction after leaving the lip to spin over the coping. Keyboard and shoulder buttons still spin with **Q** / **L1** (CCW) and **E** / **R1** (CW). Spin leaves `velocity.x` unchanged. Release freezes airborne yaw. On valid contact, every angle lands and the nearest half-turn scores. The rider and board pivot together to that angle, keeping a switch stance after an odd half-turn on flat ground. Gameplay facing follows the roll. The pivot carries rotation toward the target and eases to a stop. A 90° correction takes 0.32 seconds by default, with smaller corrections finishing sooner. A quick ollie carries any unfinished turn visually without adding to the new spin score.
 
-**Manual and revert.** Hold Ollie on landing to carry the combo on the trailing wheels. On a flat landing the rider lifts the leading wheels during descent, after any flip catch, and touches down in the manual. A pipe, ramp or wall adds a ground half-turn before the manual. The board coasts in its lane without steering, braking or the Ollie push. Drag takes off 55 speed units per second and slopes still apply gravity. Release to pop again. Rolling to a stop or landing without holding banks the line.
+**Manual and revert.** Hold Ollie on landing to carry the combo on the trailing wheels. On a flat landing the rider lifts the leading wheels during descent, after any flip catch, and touches down in the manual. A pipe, ramp or wall adds a ground half-turn before the manual. The board coasts without braking or the Ollie push. Depth steering stays active. The rider and deck lean into grounded turns together, even when riding switch. Drag takes off 55 speed units per second and slopes still apply gravity. Release to pop again. Rolling to a stop or landing without holding banks the line.
 
 **Rail grind:** glyph `-` (along-X), represented by `SimState.Mode.GRINDING`.
 Hold **Ollie** (Space / Cross) again in the air to catch a nearby rail when no hang, transfer, fall or remount
@@ -270,7 +270,7 @@ On mobile, **Controls** in either menu lists the gestures.
 | Grab | In the air, hold a right-thumb drag ↖ for Melon, ↑ for Nosegrab or ↗ for Indy. |
 | Spin | Drag horizontally on the left in the air. Lift or center to stop. |
 | Grind | Hold the right side in the air near a rail. Drag and hold to choose a grind. Lift to jump off. |
-| Manual | Hold on the right through landing to coast in a fixed lane. A transition adds a revert. |
+| Manual | Hold on the right through landing to coast. Drag up or down on the left to change lanes. A transition adds a revert. |
 | Transfer | Hold toward the next pipe before takeoff. Lift once the transfer begins. |
 
 Each thumb uses its first contact as its origin. The marker stays inside the safe area and disappears on lift. Crossing the midpoint never hands a gesture to the other side. The pause button retains its normal tap. InputMap holds have separate device ownership. The player reads each swipe once on the next physics tick. Only the simulation decides whether a trick, grind or transfer succeeds.

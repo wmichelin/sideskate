@@ -472,9 +472,15 @@ func _capture_pose_snapshots() -> void:
 	var next = _LogicalPose.new()
 	next.copy_from_depth(depth, facing, 0)
 	next.facing_yaw = facing_yaw
-	# Mirror by facing: +Z turns either nose toward +Z, not the same screen side.
-	if _sim == null or (_sim.tricks.stance == TrickRun.Stance.RIDE and not _sim.manual_stopped and not is_grinding()):
-		next.depth_turn_yaw = deg_to_rad(depth_turn_degrees) * _last_wish.y * facing
+	# The leading truck follows travel even when a 180 leaves the rider switch.
+	if not falling and (_sim == null or (not _sim.manual_stopped and not is_grinding())):
+		var roll_sign := 1.0 if facing_h == "r" else -1.0
+		next.depth_turn_yaw = deg_to_rad(depth_turn_degrees) * _last_wish.y * roll_sign
+		if _sim != null and _sim.state.is_grounded() and max_speed_z > 0.0:
+			var steer := clampf(_sim.state.tangent_velocity.y / max_speed_z, -1.0, 1.0)
+			var bank := deg_to_rad(7.0)
+			var previous: float = _pose_curr.depth_roll if _pose_snap_ready and not force_snap else 0.0
+			next.depth_roll = move_toward(previous, steer * bank, bank * SimTolerances.FIXED_DT / 0.10)
 	next.board_yaw = _board_yaw.tick(
 		facing, facing_yaw - spin_yaw, force_snap or not _pose_snap_ready, spin_handoff, spin_yaw
 	)

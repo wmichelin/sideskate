@@ -176,6 +176,15 @@ func _centered_y_turn_presentation() -> bool:
 		push_error("board yaw must be board_yaw+depth_turn, got %s" % board.rotation.y)
 		presenter.free()
 		return false
+	# Roll and rider lean agree in world depth, including a reversed deck.
+	for yaw: float in [0.0, PI]:
+		for side: float in [-1.0, 1.0]:
+			pose.board_yaw = yaw
+			pose.depth_roll = side * deg_to_rad(7.0)
+			presenter.apply_pose(pose)
+			if board.basis.y.z * side < 0.1 or body.basis.y.z * side < 0.1:
+				presenter.free()
+				return false
 	# Facing scale must not flip the board node.
 	if board.scale.x < 0.0:
 		push_error("board must not use facing scale flip")

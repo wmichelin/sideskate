@@ -18,6 +18,7 @@ var facing_h: float = 1.0
 var facing_yaw: float = 0.0
 ## Subtle local-Y steering turn from Z-stick input.
 var depth_turn_yaw: float = 0.0
+var depth_roll := 0.0
 ## Signed deck pitch about the trailing axle in the surface frame.
 var manual_pitch := 0.0
 ## Persistent presentation board yaw (local Y in lean frame). Independent of facing.
@@ -41,6 +42,7 @@ func copy_from_depth(depth: PseudoDepthBody, facing: float = 1.0, layer: int = 0
 	facing_h = facing
 	facing_yaw = 0.0
 	depth_turn_yaw = 0.0
+	depth_roll = 0.0
 	yaw_rebase = false
 	active_layer = layer
 
@@ -59,6 +61,7 @@ func duplicate_pose() -> LogicalPose:
 	p.facing_h = facing_h
 	p.facing_yaw = facing_yaw
 	p.depth_turn_yaw = depth_turn_yaw
+	p.depth_roll = depth_roll
 	p.board_yaw = board_yaw
 	p.manual_pitch = manual_pitch
 	p.yaw_rebase = yaw_rebase
@@ -102,6 +105,7 @@ static func lerp_poses(a: LogicalPose, b: LogicalPose, t: float) -> LogicalPose:
 		out.board_yaw = lerp_angle(a.board_yaw, b.board_yaw, u)
 	out.manual_pitch = lerpf(a.manual_pitch, b.manual_pitch, u)
 	out.depth_turn_yaw = lerp_angle(a.depth_turn_yaw, b.depth_turn_yaw, u)
+	out.depth_roll = lerpf(a.depth_roll, b.depth_roll, u)
 	out.yaw_rebase = b.yaw_rebase
 	out.active_layer = b.active_layer if u >= 0.5 else a.active_layer
 	return out

@@ -282,7 +282,11 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	var coasting := state.is_grounded() and not falling and keep_manual and not ollie_just_released \
 			and (tricks.stance != TrickRun.Stance.RIDE or manual_stopped)
 	var previous_roll := ground.roll_momentum_x(state) if coasting else 0.0
-	var wish := Vector2.ZERO if falling or coasting else last_wish
+	var wish := Vector2.ZERO if falling else last_wish
+	if coasting:
+		wish.x = 0.0
+		if manual_stopped:
+			wish.y = 0.0
 	if falling:
 		ollie_just_released = false
 		action_just = false

@@ -362,6 +362,18 @@ func apply_pose(pose: LogicalPose) -> void:
 			_board.basis = board_tilt * _board.basis
 			# Pivot at the board top, where the character's authored soles sit.
 			_board.position = skater_pos + rider_yaw * center - board_tilt * Vector3(0, board_size.y * 0.5, 0)
+		if pose.depth_roll != 0.0 and not _skater_on_fall:
+			# Bank about the two wheels on the inside edge. Project onto the
+			# deck's length so a switch stance cannot reverse the turn.
+			var frame := Basis(Vector3.UP, pose.board_yaw + pose.depth_turn_yaw)
+			var angle := pose.depth_roll * frame.x.x
+			var roll := Basis(frame.x, angle)
+			var edge := frame.z * signf(angle) * board_size.z * Skateboard.WHEEL_OFFSET
+			edge.y = board_clearance + board_size.y * 0.34
+			var bank := Transform3D(roll, edge - roll * edge)
+			_board.transform = bank * _board.transform
+			var rider := _skater if _skater != null else _body
+			rider.transform = bank * rider.transform
 		if pose.manual_pitch != 0.0 and not _skater_on_fall:
 			# Follow the trailing axle through a landing pivot, including switch.
 			var pivot := pose.board_yaw - roundf(pose.board_yaw / PI) * PI

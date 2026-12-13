@@ -589,7 +589,19 @@ func _manual_story() -> void:
 	_check("manual:two_wheel_contact", player._pose_prev.airborne
 			and player._pose_prev.manual_pitch < deg_to_rad(-8.0)
 			and player._pose_curr.manual_pitch < deg_to_rad(-13.0))
-	await _ticks(28)
+	var start_z := sim.state.position.y
+	_key(KEY_W, true)
+	await _ticks(12)
+	_check("manual:steer_far", sim.state.position.y > start_z + 60 and player._pose_curr.depth_roll > 0.1
+			and sim.tricks.stance == TrickRun.Stance.MANUAL, _snapshot())
+	_key(KEY_W, false)
+	_key(KEY_S, true)
+	await _ticks(14)
+	_check("manual:steer_near", sim.state.position.y < start_z and player._pose_curr.depth_roll < -0.1
+			and sim.tricks.stance == TrickRun.Stance.MANUAL, _snapshot())
+	_key(KEY_S, false)
+	await _ticks(7)
+	_check("manual:level", is_zero_approx(player._pose_curr.depth_roll))
 	await _capture("manual", func(): return sim.tricks.stance == TrickRun.Stance.MANUAL)
 	_key(KEY_SPACE, false)
 	await _ticks(3)
@@ -729,6 +741,13 @@ func _spin_landing_story() -> void:
 		_checkpoint("spin_landing_" + side)
 		await _capture("spin-landing-" + side)
 		_check_roll_away_gaze("spin-landing-" + side)
+		_key(KEY_W, true)
+		await _ticks(9)
+		var pose: LogicalPose = get_tree().current_scene.get_node("Player")._pose_curr
+		var travel := 1.0 if side == "r" else -1.0
+		_check("spin-landing:%s:turn_with_travel" % side, pose.depth_turn_yaw * travel > 0.2
+				and pose.depth_roll > 0.1, _snapshot())
+		_key(KEY_W, false)
 	await _pipe_story("pipe-spin")
 
 

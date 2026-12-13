@@ -443,11 +443,14 @@ func manual_coast() -> bool:
 		var lane := sim.state.position.y
 		for tick in 210:
 			var speed := sim.state.tangent_velocity.x * side
-			var axis := Vector2(side, 1) if tick < 60 else Vector2(-side, -1)
+			var depth := 1.0 if tick < 9 else (-1.0 if tick < 18 or tick >= 190 else 0.0)
+			var axis := Vector2(side if tick < 60 else -side, depth)
+			if tick < 18:
+				lane += depth * sim.max_speed_z * SimTolerances.FIXED_DT
 			sim.set_input(axis, true, tick == 1, true)
 			sim.tick()
 			var after := sim.state.tangent_velocity.x * side
-			if after < 0.0 or after > speed or sim.state.position.y != lane:
+			if after < 0.0 or after > speed or not is_equal_approx(sim.state.position.y, lane):
 				return false
 			if tick == 59 and (absf(after - 110.0) > 0.01 or sim.tricks.stance != TrickRun.Stance.MANUAL):
 				return false

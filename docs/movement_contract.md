@@ -51,8 +51,8 @@ Ordinary deck-to-pipe contact follows the contact rules below.
 
 ### Manuals
 
-A held Ollie landing into a manual or revert keeps the lane and coasts without
-steering, braking or charge acceleration. Ground drag increases by 55 logical
+A held Ollie landing into a manual or revert allows normal depth steering.
+Along the roll it coasts without braking or charge acceleration. Ground drag increases by 55 logical
 units/s². Gravity remains active. Stopping or rolling back ends the manual and
 banks the line. The same hold preserves charge without adding speed.
 
