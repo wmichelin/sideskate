@@ -505,7 +505,7 @@ for side, s in (("L", 1), ("R", -1)):
 
     # Bring the entire arm chain in with the smaller Street chest, keeping
     # bone lengths, hand proportions and the authored contact targets.
-    inset = .025 if STREET else 0.0
+    inset = .035 if STREET else 0.0
     shoulder = Vector((s * (.219-inset), 0, 1.303))
     # In Blender +Y is heel-side. The elbow sits behind the shoulder–wrist
     # line so flexing brings the forearm toward the front of the body.
@@ -608,18 +608,18 @@ if STREET:
         return obj
 
     tee = garment("Oversized tee", [
-        ((0, 0, .789), .221, .169, pelvis),
-        ((0, 0, .799), .222, .170, pelvis),
-        ((0, 0, .843), .219, .169, pelvis),
-        ((0, 0, .876), .210, .161, pelvis),
-        ((0, 0, .914), .204, .153, {"pelvis": .72, "spine": .28}),
-        ((0, 0, .959), .195, .145, {"pelvis": .4, "spine": .6}),
-        ((0, 0, .999), .200, .150, spine),
-        ((0, 0, 1.076), .193, .138, spine),
-        ((0, 0, 1.150), .212, .144, {"spine": .35, "chest": .65}),
-        ((0, 0, 1.240), .212, .136, chest),
-        ((0, 0, 1.297), .203, .119, chest),
-        ((0, 0, 1.339), .167, .094, chest),
+        ((0, 0, .789), .210, .169, pelvis),
+        ((0, 0, .799), .211, .170, pelvis),
+        ((0, 0, .843), .208, .169, pelvis),
+        ((0, 0, .876), .199, .161, pelvis),
+        ((0, 0, .914), .194, .153, {"pelvis": .72, "spine": .28}),
+        ((0, 0, .959), .185, .145, {"pelvis": .4, "spine": .6}),
+        ((0, 0, .999), .190, .150, spine),
+        ((0, 0, 1.076), .183, .138, spine),
+        ((0, 0, 1.150), .201, .144, {"spine": .35, "chest": .65}),
+        ((0, 0, 1.240), .201, .136, chest),
+        ((0, 0, 1.297), .193, .119, chest),
+        ((0, 0, 1.339), .159, .094, chest),
         ((0, 0, 1.365), .094, .081, chest),
         ((0, 0, 1.370), .083, .076, chest),
     ], M["jacket"])
@@ -643,6 +643,11 @@ if STREET:
             # Preserve the folds at the cuff while keeping daylight between
             # the legs. The thigh meets the seat at its original width.
             width *= .797 + .16 * max(0, min(1, (z-.52)/.25))
+            # Tuck the top of the jeans into the seat below the narrower
+            # shirt hem. Keep the thigh width and the leg folds below it.
+            tuck = max(0, min(1, (z-.73)/.09))
+            center = (center[0]*(1-.20*tuck), center[1], z)
+            width *= 1-.21*tuck
             rows.append((center, width, width*1.08, weights))
         garment("Jeans", rows, M["pants"])
     rings("Nose bridge", [((0, -.128, 1.468), .020, .019, head),
@@ -679,9 +684,9 @@ if STREET:
         # Center, radius front-to-back, radius in the shoulder plane,
         # tilt, and weights (chest, clavicle, upper arm, forearm).
         sections = [
-            ((s*.185, 0, 1.248), .092, .086,  5, (.47, .42, .11, 0)),
-            ((s*.214, .002, 1.246), .087, .080, 20, (.15, .55, .30, 0)),
-            ((s*.241, .005, 1.238), .081, .076, 36, (0, .40, .60, 0)),
+            ((s*.176, 0, 1.248), .092, .086,  5, (.47, .42, .11, 0)),
+            ((s*.204, .002, 1.246), .087, .080, 20, (.15, .55, .30, 0)),
+            ((s*.231, .005, 1.238), .081, .076, 36, (0, .40, .60, 0)),
             (shoulder.lerp(elbow, .42), .079, .076, 44, (0, .11, .89, 0)),
             (shoulder.lerp(elbow, .62), .078, .075, 44, (0, 0, 1, 0)),
             (shoulder.lerp(elbow, .79), .080, .077, 44, (0, 0, .92, .08)),
@@ -692,7 +697,7 @@ if STREET:
             band = []
             for j in range(n):
                 angle = (j-4)*math.tau/n - math.pi/2
-                fold = 1 + .027*math.cos(6*angle + k*.5)
+                fold = .95 * (1 + .027*math.cos(6*angle + k*.5))
                 pos = Vector(center) + fold*(Vector((0, s*a*math.cos(angle), 0))
                                              + radial*b*math.sin(angle))
                 vert = cloth.verts.new(pos)
@@ -1259,7 +1264,7 @@ for name in (*(["street_idle"] if STREET else []), *GRABS, "ride_idle", "ollie_c
                 for bone_name, target in (
                         ("foot", (sign*.151, -.044*sign, .13)),
                         ("knee", (sign*.23, -.6, .48)),
-                        ("hand", (.334+sway, -.050, .875) if sign > 0 else (-.390, -.131, .92))):
+                        ("hand", (.334+sway, -.050, .875) if sign > 0 else (-.373, -.131, .92))):
                     control = "CTRL_" + bone_name + "." + side
                     offset(control, Vector(target) - bone_specs[control][0])
                 rotate_world("CTRL_foot." + side, (0, 0, 1), .52 if sign > 0 else -.19)
