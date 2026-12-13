@@ -4,7 +4,7 @@ const FLAT := "res://tests/levels/runtime/flat.ssk"
 
 
 func cases() -> Array:
-	return ["ramp_swipe", "swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
+	return ["rail_combo", "transfer_bonus", "ramp_swipe", "swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
 		"pipe_kickflip", "pipe_fly_out", "pipe_ollie", "charged_pipe_flip", "pipe_no_flip", "pipe_transfer"]
 
 
@@ -114,7 +114,7 @@ func swipe_chains() -> bool:
 			return false
 		_finish(sim)
 		_finish(copy)
-		total += TrickRun.POINTS[first] + TrickRun.POINTS[second]
+		total += 2 * (TrickRun.POINTS[first] + TrickRun.POINTS[second])
 		if sim.tricks.landed != second or sim.tricks.score != total or sim.gameplay_hash() != copy.gameplay_hash():
 			return false
 	_jump(sim)
@@ -132,7 +132,7 @@ func spin_bonus() -> bool:
 	_jump(sim)
 	_flip(sim)
 	_finish(sim, 24)
-	return sim.tricks.half_turns == 1 and sim.tricks.score == 200
+	return sim.tricks.half_turns == 1 and sim.tricks.score == 400
 
 
 func weak_pop_and_fall() -> bool:
@@ -312,5 +312,41 @@ func pipe_transfer() -> bool:
 		sim.tick()
 		if sim.state.has_maneuver():
 			_finish(sim)
-			return sim.tricks.active == TrickRun.NONE and sim.tricks.score == 0
+			return sim.tricks.active == TrickRun.NONE and sim.tricks.score == 700
 	return false
+
+func rail_combo() -> bool:
+	var sim := _session()
+	var run := sim.tricks
+	_jump(sim)
+	_swipe(sim, TrickRun.Kind.KICKFLIP)
+	for i in 20:
+		sim.tick()
+	sim.state.mode = SimState.Mode.GRINDING
+	run.observe(sim.state, false, 0.0, false, 0.0)
+	for i in 10:
+		run.observe(sim.state, false, 0.0, false, 0.0, null, -1, null, "a", 12.5)
+	if run.score != 0 or run.combo().total != 450:
+		return false
+	sim.state.mode = SimState.Mode.GROUNDED
+	run.observe(sim.state, false, 0.0, false, 0.0)
+	if run.award != 450 or run.parts != ["Kickflip", "Grind"]:
+		return false
+	run.observe(sim.state, false, 0.0, false, 0.0)
+	return run.award == 0 and run.parts.is_empty() and run.best_combo == 450 and run.score == 450
+
+
+func transfer_bonus() -> bool:
+	for vz in [-50.0, 50.0]:
+		var sim := _session()
+		var plan := ManeuverPlan.new()
+		plan.kind = ManeuverPlan.Kind.TRANSFER
+		plan.start_velocity.z = vz
+		sim.tricks.observe(sim.state, false, 0.0, false, 0.0, plan)
+		if sim.tricks.score != 0:
+			return false
+		plan.progress = 1.0
+		sim.tricks.observe(sim.state, false, 0.0, false, 0.0, plan)
+		if sim.tricks.score != (200 if vz < 0 else 250):
+			return false
+	return true

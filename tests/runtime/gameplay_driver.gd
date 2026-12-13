@@ -1008,7 +1008,7 @@ func _swipe_story() -> void:
 				and sim.tricks.active == second and sim.tricks.progress < TrickRun.CATCH, _snapshot())
 		await _capture(label.replace(":", "-"), func(): return sim.state.is_airborne())
 		var landed := await _until(func(): return sim.state.is_grounded(), 65)
-		_check(label + ":score", landed and sim.tricks.landed == second and sim.tricks.score == before + 200, _snapshot())
+		_check(label + ":score", landed and sim.tricks.landed == second and sim.tricks.score == before + 400, _snapshot())
 		await _ticks(28)
 
 

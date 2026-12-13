@@ -248,6 +248,9 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		return
 	_inside_tick = true
 	var previous_surface_id := state.surface_id
+	var previous_x := state.position.x
+	var previous_yaw := state.spin_yaw
+	var rail_distance := 0.0
 	var started_supported := state.is_grounded() or state.is_grinding()
 	var pop_from_support := false
 	state.tick += 1
@@ -278,6 +281,10 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	if state.is_grinding():
 		if grind != null:
 			grind.step(state, wish, delta)
+			var rail: RailSurface = model.rails.get(previous_surface_id)
+			if rail != null:
+				# Exclude the exit nudge and any travel after popping off.
+				rail_distance = absf(clampf(state.position.x, rail.x_min, rail.x_max) - previous_x)
 	elif state.is_grounded():
 		ground.ollie_lip_frac = ollie_lip_frac
 		ground.step(
@@ -304,7 +311,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 				rail_line.note_unheld_mount(grind.mount_candidate(state))
 		if not state.is_grinding():
 			air.step(state, wish, delta, max_speed, max_speed_z)
-	var contact_yaw := state.spin_yaw
+	var contact_yaw := previous_yaw if state.is_grinding() else state.spin_yaw
 	if not falling and not state.falling:
 		state.step_spin_land_settle(delta)
 	if state.request_fall:
@@ -322,7 +329,8 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	# Refresh charge peak after surface changes this tick (floor→pipe mount).
 	_refresh_ollie_charge_peak()
 	_apply_lava_kill()
-	tricks.observe(state, pop_from_support, contact_yaw, flip_just, flip_direction, plan, swipe_kind, query)
+	tricks.observe(state, pop_from_support, contact_yaw, flip_just, flip_direction, plan, swipe_kind, query,
+			previous_surface_id, rail_distance)
 	flip_just = false
 	flip_direction = 0.0
 	swipe_kind = TrickRun.NONE
@@ -1047,6 +1055,9 @@ static func snapshot_hash(snapshot: Dictionary) -> String:
 	if identity.tricks.chain.is_empty() and identity.tricks.queued == TrickRun.NONE:
 		identity.tricks.erase("chain")
 		identity.tricks.erase("queued")
+	for key in TrickRun.COMBO_DEFAULTS:
+		if identity.tricks.get(key) == TrickRun.COMBO_DEFAULTS[key]:
+			identity.tricks.erase(key)
 	return SimSnapshot.digest(identity)
 
 
@@ -1081,6 +1092,8 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	if checked.get("tricks") is Dictionary:
 		checked.tricks.get_or_add("chain", [])
 		checked.tricks.get_or_add("queued", TrickRun.NONE)
+		for key in TrickRun.COMBO_DEFAULTS:
+			checked.tricks.get_or_add(key, TrickRun.COMBO_DEFAULTS[key])
 	if not SimSnapshot.same_shape(checked, expected):
 		return false
 	# The only nonfinite gameplay value is the documented "no air peak" sentinel.

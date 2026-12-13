@@ -17,8 +17,15 @@ const MIN_SNAP_SPEED := 280.0
 const MIN_FLIP_TIME := 0.29
 const MIN_COMPOUND_TIME := 0.42
 const CATCH := 0.70 # Rear shoe reaches the bolts at frame 42 of 60.
+const GRIND_PER_METRE := 100
+const SPINE_POINTS := 250
+const ACID_POINTS := 200
+const COMBO_DEFAULTS := {
+	"parts": [], "base": 0, "rails": [], "grind_distance": 0.0,
+	"transfer_x": [], "best_combo": 0,
+}
 const FIELDS := ["active", "launch_speed", "flip_speed", "progress", "score",
-	"landed", "half_turns", "award", "too_late", "chain", "queued"]
+	"landed", "half_turns", "award", "too_late", "chain", "queued"] + ["parts", "base", "rails", "grind_distance", "transfer_x", "best_combo"]
 
 var active := NONE
 var launch_speed := 0.0
@@ -33,7 +40,30 @@ var chain: Array = []
 var queued := NONE
 
 
+# Completed elements stay provisional until solid ground. During the award
+# tick the HUD and park goals can still read the entire landed line.
+var parts: Array = []
+var base := 0
+var rails: Array = []
+var grind_distance := 0.0
+var transfer_x: Array = []
+var best_combo := 0
+
+
+func _clear_combo() -> void:
+	parts.clear()
+	base = 0
+	rails.clear()
+	grind_distance = 0.0
+	transfer_x.clear()
+
+
 func cancel() -> void:
+	_clear_combo()
+	_reset_air()
+
+
+func _reset_air() -> void:
 	chain.clear()
 	queued = NONE
 	active = NONE
@@ -45,14 +75,32 @@ func cancel() -> void:
 
 
 func observe(state: SimState, popped: bool, contact_yaw: float, flip: bool, flip_direction: float,
-		plan: ManeuverPlan = null, swipe := NONE, query: SurfaceQuery = null) -> void:
+		plan: ManeuverPlan = null, swipe := NONE, query: SurfaceQuery = null,
+		rail_id := "", distance := 0.0) -> void:
+	if award > 0:
+		_clear_combo()
 	award = 0
 	too_late = false
-	if state.falling or not state.alive or (plan != null and plan.kind == ManeuverPlan.Kind.TRANSFER):
+	if state.falling or not state.alive or state.surface_id == "__void_floor__":
 		cancel()
 		return
+	if distance > 0.0:
+		if grind_distance == 0.0:
+			parts.append("Grind")
+			rails.append(rail_id)
+		# Round cumulative travel, never individual physics steps.
+		var before := floori(grind_distance * GRIND_PER_METRE / 100.0)
+		grind_distance += distance
+		base += floori(grind_distance * GRIND_PER_METRE / 100.0) - before
+	if not state.is_grinding():
+		grind_distance = 0.0
+	if plan != null and plan.kind == ManeuverPlan.Kind.TRANSFER and plan.progress >= 1.0:
+		var acid := plan.start_velocity.z < 0.0
+		parts.append("Acid" if acid else "Spine")
+		base += ACID_POINTS if acid else SPINE_POINTS
+		transfer_x.append(plan.land_x)
 	if not state.is_airborne():
-		if launch_speed > 0.0:
+		if launch_speed > 0.0 or (state.is_grounded() and not parts.is_empty()):
 			_land(state, contact_yaw)
 		return
 	var speed := state.velocity.z
@@ -109,7 +157,7 @@ func observe(state: SimState, popped: bool, contact_yaw: float, flip: bool, flip
 
 
 func can_swipe(state: SimState, query: SurfaceQuery) -> bool:
-	if not state.is_airborne() or state.falling or not state.alive or state.has_maneuver():
+	if not state.is_airborne() or state.falling or not state.alive:
 		return false
 	var impact := launch_speed if launch_speed > 0.0 else _impact_speed(state, query)
 	return _has_time(state.velocity.z, impact)
@@ -147,21 +195,50 @@ func _try_flip(speed: float, flip_direction: float) -> void:
 		active = Kind.TRE_FLIP if flip_direction > 0 else Kind.DOUBLE_KICKFLIP
 
 
+func combo(yaw := 0.0) -> Dictionary:
+	var names := parts.duplicate()
+	var points := base
+	if chain.is_empty() and active != NONE:
+		names.append(NAMES[active])
+		points += POINTS[active]
+	for kind in chain:
+		names.append(NAMES[kind])
+		points += POINTS[kind]
+	var turns := roundi(absf(yaw) / PI)
+	if turns > 0 and not names.is_empty():
+		names.append("%d°" % (turns * 180))
+		points += 100 * turns
+	# A plain pop keeps its original value but never pads the multiplier.
+	var multiplier := maxi(1, names.size() - names.count(NAMES[Kind.OLLIE]))
+	return {"names": names, "points": points, "multiplier": multiplier, "total": points * multiplier}
+
+
 func _land(state: SimState, contact_yaw: float) -> void:
-	var caught := active != NONE and progress >= CATCH and state.surface_id != "__void_floor__"
-	var trick := active
-	var points: int = POINTS[trick] if caught else 0
-	for i in range(chain.size() - 1):
-		points += POINTS[chain[i]]
-	cancel()
-	if caught:
-		landed = trick
+	if active != NONE and progress < CATCH:
+		_reset_air()
+		contact_yaw = 0.0
+	var line := combo(contact_yaw)
+	parts = line.names
+	base = line.points
+	if state.is_grounded():
+		landed = active
 		half_turns = roundi(absf(contact_yaw) / PI)
-		award = points + 100 * half_turns
+	_reset_air()
+	if state.is_grounded():
+		award = line.total
 		score += award
+		best_combo = maxi(best_combo, award)
 
 
 func restore(data: Dictionary) -> bool:
+	for item in data.parts + data.rails:
+		if not item is String:
+			return false
+	for x in data.transfer_x:
+		if not x is float:
+			return false
+	if data.base < 0 or data.grind_distance < 0 or data.best_combo < 0 or data.best_combo > data.score:
+		return false
 	if data.score < 0 or data.launch_speed < 0 or data.progress < 0 or data.progress > 1:
 		return false
 	for kind in [data.active, data.landed]:
