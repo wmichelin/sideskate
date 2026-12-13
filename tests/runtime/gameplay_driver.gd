@@ -1219,6 +1219,9 @@ func _grind_story() -> void:
 		if not _check("grind:input_mount", reached, _snapshot()):
 			return
 		_check("grind:priority", sim.tricks.stance == TrickRun.Stance.RIDE)
+		_skater_pose("grind_mount", SkaterAnimationController.GRIND)
+		var effects := get_tree().current_scene.get_node("TrickEffects")
+		_check("grind:sparks_on_contact", effects._grind_time > 0.0)
 		_check("grind:no_meter", not get_tree().current_scene.has_node("GrindBalanceHud"))
 		if hold_direction:
 			_key(KEY_W, true)
@@ -1226,10 +1229,13 @@ func _grind_story() -> void:
 			_key(KEY_W, false)
 			_check("grind:steering_keeps_lock", sim.state.is_grinding() and not sim.state.falling
 					and sim.tricks.grind_distance > 0.0, _snapshot())
+			_skater_pose("charged_grind", SkaterAnimationController.GRIND)
+			_check("grind:trucks_aligned", is_zero_approx(get_tree().current_scene.get_node("Player")._pose_curr.depth_turn_yaw))
 			await _capture("grind-hold", func(): return sim.state.is_grinding())
 			_key(KEY_SPACE, false)
 			await _ticks(2)
 			_check("grind:release_pops", sim.state.is_airborne() and sim.state.velocity.z > 0, _snapshot())
+			_check("grind:pop_stops_sparks", effects._grind_time == 0.0)
 			return
 		_checkpoint("grind_mount")
 		var mount_tick := sim.state.tick
@@ -1251,6 +1257,7 @@ func _grind_story() -> void:
 		_key(KEY_SPACE, false)
 		await _ticks(1)
 		_check("grind:release_after_end", sim.ollie_charge == 0.0 and sim.state.velocity.z <= 0.0, _snapshot())
+		_check("grind:end_stops_sparks", effects._grind_time == 0.0)
 		_checkpoint("grind_exit")
 		await _capture("grind-exit", func(): return sim.state.is_airborne() and not sim.state.falling)
 		reached = await _until(func(): return sim.state.is_grounded(), 90)

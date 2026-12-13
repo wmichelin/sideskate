@@ -79,6 +79,9 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 				# Crossing the apex between ticks still finishes leveling the board.
 				_sample_progress(1.0)
 			_transition(AIR, 0.08)
+	elif grinding:
+		# Holding the rail also charges the next ollie. Keep the arms out.
+		_transition(GRIND, 0.08)
 	elif _was_airborne:
 		_transition(HEAVY_LAND if _previous_vertical_speed < -HEAVY_SPEED else LAND, 0.04)
 	elif tricks != null and tricks.stance != TrickRun.Stance.RIDE:
@@ -89,8 +92,6 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 		_transition(CHARGE_HOLD, 0.09)
 	elif charge > 0.0:
 		_transition(CHARGE, 0.07)
-	elif grinding:
-		_transition(GRIND, 0.12)
 	elif pose_name not in [LAND, HEAVY_LAND] or elapsed >= _length(pose_name):
 		_transition(RIDE, 0.12)
 	_previous_vertical_speed = vertical_velocity

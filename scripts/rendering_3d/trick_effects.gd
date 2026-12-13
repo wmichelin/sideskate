@@ -1,5 +1,5 @@
 extends Node2D
-## Trace the tips during flips and the wheels during reverts. Reproject past samples
+## Trace flips, reverts and grind sparks. Reproject past samples
 ## through the current camera so zoom and follow never smear the deck.
 
 const TRAIL_TIME := 0.095
@@ -14,6 +14,7 @@ var _ages: Array[float] = []
 var _wheel_trail := false
 var _impact := Vector3.ZERO
 var _remaining := 0.0
+var _grind_time := 0.0
 
 
 func _ready() -> void:
@@ -25,6 +26,11 @@ func _physics_process(delta: float) -> void:
 	var sim: PlayerSim = player.get_sim()
 	if sim == null:
 		return
+	if sim.state.is_grinding() and not sim.state.falling and not is_zero_approx(sim.state.grind_along):
+		_grind_time += delta
+	elif _grind_time > 0.0:
+		_grind_time = 0.0
+		queue_redraw()
 	if sim.tricks.award > 0:
 		var p := sim.state.position
 		_impact = WorldSpace.logical_to_world(p.x, p.y, p.z)
@@ -41,7 +47,7 @@ func _process(delta: float) -> void:
 	var run := sim.tricks
 	var flick := run.active not in [TrickRun.NONE, TrickRun.Kind.OLLIE] and run.progress < TrickRun.CATCH
 	var revert := run.stance == TrickRun.Stance.REVERT
-	if not flick and not revert and _poses.is_empty() and _remaining <= 0.0:
+	if not flick and not revert and _poses.is_empty() and _remaining <= 0.0 and _grind_time <= 0.0:
 		return
 	for i in _ages.size():
 		_ages[i] += delta
@@ -63,6 +69,9 @@ func _draw() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or not board.visible:
 		return
+	# On the mount tick the interpolated board is still approaching the rail.
+	if _grind_time > SimTolerances.FIXED_DT:
+		_draw_grind(cam, player.get_sim().state.grind_along)
 	for side: float in [-1.0, 1.0]:
 		var tint := UiChrome.GOLD if side > 0.0 else UiChrome.MINT
 		var point := Vector3(0.49 * side, 0.68, 0.34)
@@ -80,6 +89,33 @@ func _draw() -> void:
 		# Skip subpixel wedges at the end of the fade.
 		if _remaining > IMPACT_TIME * 0.15:
 			_draw_impact(cam.unproject_position(_impact), side, tint)
+
+
+func _draw_grind(cam: Camera3D, along: float) -> void:
+	# The board follows the rail. Spray away from travel, strongest at the rear truck.
+	var back := Vector3.RIGHT * signf(along)
+	var speed := WorldSpace.logic_to_meters(absf(along))
+	var time := _grind_time + Engine.get_physics_interpolation_fraction() * SimTolerances.FIXED_DT
+	for side: float in [-1.0, 1.0]:
+		var truck := rider.global_position + back * side * rider.board_size.x * Skateboard.AXLE_OFFSET
+		var rear := side > 0.0
+		var origin := cam.unproject_position(truck)
+		draw_circle(origin, 8.0 if rear else 5.0, Color(1.0, 0.25, 0.02, 0.65))
+		draw_circle(origin, 4.0 if rear else 3.0, Color.WHITE)
+		for i in (11 if rear else 4):
+			# Stagger short arcs with different periods so they don't pulse together.
+			var life := (0.075 + 0.009 * (i % 5)) * (1.0 if rear else 0.62)
+			var age := fmod(time + i * 0.031, life)
+			var fade := 1.0 - smoothstep(0.3 * life, life, age)
+			var velocity := back * (1.2 + speed * (0.32 + 0.05 * (i % 4)))
+			velocity.y = 0.7 + 3.0 * sin(i * 2.4)
+			var tip := truck + velocity * age + Vector3.DOWN * 7.0 * age * age
+			var tail := tip - (velocity + Vector3.DOWN * 14.0 * age) * minf(age, 0.022)
+			var a := cam.unproject_position(tail)
+			var b := cam.unproject_position(tip)
+			draw_line(a, b, Color(1.0, 0.25, 0.02, fade), 4.5, true)
+			draw_line(a, b, Color(Color.WHITE.lerp(UiChrome.GOLD, 1.0 - fade), fade), 2.0, true)
+			draw_circle(b, 2.2, Color(Skateboard.CREAM, fade))
 
 
 func _draw_impact(origin: Vector2, side: float, tint: Color) -> void:

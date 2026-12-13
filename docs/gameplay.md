@@ -73,6 +73,8 @@ Stick → wish. Per axis:
 Hold **Ollie** (Space / Cross) again in the air to catch a nearby rail when no hang, transfer, fall or remount
 cooldown is active. Retain signed entry `vx`; depth and height stay on the rail.
 Steering does not disturb the grind. Charge begins on rail contact.
+The rider balances with arms out while charging. Sparks trail from the trucks
+as the board slides along the rail and stop when the board leaves it.
 Release to jump off or keep holding to ride past the end. Riding off clears the rail
 charge so lifting just after the end cannot trigger a midair jump. Both exits
 preserve signed speed and briefly prevent remount.

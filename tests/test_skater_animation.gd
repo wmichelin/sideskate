@@ -383,8 +383,11 @@ func ride_off_and_fall_recovery() -> bool:
 	c.reset()
 	c.tick(DT, false, false, 0, false, false, 0)
 	ok = _check(c.pose_name == c.RIDE, "Recovery must clear the old airborne bout") and ok
-	c.tick(DT, false, false, 0, false, true, 0)
+	c.tick(DT, true, false, 0, false, false, -300)
+	c.tick(DT, false, false, 0.05, false, true, 0)
 	ok = _check(c.pose_name == c.GRIND, "Rail contact must use the balance pose") and ok
+	c.tick(DT, false, false, 1.0, false, true, 0)
+	ok = _check(c.pose_name == c.GRIND, "A full rail charge must keep the balance pose") and ok
 	c.tick(DT, true, false, 0, true, false, 350)
 	ok = _check(c.pose_name == c.OLLIE, "A charged rail ollie starts with a plain pop") and ok
 	f.node.free()
