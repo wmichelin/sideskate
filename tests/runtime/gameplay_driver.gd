@@ -442,10 +442,12 @@ func _wall_return_story() -> void:
 		return
 	var sim := _sim()
 	# Skate off the upper run into the left bowl and toward the middle deck span.
-	_key(KEY_A, true)
-	await _ticks(12)
+	# Start changing depth just before rolling so we clear the upper pipe's
+	# near end on the way down to the lower bowl.
 	_key(KEY_S, true)
-	await _ticks(120)
+	await _ticks(2)
+	_key(KEY_A, true)
+	await _ticks(132)
 	_key(KEY_A, false)
 	_key(KEY_S, false)
 	_key(KEY_D, true)
