@@ -552,7 +552,20 @@ func _street_story() -> void:
 	await _scene_ready(GameSession.MENU_SCENE)
 	await _ticks(55)
 	await _capture("home-street")
-	await _ticks(72)
+	var menu := get_tree().current_scene
+	_check("street:idle", menu._rider._player.current_animation == &"street_idle")
+	_touch("TrickButton", true, 0)
+	await _ticks(1)
+	for i in range(1, 91):
+		_drag_to_button("TrickButton", 0, Vector2(128.0 * sin(TAU * i / 90.0), 0))
+		await _ticks(1)
+		if i == 22:
+			_check("street:turn", menu._rider._yaw > 50)
+	_touch("TrickButton", false, 0)
+	await _ticks(6)
+	_check("street:rotate_returns", menu._creator == null and absf(menu._rider._yaw) < 0.01, {"yaw": menu._rider._yaw})
+	await _click_at(Vector2(955, 670))
+	await _ticks(20)
 	if not await _load_level(GameSession.HARBOR_LEVEL):
 		return
 	_axis(JOY_AXIS_LEFT_X, 1.0)

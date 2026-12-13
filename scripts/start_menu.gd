@@ -162,6 +162,9 @@ func _move(id: int, point: Vector2) -> bool:
 		var other: Vector2 = _contacts[ids[1] if ids[0] == id else ids[0]]
 		_rider.set_zoom(_rider.zoom * maxf(12, point.distance_to(other)) / maxf(12, previous.distance_to(other)))
 	elif _dragged or point.distance_to(_origin) >= 14:
+		# Include the motion inside the tap threshold when a drag begins.
+		if not _dragged:
+			previous = _origin
 		_dragged = true
 		_rider.turn((point.x - previous.x) * 0.45 / _stage.scale.x)
 	_contacts[id] = point
