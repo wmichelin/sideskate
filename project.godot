@@ -18,6 +18,8 @@ config/custom_user_dir_name="Godot/app_userdata/SideSkate"
 run/main_scene="res://scenes/start_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 run/max_fps=120
+boot_splash/bg_color=Color(0.062745, 0.090196, 0.180392, 1)
+boot_splash/show_image=false
 config/icon="res://icon.svg"
 
 [autoload]

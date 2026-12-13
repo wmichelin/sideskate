@@ -29,6 +29,7 @@ static func rows() -> Array:
 		["Hold ↙ / ↘", "Smith / Feeble"],
 		["Land sideways on rail", "Boardslide"],
 		["Esc / Options", "Pause / back"],
+		["Engine credits", "godotengine.org/license"],
 		["Cross (×) / Circle (○)", "Confirm / cancel in menus"],
 	])
 	if DebugTools.available:
@@ -53,4 +54,5 @@ static func touch_rows() -> Array:
 		["Hold ↙ / ↘", "Smith / Feeble"],
 		["Land sideways on rail", "Boardslide"],
 		["Transfer", "Hold toward the next pipe before takeoff."],
+		["Engine credits", "godotengine.org/license"],
 	]
