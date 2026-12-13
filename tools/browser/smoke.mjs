@@ -104,7 +104,7 @@ function menuRows(image) {
   return rows;
 }
 
-// The short lesson headings can also occupy this region. The large SIDESKATE
+// The short lesson headings can also occupy this region. The large SlashFM
 // wordmark fills over a fifth of it on desktop and phone.
 const MENU_WORDMARK_FRACTION = 0.14;
 
@@ -206,6 +206,7 @@ async function boot(context, label) {
       && document.querySelector('#phase')?.innerText.includes('Starting'));
     await page.locator('#status').waitFor({ state: 'detached' });
     check('desktop:download_to_startup', true);
+    check('desktop:game_title', await page.title() === 'SlashFM Arcade Skateboarding');
   }
   await page.locator('#canvas').waitFor({ state: 'visible', timeout: 30000 });
   await menuReady(page, label + ':release_menu');

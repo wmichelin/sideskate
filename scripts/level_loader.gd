@@ -187,7 +187,7 @@ static func _fail(source: String, detail: String) -> LevelSpec:
 static func _abort(message: String) -> void:
 	push_error(message)
 	printerr(message)
-	OS.alert(message, "SideSkate — malformed level")
+	OS.alert(message, "SlashFM — malformed level")
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree:
 		tree.quit(1)

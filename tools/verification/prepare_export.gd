@@ -60,7 +60,7 @@ func _ios_preset(base: ConfigFile, args: PackedStringArray) -> ConfigFile:
 	preset.set_value(section, "application/bundle_identifier", args[1])
 	preset.set_value(section, "application/version", args[2])
 	var icon := Image.new()
-	if icon.load_svg_from_string(FileAccess.get_file_as_string("res://export/ios_icon.svg")) != OK:
+	if icon.load_svg_from_string(FileAccess.get_file_as_string("res://icon.svg")) != OK:
 		return null
 	icon.convert(Image.FORMAT_RGB8)
 	var sizes := {"icons/icon_1024x1024": 1024, "storyboard/custom_image@2x": 256, "storyboard/custom_image@3x": 384}

@@ -21,6 +21,8 @@ class ExportPromotion(unittest.TestCase):
         self.original["obsolete-debug.txt"] = "obsolete"
         for name, contents in self.original.items():
             (self.destination / name).write_text(contents)
+        (self.root / "assets").mkdir()
+        (self.root / "assets/slashfm.svg").write_text("<svg/>")
         (self.root / "export").mkdir()
         (self.root / "export/html5_prod.cfg").write_text("production preset")
         self.preset = self.root / "export_presets.cfg"
@@ -90,7 +92,9 @@ class ExportPromotion(unittest.TestCase):
 
     def test_success_replaces_whole_build_and_removes_obsolete_files(self):
         self.assertEqual(self.export(), self.destination)
-        self.assertEqual(self.files(), {"index." + suffix: "new-" + suffix for suffix in ("html", "js", "wasm", "pck")})
+        expected = {"index." + suffix: "new-" + suffix for suffix in ("html", "js", "wasm", "pck")}
+        expected["slashfm.svg"] = "<svg/>"
+        self.assertEqual(self.files(), expected)
         self.assertEqual(self.audit_calls, 1)
         self.assertEqual(self.preset.read_text(), "user preset\n")
         self.assertEqual(sorted(path.name for path in self.destination.parent.iterdir()), [".gdignore", "html5"])
