@@ -12,12 +12,18 @@ const MOTION_THRESHOLD := 8.0
 
 @onready var _contact: AudioStreamPlayer = $Contact
 @onready var _impact: AudioStreamPlayer = $Impact
+const FLICK := preload("res://assets/audio/flick.wav")
+const CATCH := preload("res://assets/audio/catch.wav")
+var _shoe := AudioStreamPlayer.new()
+var _previous_progress := 0.0
+var _vertical_speed := 0.0
 var _last_state: SimState
 var _was_airborne := false
 var _was_falling := false
 
 
 func _ready() -> void:
+	add_child(_shoe)
 	get_node("../Player").completed_tick.connect(observe_tick)
 
 
@@ -27,6 +33,9 @@ func observe_tick(state: SimState, popped: bool) -> void:
 		_was_airborne = false
 		_was_falling = false
 		_last_state = state
+		_previous_progress = 0.0
+		_vertical_speed = 0.0
+		_shoe.stop()
 	if not state.alive:
 		_contact.stop()
 		_impact.stop()
@@ -36,7 +45,12 @@ func observe_tick(state: SimState, popped: bool) -> void:
 	elif popped:
 		_play_impact(pop, -5.0)
 	elif _was_airborne and state.is_grounded() and not state.falling:
-		_play_impact(landing, -4.0)
+		var force := smoothstep(730.0, 1100.0, -_vertical_speed)
+		_play_impact(landing, -4.0 + force * 2.5, 1.0 - force * 0.23)
+	_vertical_speed = state.velocity.z
+	var sim: PlayerSim = $"../Player".get_sim()
+	if sim != null:
+		_flip_sound(sim.tricks)
 	_was_airborne = state.is_airborne() and not state.falling
 	_was_falling = state.falling
 	if state.falling or state.is_airborne():
@@ -57,7 +71,25 @@ func observe_tick(state: SimState, popped: bool) -> void:
 		_contact.play()
 
 
-func _play_impact(stream: AudioStream, volume: float) -> void:
+func _flip_sound(run: TrickRun) -> void:
+	var progress := run.progress if run.active > TrickRun.Kind.OLLIE else 0.0
+	if progress < _previous_progress:
+		_previous_progress = 0.0
+	if _previous_progress < TrickRun.CATCH and progress >= TrickRun.CATCH:
+		_shoe.stream = CATCH
+		_shoe.volume_db = -7.0
+		_shoe.play()
+		if OS.has_feature("mobile"):
+			Input.vibrate_handheld(22)
+	elif _previous_progress < 0.20 and progress >= 0.20:
+		_shoe.stream = FLICK
+		_shoe.volume_db = -10.0
+		_shoe.play()
+	_previous_progress = progress
+
+
+func _play_impact(stream: AudioStream, volume: float, pitch := 1.0) -> void:
+	_impact.pitch_scale = pitch
 	_impact.stream = stream
 	_impact.volume_db = volume
 	_impact.play()

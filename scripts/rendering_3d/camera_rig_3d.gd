@@ -20,6 +20,9 @@ extends Node3D
 @export var follow_smooth: float = 0.0
 
 var _framing := 0.0
+var _last_descent := 0.0
+var _impact := 0.0
+var _impact_age := 1.0
 var _cam: Camera3D
 var _target: Node3D
 var _player: Node
@@ -40,6 +43,15 @@ func _ready() -> void:
 	_target = get_node_or_null(target_path) as Node3D
 	_player = get_node_or_null(player_path)
 	_fall_box = get_node_or_null(fall_box_path) as Node3D
+	if _player != null and _player.has_signal("completed_tick"):
+		_player.completed_tick.connect(_on_tick)
+
+
+func _on_tick(state: SimState, _popped: bool) -> void:
+	if state.is_grounded() and not state.falling and _last_descent > 0.0:
+		_impact = smoothstep(400.0, 1050.0, _last_descent)
+		_impact_age = 0.0
+	_last_descent = maxf(0.0, -state.velocity.z) if state.is_airborne() and not state.falling else 0.0
 
 
 func set_follow_world(origin: Vector3) -> void:
@@ -67,14 +79,24 @@ func _process(delta: float) -> void:
 	# Ease in through the crouch and catch. Widen when skating fast so
 	# upcoming transitions stay visible. The follow target never changes.
 	var framing := 0.0
+	var lead := 0.0
 	if _player != null and _player.has_method("get_sim"):
 		var sim: PlayerSim = _player.get_sim()
 		if sim != null:
-			framing = 9.0 * absf(sim.state.tangent_velocity.x) / maxf(sim.max_speed, 1.0)
+			var motion: Vector3 = _player.motion_world(MotionVectors.Kind.MOMENTUM)
+			if not use_manual_origin and not sim.state.falling:
+				lead = clampf(-motion.x * 0.095, -0.85, 0.85)
+			framing = 4.0 * absf(sim.state.tangent_velocity.x) / maxf(sim.max_speed, 1.0)
+			if PlatformCaps.should_show_touch_controls():
+				framing -= 5.0
 			if sim.tricks.active != TrickRun.NONE:
 				framing = -13.0 * (1.0 - smoothstep(0.62, 1.0, sim.tricks.progress))
 			elif sim.ollie_charge > 0:
 				framing = -7.0 * sim.ollie_charge
+	# Move the view inside the orbit so the follow target stays on the board.
+	_cam.h_offset = lerpf(_cam.h_offset, lead, 1.0 - exp(-5.5 * delta))
+	_impact_age = minf(1.0, _impact_age + delta / 0.20)
+	_cam.v_offset = -0.065 * _impact * sin(PI * _impact_age) * (1.0 - _impact_age)
 	_framing = lerpf(_framing, framing, 1.0 - exp(-10.0 * delta))
 	_cam.fov = clampf(fov_deg + _framing, 10.0, 150.0)
 	var focus := _focus_point()

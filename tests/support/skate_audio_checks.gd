@@ -37,6 +37,23 @@ func run() -> bool:
 	ok = _check(impact.stream == audio.landing and landing != null
 		and impact.get_stream_playback() == landing, "Landing must sound once") and ok
 
+	var run := TrickRun.new()
+	run.active = TrickRun.Kind.HEELFLIP
+	run.progress = 0.22
+	audio._flip_sound(run)
+	var flick := audio._shoe.get_stream_playback()
+	audio._flip_sound(run)
+	ok = _check(flick != null and audio._shoe.stream == audio.FLICK
+			and audio._shoe.get_stream_playback() == flick, "One flick per rotation") and ok
+	run.progress = 0.72
+	audio._flip_sound(run)
+	ok = _check(audio._shoe.stream == audio.CATCH and audio._shoe.playing, "Foot catch has its own cue") and ok
+	state.mode = SimState.Mode.AIRBORNE
+	state.velocity.z = -1050
+	audio.observe_tick(state, false)
+	state.mode = SimState.Mode.GROUNDED
+	audio.observe_tick(state, false)
+	ok = _check(impact.stream == audio.landing and impact.pitch_scale < 0.9, "Heavy landing sounds deeper") and ok
 	state.mode = SimState.Mode.GRINDING
 	state.grind_along = -125.0
 	audio.observe_tick(state, false)

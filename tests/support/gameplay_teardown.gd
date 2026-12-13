@@ -6,7 +6,10 @@ static func return_to_menu(tree: SceneTree) -> Dictionary:
 	var voices := _active_voices(tree.current_scene)
 	var session := tree.root.get_node("GameSession")
 	session.return_to_menu()
-	var deadline := Time.get_ticks_msec() + 2000
+	# In movie mode the mixer only advances when a frame is encoded.
+	# A software Vulkan device may produce fewer than ten frames per second.
+	var recording := not Engine.get_write_movie_path().is_empty()
+	var deadline := Time.get_ticks_msec() + (20000 if recording else 2000)
 	var pending := voices.keys()
 	var at_menu := false
 	while Time.get_ticks_msec() < deadline:

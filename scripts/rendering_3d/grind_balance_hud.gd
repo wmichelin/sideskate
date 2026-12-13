@@ -6,7 +6,7 @@ extends CanvasLayer
 @export var player_path: NodePath = NodePath("../Player")
 @export var visual_path: NodePath = NodePath("../World3D/PlayerVisual")
 @export var bar_offset: Vector3 = Vector3(0.0, 0.95, 0.0)
-@export var bar_px: Vector2 = Vector2(96.0, 12.0)
+@export var bar_px: Vector2 = Vector2(170.0, 18.0)
 
 var _player: Node
 var _visual: Node3D
@@ -46,11 +46,14 @@ func _ready() -> void:
 	_label = Label.new()
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.add_theme_font_size_override("font_size", 12)
+	_label.add_theme_font_override("font", UiChrome.BOLD)
+	_label.add_theme_font_size_override("font_size", 18)
+	_label.add_theme_color_override("font_outline_color", UiChrome.INK)
+	_label.add_theme_constant_override("outline_size", 6)
 	_label.add_theme_color_override("font_color", Color(0.92, 0.94, 0.98, 1.0))
-	_label.position = Vector2(0.0, -18.0)
-	_label.size = Vector2(bar_px.x, 16.0)
-	_label.text = "balance"
+	_label.position = Vector2(0.0, -29.0)
+	_label.size = Vector2(bar_px.x, 26.0)
+	_label.text = "BALANCE"
 	_root.add_child(_label)
 
 
@@ -92,20 +95,12 @@ func _process(_delta: float) -> void:
 		roundf(screen.y - bar_px.y * 0.5)
 	)
 	_bg.position = bar_pos
-	_center.position = bar_pos + Vector2(bar_px.x * 0.5 - 1.5, 0.0)
-	_label.position = bar_pos + Vector2(0.0, -18.0)
+	_label.position = bar_pos + Vector2(0.0, -29.0)
 	_root.visible = true
 	var half := bar_px.x * 0.5
 	var mag := absf(lean) * half
-	if lean < -0.001:
-		_fill.position = bar_pos + Vector2(half - mag, 0.0)
-		_fill.size = Vector2(maxf(mag, 0.0), bar_px.y)
-		_fill.color = Color(0.95, 0.4, 0.32, 1.0)
-	elif lean > 0.001:
-		_fill.position = bar_pos + Vector2(half, 0.0)
-		_fill.size = Vector2(maxf(mag, 0.0), bar_px.y)
-		_fill.color = Color(0.95, 0.65, 0.25, 1.0)
-	else:
-		_fill.position = bar_pos + Vector2(half, 0.0)
-		_fill.size = Vector2.ZERO
-	_label.text = "balance"
+	_fill.position = bar_pos + Vector2(half - (mag if lean < 0 else 0.0), 0.0)
+	_fill.size = Vector2(mag, bar_px.y)
+	_fill.color = UiChrome.MINT if absf(lean) < 0.5 else (UiChrome.GOLD if absf(lean) < 0.8 else Color("#ff6759"))
+	_center.size = Vector2(6, bar_px.y + 8)
+	_center.position = bar_pos + Vector2(half - 3, -4)

@@ -104,6 +104,7 @@ func _physics_process(delta: float) -> void:
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if width > limit else TextServer.AUTOWRAP_OFF
 	_caption.custom_minimum_size.x = limit if width > limit else 0.0
 	_card.reset_size()
+	_card.position.x = (get_viewport().get_visible_rect().size.x - _card.size.x) * 0.5
 	_card.pivot_offset = _card.size * 0.5
 	_card.scale = Vector2.ONE * (1.0 + 0.10 * smoothstep(1.20, 1.4, _feedback))
 	_charge.position = _card.position + Vector2(0, _card.size.y)

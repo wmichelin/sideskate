@@ -513,7 +513,7 @@ def sample_kickflip_feet(tick):
                  for j in range(1, len(first)))
 
 
-def author_kickflip():
+def author_flip(heel=False, scoop=False):
     # Open the hips toward the nose. The front knee leads, then the lower leg
     # unfolds down that line. Bring the knee pole back as the shoe finds grip.
     for tick, depth, arms, swing, hip_turn, shift in (
@@ -532,6 +532,21 @@ def author_kickflip():
     for tick in range(61):
         scene.frame_set(1 + tick)
         pitch, fx, fy, fz, yaw, front_toe, rx, ry, rz, rear_toe = sample_kickflip_feet(tick)
+        # The flick leaves the grip after the nose rises. Return both ankles
+        # to the same catch targets before the back shoe meets the bolts.
+        phase = min(1, max(0, (tick - 9) / 13), max(0, (42 - tick) / 13))
+        weight = phase * phase * (3 - 2 * phase)
+        if heel:
+            fy += .205 * weight
+            fx -= .065 * weight
+            yaw -= 48 * weight
+            front_toe += 16 * weight
+        if scoop:
+            rx += .095 * weight
+            ry += (-.19 if heel else .19) * weight
+            rz += .10 * weight
+            fx -= .155 * weight
+            fz += .09 * weight
         nose = Quaternion((0, 1, 0), -math.radians(pitch))
         front_ankle = nose @ Vector((fx, fy, .13 + fz))
         rear_ankle = nose @ Vector((rx, ry, .13 + rz))
@@ -569,7 +584,7 @@ def author_kickflip():
 
 
 rig.animation_data_create()
-for name in ("ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "kickflip", "airborne", "landing", "grind", "fall", "crouch_preview", "rig_check"):
+for name in ("ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "kickflip", "heelflip", "scoop_flip", "scoop_heel", "airborne", "landing", "heavy_landing", "grind", "fall", "crouch_preview", "rig_check"):
     rig.animation_data.action = None
     action = bpy.data.actions.new(name)
     rig.animation_data.action = action
@@ -610,8 +625,8 @@ for name in ("ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "kic
             pose_ride(depth, pitch=pitch, swing=swing, twist=twist, shift=shift, arm_lift=arms,
                       front_slide=slide)
             insert_pose(frame)
-    elif name == "kickflip":
-        author_kickflip()
+    elif name in ("kickflip", "heelflip", "scoop_flip", "scoop_heel"):
+        author_flip(heel=name in ("heelflip", "scoop_heel"), scoop=name.startswith("scoop"))
     elif name == "airborne":
         # Catch over the bolts. Extend the knees on the way down while the
         # hands finish their swing, meeting the first landing pose.
@@ -620,12 +635,14 @@ for name in ("ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "kic
                 (10, .28, (.34, .23), .23, .030, .030), (16, .20, (.27, .18), .15, .015, .010)):
             pose_ride(depth, swing=swing, twist=twist, shift=shift, arm_lift=arms)
             insert_pose(frame)
-    elif name == "landing":
+    elif name in ("landing", "heavy_landing"):
         # Absorb contact over several ticks. The wrists settle after the hips.
         for frame, depth, arms, swing, twist, shift in (
                 (1, .20, (.27, .18), .15, .015, .010), (3, .27, (.22, .16), .28, .015, .020),
                 (5, .35, (.16, .12), .30, -.015, .022), (6, .36, (.12, .09), .20, -.020, .018),
                 (9, .26, (.06, .03), -.12, .010, .005), (13, .085, (0, 0), 0, 0, 0)):
+            if name == "heavy_landing":
+                depth += .09 * math.sin(math.pi * (frame - 1) / 12)**2
             pose_ride(depth, swing=swing, twist=twist, shift=shift, arm_lift=arms)
             insert_pose(frame)
     elif name == "grind":
@@ -864,7 +881,7 @@ Move CTRL_elbow/knee to steer the bend. Rotate (R) hand/foot controls.
 Move pelvis to crouch; root moves the entire character.
 Finger bones have two joints each. No facial animation rig is included.
 Object custom properties arm_ik and leg_ik: 1 = IK; 0 = FK.
-Gameplay clips: ride_idle, ollie_charge, ollie_charge_hold, ollie_pop, kickflip, airborne, landing, grind, fall.
+Gameplay clips: ride_idle, ollie_charge, ollie_charge_hold, ollie_pop, kickflip, heelflip, scoop_flip, scoop_heel, airborne, landing, heavy_landing, grind, fall.
 Authoring previews: crouch_preview and rig_check.
 Height: approximately 1.74 m; feet at origin; Blender -Y forward / +Z up.
 GLB contains the mesh, materials, deform skeleton and baked preview clips.

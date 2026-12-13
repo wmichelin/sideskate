@@ -28,6 +28,8 @@ var _clock := 0.0
 
 func _ready() -> void:
 	set_process(false)
+	for control in [steering, trick, catch_button]:
+		control.modulate.a = 0.76
 	steering.draw.connect(_draw_steering)
 	trick.draw.connect(_draw_trick)
 	catch_button.draw.connect(_draw_catch)
@@ -72,6 +74,7 @@ func _finger(node: Control, start: Vector2, travel := Vector2.ZERO, delay := 0.0
 func steer(value: Vector2) -> void:
 	if value != direction:
 		direction = value
+		steering.modulate.a = 0.76 if value.is_zero_approx() else 1.0
 		steering.queue_redraw()
 
 
@@ -92,6 +95,7 @@ func set_primary(action: StringName, down: bool, amount: float) -> void:
 		return
 	primary = action
 	primary_down = down
+	trick.modulate.a = 1.0 if down or action == &"flip" else 0.8
 	charge = amount
 	trick.queue_redraw()
 
@@ -101,6 +105,7 @@ func set_secondary(action: StringName, down: bool) -> void:
 		return
 	secondary = action
 	secondary_down = down
+	catch_button.modulate.a = 1.0 if down else 0.76
 	catch_button.queue_redraw()
 
 

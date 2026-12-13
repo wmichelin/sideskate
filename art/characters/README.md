@@ -34,7 +34,10 @@ at **1** and direct FK bone rotation at **0**. Bone collections separate the
 deform skeleton, fingers and controls. Left and right bones have different colors.
 
 The gameplay actions are `ride_idle`, `ollie_charge`, `ollie_charge_hold`,
-`ollie_pop`, `kickflip`, `airborne`, `landing`, `grind` and `fall`. `crouch_preview` and `rig_check` remain authoring
+`ollie_pop`, `kickflip`, `heelflip`, `scoop_flip`, `scoop_heel`, `airborne`, `landing`,
+`heavy_landing`, `grind` and `fall`. The heel flick crosses the opposite edge
+and the scoop clips tuck the rear foot higher. All four flicks meet the same
+rear-foot catch. Hard drops use a deeper knee bend with planted shoes. `crouch_preview` and `rig_check` remain authoring
 previews. Gameplay clips use a sideways stance with knees bending forward inside
 the foot positions through the crouch, airborne tuck and landing.
 Charge eases into a rearward hip shift and arm backswing, then holds a gentle

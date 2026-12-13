@@ -8,11 +8,17 @@ const CHARGE := &"ollie_charge"
 const CHARGE_HOLD := &"ollie_charge_hold"
 const OLLIE := &"ollie_pop"
 const KICKFLIP := &"kickflip"
+const HEELFLIP := &"heelflip"
+const SCOOP_FLIP := &"scoop_flip"
+const SCOOP_HEEL := &"scoop_heel"
+const FLIPS := [KICKFLIP, HEELFLIP, SCOOP_FLIP, SCOOP_HEEL]
+const HEAVY_LAND := &"heavy_landing"
+const HEAVY_SPEED := 825.0
 const AIR := &"airborne"
 const LAND := &"landing"
 const GRIND := &"grind"
 const FALL := &"fall"
-const REQUIRED := [RIDE, CHARGE, CHARGE_HOLD, OLLIE, KICKFLIP, AIR, LAND, GRIND, FALL]
+const REQUIRED := [RIDE, CHARGE, CHARGE_HOLD, OLLIE, AIR, LAND, HEAVY_LAND, GRIND, FALL] + FLIPS
 # The steep snap needs clearance under the tail. One- and two-tick taps
 # use the level-board air pose; stronger launches can play the whole snap.
 const MIN_SNAP_SPEED := TrickRun.MIN_SNAP_SPEED
@@ -65,7 +71,7 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 			_ollie_launch_speed = 0.0
 		var snap := _ollie_launch_speed >= MIN_SNAP_SPEED
 		if tricks != null and tricks.active not in [TrickRun.NONE, TrickRun.Kind.OLLIE]:
-			_transition(KICKFLIP, 0.055)
+			_transition(_flip_clip(tricks.active), 0.055)
 		elif vertical_velocity > 0.0 and snap:
 			_transition(OLLIE, 0.035)
 		else:
@@ -74,14 +80,14 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 				_sample_progress(1.0)
 			_transition(AIR, 0.08)
 	elif _was_airborne:
-		_transition(LAND, 0.04)
+		_transition(HEAVY_LAND if _previous_vertical_speed < -HEAVY_SPEED else LAND, 0.04)
 	elif charge >= 1.0:
 		_transition(CHARGE_HOLD, 0.09)
 	elif charge > 0.0:
 		_transition(CHARGE, 0.07)
 	elif grinding:
 		_transition(GRIND, 0.12)
-	elif pose_name != LAND or elapsed >= _length(LAND):
+	elif pose_name not in [LAND, HEAVY_LAND] or elapsed >= _length(pose_name):
 		_transition(RIDE, 0.12)
 	_previous_vertical_speed = vertical_velocity
 	_was_airborne = airborne and not falling
@@ -93,7 +99,7 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 		OLLIE:
 			# The front-foot slide and leveling motion finish at the physical apex.
 			_sample_progress(1.0 - vertical_velocity / _ollie_launch_speed)
-		KICKFLIP:
+		KICKFLIP, HEELFLIP, SCOOP_FLIP, SCOOP_HEEL:
 			# A follow-up flick seeks back into the clip, even for the same trick.
 			_trick = tricks.active
 			_flip_progress = tricks.progress
@@ -108,8 +114,19 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 			_sample_progress(extension)
 
 
+static func _flip_clip(kind: int) -> StringName:
+	match kind:
+		TrickRun.Kind.HEELFLIP, TrickRun.Kind.DOUBLE_HEELFLIP:
+			return HEELFLIP
+		TrickRun.Kind.LASER_FLIP, TrickRun.Kind.INWARD_HEEL_360:
+			return SCOOP_HEEL
+		TrickRun.Kind.TRE_FLIP, TrickRun.Kind.HARD_FLIP_360:
+			return SCOOP_FLIP
+	return KICKFLIP
+
+
 func board_rotation(authored: Basis) -> Basis:
-	if pose_name != KICKFLIP:
+	if pose_name not in FLIPS:
 		return authored
 	# The clip flicks at frame 12 and finishes its roll at frame 41 of 60.
 	var turn := TAU * smoothstep(12.0 / 60.0, 41.0 / 60.0, _flip_progress)
@@ -144,7 +161,7 @@ func _length(clip: StringName) -> float:
 func _transition(clip: StringName, blend: float) -> void:
 	if _player == null or pose_name == clip:
 		return
-	if clip not in [OLLIE, KICKFLIP, AIR]:
+	if clip not in [OLLIE, AIR] and clip not in FLIPS:
 		_ollie_launch_speed = 0.0
 	pose_name = clip
 	elapsed = 0.0

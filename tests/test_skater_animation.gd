@@ -5,7 +5,7 @@ const DT := 1.0 / 60.0
 
 
 func cases() -> Array:
-	return ["charge_holds_and_cancels", "successful_ollie_and_landing", "hang_ollie_clock_follows_launch", "kickflip_follows_flat_flight", "charged_ramp_ollie_flips", "kickflip_roll_and_catch", "airborne_flip_rotations", "kickflip_front_leg_tracks_nose", "short_ollies_clear_the_floor", "ride_off_and_fall_recovery", "planted_feet_and_board", "pop_slides_with_rear_foot_planted", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
+	return ["distinct_footwork", "charge_holds_and_cancels", "successful_ollie_and_landing", "hang_ollie_clock_follows_launch", "kickflip_follows_flat_flight", "charged_ramp_ollie_flips", "kickflip_roll_and_catch", "airborne_flip_rotations", "kickflip_front_leg_tracks_nose", "short_ollies_clear_the_floor", "ride_off_and_fall_recovery", "planted_feet_and_board", "pop_slides_with_rear_foot_planted", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
 
 
 func run() -> bool:
@@ -96,7 +96,8 @@ func hang_ollie_clock_follows_launch() -> bool:
 		ok = _check(after_apex - at_apex > 0.015, "Landing preparation must already be moving in the first quarter of descent") and ok
 		ok = _check(tracks_arc, "A %d-tick ascent must finish the pop at its physical apex and extend over its own descent" % ascent_ticks) and ok
 		c.tick(DT, false, false, 0.0, false, false, 0.0)
-		ok = _check(c.pose_name == c.LAND, "Contact must interrupt the air clock immediately") and ok
+		var landing := c.HEAVY_LAND if launch_speed > c.HEAVY_SPEED else c.LAND
+		ok = _check(c.pose_name == landing, "Contact must interrupt the air clock immediately") and ok
 		c.tick(DT, true, false, 0.0, false, false, -325.0)
 		var ride_off_time := player.current_animation_position / player.get_animation(c.AIR).length
 		ok = _check(c.pose_name == c.AIR and absf(ride_off_time - 0.5) < 0.001,
@@ -400,7 +401,7 @@ func planted_feet_and_board() -> bool:
 		f.node.free()
 		return false
 	for clip in SkaterAnimationController.REQUIRED:
-		if clip in [SkaterAnimationController.OLLIE, SkaterAnimationController.KICKFLIP]:
+		if clip == SkaterAnimationController.OLLIE:
 			continue
 		player.play(clip, 0.0)
 		var duration := player.get_animation(clip).length
@@ -409,6 +410,9 @@ func planted_feet_and_board() -> bool:
 		for tick in range(ceili(duration / DT) + 1):
 			player.seek(minf(tick * DT, duration), true)
 			player.advance(0.0)
+			# Flick and scoop clips must reseat both soles after the front catch.
+			if clip in SkaterAnimationController.FLIPS and tick > 0 and tick < 50:
+				continue
 			var board := _board_pose(skeleton, marker)
 			if clip in [SkaterAnimationController.CHARGE, SkaterAnimationController.CHARGE_HOLD]:
 				level_charge = level_charge and board.basis.y.angle_to(Vector3.UP) < deg_to_rad(1.0)
@@ -701,5 +705,26 @@ func held_crouch_stays_alive_and_planted() -> bool:
 		"Full charge must retain gentle balance motion instead of freezing or replaying the crouch") and ok
 	c.tick(DT, true, false, 0, true, false, 650)
 	ok = _check(c.pose_name == c.OLLIE, "Release must pop directly from the held crouch") and ok
+	f.node.free()
+	return ok
+
+func distinct_footwork() -> bool:
+	var f := _fixture()
+	var c: SkaterAnimationController = f.controller
+	var skeleton: Skeleton3D = f.skeleton
+	var front := _bone(skeleton, "foot.L")
+	var rear := _bone(skeleton, "foot.R")
+	var shoes := []
+	for kind in [TrickRun.Kind.KICKFLIP, TrickRun.Kind.HEELFLIP, TrickRun.Kind.TRE_FLIP]:
+		var run := TrickRun.new()
+		run.active = kind
+		run.progress = 0.42
+		for tick in 6:
+			c.tick(DT, true, false, 0, false, false, -100, run)
+		shoes.append([skeleton.get_bone_global_pose(front).origin, skeleton.get_bone_global_pose(rear).origin])
+	c.tick(DT, true, false, 0, false, false, -980)
+	c.tick(DT, false, false, 0, false, false, 0)
+	var ok := _check(shoes[0][0].distance_to(shoes[1][0]) > 0.12 and shoes[0][1].distance_to(shoes[2][1]) > 0.12
+			and c.pose_name == c.HEAVY_LAND, "Heel flick, rear scoop and hard landing must use distinct footwork")
 	f.node.free()
 	return ok

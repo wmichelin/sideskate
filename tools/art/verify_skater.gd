@@ -54,7 +54,7 @@ func _verify() -> void:
 		_check("mesh_has_skin:" + str(mesh.name), mesh.skin != null)
 		_check("mesh_has_geometry:" + str(mesh.name), mesh.mesh != null and mesh.mesh.get_surface_count() > 0)
 	var animations := animator.get_animation_list()
-	for expected in ["ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "kickflip", "airborne", "landing", "grind", "fall", "crouch_preview", "rig_check"]:
+	for expected in ["ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "kickflip", "heelflip", "scoop_flip", "scoop_heel", "airborne", "landing", "heavy_landing", "grind", "fall", "crouch_preview", "rig_check"]:
 		_check("clip:" + expected, animations.has(expected), {"animations": animations})
 	if animator.has_animation("rig_check"):
 		animator.play("rig_check")
