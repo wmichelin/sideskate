@@ -18,6 +18,8 @@ var primary := &"ollie"
 var secondary := &"grind"
 var charge := 0.0
 var primary_down := false
+var swipes_enabled := true
+var sector := -1
 var airborne := false
 var secondary_down := false
 
@@ -41,6 +43,12 @@ func set_airborne(value: bool) -> void:
 	if airborne != value:
 		airborne = value
 		steering.queue_redraw()
+
+
+func set_sector(value: int) -> void:
+	if sector != value:
+		sector = value
+		trick.queue_redraw()
 
 
 func set_primary(action: StringName, down: bool, amount: float) -> void:
@@ -130,8 +138,12 @@ func _draw_trick() -> void:
 	var hint := "%d%%" % roundi(charge * 100) if charge > 0.0 else "HOLD"
 	if primary == &"flip":
 		title = "Flip"
-		hint = "TAP"
-		for axis in [Vector2.UP, Vector2.DOWN]:
-			_arrow(trick, c + axis * 69, axis, 12, color)
-	_text(trick, title, c.y + 6, 38, color)
-	_text(trick, hint, c.y + 40, 20, color)
+		hint = "SWIPE"
+	if swipes_enabled:
+		for i in TrickRun.SWIPES.size():
+			var axis := Vector2.UP.rotated(i * TAU / 8.0)
+			var selected := i == sector
+			var tint := MINT if selected else Color(color, 0.62)
+			_arrow(trick, c + axis * 81, axis, 13 if selected else 9, tint)
+	_text(trick, title, c.y + 5, 36, color)
+	_text(trick, hint, c.y + 34, 18, color)

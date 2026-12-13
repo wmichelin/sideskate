@@ -16,8 +16,8 @@ imports are handled by the check commands.
 |-------|--------|
 | WASD / arrows / left stick | Steer on the ground. In the air, hold the left stick sideways to spin. |
 | Space / Cross (×) | Hold to charge ollie; release to jump |
-| F / Square (□) / Flip | Tap in the air after an ollie or quarter-pipe launch to kickflip |
-| Right stick or swipe on Flip | Sideways for kickflip, up for tre flip, down for double kickflip |
+| F / Square (□) | Tap in the air after an ollie or quarter-pipe launch to kickflip |
+| Right stick | Sideways for kickflip, up for tre flip, down for double kickflip |
 | Up + F / Down + F | Tre flip / double kickflip |
 | P / T / R2 | Spine (rising) / acid drop (falling) |
 | Q / L1 · E / R1 | Air spin CCW / CW |
@@ -25,12 +25,23 @@ imports are handled by the check commands.
 | Esc / Options | Pause (Return to Main Menu from pause) |
 | Y | Fall |
 
+On touch, hold **Ollie** and lift straight off for a plain jump. Swipe off it
+to flip on takeoff. Swipe the same button again in midair to repeat or switch
+tricks. An up swipe followed by a down swipe lands a kickflip and a heelflip.
+
+| Swipe | Trick | Swipe | Trick |
+|---|---|---|---|
+| ↑ | Kickflip | ↓ | Heelflip |
+| → | Double kickflip | ← | Double heelflip |
+| ↗ | Tre flip | ↖ | Laser flip |
+| ↘ | 360 hardflip | ↙ | 360 inward heel |
+
 ## Levels
 
 Choose **Tutorial** to learn at your own pace.
 
 1. **Warm up.** Hold Ollie until the bar fills, then release and land on the flat.
-   Try another jump and tap Flip on the way up for a bonus, or continue to the rail.
+   Try another jump and swipe up on Flip during the rise for a bonus, or continue to the rail.
 2. **Grind the rail.** Hold Ollie to roll and charge. At the gold stripes, release
    Ollie and hold Grind. Center your steering and coast through the green arrows.
    Select **Next · Transfer** with Enter, Square, or a tap.
@@ -59,12 +70,12 @@ around the first spine near the camera or the second along the fence.
 **Sunset Run** has a flat runway between two quarter pipes. Skate right and
 slightly toward the fence to find the gold rail. The starting lane stays clear
 for flips. Hold Space or Cross for a quarter second, release for an ollie, then
-tap Flip during the rise. Hold left or right on the left stick or touch strip to spin. Center it to stop. Land within 45° of a
+tap F or Square during the rise. Hold left or right on the left stick or touch strip to spin. Center it to stop. Land within 45° of a
 half-turn to keep the points.
 
-On a quarter pipe, coast through the lip and tap Flip on the way up to
+On a quarter pipe, coast through the lip and swipe up on Flip during the rise to
 kickflip back into the pipe. For a fly-out, steer outward at the lip and
-tap Flip while rising. Both work without charging an ollie.
+swipe up on Flip while rising. Both work without charging an ollie.
 
 The menu lists maps at the top of `levels/`. The warm-up and transfer lessons live in
 `levels/tutorial/`. Layers and Offset Demo remain available as `layered_demo`

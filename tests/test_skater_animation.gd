@@ -273,9 +273,8 @@ func airborne_flip_rotations() -> bool:
 		var deck := Basis.IDENTITY
 		for tick in 70:
 			var flip: bool = tick == 24 and kind != TrickRun.Kind.OLLIE
-			var depth: float = [0.0, 0.0, 1.0, -1.0][kind] if flip else 0.0
-			sim.set_input(Vector2(0, depth), false, false, tick < 16, tick == 16,
-					false, false, false, flip)
+			sim.set_input(Vector2.ZERO, false, false, tick < 16, tick == 16,
+					false, false, false, false, NAN, kind if flip else TrickRun.NONE)
 			sim.tick()
 			if tick > 16 and sim.state.is_grounded():
 				break
@@ -288,8 +287,8 @@ func airborne_flip_rotations() -> bool:
 			var level := Basis(Vector3.UP, -yaw) * deck
 			var normal := Quaternion(level.x.normalized(), Vector3.RIGHT) * level.y
 			roll += angle_difference(roll, atan2(normal.z, normal.y))
-		var rolls := 2 if kind == TrickRun.Kind.DOUBLE_KICKFLIP else int(kind != TrickRun.Kind.OLLIE)
-		var turns := int(kind == TrickRun.Kind.TRE_FLIP)
+		var rolls: int = [0, 1, 1, 2, -1, -2, -1, 1, -1][kind]
+		var turns: int = [0, 0, 1, 0, 0, 0, -1, -1, 1][kind]
 		ok = _check(absf(roll + TAU * rolls) < 0.08 and absf(yaw - TAU * turns) < 0.08
 				and deck.y.y > 0.99, "%s roll %.2f, yaw %.2f, must finish upright" % [
 					TrickRun.NAMES[kind], roll, yaw]) and ok

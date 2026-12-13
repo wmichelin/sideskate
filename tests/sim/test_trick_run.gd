@@ -4,7 +4,7 @@ const FLAT := "res://tests/levels/runtime/flat.ssk"
 
 
 func cases() -> Array:
-	return ["airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
+	return ["swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
 		"pipe_kickflip", "pipe_fly_out", "pipe_ollie", "charged_pipe_flip", "pipe_no_flip", "pipe_transfer"]
 
 
@@ -46,7 +46,7 @@ func airborne_input_and_replay() -> bool:
 	if not sim.start_recording():
 		return false
 	var total := 0
-	for kind in TrickRun.Kind.values():
+	for kind in [TrickRun.Kind.OLLIE, TrickRun.Kind.KICKFLIP, TrickRun.Kind.TRE_FLIP, TrickRun.Kind.DOUBLE_KICKFLIP]:
 		_jump(sim)
 		for i in 9:
 			sim.tick()
@@ -65,6 +65,44 @@ func airborne_input_and_replay() -> bool:
 		total += TrickRun.POINTS[kind]
 		if sim.tricks.score != total or sim.tricks.landed != kind or sim.gameplay_hash() != copy.gameplay_hash():
 			return false
+	var result := SimTrace.replay(sim.stop_recording(), _session())
+	return result.ok and result.final_hash == sim.gameplay_hash()
+
+
+func _swipe(sim: PlayerSim, kind: int, pop := false) -> void:
+	sim.set_input(Vector2.ZERO, false, false, false, pop, false, false, false, false, NAN, kind)
+	sim.tick()
+
+
+func swipe_chains() -> bool:
+	var sim := _session()
+	if not sim.start_recording():
+		return false
+	var total := 0
+	for i in TrickRun.SWIPES.size():
+		var first: int = TrickRun.SWIPES[i]
+		var second: int = TrickRun.SWIPES[(i + 1) % 8]
+		for tick in 16:
+			sim.set_input(Vector2.ZERO, false, false, true)
+			sim.tick()
+		_swipe(sim, first, true)
+		if sim.tricks.active != first:
+			return false
+		_swipe(sim, second)
+		var copy := _session()
+		if sim.tricks.queued != second or not copy.restore_snapshot(sim.gameplay_snapshot()):
+			return false
+		_finish(sim)
+		_finish(copy)
+		total += TrickRun.POINTS[first] + TrickRun.POINTS[second]
+		if sim.tricks.landed != second or sim.tricks.score != total or sim.gameplay_hash() != copy.gameplay_hash():
+			return false
+	_jump(sim)
+	_swipe(sim, TrickRun.Kind.KICKFLIP)
+	_swipe(sim, TrickRun.Kind.HEELFLIP)
+	sim.begin_fall()
+	if sim.tricks.queued != TrickRun.NONE or not sim.tricks.chain.is_empty() or sim.tricks.score != total:
+		return false
 	var result := SimTrace.replay(sim.stop_recording(), _session())
 	return result.ok and result.final_hash == sim.gameplay_hash()
 

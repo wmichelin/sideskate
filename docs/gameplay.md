@@ -118,25 +118,23 @@ low-poly skater (`assets/characters/ssk_skater.glb`) on a red **nose** / blue
 `SkaterAnimationController` observes completed physics ticks and blends riding,
 charge crouch, successful ollie pop, airborne, landing and grind clips. The fall clip serves as a fallback for rigs without the crash joints.
 Holding Ollie lowers the rider into a crouch. A hold started in midair begins charging on the landing tick, including when mounting a rail. Release after landing for the next ollie.
-After an ollie or a quarter-pipe launch, flick the right stick or swipe on **Flip**.
-Sideways does a kickflip, up a tre flip and down a double kickflip. Flicks
-work while spinning and leave depth input alone. Tapping **Flip** does a kickflip.
-**F** or **Square** still does a kickflip, with up/down at that press for a
-tre flip or double kickflip. A fresh press on the
-takeoff tick also works. Holding Flip before takeoff does not queue a trick.
-An air-out or fly-out opens the same flip window without an ollie. A plain
-pipe launch earns no points. A flip started during air-out continues through
-a fly-out.
+On touch, swipe from **Ollie** to flip on takeoff or from **Flip** during
+flight. Each swipe starts on the same round button. Aim from the initial
+touch and release at least 40 canvas units away. The eight sectors are
+45° wide. A tap in the air leaves the current trick alone.
 
-`TrickRun` accepts one flip per launch and estimates time back to launch height.
-Allow 0.29 s for a kickflip and 0.42 s for a compound flip. Very low taps
-keep the board level. Transfers cancel the trick. Ordinary ride-offs retain their air poses.
-The board follows the rider's baked flick and catch with an extra yaw or roll
-for compound flips. Landing after the catch awards 50 / 100 / 250 / 300 points
-for ollie / kickflip / tre flip / double kickflip, plus 100 per half-turn.
-A fall, lava or early contact cancels the trick. The total lasts for one park
-session. Recording format v2 includes flip edges and trick state. Version 1
-recordings cannot be replayed in this build.
+A swipe plays the flick and catch over at most 0.40 seconds. One early
+follow-up waits for the catch. A new airborne flip needs more than 0.16 s
+of estimated flight left. Air-out and fly-out share the chain. The board
+uses the rider's baked footwork with trick-specific roll and yaw.
+Keyboard and gamepad keep the original full-arc timing. Flick the right
+stick sideways or press **F** or **Square** for a kickflip. Up selects a tre
+flip and down selects a double kickflip. A plain pipe launch earns no points.
+
+Land after the last catch to bank every flip. Singles earn 100, doubles 300
+and diagonal tricks 250. A plain ollie earns 50. Spin adds 100 per half-turn
+once per landing. A transfer, fall, lava or early contact cancels the chain.
+Recording format v2 includes optional swipe input and the active and queued tricks.
 
 Board yaw is presentation-owned and independent of facing; hang apex co-rotates
 the board, and depth-turn yaw is temporary on both. Hang keeps coping lean.
@@ -206,12 +204,12 @@ On mobile, **Controls** in either menu lists the gestures. The tutorial limits t
 | Steer | Hold either arrow on the left strip. Slide across to reverse. Lift or return to the center to coast. |
 | Change depth | Drag up for farther or down for nearer, relative to where you touched the strip. Start in the center to change depth alone. |
 | Ollie | Hold the round button through landing to charge the next ollie. The gold ring shows charge. Lift to jump. |
-| Flip | Tap or swipe sideways on **Flip** for a kickflip. Swipe up for a tre flip or down for a double kickflip. When the flip window closes or you swipe, the button returns to Ollie and keeps your hold. |
+| Flip | Swipe off **Ollie** and repeat in the air on **Flip**. ↑ kickflip, ↓ heelflip, → double kickflip, ← double heelflip, ↗ tre flip, ↖ laser flip, ↘ 360 hardflip, ↙ 360 inward heel. |
 | Spin | Hold left or right on the steering strip in the air. Lift or center to stop. |
-| Grind | Slide up from **Ollie** onto **Grind** and hold, or hold **Grind** separately near a rail. |
+| Grind | Lift off **Ollie** and hold **Grind** near a rail. |
 | Transfer | Hold **Transfer** on the pipe approach or tap it when a target is available. |
 
-The upper button shows **Transfer** on pipes, walls, air-outs and eligible transfers, or in parks with pipes and no rails. Otherwise it shows **Grind** in parks with rails. A held action stays with its finger until release. Input uses the existing InputMap actions with separate device ownership. Only the simulation decides whether a trick, grind or transfer succeeds.
+The upper button shows **Transfer** on pipes, walls, air-outs and eligible transfers, or in parks with pipes and no rails. Otherwise it shows **Grind** in parks with rails. A held action stays with its finger until release. InputMap holds have separate device ownership. The player reads each swipe once on the next physics tick. Only the simulation decides whether a trick, grind or transfer succeeds.
 
 `PlatformCaps.should_show_touch_controls()` enables the overlay on native mobile and HTML5 phones and tablets. A real screen touch also enables it on desktop web. Joypad input hides it and another screen touch restores it. Pause, hiding, focus loss and scene exit clear touch holds while preserving physical inputs.
 

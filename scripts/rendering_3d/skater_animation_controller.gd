@@ -94,7 +94,7 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 			# The front-foot slide and leveling motion finish at the physical apex.
 			_sample_progress(1.0 - vertical_velocity / _ollie_launch_speed)
 		KICKFLIP:
-			# One roll spans the full ballistic arc. Hold the catch over a lower landing.
+			# A follow-up flick seeks back into the clip, even for the same trick.
 			_trick = tricks.active
 			_flip_progress = tricks.progress
 			_sample_progress(_flip_progress)
@@ -113,12 +113,23 @@ func board_rotation(authored: Basis) -> Basis:
 		return authored
 	# The clip flicks at frame 12 and finishes its roll at frame 41 of 60.
 	var turn := TAU * smoothstep(12.0 / 60.0, 41.0 / 60.0, _flip_progress)
+	# The baked pose already rolls one kickflip. Add two turns to reverse
+	# it for a heelflip, while retaining the authored nose pitch and catch.
+	var roll := 0
+	var yaw := 0
 	match _trick:
-		TrickRun.Kind.TRE_FLIP:
-			return Basis(Vector3.UP, turn) * authored
 		TrickRun.Kind.DOUBLE_KICKFLIP:
-			return authored * Basis(Vector3.RIGHT, -turn)
-	return authored
+			roll = -1
+		TrickRun.Kind.DOUBLE_HEELFLIP:
+			roll = 3
+		TrickRun.Kind.HEELFLIP, TrickRun.Kind.LASER_FLIP, TrickRun.Kind.INWARD_HEEL_360:
+			roll = 2
+	match _trick:
+		TrickRun.Kind.TRE_FLIP, TrickRun.Kind.INWARD_HEEL_360:
+			yaw = 1
+		TrickRun.Kind.LASER_FLIP, TrickRun.Kind.HARD_FLIP_360:
+			yaw = -1
+	return Basis(Vector3.UP, yaw * turn) * authored * Basis(Vector3.RIGHT, roll * turn)
 
 
 func _sample_progress(fraction: float) -> void:

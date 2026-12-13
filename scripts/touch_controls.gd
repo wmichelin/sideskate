@@ -1,6 +1,6 @@
 class_name TouchControls
 extends CanvasLayer
-## Left thumb steers, right thumb performs tricks. Only InputMap feeds the player.
+## Left thumb steers, right thumb performs tricks. The player samples swipe releases alongside InputMap on physics ticks.
 
 const _PlatformCaps := preload("res://scripts/platform_caps.gd")
 const Pad := preload("res://scripts/touch_pad.gd")
@@ -28,6 +28,7 @@ var _steering_finger := NO_FINGER
 var _steering_start_y := 0.0
 var _trick_finger := NO_FINGER
 var _trick_start := Vector2.ZERO
+var _swipe := TrickRun.NONE
 var _catch_finger := NO_FINGER
 ## Only actions currently held by this overlay.
 var _held_actions: Dictionary[StringName, bool] = {}
@@ -84,11 +85,8 @@ func _physics_process(_delta: float) -> void:
 		return
 	var airborne := sim.state.is_airborne()
 	_root.set_airborne(airborne)
-	# A held Flip becomes Ollie when the window closes. Keep an existing
-	# Ollie hold intact through a pipe launch or after a swipe.
 	var held := _trick_finger != NO_FINGER
-	var can_flip := _lesson in [Lesson.NONE, Lesson.WARM_UP] and airborne and sim.tricks.can_flip(sim.state.velocity.z)
-	var flip := can_flip and (not held or _root.primary == &"flip")
+	var flip := _lesson in [Lesson.NONE, Lesson.WARM_UP] and airborne and sim.tricks.can_swipe(sim.state.velocity.z)
 	_root.set_primary(&"flip" if flip else &"ollie", held, sim.ollie_charge if held else 0.0)
 	if _catch_finger == NO_FINGER and _lesson == Lesson.NONE:
 		var action := _catch_action(sim)
@@ -151,8 +149,9 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 			_steering_finger = NO_FINGER
 			_steer(Vector2.ZERO)
 		elif index == _trick_finger:
-			if _root.primary == &"flip" and not canceled:
-				_flip(&"flip_right")
+			if not canceled:
+				_aim_swipe(pos)
+				_swipe = aimed_trick()
 			_release_trick()
 		elif index == _catch_finger:
 			_release_catch()
@@ -170,7 +169,7 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 		_trick_finger = index
 		_trick_start = pos
 		_root.set_primary(_root.primary, true, 0.0)
-		# The sim only charges on support. A tap can still flip in the air.
+		# A hold through landing starts charging on contact.
 		_set_action(&"ollie", true)
 		return true
 	return false
@@ -183,28 +182,30 @@ func _drag(index: int, pos: Vector2) -> bool:
 		return true
 	if index != _trick_finger:
 		return index == _catch_finger
-	var delta := pos - _trick_start
-	if _root.primary == &"ollie" and not _root.airborne \
-			and _catch_finger == NO_FINGER and _root.catch_button.visible \
-			and _root.catch_button.get_global_rect().grow(-12).has_point(pos):
-		_release_trick()
-		_press_catch(index)
-	elif _root.primary == &"flip" and delta.length() >= FLIP_SWIPE:
-		if absf(delta.y) > absf(delta.x):
-			_flip(&"flip_up" if delta.y < 0 else &"flip_down")
-		else:
-			_flip(&"flip_left" if delta.x < 0 else &"flip_right")
-		_root.set_primary(&"ollie", true, 0.0)
+	_aim_swipe(pos)
 	return true
 
 
-func _flip(action: StringName) -> void:
-	_set_action(action, true)
-	_set_action(action, false)
+func _aim_swipe(pos: Vector2) -> void:
+	var offset := pos - _trick_start
+	if _root.swipes_enabled and offset.length() >= FLIP_SWIPE:
+		# Retain the last deliberate direction through lift jitter.
+		_root.set_sector(posmod(roundi(Vector2.UP.angle_to(offset) / (TAU / 8.0)), 8))
+
+
+func aimed_trick() -> int:
+	return TrickRun.SWIPES[_root.sector] if _root.sector >= 0 else TrickRun.NONE
+
+
+func consume_swipe() -> int:
+	var result := _swipe
+	_swipe = TrickRun.NONE
+	return result
 
 
 func _release_trick() -> void:
 	_trick_finger = NO_FINGER
+	_root.set_sector(-1)
 	_set_action(&"ollie", false)
 	_root.set_primary(_root.primary, false, 0.0)
 
@@ -225,6 +226,8 @@ func show_lesson(lesson: Lesson) -> void:
 	if _lesson == lesson:
 		return
 	_lesson = lesson
+	_swipe = TrickRun.NONE
+	_root.swipes_enabled = lesson in [Lesson.NONE, Lesson.WARM_UP]
 	_release_trick()
 	_release_catch()
 	_root.trick.visible = lesson != Lesson.AIR_OUT
@@ -340,6 +343,7 @@ func _send_action(action: StringName, down: bool, strength: float = 0.0) -> void
 
 
 func _clear_all_actions() -> void:
+	_swipe = TrickRun.NONE
 	if _steering_finger != NO_FINGER:
 		_steering_finger = NO_FINGER
 		_steer(Vector2.ZERO)

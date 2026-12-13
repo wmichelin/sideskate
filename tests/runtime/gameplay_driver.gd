@@ -7,7 +7,7 @@ const OBSERVER := preload("res://tests/runtime/physics_observer.gd")
 const TEARDOWN := preload("res://tests/support/gameplay_teardown.gd")
 const STORIES := [
 	"air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak",
-	"grind", "fall", "lava", "animation", "flips", "pipe-flips", "spin-landing", "wall-return", "touch-tricks",
+	"grind", "fall", "lava", "animation", "flips", "pipe-flips", "spin-landing", "wall-return", "touch-tricks", "swipes",
 	"ramp-ride", "park-load", "tutorial",
 ]
 const SCENARIOS := ["spawn", "gameplay", "all", "practice"] + STORIES
@@ -380,10 +380,13 @@ func _story(story: String) -> void:
 				await preload("res://tests/runtime/first_line_story.gd").new().run(self, device)
 		"wall-return":
 			await _wall_return_story()
-		"touch-tricks":
+		"swipes", "touch-tricks":
 			# Exercise the phone UI with real indexed screen touches on the desktop runner.
 			PlatformCaps.mobile_os_override = true
-			await _touch_tricks_story()
+			if story == "swipes":
+				await _swipe_story()
+			else:
+				await _touch_tricks_story()
 			PlatformCaps.clear_overrides()
 
 
@@ -493,7 +496,7 @@ func _flip_story() -> void:
 		return
 	var sim := _sim()
 	var score := 0
-	for kind in TrickRun.Kind.values():
+	for kind in [TrickRun.Kind.OLLIE, TrickRun.Kind.KICKFLIP, TrickRun.Kind.TRE_FLIP, TrickRun.Kind.DOUBLE_KICKFLIP]:
 		var label: String = TrickRun.NAMES[kind]
 		_key(KEY_SPACE, true)
 		await _ticks(16)
@@ -974,6 +977,41 @@ func _grind_story() -> void:
 			and sim.state.tangent_velocity.x > 0.0, _snapshot())
 
 
+func _swipe_story() -> void:
+	if not await _load_level(GameSession.SUNSET_LEVEL):
+		return
+	var sim := _sim()
+	await _ticks(12)
+	for second: int in [TrickRun.Kind.KICKFLIP, TrickRun.Kind.HEELFLIP]:
+		var label: String = "swipe:" + TrickRun.NAMES[second]
+		var before := sim.tricks.score
+		_touch("TrickButton", true, 1)
+		await _ticks(21)
+		_drag_to_button("TrickButton", 1, Vector2.UP * 65)
+		await _ticks(4)
+		# Cross the upper button without handing off to Grind or Transfer.
+		_drag_to_button("CatchButton", 1)
+		await _ticks(2)
+		_check(label + ":still_charging", sim.ollie_charge == 1.0 and not sim.grind_held and not sim.action_held)
+		_touch("CatchButton", false, 1)
+		await _ticks(1)
+		_check(label + ":launch", sim.tricks.active == TrickRun.Kind.KICKFLIP, _snapshot())
+		await _ticks(8)
+		_touch("TrickButton", true, 1)
+		await _ticks(3)
+		var axis := Vector2.UP if second == TrickRun.Kind.KICKFLIP else Vector2.DOWN
+		_drag_to_button("TrickButton", 1, axis * 70)
+		await _ticks(3)
+		_touch("TrickButton", false, 1, axis * 90)
+		await _ticks(9)
+		_check(label + ":repeat", sim.tricks.chain == [TrickRun.Kind.KICKFLIP, second]
+				and sim.tricks.active == second and sim.tricks.progress < TrickRun.CATCH, _snapshot())
+		await _capture(label.replace(":", "-"), func(): return sim.state.is_airborne())
+		var landed := await _until(func(): return sim.state.is_grounded(), 65)
+		_check(label + ":score", landed and sim.tricks.landed == second and sim.tricks.score == before + 200, _snapshot())
+		await _ticks(28)
+
+
 func _touch_tricks_story() -> void:
 	if not await _load_level(GameSession.SUNSET_LEVEL):
 		return
@@ -989,10 +1027,14 @@ func _touch_tricks_story() -> void:
 	await _ticks(3)
 	_touch("TrickButton", false, 1)
 	await _ticks(1)
-	_check("touch:tap_to_flip", sim.state.is_airborne() and sim.tricks.active == TrickRun.Kind.KICKFLIP, _snapshot())
+	_check("touch:tap_keeps_ollie", sim.tricks.active == TrickRun.Kind.OLLIE, _snapshot())
+	_touch("TrickButton", true, 1)
+	_touch("TrickButton", false, 1, Vector2.UP * 80)
+	await _ticks(1)
+	_check("touch:swipe_to_flip", sim.state.is_airborne() and sim.tricks.active == TrickRun.Kind.KICKFLIP, _snapshot())
 	var touch := get_tree().current_scene.get_node("TouchControls") as TouchControls
 	var pad := touch._root
-	_check("touch:ollie_after_flip", pad.trick.visible and pad.primary == &"ollie", _snapshot())
+	_check("touch:can_repeat", pad.trick.visible and pad.primary == &"flip", _snapshot())
 	_touch("TrickButton", true, 1)
 	var landed := await _until(func(): return sim.state.is_grounded(), 90)
 	_check("touch:flip_lands", landed and sim.tricks.landed == TrickRun.Kind.KICKFLIP, _snapshot())
@@ -1022,7 +1064,8 @@ func _touch_tricks_story() -> void:
 	_touch("TrickButton", true, 1)
 	await _ticks(18)
 	_check("touch:charged", sim.ollie_charge > 0.99, _snapshot())
-	_drag_to_button("CatchButton", 1)
+	_touch("TrickButton", false, 1)
+	_touch("CatchButton", true, 1)
 	_touch("Steering", true, 0)
 	_drag_to_button("Steering", 0, Vector2(0, -110))
 	await _ticks(7)
@@ -1043,7 +1086,7 @@ func _touch_tricks_story() -> void:
 	await _ticks(6)
 	_touch("TrickButton", true, 3)
 	await _ticks(2)
-	_touch("TrickButton", false, 3)
+	_touch("TrickButton", false, 3, Vector2.UP * 75)
 	await _ticks(2)
 	_skater_pose("touch_rail_flip", SkaterAnimationController.KICKFLIP)
 
@@ -1059,11 +1102,9 @@ func _touch_tricks_story() -> void:
 		_touch("Steering", true, 0, Vector2(-direction * 105, 0))
 		_touch("TrickButton", true, 1)
 		_drag_to_button("TrickButton", 1, Vector2(0, -direction * 70))
-		var hold_swipe := button == "spin-left"
-		if not hold_swipe:
-			_touch("TrickButton", false, 1)
+		_touch("TrickButton", false, 1, Vector2(0, -direction * 80))
 		await _ticks(2)
-		var kind := TrickRun.Kind.TRE_FLIP if direction > 0 else TrickRun.Kind.DOUBLE_KICKFLIP
+		var kind := TrickRun.Kind.KICKFLIP if direction > 0 else TrickRun.Kind.HEELFLIP
 		_check("touch:" + button + ":flip", sim.tricks.active == kind and sim.last_wish == Vector2.ZERO, _snapshot())
 		reached = await _until(func(): return sim.state.is_airborne() and direction * sim.state.spin_yaw >= PI, 60)
 		_touch("Steering", false, 0)
@@ -1073,9 +1114,6 @@ func _touch_tricks_story() -> void:
 		reached = await _until(func(): return sim.state.is_grounded(), 90)
 		_check("touch:" + button + ":land", reached and not sim.state.falling
 				and sim.tricks.landed == kind and sim.tricks.half_turns == 1, _snapshot())
-		if hold_swipe:
-			_check("touch:swipe_hold_to_ollie", sim.ollie_charge > 0.0, _snapshot())
-			_touch("TrickButton", false, 1)
 		_checkpoint("touch_land_" + button)
 		await _ticks(20)
 

@@ -12,7 +12,7 @@ var _old_accumulated: bool
 func cases() -> Array:
 	return ["safe_area_respects_letterboxing", "pause_cancels_and_resumes", "touch_restores_after_gamepad", "cancel_preserves_physical_input", "focus_and_visibility_cancel", "teardown_releases_owned_actions",
 		"trick_buttons_accept_independent_holds", "trick_input_cancels_on_focus_loss",
-		"slide_from_ollie", "slide_respects_lesson_and_other_fingers", "steering_keeps_first_finger",
+		"swipe_from_ollie", "slide_respects_lesson_and_other_fingers", "steering_keeps_first_finger",
 		"second_controller_steers_and_ollies"]
 
 
@@ -221,7 +221,7 @@ func trick_input_cancels_on_focus_loss() -> bool:
 	return ok
 
 
-func slide_from_ollie() -> bool:
+func swipe_from_ollie() -> bool:
 	_setup()
 	_finger("Steering", true, 0, Vector2(100, 0))
 	_finger("TrickButton", true, 1)
@@ -230,13 +230,20 @@ func slide_from_ollie() -> bool:
 	var ok := _check(Input.is_action_pressed("ollie") and not Input.is_action_pressed("grind"),
 			"Grazing the rim must preserve the charge")
 	_drag("CatchButton", 1)
-	ok = _check(not Input.is_action_pressed("ollie") and Input.is_action_pressed("grind")
-			and Input.is_action_pressed("stick_right"), "Sliding into Grind must pop and keep steering") and ok
-	_drag("TrickButton", 1)
-	ok = _check(Input.is_action_pressed("grind") and not Input.is_action_pressed("ollie"),
-			"The new hold must survive drift") and ok
-	_finger("TrickButton", false, 1)
-	ok = _check(not Input.is_action_pressed("grind"), "Lifting must release the new hold") and ok
+	ok = _check(Input.is_action_pressed("ollie") and not Input.is_action_pressed("grind")
+			and Input.is_action_pressed("stick_right"), "Crossing Grind keeps the Ollie touch") and ok
+	_finger("CatchButton", false, 1)
+	ok = _check(not Input.is_action_pressed("ollie") and _touch.consume_swipe() == TrickRun.Kind.KICKFLIP
+			and _touch.consume_swipe() == TrickRun.NONE, "Lift emits a single upward swipe") and ok
+	_finger("TrickButton", true, 1)
+	_finger("TrickButton", false, 1, Vector2(23, 23))
+	ok = _check(_touch.consume_swipe() == TrickRun.NONE, "Drift stays a plain ollie") and ok
+	for i in 8:
+		var origin := Vector2(28, 19)
+		_finger("TrickButton", true, 1, origin)
+		var axis := Vector2.UP.rotated(i * TAU / 8.0 + 0.2)
+		_finger("TrickButton", false, 1, origin + axis * 65)
+		ok = _check(_touch.consume_swipe() == TrickRun.SWIPES[i], "Swipe sector %d" % i) and ok
 	_finger("Steering", false)
 	_teardown()
 	return ok

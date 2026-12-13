@@ -156,7 +156,7 @@ func _update_steps(step: int) -> void:
 
 func _show_warm_up(sim: PlayerSim, pop: String, touch: bool) -> void:
 	var run := sim.tricks
-	var flip := "Flip" if touch else ("Square" if GameSession.using_gamepad else "F")
+	var flip := "Swipe up" if touch else ("Tap Square" if GameSession.using_gamepad else "Tap F")
 	var airborne := sim.state.is_airborne()
 	_charge.value = sim.ollie_charge
 	# Retain the last grounded charge until the sim confirms a clean landing.
@@ -179,13 +179,13 @@ func _show_warm_up(sim: PlayerSim, pop: String, touch: bool) -> void:
 			_hint.text = "Let the board come back under your feet."
 		elif (_full_charge or _landed_ollie) and run.can_flip(sim.state.velocity.z):
 			_title.text = "Bonus · Kickflip"
-			_hint.text = "Tap %s now, or coast to land the ollie." % flip
+			_hint.text = "%s now, or coast to land the ollie." % flip
 		else:
 			_title.text = "Land the ollie"
 			_hint.text = "Keep steering centered until the wheels touch down."
 	elif _landed_ollie:
 		_title.text = "Ollie landed"
-		_hint.text = "Try another ollie and tap %s on the way up, or head to the rail." % flip
+		_hint.text = "%s on the way up next time, or head to the rail." % flip
 	elif _full_charge:
 		_title.text = "Jump"
 		_hint.text = "Lift your thumb to jump, then coast." if touch else "Release %s to jump. Let the board land." % pop
@@ -200,16 +200,16 @@ func _show_tutorial(sim: PlayerSim, pop: String, grind: String, touch: bool) -> 
 			_charge.value = sim.ollie_charge
 			if sim.ollie_charge < 1.0:
 				_title.text = "1/4 · Charge an ollie"
-				_hint.text = "Hold Ollie. Slide up to Grind at the gold stripes." if touch else (
+				_hint.text = "Hold Ollie. Lift at the gold stripes and hold Grind." if touch else (
 						"Hold %s. At the gold stripes, release it and hold %s." % [pop, grind])
 			else:
 				_title.text = "2/4 · Jump at the stripes"
-				_hint.text = "At the gold stripes, slide from Ollie to Grind and hold." if touch else (
+				_hint.text = "At the gold stripes, lift off Ollie and hold Grind." if touch else (
 						"At the gold stripes, release %s and hold %s." % [pop, grind])
 				var to_stripe := RailLine.takeoff_x(sim.rail_line.rail, sim.model.cell_w) - sim.state.position.x
 				if absf(to_stripe) <= sim.model.cell_w:
 					_title.text = "2/4 · Jump now"
-					_hint.text = "Slide up to Grind now and hold it." if touch else (
+					_hint.text = "Lift off Ollie now and hold Grind." if touch else (
 							"Release %s and hold %s to catch the rail." % [pop, grind])
 		RailLine.Phase.POPPED:
 			_title.text = "3/4 · Catch the rail"

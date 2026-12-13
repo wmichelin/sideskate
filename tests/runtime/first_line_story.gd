@@ -110,7 +110,7 @@ func _warm_up() -> bool:
 	if device == "touch":
 		_action("ollie", true)
 		await host._ticks(1)
-		_action("ollie", false)
+		host._touch("TrickButton", false, 1, Vector2.UP * 75)
 	elif device == "pad":
 		await _select(next, KEY_F, JOY_BUTTON_X)
 	else:
@@ -198,20 +198,14 @@ func _clean_line() -> void:
 	if not host._check(device + ":charged_at_stripe", await host._until(func(): return sim.state.position.x >= stripe, 120)
 			and sim.ollie_charge == 1.0 and "Jump now" in title.text):
 		return
-	if device == "touch":
-		host._drag_to_button("CatchButton", 1)
-	else:
-		_action("ollie", false)
-		_action("grind", true)
+	_action("ollie", false)
+	_action("grind", true)
 	await host._ticks(1)
 	if not host._check(device + ":takeoff", sim.rail_line.phase == RailLine.Phase.POPPED and sim.state.velocity.z > 0
 			and "3/4" in title.text and not meter.visible):
 		return
 	var mounted: bool = await host._until(func(): return sim.state.is_grinding(), 90)
-	if device == "touch":
-		host._touch("CatchButton", false, 1)
-	else:
-		_action("grind", false)
+	_action("grind", false)
 	if not host._check(device + ":target_rail", mounted and sim.state.grind_rail_id == rail.id and "Balance" in title.text, {"title": title.text, "state": host._snapshot()}):
 		return
 	await host._ticks(8)

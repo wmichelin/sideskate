@@ -56,6 +56,7 @@ var air_abs_height: float = 0.0
 var last_surface: Dictionary = {}
 var _level: RampLevel
 var _sim: PlayerSim
+@onready var _touch := get_node_or_null("../TouchControls") as TouchControls
 var _pose_prev
 var _pose_curr
 var _pose_snap_ready: bool = false
@@ -147,6 +148,7 @@ func _assert_presentation_hash() -> void:
 func _physics_process(_delta: float) -> void:
 	if _sim == null or _sim.state == null:
 		return
+	var swipe := _touch.consume_swipe() if _touch != null else TrickRun.NONE
 	if _death_busy:
 		_death_ticks_remaining -= 1
 		if _death_ticks_remaining <= 0:
@@ -178,7 +180,7 @@ func _physics_process(_delta: float) -> void:
 		_sim.begin_fall()
 	_sim.set_input(
 		wish, action_down, action_edge, ollie_down, ollie_released, rot_l, rot_r, grind_down,
-		flick or Input.is_action_just_pressed("flip"), flip_direction,
+		flick or Input.is_action_just_pressed("flip"), flip_direction, swipe,
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.
 	_sim.tick(SimTolerances.FIXED_DT)

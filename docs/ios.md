@@ -45,8 +45,8 @@ xcrun simctl install "$DEVICE" build/ios/DerivedData/Build/Products/Release-ipho
 xcrun simctl launch "$DEVICE" com.wmichelin.sideskate
 ```
 
-Check that **Sunset Run** loads, holding and releasing **Ollie** jumps, tapping
-**Flip** on the way up triggers a kickflip, and **Pause** returns to the menu.
+Check that **Sunset Run** loads, a plain **Ollie** release jumps, swiping up
+from **Ollie** then down on **Flip** chains a kickflip and heelflip, and **Pause** returns to the menu.
 The Simulator uses the Compatibility renderer with reduced 3D resolution, smaller
 shadows and no MSAA to limit software rendering costs. These overrides only
 apply to the simulator export. Check graphics performance and

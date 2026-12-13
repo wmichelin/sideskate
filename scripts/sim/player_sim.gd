@@ -46,6 +46,7 @@ var grind_held: bool = false
 var tricks := TrickRun.new()
 var flip_just := false
 var flip_direction := 0.0
+var swipe_kind := TrickRun.NONE
 var rail_line: RailLine
 ## Presentation latch: set when an ollie impulse actually fires; consume via player.
 var ollie_just_popped: bool = false
@@ -113,6 +114,7 @@ func _finish_setup() -> bool:
 	tricks = TrickRun.new()
 	flip_just = false
 	flip_direction = 0.0
+	swipe_kind = TrickRun.NONE
 	state = ground.spawn_state()
 	_seed_checkpoint_from_state()
 	ollie_available = state != null and state.is_grounded()
@@ -136,6 +138,7 @@ func set_input(
 	grind_down: bool = false,
 	flip_edge: bool = false,
 	flip_axis: float = NAN,
+	swipe: int = TrickRun.NONE,
 ) -> void:
 	last_wish = wish
 	action_held = action_down
@@ -145,6 +148,7 @@ func set_input(
 	rotate_left = rotate_left_down
 	rotate_right = rotate_right_down
 	grind_held = grind_down
+	swipe_kind = swipe
 	flip_just = flip_edge
 	flip_direction = (wish.y if is_nan(flip_axis) else flip_axis) if flip_edge else 0.0
 	if not action_held:
@@ -318,9 +322,10 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	# Refresh charge peak after surface changes this tick (floor→pipe mount).
 	_refresh_ollie_charge_peak()
 	_apply_lava_kill()
-	tricks.observe(state, pop_from_support, contact_yaw, flip_just, flip_direction, plan)
+	tricks.observe(state, pop_from_support, contact_yaw, flip_just, flip_direction, plan, swipe_kind)
 	flip_just = false
 	flip_direction = 0.0
+	swipe_kind = TrickRun.NONE
 	if rail_line != null:
 		rail_line.observe(state, _is_checkpoint_surface(state.surface_id))
 	_note_checkpoint()
@@ -924,6 +929,7 @@ const INPUT_FIELDS := [
 	"grind_held",
 	"flip_just",
 	"flip_direction",
+	"swipe_kind",
 ]
 
 
@@ -959,8 +965,10 @@ const SNAPSHOT_FIELDS := [
 ]
 
 
-func input_snapshot(legacy := false) -> Dictionary:
+func input_snapshot(legacy := false, without_swipe := false) -> Dictionary:
 	var data := SimSnapshot.fields(self, INPUT_FIELDS)
+	if without_swipe:
+		data.erase("swipe_kind")
 	if legacy:
 		data.erase("flip_direction")
 	return data
@@ -971,7 +979,7 @@ func restore_input(data: Dictionary) -> void:
 		data.last_wish, data.action_held, data.action_just,
 		data.ollie_pressed, data.ollie_just_released,
 		data.rotate_left, data.rotate_right, data.grind_held, data.flip_just,
-		data.get("flip_direction", data.last_wish.y),
+		data.get("flip_direction", data.last_wish.y), data.get("swipe_kind", TrickRun.NONE),
 	)
 
 
@@ -1034,6 +1042,11 @@ static func snapshot_hash(snapshot: Dictionary) -> String:
 	var input: Dictionary = identity.input
 	if input.get("flip_direction") == (input.last_wish.y if input.flip_just else 0.0):
 		input.erase("flip_direction")
+	if input.get("swipe_kind") == TrickRun.NONE:
+		input.erase("swipe_kind")
+	if identity.tricks.chain.is_empty() and identity.tricks.queued == TrickRun.NONE:
+		identity.tricks.erase("chain")
+		identity.tricks.erase("queued")
 	return SimSnapshot.digest(identity)
 
 
@@ -1061,6 +1074,13 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		checked.rail_line = RailLine.upgrade_snapshot(checked.rail_line)
 	if checked.get("input") is Dictionary and not checked.input.has("flip_direction"):
 		expected.input.erase("flip_direction")
+	if checked.get("input") is Dictionary:
+		checked.input.get_or_add("swipe_kind", TrickRun.NONE)
+		if checked.input.swipe_kind != TrickRun.NONE and checked.input.swipe_kind not in TrickRun.SWIPES:
+			return false
+	if checked.get("tricks") is Dictionary:
+		checked.tricks.get_or_add("chain", [])
+		checked.tricks.get_or_add("queued", TrickRun.NONE)
 	if not SimSnapshot.same_shape(checked, expected):
 		return false
 	# The only nonfinite gameplay value is the documented "no air peak" sentinel.

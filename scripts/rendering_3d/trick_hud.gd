@@ -53,10 +53,12 @@ func _physics_process(delta: float) -> void:
 		return
 	visible = true
 	var mobile := touch.is_overlay_active()
-	var can_flip := run.can_flip(sim.state.velocity.z)
+	var can_flip := run.can_swipe(sim.state.velocity.z) if mobile else run.can_flip(sim.state.velocity.z)
 	if sim.ollie_charge > 0.0 or can_flip or (active and run.progress == 0.0):
 		_feedback = 0.0
-	if run.award > 0:
+	if mobile and touch.aimed_trick() != TrickRun.NONE:
+		_show(TrickRun.NAMES[touch.aimed_trick()], UiChrome.MINT)
+	elif run.award > 0:
 		var spin := "%d° " % (run.half_turns * 180) if run.half_turns else ""
 		_show(spin + TrickRun.NAMES[run.landed] + "   +" + str(run.award), UiChrome.MINT)
 		_feedback = 1.0
@@ -64,18 +66,22 @@ func _physics_process(delta: float) -> void:
 		_show("Flip earlier", UiChrome.GOLD)
 		_feedback = 0.45
 	elif _feedback <= 0.0 or (active and run.active != TrickRun.Kind.OLLIE):
-		var flip := "Tap Flip" if mobile else ("Square" if GameSession.using_gamepad else "F")
+		var flip := "Swipe up" if mobile else ("Square" if GameSession.using_gamepad else "F")
 		if active or run.launch_speed > 0.0:
 			var hint := "   ·   %s to kickflip" % flip if can_flip else ""
+			if mobile and active and run.active > TrickRun.Kind.OLLIE:
+				hint = "   ·   Swipe again" if can_flip else ""
+				if run.chain.size() > 1:
+					hint = "   ·   %d tricks" % run.chain.size()
 			var launch := "Air-out" if sim.state.is_hanging() else "Fly-out"
 			_show((TrickRun.NAMES[run.active] if active else launch) + hint, UiChrome.GOLD)
 		elif mobile:
 			if sim.state.is_airborne():
 				_show("Hold ← or → on the left to spin", UiChrome.MINT)
 			elif sim.ollie_charge > 0.0:
-				_show("Lift to jump  ·  Spin on the left", UiChrome.GOLD)
+				_show("Lift to ollie  ·  Swipe to flip", UiChrome.GOLD)
 			else:
-				_show("Hold Ollie, then lift to jump", Color.WHITE)
+				_show("Hold Ollie  ·  Lift or swipe", Color.WHITE)
 		else:
 			var pop := "Cross" if GameSession.using_gamepad else "Space"
 			_show("%s  Ollie   →   %s  Kickflip" % [pop, flip], Color.WHITE)
