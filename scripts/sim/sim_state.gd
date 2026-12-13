@@ -211,19 +211,33 @@ func cancel_spin_land_settle() -> void:
 ## Preserve the signed contact angle, including full rotations.
 ## Without roll momentum, keep the completed turn.
 func begin_spin_land_settle(nearest: float, momentum_x: float, rate := 0.0) -> void:
-	spin_settle_from = spin_yaw
-	spin_settle_to = nearest
-	spin_settle_elapsed = 0.0
+	_start_pivot(nearest, rate)
 	spin_land_momentum_x = momentum_x
-	spin_settle_speed = rate if (nearest - spin_yaw) * rate > 0.0 else 0.0
 	facing = facing_after_half_turns(spin_takeoff_facing, roundi(nearest / PI))
 	visual_facing = spin_takeoff_facing
 	facing_yaw = 0.0
-	spin_settling = absf(spin_settle_from - spin_settle_to) >= 0.0001
+	face_momentum(spin_land_momentum_x)
+
+
+## Continue through the scored angle into a ground half-turn. The rider
+## changes stance but downhill momentum and the airborne score stay intact.
+func begin_revert(rate: float) -> void:
+	var target := roundf(spin_yaw / PI) * PI
+	var direction := signf(rate) if rate != 0.0 else signf(target - spin_yaw)
+	if is_zero_approx(direction):
+		direction = 1.0 if facing == "l" else -1.0
+	_start_pivot(target + direction * PI, rate)
+
+
+func _start_pivot(target: float, rate: float) -> void:
+	spin_settle_from = spin_yaw
+	spin_settle_to = target
+	spin_settle_elapsed = 0.0
+	spin_settle_speed = rate if (target - spin_yaw) * rate > 0.0 else 0.0
+	spin_settling = absf(spin_yaw - target) >= 0.0001
 	spin_pending_rebase = not spin_settling
 	if spin_pending_rebase:
-		spin_yaw = spin_settle_to
-	face_momentum(spin_land_momentum_x)
+		spin_yaw = target
 
 
 ## Advance land settle / deferred rebase. Call every physics tick while alive.
@@ -232,6 +246,9 @@ func step_spin_land_settle(delta: float) -> void:
 		var arc := spin_settle_to - spin_settle_from
 		# Give larger pivots more time. Small corrections stay quick and soft.
 		var dur := SimTolerances.SPIN_LAND_SETTLE * lerpf(0.32, 1.0, absf(arc) / (0.5 * PI))
+		# A revert can carry up to another half-turn beyond the air correction.
+		if absf(arc) > PI * 0.5:
+			dur = SimTolerances.SPIN_LAND_SETTLE * (1.0 + 0.30 * (absf(arc) / PI - 0.5))
 		spin_settle_elapsed += maxf(delta, 0.0)
 		if dur <= 0.0001:
 			spin_yaw = spin_settle_to
@@ -261,9 +278,9 @@ func commit_spin_land_snap() -> void:
 	spin_takeoff_facing = facing
 	visual_facing = facing
 	facing_yaw = 0.0
-	if absf(spin_yaw) > 0.0001:
-		spin_handoff = true
-		spin_yaw = 0.0
+	# Even a net zero turn can finish switch after returning down a pipe.
+	spin_handoff = true
+	spin_yaw = 0.0
 	board_align_to_facing = false
 
 

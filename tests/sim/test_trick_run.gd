@@ -4,7 +4,7 @@ const FLAT := "res://tests/levels/runtime/flat.ssk"
 
 
 func cases() -> Array:
-	return ["rail_combo", "transfer_bonus", "ramp_swipe", "swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
+	return ["manual_chain", "revert_manual", "rail_combo", "transfer_bonus", "ramp_swipe", "swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
 		"pipe_kickflip", "pipe_fly_out", "pipe_ollie", "charged_pipe_flip", "pipe_no_flip", "pipe_transfer"]
 
 
@@ -350,3 +350,47 @@ func transfer_bonus() -> bool:
 		if sim.tricks.score != (200 if vz < 0 else 250):
 			return false
 	return true
+
+
+func manual_chain() -> bool:
+	var sim := _session()
+	_jump(sim)
+	_flip(sim)
+	for tick in 90:
+		sim.set_input(Vector2.ZERO, false, false, true)
+		sim.tick()
+	if sim.tricks.stance != TrickRun.Stance.MANUAL or sim.tricks.parts != ["Kickflip", "Manual"] \
+			or sim.tricks.score != 0 or sim.ollie_charge != 1.0:
+		return false
+	var copy := _session()
+	if not copy.restore_snapshot(sim.gameplay_snapshot()):
+		return false
+	sim.begin_fall()
+	if not sim.tricks.parts.is_empty() or sim.tricks.stance != TrickRun.Stance.RIDE:
+		return false
+	_swipe(copy, TrickRun.Kind.HEELFLIP, true)
+	_finish(copy)
+	return copy.tricks.stance == TrickRun.Stance.RIDE and copy.tricks.score == 600
+
+
+func revert_manual() -> bool:
+	var sim := _pipe_session()
+	if not _air_out(sim):
+		return false
+	for tick in 100:
+		sim.set_input(Vector2.ZERO, false, false, true, false, tick < 20)
+		sim.tick()
+		if sim.state.is_grounded():
+			break
+	if sim.tricks.stance != TrickRun.Stance.REVERT or sim.tricks.half_turns != 1 \
+			or not is_equal_approx(sim.state.spin_settle_to, TAU):
+		return false
+	var copy := _pipe_session()
+	if not copy.restore_snapshot(sim.gameplay_snapshot()):
+		return false
+	for tick in 30:
+		sim.tick()
+		copy.tick()
+	return sim.tricks.stance == TrickRun.Stance.MANUAL and sim.tricks.half_turns == 1 \
+			and sim.tricks.parts.count("Revert") == 1 and sim.tricks.parts.count("Manual") == 1 \
+			and not sim.state.falling and sim.gameplay_hash() == copy.gameplay_hash()

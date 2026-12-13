@@ -346,6 +346,15 @@ func apply_pose(pose: LogicalPose) -> void:
 			_board.basis = board_tilt * _board.basis
 			# Pivot at the board top, where the character's authored soles sit.
 			_board.position = skater_pos - board_tilt * Vector3(0, board_size.y * 0.5, 0)
+		if pose.manual_pitch != 0.0 and not _skater_on_fall:
+			var turn := Basis(Vector3.UP, pose.depth_turn_yaw)
+			var pitch := turn * Basis(Vector3.BACK, pose.manual_pitch) * turn.inverse()
+			var axle := turn * Vector3(-signf(pose.manual_pitch) * board_size.x * Skateboard.AXLE_OFFSET,
+					board_clearance + board_size.y * 0.34, 0)
+			var lift := Transform3D(pitch, axle - pitch * axle)
+			_board.transform = lift * _board.transform
+			var rider := _skater if _skater != null else _body
+			rider.transform = lift * rider.transform
 
 
 func _set_pose_meshes_visible(is_visible: bool) -> void:

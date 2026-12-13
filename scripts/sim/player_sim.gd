@@ -341,10 +341,22 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	# Refresh charge peak after surface changes this tick (floor→pipe mount).
 	_refresh_ollie_charge_peak()
 	_apply_lava_kill()
+	var held_landing := not started_supported and not falling and state.is_grounded() \
+			and state.alive and not state.falling and ollie_pressed and not ollie_just_released
+	var landing_stance := TrickRun.Stance.RIDE
+	if held_landing:
+		var id := state.surface_id
+		if model.pipes.has(id) or model.ramps.has(id) or model.walls.has(id):
+			state.begin_revert((int(rotate_left) - int(rotate_right)) * SimTolerances.SPIN_RATE)
+			landing_stance = TrickRun.Stance.REVERT
+		elif _is_checkpoint_surface(id):
+			landing_stance = TrickRun.Stance.MANUAL
+	elif state.is_grounded() and ollie_pressed and not ollie_just_released:
+		landing_stance = tricks.stance
 	tricks.observe(state, pop_from_support, contact_yaw, flip_just, flip_direction, plan, swipe_kind, query,
-			previous_surface_id, rail_distance)
+			previous_surface_id, rail_distance, landing_stance)
 	if goals != null:
-		goals.observe(model, state, tricks, previous_x, started_supported and state.is_airborne())
+		goals.observe(model, state, tricks, previous_x, started_supported and state.is_airborne(), held_landing)
 	flip_just = false
 	flip_direction = 0.0
 	swipe_kind = TrickRun.NONE

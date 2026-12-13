@@ -22,6 +22,7 @@ imports are handled by the check commands.
 | Up + F / Down + F | Tre flip / double kickflip |
 | P / T / R2 | Spine (rising) / acid drop (falling) |
 | Q / L1 · E / R1 | Air spin CCW / CW |
+| Hold Space / Cross (×) through landing | Manual on flat ground. Revert into a manual on transitions. Release to pop again and land without holding to bank the combo. |
 | Hold Space / Cross (×) in the air | Catch a rail. Release to ollie off or keep holding to ride to the end. |
 | Esc / Options | Pause (Return to Main Menu from pause) |
 | Y | Fall |

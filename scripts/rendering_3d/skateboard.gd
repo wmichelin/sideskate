@@ -3,6 +3,7 @@ extends RefCounted
 ## Model space is centered on the crash box. +X is the red nose, the grip
 ## plane is at half height and the axles sit directly under the stance.
 
+const AXLE_OFFSET := 0.26
 const NOSE := Color("#ff463c")
 const TAIL := Color("#356fff")
 const GRIP := Color("#18213c")
@@ -21,7 +22,7 @@ static func build(size: Vector3) -> ArrayMesh:
 	surface.set_material(material)
 	for side: float in [-1.0, 1.0]:
 		_deck_half(surface, size, side)
-		var axle := Vector3(side * size.x * 0.26, -size.y * 0.16, 0)
+		var axle := Vector3(side * size.x * AXLE_OFFSET, -size.y * 0.16, 0)
 		_cylinder(surface, axle + Vector3.UP * size.y * 0.28, size.y * 0.19, size.z * 0.42, STEEL)
 		_cylinder(surface, axle, size.y * 0.16, size.z * 0.85, STEEL)
 		for edge: float in [-1.0, 1.0]:

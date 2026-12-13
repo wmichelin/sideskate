@@ -88,8 +88,12 @@ func _physics_process(delta: float) -> void:
 	elif run.award > 0 or not run.parts.is_empty() or run.active != TrickRun.NONE:
 		_feedback = 1.4 if run.award > 0 else 0.0
 		var line := run.combo(sim.state.spin_yaw if sim.state.is_airborne() else 0.0)
-		_caption.text = " + ".join(line.names)
-		_math.text = "%d × %d    %s%d PTS" % [line.points, line.multiplier, "+" if run.award else "", line.total]
+		# Manuals can link arbitrarily long lines. Keep the newest moves in view.
+		var names: Array = line.names
+		_caption.text = " + ".join(names) if names.size() <= 4 else "… + " + " + ".join(names.slice(-3))
+		_math.text = ""
+		if line.points > 0:
+			_math.text = "%d × %d    %s%d PTS" % [line.points, line.multiplier, "+" if run.award else "", line.total]
 	elif run.too_late:
 		_caption.text = "Flip earlier"
 		_math.text = ""

@@ -7,7 +7,7 @@ const OBSERVER := preload("res://tests/runtime/physics_observer.gd")
 const TEARDOWN := preload("res://tests/support/gameplay_teardown.gd")
 const STORIES := [
 	"air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak",
-	"grind", "fall", "lava", "animation", "flips", "pipe-flips", "spin-landing", "wall-return", "touch-tricks", "swipes",
+	"grind", "fall", "lava", "animation", "flips", "pipe-flips", "spin-landing", "manual", "wall-return", "touch-tricks", "swipes",
 	"ramp-ride", "park-load", "tutorial",
 ]
 const SCENARIOS := ["spawn", "gameplay", "all", "practice"] + STORIES
@@ -373,6 +373,8 @@ func _story(story: String) -> void:
 			await _pipe_flip_story()
 		"animation":
 			await _animation_story()
+		"manual":
+			await _manual_story()
 		"spin-landing":
 			await _spin_landing_story()
 		"tutorial", "practice":
@@ -432,6 +434,72 @@ func _landing_yaws() -> Vector2:
 	var player := get_tree().current_scene.get_node("Player")
 	var pose: LogicalPose = player._pose_curr
 	return Vector2(pose.facing_yaw + (PI if pose.facing_h < 0 else 0.0), pose.board_yaw)
+
+
+func _manual_story() -> void:
+	if not await _load_level(GameSession.SUNSET_LEVEL):
+		return
+	var sim := _sim()
+	_key(KEY_SPACE, true)
+	await _ticks(18)
+	_check("manual:charge_only", sim.tricks.stance == TrickRun.Stance.RIDE)
+	_key(KEY_SPACE, false)
+	await _ticks(4)
+	_key(KEY_F, true)
+	await _ticks(3)
+	_key(KEY_F, false)
+	_key(KEY_SPACE, true)
+	var reached := await _until(func(): return sim.state.is_grounded(), 80)
+	_check("manual:flat", reached and sim.tricks.parts == ["Kickflip", "Manual"]
+			and sim.tricks.award == 0 and sim.tricks.stance == TrickRun.Stance.MANUAL, _snapshot())
+	await _ticks(28)
+	await _capture("manual", func(): return sim.tricks.stance == TrickRun.Stance.MANUAL)
+	_key(KEY_SPACE, false)
+	await _ticks(3)
+	_check("manual:release", sim.state.is_airborne() and sim.tricks.stance == TrickRun.Stance.RIDE, _snapshot())
+	reached = await _until(func(): return sim.state.is_grounded(), 90)
+	_check("manual:bank", reached and sim.tricks.parts == ["Kickflip", "Manual", "Ollie"]
+			and sim.tricks.award == 300, _snapshot())
+	await _ticks(20)
+
+	if not await _load_level(GameSession.SUNSET_LEVEL):
+		return
+	sim = _sim()
+	_key(KEY_A, true)
+	reached = await _until(func(): return sim.model.pipes.has(sim.state.surface_id) and sim.state.u > 0.70, 120)
+	_key(KEY_A, false)
+	if not _check("revert:climb", reached, _snapshot()):
+		return
+	reached = await _until(func(): return sim.state.is_hanging(), 60)
+	if not _check("revert:air_out", reached, _snapshot()):
+		return
+	await _ticks(4)
+	_key(KEY_F, true)
+	await _ticks(3)
+	_key(KEY_F, false)
+	_key(KEY_SPACE, true)
+	reached = await _until(func(): return sim.state.is_grounded(), 95)
+	if not _check("revert:contact", reached and sim.tricks.parts == ["Kickflip", "Revert"]
+			and sim.tricks.stance == TrickRun.Stance.REVERT and sim.tricks.half_turns == 0, _snapshot()):
+		return
+	var start := _landing_yaws()
+	var previous := start
+	var step := 0.0
+	for i in 32:
+		await _ticks(1)
+		var yaw := _landing_yaws()
+		step = maxf(step, maxf(absf(angle_difference(yaw.x, previous.x)), absf(angle_difference(yaw.y, previous.y))))
+		previous = yaw
+	_check("revert:continuous", step < 0.3 and absf(angle_difference(previous.x, start.x + PI)) < 0.01
+			and absf(angle_difference(previous.y, start.y + PI)) < 0.01, {"step": step, "from": start, "to": previous})
+	_check("revert:manual", sim.tricks.stance == TrickRun.Stance.MANUAL and sim.state.facing == "r"
+			and sim.tricks.parts == ["Kickflip", "Revert", "Manual"] and sim.ollie_charge == 1.0, _snapshot())
+	await _capture("revert-manual", func(): return sim.tricks.stance == TrickRun.Stance.MANUAL)
+	await _ticks(14)
+	_key(KEY_SPACE, false)
+	await _ticks(5)
+	_check("revert:pop", sim.state.is_airborne() and sim.state.velocity.x > 0.0, _snapshot())
+	await _ticks(52)
 
 
 func _arrow_spin_story() -> void:
@@ -1028,6 +1096,7 @@ func _grind_story() -> void:
 		var reached := await _until(func(): return sim.state.is_grinding(), 100)
 		if not _check("grind:input_mount", reached, _snapshot()):
 			return
+		_check("grind:priority", sim.tricks.stance == TrickRun.Stance.RIDE)
 		_check("grind:no_meter", not get_tree().current_scene.has_node("GrindBalanceHud"))
 		if hold_direction:
 			_key(KEY_W, true)
@@ -1128,6 +1197,7 @@ func _touch_tricks_story() -> void:
 	_touch("TrickButton", true, 1)
 	var landed := await _until(func(): return sim.state.is_grounded(), 90)
 	_check("touch:flip_lands", landed and sim.tricks.landed == TrickRun.Kind.KICKFLIP, _snapshot())
+	_check("touch:manual", sim.tricks.stance == TrickRun.Stance.MANUAL and sim.tricks.parts == ["Kickflip", "Manual"])
 	_check("touch:charge_at_contact", pad.primary_down and pad.charge > 0.0
 			and is_equal_approx(pad.charge, sim.ollie_charge), _snapshot())
 	await _ticks(16)

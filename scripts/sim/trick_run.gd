@@ -2,6 +2,7 @@ class_name TrickRun
 extends RefCounted
 ## Flip timing and scoring never change the trajectory or contact solver.
 
+enum Stance { RIDE, REVERT, MANUAL }
 enum Kind { OLLIE, KICKFLIP, TRE_FLIP, DOUBLE_KICKFLIP, HEELFLIP, DOUBLE_HEELFLIP,
 	LASER_FLIP, HARD_FLIP_360, INWARD_HEEL_360 }
 const NAMES := ["Ollie", "Kickflip", "Tre flip", "Double kickflip", "Heelflip",
@@ -22,11 +23,12 @@ const SPINE_POINTS := 250
 const ACID_POINTS := 200
 const COMBO_DEFAULTS := {
 	"parts": [], "base": 0, "rails": [], "grind_distance": 0.0,
-	"transfer_x": [], "best_combo": 0,
+	"transfer_x": [], "best_combo": 0, "stance": Stance.RIDE,
 }
 const FIELDS := ["active", "launch_speed", "flip_speed", "progress", "score",
-	"landed", "half_turns", "award", "too_late", "chain", "queued"] + ["parts", "base", "rails", "grind_distance", "transfer_x", "best_combo"]
+	"landed", "half_turns", "award", "too_late", "chain", "queued"] + ["parts", "base", "rails", "grind_distance", "transfer_x", "best_combo", "stance"]
 
+var stance := Stance.RIDE
 var active := NONE
 var launch_speed := 0.0
 var flip_speed := 0.0
@@ -59,6 +61,7 @@ func _clear_combo() -> void:
 
 
 func cancel() -> void:
+	stance = Stance.RIDE
 	_clear_combo()
 	_reset_air()
 
@@ -76,7 +79,7 @@ func _reset_air() -> void:
 
 func observe(state: SimState, popped: bool, contact_yaw: float, flip: bool, flip_direction: float,
 		plan: ManeuverPlan = null, swipe := NONE, query: SurfaceQuery = null,
-		rail_id := "", distance := 0.0) -> void:
+		rail_id := "", distance := 0.0, landing_stance := Stance.RIDE) -> void:
 	if award > 0:
 		_clear_combo()
 	award = 0
@@ -99,9 +102,20 @@ func observe(state: SimState, popped: bool, contact_yaw: float, flip: bool, flip
 		parts.append("Acid" if acid else "Spine")
 		base += ACID_POINTS if acid else SPINE_POINTS
 		transfer_x.append(plan.land_x)
+	var previous := stance
+	stance = landing_stance
+	if stance != Stance.RIDE:
+		if previous == Stance.RIDE:
+			_land(state, contact_yaw)
+			parts.append("Revert" if stance == Stance.REVERT else "Manual")
+		elif stance == Stance.REVERT and not state.spin_settling:
+			stance = Stance.MANUAL
+			parts.append("Manual")
+		return
 	if not state.is_airborne():
 		if launch_speed > 0.0 or (state.is_grounded() and not parts.is_empty()):
-			_land(state, contact_yaw)
+			# A cancelled hold on the ground banks the existing line once.
+			_land(state, contact_yaw if previous == Stance.RIDE else 0.0)
 		return
 	var speed := state.velocity.z
 	if popped and (speed >= MIN_SNAP_SPEED or (swipe != NONE and speed > 0.0)):
@@ -224,13 +238,17 @@ func _land(state: SimState, contact_yaw: float) -> void:
 		landed = active
 		half_turns = roundi(absf(contact_yaw) / PI)
 	_reset_air()
-	if state.is_grounded():
+	if state.is_grounded() and stance == Stance.RIDE:
 		award = line.total
+		if award == 0:
+			_clear_combo()
 		score += award
 		best_combo = maxi(best_combo, award)
 
 
 func restore(data: Dictionary) -> bool:
+	if data.stance not in Stance.values():
+		return false
 	for item in data.parts + data.rails:
 		if not item is String:
 			return false

@@ -77,6 +77,7 @@ var _transfer_tilt_end: float = 0.0
 var _upright_tilt_active: bool = false
 var _upright_tilt_start: float = 0.0
 var _upright_tilt_elapsed: float = 0.0
+var _manual_lift := 0.0
 var _board_yaw := BoardYawTracker.new()
 var _was_falling_board: bool = false
 var _board_force_snap: bool = false
@@ -427,6 +428,10 @@ func _capture_pose_snapshots() -> void:
 	if _pose_snap_ready and not force_snap and _sim != null and _sim.state != null \
 			and (_sim.state.spin_settling or _sim.state.spin_pending_rebase):
 		facing = _pose_curr.facing_h
+		# The automatic apex half-turn rebases on contact. Carry that
+		# orientation into the revert just as the board tracker does.
+		if _board_yaw.apex_handoff(facing_yaw - spin_yaw):
+			facing = -facing
 	_was_falling_board = falling
 	var next = _LogicalPose.new()
 	next.copy_from_depth(depth, facing, 0)
@@ -438,6 +443,15 @@ func _capture_pose_snapshots() -> void:
 	)
 	next.board_yaw += _board_yaw.pivot_offset
 	next.facing_yaw += _board_yaw.pivot_offset
+	# Lift only after the pivot. Keep the trailing wheels planted even in switch.
+	if force_snap or falling:
+		_manual_lift = 0.0
+	elif _sim != null:
+		var manual := _sim.tricks.stance == TrickRun.Stance.MANUAL and not _sim.state.spin_settling
+		var roll := -1.0 if facing_h == "r" else 1.0
+		_manual_lift = move_toward(_manual_lift, roll if manual else 0.0,
+				SimTolerances.FIXED_DT / (0.15 if manual else 0.08))
+	next.manual_pitch = signf(_manual_lift) * deg_to_rad(14.0) * smoothstep(0.0, 1.0, absf(_manual_lift))
 	next.yaw_rebase = yaw_rebase
 	_board_force_snap = false
 	if _pose_curr == null:

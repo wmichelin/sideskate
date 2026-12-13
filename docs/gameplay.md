@@ -67,6 +67,8 @@ Stick → wish. Per axis:
 
 **Air spin** uses the left/right arrows, left stick or touch strip while airborne, including during transfers. Center it or lift to stop spinning. Up/down still changes depth. Steering resumes on landing. To fly out with the stick, steer outward on the approach to the lip. Keyboard and shoulder buttons still spin with **Q** / **L1** (CCW) and **E** / **R1** (CW). Spin leaves `velocity.x` unchanged. Release freezes airborne yaw. On valid contact, every angle lands and the nearest half-turn scores. The rider and board pivot together to that angle, keeping a switch stance after an odd half-turn on flat ground. Gameplay facing follows the roll. The pivot carries rotation toward the target and eases to a stop. A 90° correction takes 0.32 seconds by default, with smaller corrections finishing sooner. A quick ollie carries any unfinished turn visually without adding to the new spin score.
 
+**Manual and revert.** Hold Ollie on landing to carry the combo on the trailing wheels. A pipe, ramp or wall adds a ground half-turn before the manual. Ground steering and charging still work. Release to pop again and land without holding to bank the line.
+
 **Rail grind:** glyph `-` (along-X), represented by `SimState.Mode.GRINDING`.
 Hold **Ollie** (Space / Cross) again in the air to catch a nearby rail when no hang, transfer, fall or remount
 cooldown is active. Retain signed entry `vx`; depth and height stay on the rail.
@@ -142,8 +144,8 @@ Land after the last catch to bank every flip. Singles earn 100, doubles 300
 and diagonal tricks 250. A plain ollie earns 50. Spin adds 100 per half-turn
 once per landing. A second F or Square press queues a follow-up at the catch.
 Rails keep a combo alive and earn 100 points per metre of actual grind travel.
-Completing a spine adds 250 and an acid adds 200. Each flip, spin, grind and
-transfer counts once toward the multiplier. Plain ollies add no multiplier.
+Completing a spine adds 250 and an acid adds 200. Each flip, spin, grind,
+transfer, revert and manual counts once toward the multiplier. Plain ollies add no multiplier.
 Kickflip + heelflip + 180° banks 300 × 3 on clean ground contact. A fall or
 lava clears pending points. An interrupted flip earns nothing.
 Recording format v2 includes the swipe queue, combo and park challenge state.

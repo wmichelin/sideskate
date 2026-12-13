@@ -43,7 +43,7 @@ func restore(data: Dictionary) -> bool:
 	return true
 
 
-func observe(model: ParkModel, state: SimState, run: TrickRun, previous_x: float, launched: bool) -> void:
+func observe(model: ParkModel, state: SimState, run: TrickRun, previous_x: float, launched: bool, held_landing := false) -> void:
 	if state.falling or not state.alive:
 		over_gap = ""
 		clean_pass = 0
@@ -51,7 +51,7 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous_x: float
 		return
 	if model.name == LAVA:
 		_observe_gaps(state, run, previous_x, launched)
-	elif run.award > 0:
+	elif run.award > 0 or held_landing:
 		match model.name:
 			SUNSET:
 				_earn(0, TrickRun.NAMES[TrickRun.Kind.KICKFLIP] in run.parts)
@@ -96,7 +96,7 @@ func _observe_gaps(state: SimState, run: TrickRun, previous_x: float, launched: 
 		if forward or (takeoff >= gap.x_max and x <= gap.x_min):
 			if gap.id not in visited:
 				visited.append(gap.id)
-			if run.landed > TrickRun.Kind.OLLIE and run.award > 0 and gap.id not in flipped:
+			if run.landed > TrickRun.Kind.OLLIE and (run.award > 0 or run.stance != TrickRun.Stance.RIDE) and gap.id not in flipped:
 				flipped.append(gap.id)
 			clean_pass = i + 1 if forward and (i == 0 or i == clean_pass) else 0
 			_earn(0, visited.size() == _gaps.size())

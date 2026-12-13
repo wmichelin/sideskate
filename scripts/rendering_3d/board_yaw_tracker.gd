@@ -19,6 +19,10 @@ func snap_to_facing(facing_h: float) -> void:
 	_inited = true
 
 
+func apex_handoff(apex_yaw: float) -> bool:
+	return absf(absf(_prev_apex_yaw) - PI) < 0.01 and absf(apex_yaw) < 0.01
+
+
 ## The automatic apex turn and player spin can finish on different ticks.
 ## Ignore each reset independently so neither unwinds the other on landing.
 func tick(
@@ -28,8 +32,7 @@ func tick(
 	if force_snap or not _inited:
 		snap_to_facing(facing_h)
 	else:
-		var apex_handoff := absf(absf(_prev_apex_yaw) - PI) < 0.01 and absf(apex_yaw) < 0.01
-		if not apex_handoff:
+		if not apex_handoff(apex_yaw):
 			yaw += angle_difference(_prev_apex_yaw, apex_yaw)
 		if spin_handoff:
 			# Rebase at the exact half-turn. Ease any unfinished angle out
