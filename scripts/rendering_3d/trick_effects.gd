@@ -129,14 +129,6 @@ func _draw_speed(cam: Camera3D) -> void:
 		var tail := head - axis * scale_px * (0.12 + 0.08 * (i % 3))
 		var tint := UiChrome.MINT if i % 3 == 0 else Color.WHITE
 		draw_line(head, tail, Color(tint, 0.82 * sin(t * PI)), 2.2, true)
-	# Double chevron stays readable against both sky and concrete.
-	for i in 2:
-		var tip := origin + scale_px * (up * 0.36 - axis * (0.29 + 0.065 * i))
-		var base := tip - axis * scale_px * 0.043
-		var edge := up * scale_px * 0.064
-		var mark := PackedVector2Array([base + edge, tip, base - edge])
-		draw_polyline(mark, UiChrome.INK, 8.0, true)
-		draw_polyline(mark, UiChrome.GOLD if i == 0 else UiChrome.MINT, 4.0, true)
 
 
 func _draw_grind(cam: Camera3D, state: SimState) -> void:
