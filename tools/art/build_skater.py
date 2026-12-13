@@ -503,12 +503,15 @@ for side, s in (("L", 1), ("R", -1)):
         between("Lace", (s*.14-.039, -.092-i*.025, .134-i*.012),
                 (s*.14+.039, -.092-i*.025, .134-i*.012), .006, M["cream"], foot)
 
-    shoulder = Vector((s * .219, 0, 1.303))
+    # Bring the entire arm chain in with the smaller Street chest, keeping
+    # bone lengths, hand proportions and the authored contact targets.
+    inset = .025 if STREET else 0.0
+    shoulder = Vector((s * (.219-inset), 0, 1.303))
     # In Blender +Y is heel-side. The elbow sits behind the shoulder–wrist
     # line so flexing brings the forearm toward the front of the body.
-    elbow = Vector((s * .391, .025, 1.124))
-    wrist = Vector((s * .524, -.025, .965))
-    hand_end = Vector((s * .573, -.027, .902))
+    elbow = Vector((s * (.391-inset), .025, 1.124))
+    wrist = Vector((s * (.524-inset), -.025, .965))
+    hand_end = Vector((s * (.573-inset), -.027, .902))
     clavicle, upper, lower, hand = (n + suffix for n in ("clavicle", "upper_arm", "forearm", "hand"))
     bone(clavicle, (s * .07, 0, 1.31), shoulder, "chest")
     bone(upper, shoulder, elbow, clavicle)
@@ -605,18 +608,18 @@ if STREET:
         return obj
 
     tee = garment("Oversized tee", [
-        ((0, 0, .789), .236, .176, pelvis),
-        ((0, 0, .799), .237, .177, pelvis),
-        ((0, 0, .843), .236, .177, pelvis),
-        ((0, 0, .876), .227, .167, pelvis),
-        ((0, 0, .914), .222, .159, {"pelvis": .72, "spine": .28}),
-        ((0, 0, .959), .212, .149, {"pelvis": .4, "spine": .6}),
-        ((0, 0, .999), .218, .154, spine),
-        ((0, 0, 1.076), .209, .143, spine),
-        ((0, 0, 1.150), .234, .146, {"spine": .35, "chest": .65}),
-        ((0, 0, 1.240), .233, .136, chest),
-        ((0, 0, 1.297), .217, .119, chest),
-        ((0, 0, 1.339), .171, .094, chest),
+        ((0, 0, .789), .221, .169, pelvis),
+        ((0, 0, .799), .222, .170, pelvis),
+        ((0, 0, .843), .219, .169, pelvis),
+        ((0, 0, .876), .210, .161, pelvis),
+        ((0, 0, .914), .204, .153, {"pelvis": .72, "spine": .28}),
+        ((0, 0, .959), .195, .145, {"pelvis": .4, "spine": .6}),
+        ((0, 0, .999), .200, .150, spine),
+        ((0, 0, 1.076), .193, .138, spine),
+        ((0, 0, 1.150), .212, .144, {"spine": .35, "chest": .65}),
+        ((0, 0, 1.240), .212, .136, chest),
+        ((0, 0, 1.297), .203, .119, chest),
+        ((0, 0, 1.339), .167, .094, chest),
         ((0, 0, 1.365), .094, .081, chest),
         ((0, 0, 1.370), .083, .076, chest),
     ], M["jacket"])
@@ -676,13 +679,13 @@ if STREET:
         # Center, radius front-to-back, radius in the shoulder plane,
         # tilt, and weights (chest, clavicle, upper arm, forearm).
         sections = [
-            ((s*.205, 0, 1.248), .098, .087,  5, (.47, .42, .11, 0)),
-            ((s*.237, .002, 1.246), .093, .083, 20, (.15, .55, .30, 0)),
-            ((s*.266, .005, 1.238), .088, .081, 36, (0, .40, .60, 0)),
-            (shoulder.lerp(elbow, .42), .086, .081, 44, (0, .11, .89, 0)),
-            (shoulder.lerp(elbow, .62), .084, .081, 44, (0, 0, 1, 0)),
-            (shoulder.lerp(elbow, .79), .086, .083, 44, (0, 0, .92, .08)),
-            (shoulder.lerp(elbow, .83), .087, .084, 44, (0, 0, .91, .09)),
+            ((s*.185, 0, 1.248), .092, .086,  5, (.47, .42, .11, 0)),
+            ((s*.214, .002, 1.246), .087, .080, 20, (.15, .55, .30, 0)),
+            ((s*.241, .005, 1.238), .081, .076, 36, (0, .40, .60, 0)),
+            (shoulder.lerp(elbow, .42), .079, .076, 44, (0, .11, .89, 0)),
+            (shoulder.lerp(elbow, .62), .078, .075, 44, (0, 0, 1, 0)),
+            (shoulder.lerp(elbow, .79), .080, .077, 44, (0, 0, .92, .08)),
+            (shoulder.lerp(elbow, .83), .081, .078, 44, (0, 0, .91, .09)),
         ]
         for k, (center, a, b, tilt, weights) in enumerate(sections):
             radial = Vector((s*math.sin(math.radians(tilt)), 0, math.cos(math.radians(tilt))))
@@ -713,10 +716,10 @@ if STREET:
         cloth.to_mesh(tee.data)
         cloth.free()
         rings("Arm", [
-            (shoulder.lerp(elbow, .51), .064, .058, {upper: 1}),
-            (elbow, .051, .050, {upper: .5, lower: .5}),
-            (elbow.lerp(wrist, .27), .055, .050, {lower: 1}),
-            (elbow.lerp(wrist, .67), .044, .038, {lower: 1}),
+            (shoulder.lerp(elbow, .51), .059, .054, {upper: 1}),
+            (elbow, .048, .047, {upper: .5, lower: .5}),
+            (elbow.lerp(wrist, .27), .051, .047, {lower: 1}),
+            (elbow.lerp(wrist, .67), .041, .036, {lower: 1}),
             (wrist, .031, .031, {lower: 1}),
         ], M["skin"], 16, wrist-shoulder)
         ellipsoid("Lid", (s*.052, -.114, 1.519), (.021, .005, .006), M["freckle"], "head", 16, 6)
