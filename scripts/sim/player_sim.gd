@@ -44,6 +44,7 @@ var rotate_right: bool = false
 ## Grind lock hold (R). Required to mount; not required to stay locked.
 var grind_held: bool = false
 var tricks := TrickRun.new()
+var goals: ParkGoals
 var flip_just := false
 var flip_direction := 0.0
 var swipe_kind := TrickRun.NONE
@@ -112,6 +113,7 @@ func _finish_setup() -> bool:
 		grind.balance_lost.connect(rail_line.note_balance_loss)
 		air.rail_crashed.connect(rail_line.note_rail_crash)
 	tricks = TrickRun.new()
+	goals = ParkGoals.new(model) if model.name in ParkGoals.TASKS else null
 	flip_just = false
 	flip_direction = 0.0
 	swipe_kind = TrickRun.NONE
@@ -331,6 +333,8 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	_apply_lava_kill()
 	tricks.observe(state, pop_from_support, contact_yaw, flip_just, flip_direction, plan, swipe_kind, query,
 			previous_surface_id, rail_distance)
+	if goals != null:
+		goals.observe(model, state, tricks, previous_x, started_supported and state.is_airborne())
 	flip_just = false
 	flip_direction = 0.0
 	swipe_kind = TrickRun.NONE
@@ -1037,6 +1041,8 @@ func gameplay_snapshot() -> Dictionary:
 	}
 	if rail_line != null:
 		snapshot["rail_line"] = rail_line.snapshot()
+	if goals != null:
+		snapshot["goals"] = SimSnapshot.fields(goals, ParkGoals.FIELDS)
 	return snapshot
 
 
@@ -1094,6 +1100,12 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		checked.tricks.get_or_add("queued", TrickRun.NONE)
 		for key in TrickRun.COMBO_DEFAULTS:
 			checked.tricks.get_or_add(key, TrickRun.COMBO_DEFAULTS[key])
+	var restored_goals: ParkGoals
+	if goals != null:
+		restored_goals = ParkGoals.new(model)
+		checked.get_or_add("goals", SimSnapshot.fields(restored_goals, ParkGoals.FIELDS))
+		if not checked.goals is Dictionary or not restored_goals.restore(checked.goals):
+			return false
 	if not SimSnapshot.same_shape(checked, expected):
 		return false
 	# The only nonfinite gameplay value is the documented "no air peak" sentinel.
@@ -1113,6 +1125,7 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	if rail_line != null and not rail_line.restore(checked.rail_line):
 		return false
 	tricks = restored_tricks
+	goals = restored_goals
 	state = SimState.from_dict(snapshot.state)
 	restore_input(snapshot.input)
 	SimSnapshot.restore_fields(self, snapshot.sim, SNAPSHOT_FIELDS)

@@ -3,6 +3,7 @@ extends CharacterBody3D
 ## PseudoDepthBody + pose snapshots feed 3D presenters only.
 
 ## Presentation observes the same successful pop that the animation consumes.
+signal medals_earned(flags: int)
 signal completed_tick(state: SimState, popped: bool)
 
 const _WorldSpace := preload("res://scripts/world_space.gd")
@@ -61,6 +62,7 @@ var _pose_prev
 var _pose_curr
 var _pose_snap_ready: bool = false
 var _model_hash: String = ""
+var _last_medals := 0
 var _animation_pop_pending: bool = false
 var _death_busy: bool = false
 var _death_ticks_remaining: int = 0
@@ -184,6 +186,11 @@ func _physics_process(_delta: float) -> void:
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.
 	_sim.tick(SimTolerances.FIXED_DT)
+	if _sim.goals != null and (_sim.tricks.award > 0 or _sim.goals.medals != _last_medals):
+		_last_medals = _sim.goals.medals
+		var earned := GameSession.progress.update(_sim.model.name, _sim.goals, _sim.tricks)
+		if earned:
+			medals_earned.emit(earned)
 	_animation_pop_pending = _sim.ollie_just_popped
 	_sim.ollie_just_popped = false
 	_sync_from_sim()

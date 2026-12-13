@@ -10,10 +10,14 @@ var _math := Label.new()
 var _charge := ColorRect.new()
 var _card := PanelContainer.new()
 var _feedback := 0.0
+var _medal_time := 0.0
+var _medal_text := ""
+var _objective := ""
 
 
 func _ready() -> void:
 	layer = 23
+	player.medals_earned.connect(_celebrate)
 	process_physics_priority = 12
 	add_child(_card)
 	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -36,13 +40,35 @@ func _ready() -> void:
 	add_child(_charge)
 
 
+func _celebrate(flags: int) -> void:
+	var earned := PackedStringArray()
+	for i in 3:
+		if flags & (1 << i):
+			earned.append(ParkGoals.MEDALS[i])
+	_medal_text = "✓  " + " + ".join(earned)
+	_medal_time = 2.5
+	_objective = ""
+
+
 func _physics_process(delta: float) -> void:
 	var sim: PlayerSim = player.get_sim()
 	if sim == null:
 		return
 	var run := sim.tricks
 	_feedback = maxf(0.0, _feedback - delta)
+	_medal_time = maxf(0.0, _medal_time - delta)
 	_score.text = "SCORE   %05d" % run.score
+	if _medal_time > 0.0:
+		_score.text += "     " + _medal_text
+	elif sim.goals != null and _feedback <= 0 and sim.state.is_grounded() and not sim.ollie_charge:
+		if _objective.is_empty():
+			_objective = "All medals earned"
+			var flags: int = GameSession.progress.record(sim.model.name).medals
+			for i in 3:
+				if not (flags & (1 << i)):
+					_objective = ParkGoals.MEDALS[i] + "  ·  " + ParkGoals.TASKS[sim.model.name][i]
+					break
+		_score.text += "      " + _objective
 	visible = not guide.visible and not sim.state.falling and sim.state.alive
 	if not visible:
 		_feedback = 0

@@ -102,10 +102,34 @@ func _add_level_button(path: String, display: String) -> void:
 	UiChrome.apply_menu_button(btn, 21, Vector2(420, 52))
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	if PARK_LINES.has(path):
-		btn.draw.connect(_draw_line.bind(btn, PARK_LINES[path][0], PARK_LINES[path][1]))
+		if display in ParkGoals.TASKS:
+			btn.draw.connect(_draw_record.bind(btn, GameSession.progress.record(display), PARK_LINES[path][1]))
+		else:
+			btn.draw.connect(_draw_line.bind(btn, PARK_LINES[path][0], PARK_LINES[path][1]))
 	btn.pressed.connect(_on_level_pressed.bind(path))
 	_list.add_child(btn)
 	_buttons.append(btn)
+
+
+func _draw_record(button: Button, record: Dictionary, accent: Color) -> void:
+	var active := button.has_focus() or button.get_draw_mode() != BaseButton.DRAW_NORMAL
+	var color := UiChrome.INK if active else accent
+	var right := button.size.x - 18.0
+	var y := button.size.y * 0.5
+	var count := 0
+	for i in 3:
+		var center := Vector2(right - 104 + 18 * i, y - 10)
+		var earned: bool = (record.medals & (1 << i)) != 0
+		var medal: Color = [Color("#e89969"), Color("#dce6ff"), UiChrome.GOLD][i]
+		button.draw_circle(center, 6, color, false, 2, true)
+		if earned:
+			count += 1
+			button.draw_circle(center, 5, medal, true, -1, true)
+	button.draw_string(UiChrome.BOLD, Vector2(right - 60, y - 5), "%d%%" % roundi(count * 100.0 / 3),
+			HORIZONTAL_ALIGNMENT_RIGHT, 60, 15, color)
+	var stats := "BEST %d   ·   COMBO %d" % [record.score, record.combo]
+	button.draw_string(UiChrome.BOLD, Vector2(right - 260, y + 15), stats,
+			HORIZONTAL_ALIGNMENT_RIGHT, 260, 14, UiChrome.INK if active else Color.WHITE)
 
 
 func _draw_line(button: Button, caption: String, accent: Color) -> void:

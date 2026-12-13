@@ -22,12 +22,15 @@ const _WEB_FULLSCREEN_JS := """
 })()
 """
 
+var progress: ParkProgress
 var pending_level_path: String = ""
 var using_gamepad: bool = false
 var _web_fullscreen_done: bool = false
 
 
 func _ready() -> void:
+	var testing := "--report" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless"
+	progress = ParkProgress.new("" if testing else "user://park_records.cfg")
 	if OS.has_feature("web"):
 		# Best-effort at boot (usually blocked without a gesture).
 		call_deferred("_try_web_fullscreen", false)
