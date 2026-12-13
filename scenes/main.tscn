@@ -308,14 +308,14 @@ layout_mode = 2
 size_flags_horizontal = 3
 max_value = 3000.0
 step = 10.0
-value = 650.0
+value = 260.0
 
 [node name="Value" type="Label" parent="DebugSliders/Panel/VBox/Body/OllieAccelRow" unique_id=1811534220]
 custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.93, 0.98, 1)
 theme_override_font_sizes/font_size = 12
-text = "650"
+text = "260"
 horizontal_alignment = 2
 
 [node name="MaxSpeedXRow" type="HBoxContainer" parent="DebugSliders/Panel/VBox/Body" unique_id=1313081883]
@@ -334,14 +334,14 @@ size_flags_horizontal = 3
 min_value = 50.0
 max_value = 2000.0
 step = 10.0
-value = 880.0
+value = 680.0
 
 [node name="Value" type="Label" parent="DebugSliders/Panel/VBox/Body/MaxSpeedXRow" unique_id=1977806117]
 custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.93, 0.98, 1)
 theme_override_font_sizes/font_size = 12
-text = "880"
+text = "680"
 horizontal_alignment = 2
 
 [node name="MaxSpeedZRow" type="HBoxContainer" parent="DebugSliders/Panel/VBox/Body" unique_id=636264386]
@@ -386,14 +386,14 @@ size_flags_horizontal = 3
 min_value = 100.0
 max_value = 6000.0
 step = 50.0
-value = 3250.0
+value = 2200.0
 
 [node name="Value" type="Label" parent="DebugSliders/Panel/VBox/Body/AccelRow" unique_id=1415623198]
 custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.93, 0.98, 1)
 theme_override_font_sizes/font_size = 12
-text = "3250"
+text = "2200"
 horizontal_alignment = 2
 
 [node name="BrakeRow" type="HBoxContainer" parent="DebugSliders/Panel/VBox/Body" unique_id=760657246]

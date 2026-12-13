@@ -38,7 +38,7 @@ func lava_jumps() -> bool:
 	if sim == null:
 		return false
 	var launches := {}
-	for tick in 270:
+	for tick in 350:
 		sim.set_input(Vector2.RIGHT, false, false)
 		sim.tick()
 		var state := sim.state
@@ -57,8 +57,9 @@ func linked_spines() -> bool:
 		return false
 	var landings := {}
 	var target := ""
-	for tick in 280:
-		sim.set_input(Vector2.RIGHT if tick < 20 else Vector2.ZERO, true, tick == 0)
+	for tick in 350:
+		var push := sim.state.is_grounded() and (sim.state.u < 0.70 or sim.state.tangent_velocity.x < 0.0)
+		sim.set_input(Vector2.RIGHT if push else Vector2.ZERO, true, tick == 0)
 		sim.tick()
 		var state := sim.state
 		if not state.alive or state.falling:

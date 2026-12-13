@@ -45,7 +45,7 @@ func _ride_to_rail(early := false) -> PlayerSim:
 		return null
 	if early:
 		# A slower, earlier takeoff gives sustained steering time on the rail.
-		for tick in 11:
+		for tick in 15:
 			_tick(sim, Vector2.RIGHT, true)
 	else:
 		_roll_to_stripe(sim)

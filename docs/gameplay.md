@@ -46,12 +46,14 @@ Glyphs: `=` / `#` / `x` solid; `.` hole (fall to lower support or invisible void
 
 Stick → wish. Per axis:
 
-- **X / along:** Neutral → **coast** (`friction` / `ramp_friction`; default 0). Opposite → **brake**. Aligned → **accel** toward max (default accel 3250, max X 880). `max_speed_x` is an absolute `|vx|` / along ceiling (air + pipe gravity included).
+- **X / along:** Neutral → **coast** (`friction` / `ramp_friction`; default 0). Opposite → **brake**. Aligned → **accel** toward max (default accel 2200, max X 680). `max_speed_x` is an absolute `|vx|` / along ceiling (air + pipe gravity included).
 - **Z (depth):** Zero momentum — velocity = stick × max Z (default 400); release stops immediately.
 
 **Facing** `l`/`r`: follows the direction you roll from touchdown through coasting and reversals. Dropping back into a halfpipe faces you into the bowl. At rest you keep the completed turn or current facing. Spawn uses `spawn_facing`.
 
-**Ollie** (Space): hold for mild facing accel (skipped while stick brakes opposite) and to charge a jump **while grounded or grinding**; release pops up to charge% × `ollie_height_flat` (floor/deck) or `ollie_height_pipe` (pipe/ramp/wall) level units (tunable charge time / heights). One jump charge — spent on release, restored on grounded contact or a grind mount. Below the lip / air-out band on pipes, free-air takeoff carries full along → world X. Pipe upper band (`ollie lip` slider, default top 50%) X-locks into hang air. **Ramps never hang / X-lock / fly-out** — peak leave and lip-band ollie are free air (adjacent pipes do not steal the ride). Pipe air keeps pre-takeoff lean until fly-out; ramp free-air leave from the upper `ollie lip` band (and peak leave) sets `free_air_upright` and presentation lerps lean upright (`free_air_upright_duration`), mid-ramp keeps lean.
+Holding **Ollie** (Space) alone accelerates in the facing direction at 260 units/s². It takes about 2.6 seconds to reach top speed from rest on flat ground. Braking skips the push. Twin chevrons and speed lines trail the rider at the cap.
+
+The jump charges **while grounded or grinding**. Release pops up to charge% × `ollie_height_flat` (floor/deck) or `ollie_height_pipe` (pipe/ramp/wall) level units (tunable charge time / heights). One jump charge — spent on release, restored on grounded contact or a grind mount. Below the lip / air-out band on pipes, free-air takeoff carries full along → world X. Pipe upper band (`ollie lip` slider, default top 50%) X-locks into hang air. **Ramps never hang / X-lock / fly-out** — peak leave and lip-band ollie are free air (adjacent pipes do not steal the ride). Pipe air keeps pre-takeoff lean until fly-out; ramp free-air leave from the upper `ollie lip` band (and peak leave) sets `free_air_upright` and presentation lerps lean upright (`free_air_upright_duration`), mid-ramp keeps lean.
 
 **Pipe:** UV along-arc (+along = toward coping), always `u∈[0,1]`; gravity projects onto the tangent. A compiled seam enters a separate `WallSurface`, whose own `u∈[0,1]` runs bottom→top. Rise scales with glyph run × `step_height` (see `level_format.md`).
 

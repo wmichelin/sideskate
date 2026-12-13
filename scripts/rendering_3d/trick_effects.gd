@@ -15,6 +15,8 @@ var _wheel_trail := false
 var _impact := Vector3.ZERO
 var _remaining := 0.0
 var _grind_time := 0.0
+var _speed_direction := 0.0
+var _speed_time := 0.0
 
 
 func _ready() -> void:
@@ -26,6 +28,13 @@ func _physics_process(delta: float) -> void:
 	var sim: PlayerSim = player.get_sim()
 	if sim == null:
 		return
+	var direction := _top_speed_direction(sim)
+	if direction != _speed_direction:
+		_speed_direction = direction
+		_speed_time = 0.0
+		queue_redraw()
+	if direction != 0.0:
+		_speed_time += delta
 	if sim.state.is_grinding() and not sim.state.falling and not is_zero_approx(sim.state.grind_along):
 		_grind_time += delta
 	elif _grind_time > 0.0:
@@ -47,7 +56,8 @@ func _process(delta: float) -> void:
 	var run := sim.tricks
 	var flick := run.active not in [TrickRun.NONE, TrickRun.Kind.OLLIE] and run.progress < TrickRun.CATCH
 	var revert := run.stance == TrickRun.Stance.REVERT
-	if not flick and not revert and _poses.is_empty() and _remaining <= 0.0 and _grind_time <= 0.0:
+	if not flick and not revert and _poses.is_empty() and _remaining <= 0.0 \
+			and _grind_time <= 0.0 and _speed_direction == 0.0:
 		return
 	for i in _ages.size():
 		_ages[i] += delta
@@ -69,6 +79,8 @@ func _draw() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or not board.visible:
 		return
+	if _speed_direction != 0.0:
+		_draw_speed(cam)
 	# On the mount tick the interpolated board is still approaching the rail.
 	if _grind_time > SimTolerances.FIXED_DT:
 		_draw_grind(cam, player.get_sim().state.grind_along)
@@ -89,6 +101,42 @@ func _draw() -> void:
 		# Skip subpixel wedges at the end of the fade.
 		if _remaining > IMPACT_TIME * 0.15:
 			_draw_impact(cam.unproject_position(_impact), side, tint)
+
+
+static func _top_speed_direction(sim: PlayerSim) -> float:
+	var st := sim.state
+	if not st.alive or st.falling or sim.max_speed <= 0.0:
+		return 0.0
+	var speed := st.velocity.x
+	if st.is_grounded():
+		speed = sim.ground.roll_momentum_x(st)
+	elif st.is_grinding():
+		speed = st.grind_along
+	return signf(speed) if absf(speed) >= sim.max_speed else 0.0
+
+
+func _draw_speed(cam: Camera3D) -> void:
+	# Follow the rider and the surface, even when the camera zooms or the board spins.
+	var origin := cam.unproject_position(rider.global_position)
+	var forward := cam.unproject_position(rider.to_global(Vector3.LEFT)) - origin
+	var axis := forward.normalized() * _speed_direction
+	var up := forward.normalized().orthogonal()
+	var scale_px := forward.length()
+	var time := _speed_time + Engine.get_physics_interpolation_fraction() * SimTolerances.FIXED_DT
+	for i in 8:
+		var t := fmod(time * (2.2 + 0.25 * (i % 4)) + i * 0.618, 1.0)
+		var head := origin + scale_px * (up * (0.09 + 0.078 * i) - axis * (0.24 + t * 0.75))
+		var tail := head - axis * scale_px * (0.12 + 0.08 * (i % 3))
+		var tint := UiChrome.MINT if i % 3 == 0 else Color.WHITE
+		draw_line(head, tail, Color(tint, 0.82 * sin(t * PI)), 2.2, true)
+	# Double chevron stays readable against both sky and concrete.
+	for i in 2:
+		var tip := origin + scale_px * (up * 0.36 - axis * (0.29 + 0.065 * i))
+		var base := tip - axis * scale_px * 0.043
+		var edge := up * scale_px * 0.064
+		var mark := PackedVector2Array([base + edge, tip, base - edge])
+		draw_polyline(mark, UiChrome.INK, 8.0, true)
+		draw_polyline(mark, UiChrome.GOLD if i == 0 else UiChrome.MINT, 4.0, true)
 
 
 func _draw_grind(cam: Camera3D, along: float) -> void:

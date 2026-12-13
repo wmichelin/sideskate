@@ -54,7 +54,7 @@ func observe_tick(state: SimState, popped: bool) -> void:
 		var force := smoothstep(730.0, 1100.0, -_vertical_speed)
 		_play_impact(landing, -4.0 + force * 2.5, 1.0 - force * 0.23)
 		if reverting:
-			_scuff.pitch_scale = lerpf(0.94, 1.06, smoothstep(0.0, 880.0, state.tangent_velocity.length()))
+			_scuff.pitch_scale = lerpf(0.94, 1.06, smoothstep(0.0, SimTolerances.DEFAULT_MAX_SPEED, state.tangent_velocity.length()))
 			_scuff.play()
 	_vertical_speed = state.velocity.z
 	if sim != null:
@@ -69,7 +69,7 @@ func observe_tick(state: SimState, popped: bool) -> void:
 	if speed < MOTION_THRESHOLD:
 		_contact.stop()
 		return
-	var amount := clampf(speed / 880.0, 0.0, 1.0)
+	var amount := clampf(speed / SimTolerances.DEFAULT_MAX_SPEED, 0.0, 1.0)
 	var stream := rail if grinding else wheels
 	if _contact.stream != stream:
 		_contact.stream = stream

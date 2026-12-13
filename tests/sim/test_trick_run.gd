@@ -216,7 +216,7 @@ func pipe_kickflip() -> bool:
 	if not plain.restore_snapshot(sim.gameplay_snapshot()):
 		return false
 	for tick in 70:
-		var flip := tick == 6
+		var flip := tick == 3
 		sim.set_input(Vector2.ZERO, false, false, false, false, false, false, false, flip)
 		plain.set_input(Vector2.ZERO, false, false)
 		sim.tick()

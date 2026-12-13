@@ -14,10 +14,10 @@ const BODY_RADIUS_M := 0.09
 const BODY_CYLINDER_H_M := 0.22
 
 @export var level_path: NodePath = NodePath("../RampLevel")
-@export var accel: float = 3250.0
-@export var max_speed_x: float = 880.0
+@export var accel: float = SimTolerances.DEFAULT_ACCEL
+@export var max_speed_x: float = SimTolerances.DEFAULT_MAX_SPEED
 @export var max_speed_z: float = 400.0
-@export var ollie_accel: float = 650.0
+@export var ollie_accel: float = SimTolerances.DEFAULT_OLLIE_ACCEL
 @export_range(0.0, 5000.0, 1.0) var ollie_charge_ms: float = 250.0
 @export_range(0.0, 200.0, 0.1) var ollie_height_flat: float = 150.0
 @export_range(0.0, 400.0, 0.1) var ollie_height_pipe: float = 200.0

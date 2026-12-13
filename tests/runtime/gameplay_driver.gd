@@ -8,7 +8,7 @@ const TEARDOWN := preload("res://tests/support/gameplay_teardown.gd")
 const STORIES := [
 	"air-out", "fly-out", "spine", "acid", "stick-acid", "late-shortcut", "offset-acid", "deck-transfer", "ramp-peak",
 	"grind", "fall", "lava", "animation", "flips", "pipe-flips", "spin-landing", "manual", "wall-return", "touch-tricks", "swipes",
-	"ramp-ride", "park-load", "tutorial", "creator",
+	"ramp-ride", "park-load", "tutorial", "creator", "speed",
 ]
 const SCENARIOS := ["spawn", "gameplay", "all", "practice"] + STORIES
 const FIXTURES := "res://tests/levels/runtime/"
@@ -349,6 +349,8 @@ func _pause_cycle() -> void:
 func _story(story: String) -> void:
 	report.scenarios.append(story)
 	match story:
+		"speed":
+			await _speed_story()
 		"air-out", "fly-out", "spine":
 			await _pipe_story(story)
 		"acid", "stick-acid", "late-shortcut", "deck-transfer":
@@ -394,12 +396,36 @@ func _story(story: String) -> void:
 			PlatformCaps.clear_overrides()
 
 
+func _speed_story() -> void:
+	if not await _load_level(GameSession.SUNSET_LEVEL):
+		return
+	var sim := _sim()
+	var effects := get_tree().current_scene.get_node("TrickEffects")
+	_key(KEY_SPACE, true)
+	await _ticks(60)
+	_check("speed:gentle_push", sim.ollie_charge == 1.0 and sim.state.tangent_velocity.x > 0.0
+			and sim.state.tangent_velocity.x < sim.max_speed * 0.5 and effects._speed_direction == 0.0)
+	var reached := await _until(func(): return sim.state.tangent_velocity.x >= sim.max_speed, 140)
+	_check("speed:cap", reached and effects._speed_direction == 1.0, _snapshot())
+	await _ticks(30)
+	await _capture("top-speed", func(): return sim.state.tangent_velocity.x == sim.max_speed)
+	_key(KEY_A, true)
+	await _ticks(2)
+	_check("speed:braking", sim.state.tangent_velocity.x < sim.max_speed and effects._speed_direction == 0.0)
+	await _ticks(60)
+	_check("speed:reverse", effects._speed_direction == -1.0)
+	await _ticks(20)
+	_key(KEY_A, false)
+	_key(KEY_SPACE, false)
+
+
 func _wall_return_story() -> void:
 	if not await _load_level("res://debug_levels/layered_demo.ssk"):
 		return
 	var sim := _sim()
 	# Skate off the upper run into the left bowl and toward the middle deck span.
 	_key(KEY_A, true)
+	await _ticks(12)
 	_key(KEY_S, true)
 	await _ticks(120)
 	_key(KEY_A, false)
@@ -942,8 +968,12 @@ func _pipe_story(story: String) -> void:
 		return
 	var sim := _sim()
 	_key(KEY_D, true)
+	if story == "pipe-spin":
+		_key(KEY_SPACE, true)
 	var climb_u := 0.89 if story == "pipe-spin" else 0.65
 	var reached := await _until(func(): return sim.state.is_grounded() and sim.model.pipes.has(sim.state.surface_id) and sim.state.u > climb_u, 180)
+	if story == "pipe-spin":
+		_key(KEY_SPACE, false)
 	if story != "fly-out":
 		_key(KEY_D, false)
 	if story == "spine":
@@ -1018,7 +1048,7 @@ func _deck_transfer_story(story: String) -> void:
 	if rising:
 		_key(KEY_D, true)
 	_key(KEY_SPACE, true)
-	await _ticks(18)
+	await _ticks(18 if rising else 32)
 	if story in ["deck-transfer", "acid"]:
 		_key(KEY_T, true)
 	_key(KEY_SPACE, false)
@@ -1057,8 +1087,11 @@ func _offset_acid_story() -> void:
 	if not _check("offset-acid:start_tick", sim.state.tick == 30, _snapshot()):
 		return
 	_key(KEY_D, true)
+	# Charge on the approach to clear the four-cell gap at the lower speed cap.
+	_key(KEY_SPACE, true)
 	var climbing := await _until(func(): return sim.model.pipes.has(sim.state.surface_id) and sim.state.u > 0.65, 120)
 	_key(KEY_D, false)
+	_key(KEY_SPACE, false)
 	if not _check("offset-acid:climbed_source", climbing, _snapshot()):
 		return
 	_key(KEY_T, true)

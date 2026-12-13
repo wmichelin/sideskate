@@ -11,10 +11,10 @@ var grind: GrindSolver
 var planner: ManeuverPlanner
 var crash: CrashClassifier
 var state: SimState
-var accel: float = 3250.0
-var max_speed: float = 880.0
+var accel: float = SimTolerances.DEFAULT_ACCEL
+var max_speed: float = SimTolerances.DEFAULT_MAX_SPEED
 var max_speed_z: float = 400.0
-var ollie_accel: float = 650.0
+var ollie_accel: float = SimTolerances.DEFAULT_OLLIE_ACCEL
 ## Full-charge hold time in milliseconds (0 = instantly full while held).
 var ollie_charge_ms: float = 250.0
 ## Peak ollie height at 100% charge on floor/deck (level units).
@@ -783,7 +783,9 @@ func _try_actions() -> void:
 		(
 			state.is_grounded()
 			and (model.pipes.has(state.surface_id) or model.walls.has(state.surface_id))
-			and state.u >= 0.98
+			# Finish the climb first. A near-lip sample inside CONTACT_EPS
+			# must not consume the hold before the air-out can check a spine.
+			and state.u >= 1.0
 		)
 		or state.is_hanging()
 	)

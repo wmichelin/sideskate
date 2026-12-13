@@ -44,7 +44,7 @@ func cast_boundaries() -> bool:
 			var limit: int = limits[1] if vertical_speed < 0.0 else limits[0]
 			for extra_cell in [0, 1]:
 				# Give every in-range candidate enough airtime to isolate the cast limit.
-				var sim := _approach("((", limit + extra_cell, vertical_speed, 1000.0)
+				var sim := _approach("((", limit + extra_cell, vertical_speed, 1500.0)
 				if sim == null:
 					success = false
 					continue
@@ -81,7 +81,7 @@ func acid_rejects_distant_and_late_drops() -> bool:
 
 func held_acid_reaches_nearby_pipe_at_skating_speed() -> bool:
 	# Near the speed limit, even the final tick onto the lip must stay in budget.
-	var sim := _approach("((", 3.5, -100.0, 178.0)
+	var sim := _approach("((", 3.5, -100.0, 225.0)
 	if sim == null:
 		return false
 	var target: PipeSurface = sim.model.pipes[sim.model.all_pipe_ids()[0]]

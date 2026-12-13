@@ -89,8 +89,10 @@ func _pipe_return(target: float) -> bool:
 			var s := sim.state
 			var climbing := not launched and s.u < 0.89
 			var spinning := launched and not completed_spin
+			# A full rotation needs the extra height of a charged pipe ollie.
+			var pop := target == TAU and not launched
 			sim.set_input(Vector2(direction if climbing else 0.0, 0), false, false,
-					false, false, spinning and target > 0.0, spinning and target < 0.0)
+					pop and climbing, pop and not climbing, spinning and target > 0.0, spinning and target < 0.0)
 			sim.tick()
 			launched = launched or s.is_hanging()
 			completed_spin = completed_spin or absf(s.spin_yaw) >= absf(target)

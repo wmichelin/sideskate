@@ -70,7 +70,7 @@ func step(
 	friction: float = 0.0,
 	ramp_friction: float = 0.0,
 	ollie: bool = false,
-	ollie_accel: float = 650.0,
+	ollie_accel: float = SimTolerances.DEFAULT_OLLIE_ACCEL,
 ) -> void:
 	if not state.is_grounded() or not state.alive:
 		return
