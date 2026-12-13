@@ -110,7 +110,6 @@ func _finish_setup() -> bool:
 	grind = GrindSolver.new(model, query)
 	rail_line = RailLine.new(model.rails[model.practice_rail_id]) if not model.practice_rail_id.is_empty() else null
 	if rail_line != null:
-		grind.balance_lost.connect(rail_line.note_balance_loss)
 		air.rail_crashed.connect(rail_line.note_rail_crash)
 	tricks = TrickRun.new()
 	goals = ParkGoals.new(model) if model.name in ParkGoals.TASKS else null
@@ -170,11 +169,13 @@ func _begin_fall() -> void:
 		return
 	tricks.cancel()
 	state.clear_hang()
-	var was_grinding := state.is_grinding()
-	state.clear_grind()
-	if was_grinding:
+	if state.is_grinding():
+		# Start a forced fall clear of the rail top, with the signed roll speed.
+		state.position.z += 1.0
+		state.velocity = Vector3(state.grind_along, 0.0, 0.0)
 		state.mode = SimState.Mode.AIRBORNE
 		state.surface_id = ""
+	state.clear_grind()
 	state.maneuver = null
 	ollie_charge = 0.0
 	ollie_charge_peak_height = 0.0
@@ -283,7 +284,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		crash.set_ollie_lip_frac(ollie_lip_frac)
 	if state.is_grinding():
 		if grind != null:
-			grind.step(state, wish, delta)
+			grind.step(state, delta)
 			# Riding off the end spends the rail charge. Lifting just after the
 			# end should not launch another jump from empty air.
 			if not state.is_grinding():

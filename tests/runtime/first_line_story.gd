@@ -58,7 +58,7 @@ func _ride() -> void:
 		return
 	if not await _retry(sim):
 		return
-	if device == "keyboard" and not await _miss_catch_and_balance():
+	if device == "keyboard" and not await _miss_catch():
 		return
 	await _clean_line()
 
@@ -141,7 +141,7 @@ func _see_miss(sim: PlayerSim, reason: RailLine.MissReason, title: String, instr
 	return host._check(device + ":feedback_persists_" + label, guide.get_node("%Title").text == title)
 
 
-func _miss_catch_and_balance() -> bool:
+func _miss_catch() -> bool:
 	var sim: PlayerSim = host._sim()
 	var stripe := RailLine.takeoff_x(sim.rail_line.rail, sim.model.cell_w)
 	_action("ollie", true)
@@ -152,26 +152,7 @@ func _miss_catch_and_balance() -> bool:
 	_action("right", false)
 	if not await _see_miss(sim, RailLine.MissReason.GRIND_NOT_HELD, "Missed the rail catch", "Hold Space", "unheld"):
 		return false
-	if not await _retry(sim):
-		return false
-	sim = host._sim()
-	_action("ollie", true)
-	_action("right", true)
-	# Pop early at a lower speed to get enough rail length for sustained steering to tip the board.
-	if not host._check("keyboard:slower_approach", await host._until(func(): return sim.state.tangent_velocity.x >= 700.0, 30)):
-		return false
-	_action("ollie", false)
-	_action("right", false)
-	await host._ticks(3)
-	_action("ollie", true)
-	var mounted: bool = await host._until(func(): return sim.state.is_grinding(), 90)
-	if not host._check("keyboard:mounted_before_balance_loss", mounted, host._snapshot()):
-		return false
-	_action("right", true)
-	var tipped := await _see_miss(sim, RailLine.MissReason.LOST_BALANCE, "Lost balance", "Release the direction keys", "balance")
-	_action("right", false)
-	_action("ollie", false)
-	return tipped and await _retry(sim)
+	return await _retry(sim)
 
 
 func _retry(previous: PlayerSim) -> bool:
@@ -213,7 +194,7 @@ func _clean_line() -> void:
 		return
 	_action("ollie", true)
 	var mounted: bool = await host._until(func(): return sim.state.is_grinding(), 90)
-	if not host._check(device + ":target_rail", mounted and sim.state.grind_rail_id == rail.id and "Balance" in title.text, {"title": title.text, "state": host._snapshot()}):
+	if not host._check(device + ":target_rail", mounted and sim.state.grind_rail_id == rail.id and "Grind" in title.text, {"title": title.text, "state": host._snapshot()}):
 		return
 	await host._ticks(8)
 	host._checkpoint(device + "_practice_grind")

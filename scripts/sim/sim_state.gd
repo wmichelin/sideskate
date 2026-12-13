@@ -95,6 +95,7 @@ var spin_land_momentum_x: float = 0.0
 ## Grind lock: along-X rail ride.
 var grind_rail_id: String = ""
 var grind_along: float = 0.0
+## Legacy snapshot field. Steering no longer affects rail travel.
 var grind_balance: float = 0.0
 ## Seconds before the skater can remount after end-eject / ollie-out.
 var grind_remount_cooldown: float = 0.0

@@ -116,7 +116,7 @@ func _rail_story() -> void:
 	await _ticks(100)
 	_key(KEY_W, false)
 	_key(KEY_SPACE, false)
-	_check("one_rail_wipeout", _heard.get("fall", 0) == 1)
+	_check("steady_grind", sim.state.is_grinding() and contact.playing and _heard.get("fall", 0) == 0)
 
 
 func _load(level: String) -> void:

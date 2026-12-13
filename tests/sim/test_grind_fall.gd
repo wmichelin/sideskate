@@ -1,12 +1,12 @@
 extends RefCounted
-## Balance failure preserves signed rail speed through the existing fall bout.
+## An explicit fall preserves signed rail speed through the existing fall bout.
 
 
 func run() -> bool:
-	return _balance_failure(100.0) and _balance_failure(-100.0)
+	return _fall_from_rail(100.0) and _fall_from_rail(-100.0)
 
 
-func _balance_failure(speed: float) -> bool:
+func _fall_from_rail(speed: float) -> bool:
 	var sim := PlayerSim.new()
 	if not sim.setup_from_text(
 		FileAccess.get_file_as_string("res://tests/levels/sim/sim_grind_fall.ssk"),
@@ -22,17 +22,19 @@ func _balance_failure(speed: float) -> bool:
 		(rail.x_min + rail.x_max) * 0.5, rail.z, rail.top_height + 10.0
 	)
 	sim.state.velocity = Vector3(speed, 0.0, -40.0)
-	sim.set_input(Vector2.ZERO, false, false, false, false, false, false, true)
+	sim.set_input(Vector2.ZERO, false, false, true)
 	sim.tick()
 	if not sim.state.is_grinding() or not is_equal_approx(sim.state.grind_along, speed):
 		return _fail(speed, "air approach did not mount with its forward speed")
-	for _i in range(90):
-		sim.set_input(Vector2.ONE * signf(speed), false, false)
+	# Ride beyond the old balance timeout before forcing an unrelated fall.
+	for tick in 46:
+		sim.set_input(Vector2.ONE * signf(speed), false, false, true)
 		sim.tick()
-		if sim.state.falling:
-			break
+		if not sim.state.is_grinding() or sim.state.falling:
+			return _fail(speed, "held steering interrupted the grind")
+	sim.begin_fall()
 	if not sim.state.falling or not sim.state.is_airborne():
-		return _fail(speed, "balance failure did not enter an airborne fall")
+		return _fail(speed, "fall command did not enter an airborne fall")
 	if not is_equal_approx(sim.state.velocity.x, speed):
 		return _fail(speed, "fall entry discarded forward speed: %s" % sim.state.velocity.x)
 	if not is_equal_approx(sim.state.fall_start_vx, speed):
@@ -43,8 +45,8 @@ func _balance_failure(speed: float) -> bool:
 	for _i in range(180):
 		var elapsed := sim.state.fall_elapsed
 		var expected := speed * (1.0 - clampf(elapsed / sim.fall_stop_duration, 0.0, 1.0))
-		# Held movement/grind must neither interrupt the fall nor remount the rail.
-		sim.set_input(Vector2.ONE, false, false, false, false, false, false, true)
+		# Held movement/Ollie must neither interrupt the fall nor remount the rail.
+		sim.set_input(Vector2.ONE, false, false, true)
 		sim.tick()
 		if sim.state.is_grinding():
 			return _fail(speed, "remounted during fall recovery")

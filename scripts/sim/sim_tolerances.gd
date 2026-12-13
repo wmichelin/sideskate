@@ -49,9 +49,3 @@ const RAIL_OFFSET: float = 56.0
 static var RAIL_THICKNESS: float = 4.0
 ## Airborne + Ollie mount proximity to rail top/centerline.
 const RAIL_SNAP_RADIUS: float = 36.0
-## |grind_balance| >= this → begin_fall while grinding.
-const GRIND_BALANCE_FAIL: float = 1.0
-## How fast stick tips the balance meter (units/sec toward ±fail).
-const GRIND_BALANCE_RATE: float = 1.35
-## How fast lean returns to center with stick released (units/sec).
-const GRIND_BALANCE_RECOVER: float = 0.85

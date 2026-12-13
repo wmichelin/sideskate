@@ -120,7 +120,7 @@ func _physics_process(_delta: float) -> void:
 		_show_warm_up(sim, pop, touch)
 		_next_park.visible = _warm_step == 3
 	elif practice:
-		_show_tutorial(sim, pop, touch)
+		_show_tutorial(sim, pop)
 		_next_park.visible = _level.level_path == GameSession.RAIL_LEVEL and sim.rail_line.phase == RailLine.Phase.COMPLETE
 	else:
 		_show_crossing(sim, transfer, touch)
@@ -226,7 +226,7 @@ func _show_warm_up(sim: PlayerSim, pop: String, touch: bool) -> void:
 		_hint.text = "Hold %s to roll and fill the gold bar." % pop
 
 
-func _show_tutorial(sim: PlayerSim, pop: String, touch: bool) -> void:
+func _show_tutorial(sim: PlayerSim, pop: String) -> void:
 	match sim.rail_line.phase:
 		RailLine.Phase.APPROACH:
 			_charge.value = sim.ollie_charge
@@ -242,21 +242,21 @@ func _show_tutorial(sim: PlayerSim, pop: String, touch: bool) -> void:
 					_hint.text = "Release %s now, then hold it again." % pop
 		RailLine.Phase.POPPED:
 			_title.text = "3/4 · Catch the rail"
-			_hint.text = "Hold %s again. Let go of steering." % pop
+			_hint.text = "Hold %s again in the air." % pop
 		RailLine.Phase.GRIND:
-			_title.text = "3/4 · Balance"
-			_hint.text = "Keep holding %s. Center your steering." % pop
+			_title.text = "3/4 · Grind"
+			_hint.text = "Keep holding %s to ride to the end." % pop
 		RailLine.Phase.RUNOUT:
 			_title.text = "4/4 · Roll away"
 			_hint.text = "Release %s and coast through the green arrows." % pop
 		RailLine.Phase.MISSED:
-			_show_rail_miss(sim.rail_line.miss_reason, pop, touch)
+			_show_rail_miss(sim.rail_line.miss_reason, pop)
 		RailLine.Phase.COMPLETE:
 			_title.text = "Rail complete"
 			_hint.text = "Next, air out over a pipe and transfer to the other side."
 
 
-func _show_rail_miss(reason: RailLine.MissReason, pop: String, touch: bool) -> void:
+func _show_rail_miss(reason: RailLine.MissReason, pop: String) -> void:
 	match reason:
 		RailLine.MissReason.LANDED_SHORT:
 			_title.text = "Landed short"
@@ -264,10 +264,6 @@ func _show_rail_miss(reason: RailLine.MissReason, pop: String, touch: bool) -> v
 		RailLine.MissReason.GRIND_NOT_HELD:
 			_title.text = "Missed the rail catch"
 			_hint.text = "Hold %s again in the air to catch the rail." % pop
-		RailLine.MissReason.LOST_BALANCE:
-			_title.text = "Lost balance"
-			_hint.text = "Let go of steering as soon as you catch the rail." if touch else (
-					"Center the stick as soon as you catch the rail." if GameSession.using_gamepad else "Release the direction keys as soon as you catch the rail.")
 		RailLine.MissReason.MISALIGNED:
 			_title.text = "Passed beside the rail"
 			_hint.text = "Line up between the dashed lane markings before you jump."

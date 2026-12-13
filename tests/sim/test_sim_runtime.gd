@@ -102,7 +102,7 @@ func cases() -> PackedStringArray:
 		"_rail_mount_air_hold_ollie",
 		"_rail_no_hold_rejects",
 		"_rail_grounded_ollie_no_mount",
-		"_rail_balance_fail_falls",
+		"_rail_ignores_steering",
 		"_rail_end_eject_no_fall",
 		"_rail_end_eject_ollie_held_no_remount",
 		"_rail_ollie_release_pops",
@@ -8114,27 +8114,18 @@ func _rail_grounded_ollie_no_mount() -> bool:
 	return true
 
 
-func _rail_balance_fail_falls() -> bool:
+func _rail_ignores_steering() -> bool:
 	var sim := _rail_setup_air_over_rail()
 	if sim == null:
-		push_error("rail balance: setup")
 		return false
-	for _i in range(30):
-		sim.set_input(Vector2.ZERO, false, false, false, false, false, false, true)
+	sim.state.velocity.x = -40.0
+	for tick in 90:
+		sim.set_input(Vector2.ONE, false, false, true)
 		sim.tick()
-		if sim.state.is_grinding():
-			break
-	if not sim.state.is_grinding():
-		push_error("rail balance: never mounted")
-		return false
-	# Accumulating tip — full stick must hold briefly before fail.
-	for _i in range(90):
-		sim.set_input(Vector2(1.0, 1.0), false, false, false, false, false, false, false)
-		sim.tick()
-		if sim.state.falling:
-			return true
-	push_error("rail balance: expected fall")
-	return false
+		if sim.state.falling or not sim.state.is_grinding() or sim.state.grind_along != -40.0:
+			push_error("Steering must preserve rail lock and signed speed")
+			return false
+	return true
 
 
 func _rail_end_eject_no_fall() -> bool:

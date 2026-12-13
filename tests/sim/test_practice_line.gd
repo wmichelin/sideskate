@@ -7,7 +7,7 @@ func cases() -> Array:
 	return [
 		"clean_line_replays_from_rail", "interrupted_line_stays_missed",
 		"short_landing_resets_on_next_pop", "unheld_mount_window_replays_through_impact",
-		"off_center_landing", "balance_loss_persists_after_recovery", "early_exit_misses_runout",
+		"off_center_landing", "steering_keeps_rail_locked", "early_exit_misses_runout",
 		"rolling_past_without_popping", "legacy_recording_preserves_approach_checkpoints",
 		"legacy_instant_recovery_allows_second_pop", "snapshot_reason_validation",
 		"other_parks_have_no_line_state",
@@ -44,7 +44,7 @@ func _ride_to_rail(early := false) -> PlayerSim:
 	if sim == null:
 		return null
 	if early:
-		# A slower, earlier takeoff leaves enough rail for a balance failure.
+		# A slower, earlier takeoff gives sustained steering time on the rail.
 		for tick in 11:
 			_tick(sim, Vector2.RIGHT, true)
 	else:
@@ -143,19 +143,18 @@ func off_center_landing() -> bool:
 			and rail.contains_x(sim.state.position.x) and absf(sim.state.position.y - rail.z) > SimTolerances.RAIL_SNAP_RADIUS
 
 
-func balance_loss_persists_after_recovery() -> bool:
+func steering_keeps_rail_locked() -> bool:
 	var sim := _ride_to_rail(true)
 	if sim == null:
 		return false
+	var speed := sim.state.grind_along
 	for tick in 90:
-		_tick(sim, Vector2.DOWN)
-		if sim.state.falling:
-			break
-	if not sim.state.falling or sim.rail_line.miss_reason != RailLine.MissReason.LOST_BALANCE:
-		return false
-	for tick in 180:
-		_tick(sim)
-	return not sim.state.falling and sim.rail_line.miss_reason == RailLine.MissReason.LOST_BALANCE
+		_tick(sim, Vector2.DOWN, true)
+		if sim.state.falling or sim.rail_line.phase == RailLine.Phase.MISSED:
+			return false
+		if not sim.state.is_grinding():
+			return tick > 44 and sim.rail_line.phase == RailLine.Phase.RUNOUT and sim.state.velocity.x == speed
+	return false
 
 
 func early_exit_misses_runout() -> bool:
@@ -214,15 +213,11 @@ func legacy_instant_recovery_allows_second_pop() -> bool:
 	if sim == null:
 		return false
 	sim.fall_duration = 0.0
-	for tick in 90:
-		var next_balance := sim.state.grind_balance + SimTolerances.GRIND_BALANCE_RATE * SimTolerances.FIXED_DT
-		if next_balance >= SimTolerances.GRIND_BALANCE_FAIL - 0.0001:
-			break
-		_tick(sim, Vector2.DOWN)
-	if not sim.state.is_grinding() or not sim.start_recording():
+	sim.begin_fall()
+	if not sim.start_recording():
 		return false
-	_tick(sim, Vector2.DOWN)
-	if not sim.state.is_grounded() or sim.rail_line.miss_reason != RailLine.MissReason.LOST_BALANCE:
+	_tick(sim)
+	if not sim.state.is_grounded() or sim.rail_line.phase != RailLine.Phase.RUNOUT:
 		return false
 	# The original objective saw the restored floor, then evaluated runout next tick.
 	var hashes: Array[String] = [_legacy_hash(sim, RailLine.Phase.RUNOUT)]

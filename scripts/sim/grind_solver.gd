@@ -1,9 +1,7 @@
 class_name GrindSolver
 extends RefCounted
-## Along-X rail grind: mount, coast, balance, ollie/end leave.
+## Along-X rail grind: mount, coast, ollie/end leave.
 
-
-signal balance_lost(rail_id: String)
 
 var model: ParkModel
 var query: SurfaceQuery
@@ -78,36 +76,15 @@ func _enter_grind(state: SimState, rail_id: String) -> void:
 
 
 ## Physics tick while grinding.
-func step(state: SimState, wish: Vector2, delta: float) -> void:
+func step(state: SimState, delta: float) -> void:
 	if state == null or model == null or not state.is_grinding():
 		return
 	if not model.rails.has(state.grind_rail_id):
 		_exit_to_air(state, state.grind_along, 0.0)
 		return
 	var rail: RailSurface = model.rails[state.grind_rail_id]
-	# Stick tips the meter over time; neutral stick recovers toward center.
-	# Instant wish→lean mapped |stick|==1 to fail and made every approach fall.
-	var tip := clampf(wish.x + wish.y, -1.0, 1.0)
+	# Stay locked at entry speed until an ollie or the rail end.
 	var dt := maxf(delta, 0.0)
-	if absf(tip) > 0.05:
-		state.grind_balance += tip * SimTolerances.GRIND_BALANCE_RATE * dt
-	elif absf(state.grind_balance) > 0.0001:
-		var recover := SimTolerances.GRIND_BALANCE_RECOVER * dt
-		if absf(state.grind_balance) <= recover:
-			state.grind_balance = 0.0
-		else:
-			state.grind_balance -= signf(state.grind_balance) * recover
-	state.grind_balance = clampf(state.grind_balance, -1.25, 1.25)
-	if absf(state.grind_balance) >= SimTolerances.GRIND_BALANCE_FAIL - 0.0001:
-		var fall_along := state.grind_along
-		state.clear_grind()
-		state.mode = SimState.Mode.AIRBORNE
-		state.surface_id = ""
-		state.velocity = Vector3(fall_along, 0.0, 0.0)
-		state.position.z = rail.top_height + 1.0
-		state.request_fall = true
-		balance_lost.emit(rail.id)
-		return
 	var along := state.grind_along
 	state.position.x += along * delta
 	state.position.y = rail.z

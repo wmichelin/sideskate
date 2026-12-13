@@ -3,6 +3,7 @@ extends RefCounted
 ## Optional practice objective. PlayerSim observes it on fixed physics ticks.
 
 enum Phase { APPROACH, POPPED, GRIND, RUNOUT, COMPLETE, MISSED }
+## Keep the retired LOST_BALANCE value for existing recordings.
 enum MissReason {
 	NONE, LANDED_SHORT, GRIND_NOT_HELD, LOST_BALANCE, MISALIGNED, MISSED_RUNOUT, INTERRUPTED, NO_POP,
 }
@@ -44,11 +45,6 @@ func note_unheld_mount(candidate_id: String) -> void:
 func note_rail_crash(rail_id: String) -> void:
 	if phase == Phase.POPPED and rail_id == rail.id and _reason == MissReason.GRIND_NOT_HELD:
 		_fall_reason_this_tick = MissReason.GRIND_NOT_HELD
-
-
-func note_balance_loss(rail_id: String) -> void:
-	if phase == Phase.GRIND and rail_id == rail.id:
-		_fall_reason_this_tick = MissReason.LOST_BALANCE
 
 
 func observe(state: SimState, safe_floor: bool) -> void:

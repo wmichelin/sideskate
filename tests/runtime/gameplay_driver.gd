@@ -1009,8 +1009,8 @@ func _ramp_ride_story() -> void:
 
 
 func _grind_story() -> void:
-	for balance_fall in [false, true]:
-		var path := FIXTURES + "rail.ssk" if balance_fall else GameSession.SUNSET_LEVEL
+	for hold_direction in [false, true]:
+		var path := FIXTURES + "rail.ssk" if hold_direction else GameSession.SUNSET_LEVEL
 		if not await _load_level(path):
 			return
 		var sim := _sim()
@@ -1023,19 +1023,22 @@ func _grind_story() -> void:
 		await _ticks(3)
 		_key(KEY_SPACE, true)
 		# Sunset Run's rail is two rows behind the spawn lane.
-		await _ticks(4 if balance_fall else 11)
+		await _ticks(4 if hold_direction else 11)
 		_key(KEY_W, false)
 		var reached := await _until(func(): return sim.state.is_grinding(), 100)
 		if not _check("grind:input_mount", reached, _snapshot()):
 			return
-		if balance_fall:
+		_check("grind:no_meter", not get_tree().current_scene.has_node("GrindBalanceHud"))
+		if hold_direction:
 			_key(KEY_W, true)
-			reached = await _until(func(): return sim.state.falling, 120)
+			await _ticks(70)
 			_key(KEY_W, false)
+			_check("grind:steering_keeps_lock", sim.state.is_grinding() and not sim.state.falling
+					and sim.tricks.grind_distance > 0.0, _snapshot())
+			await _capture("grind-hold", func(): return sim.state.is_grinding())
 			_key(KEY_SPACE, false)
-			_checkpoint("grind_fall")
-			_check("grind:balance_fall", reached, _snapshot())
-			await _capture("grind-fall", func(): return sim.state.falling)
+			await _ticks(2)
+			_check("grind:release_pops", sim.state.is_airborne() and sim.state.velocity.z > 0, _snapshot())
 			return
 		_checkpoint("grind_mount")
 		var mount_tick := sim.state.tick
@@ -1045,7 +1048,7 @@ func _grind_story() -> void:
 		await _capture("grind-mount", func(): return sim.state.is_grinding() and sim.state.grind_rail_id == rail.id)
 		await _until(func(): return sim.state.tick >= mount_tick + 18, 18)
 		if not _check("grind:stable_travel", sim.state.is_grinding() and sim.state.grind_rail_id == rail.id
-				and absf(sim.state.grind_balance) < 0.01 and sim.state.position.x > mount_x + 50.0
+				and sim.state.position.x > mount_x + 50.0
 				and is_equal_approx(sim.state.position.y, rail.z) and is_equal_approx(sim.state.position.z, rail.top_height), _snapshot()):
 			return
 		_checkpoint("grind_stable")

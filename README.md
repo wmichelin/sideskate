@@ -51,8 +51,8 @@ Choose **Tutorial** to learn at your own pace.
 3. **Combo.** Swipe up on Ollie, then swipe down on Flip before landing.
    On keyboard, tap 1 while charging and 2 after release. On gamepad, release Cross and tap Square twice in the air.
 4. **Grind the rail.** Hold Ollie to roll and charge. At the gold stripes, release
-   Ollie, then hold the same button again in the air. Keep holding with steering
-   centered. Release after the rail ends and coast through the green arrows.
+   Ollie, then hold the same button again in the air. Keep holding to ride to
+   the end. Release after the rail ends and coast through the green arrows.
    Select **Next · Transfer** with Enter, Square, or a tap.
 5. **Air out and transfer.** Skate right while holding Transfer (T or R2).
    At the gold stripes, release D or center the stick. The pipe launches you

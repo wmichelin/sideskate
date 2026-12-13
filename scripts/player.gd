@@ -552,13 +552,6 @@ func is_grinding() -> bool:
 	return _sim != null and _sim.state != null and _sim.state.is_grinding()
 
 
-## Signed grind lean in [-1, 1]; 0 when not grinding.
-func grind_balance_frac() -> float:
-	if _sim == null or _sim.state == null or not _sim.state.is_grinding():
-		return 0.0
-	return clampf(_sim.state.grind_balance, -1.0, 1.0)
-
-
 func fall_cooldown_frac() -> float:
 	if _sim == null:
 		return 0.0

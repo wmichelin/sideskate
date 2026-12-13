@@ -70,12 +70,11 @@ Stick → wish. Per axis:
 **Rail grind:** glyph `-` (along-X), represented by `SimState.Mode.GRINDING`.
 Hold **Ollie** (Space / Cross) again in the air to catch a nearby rail when no hang, transfer, fall or remount
 cooldown is active. Retain signed entry `vx`; depth and height stay on the rail.
-Stick X+Z changes signed balance; neutral returns it toward center. The balance
-HUD is gameplay UI and remains available with debug tools off. Charge begins on rail contact.
+Steering does not disturb the grind. Charge begins on rail contact.
 Release to jump off or keep holding to ride past the end. Riding off clears the rail
 charge so lifting just after the end cannot trigger a midair jump. Both exits
 preserve signed speed and briefly prevent remount.
-Balance failure carries that same speed into fall deceleration. Without the hold the rail
+Without the hold the rail
 is a solid Reject. Thickness: debug **rail thick** (collision live; remesh on reload).
 
 **Air-out** (and ollie free air) keep pre-takeoff pipe/wall lean. Do not confuse with fly-out.
@@ -196,7 +195,7 @@ Tunable sim values sync into `SimTolerances` / `PlayerSim` each physics tick. Ca
 | [`sim/surface_query.gd`](../scripts/sim/surface_query.gd) | Separate support projection, edge lookup, and deterministic swept solid contact |
 | [`sim/ground_solver.gd`](../scripts/sim/ground_solver.gd) | Grounded + wall climb + seams |
 | [`sim/air_solver.gd`](../scripts/sim/air_solver.gd) | Free air + maneuvers |
-| [`sim/grind_solver.gd`](../scripts/sim/grind_solver.gd) | Rail mount, balance, ollie/end leave |
+| [`sim/grind_solver.gd`](../scripts/sim/grind_solver.gd) | Rail mount, coast, ollie/end leave |
 | [`sim/crash_classifier.gd`](../scripts/sim/crash_classifier.gd) | Sudden-stop fall / wipeout policy |
 | [`sim/maneuver_planner.gd`](../scripts/sim/maneuver_planner.gd) | Fly-out + transfer X-lerp plans |
 | [`sim/sim_tolerances.gd`](../scripts/sim/sim_tolerances.gd) | Epsilons, gravity, cast ranges |
