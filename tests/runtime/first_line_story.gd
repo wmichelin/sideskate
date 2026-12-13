@@ -153,6 +153,7 @@ func _extras() -> void:
 			await _choose(host.get_tree().current_scene.get_node("TouchControls")._root.pause)
 			await _choose(pause._missions)
 			var grid := pause._sheet.get_child(1) as GridContainer
+			host._check("touch:checklist_hides_guide", not guide.visible)
 			host._check("touch:all_missions_fit", grid.get_child_count() == M.NAMES.size() + 1
 					and UiChrome.safe_area(host.get_viewport()).encloses(pause._sheet.get_global_rect()))
 			await host._capture("extra-missions")

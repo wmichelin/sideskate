@@ -30,6 +30,11 @@ func _ready() -> void:
 	_hint.add_theme_font_override("font", UiChrome.BOLD)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		hide()
+
+
 func _physics_process(delta: float) -> void:
 	var sim: PlayerSim = _player.get_sim()
 	if sim == null or sim.school == null:
@@ -113,6 +118,8 @@ func _suggest(sim: PlayerSim, open: int, delta: float) -> int:
 		return M.MANUAL
 	if (state.is_grinding() or on_approach or sim.school.changed_grind) and open & (M.GRIND | M.CHANGE):
 		return M.GRIND if open & M.GRIND else M.CHANGE
+	if _suggestion == M.MANUAL and open & M.MANUAL and sim.state.is_airborne():
+		return M.MANUAL
 	if sim.tricks.active > TrickRun.Kind.OLLIE and open & M.LINK:
 		return M.LINK
 	if sim.tricks.last_grab != TrickRun.NONE and open & (M.GRAB | M.TRIO):
@@ -163,7 +170,7 @@ func _instruction(id: int, sim: PlayerSim) -> String:
 			var change := "Hold %s ↑ or ↓ for Nosegrind or 5-0." % target if touch or pad else "Hold J, K or L for Crook, Nosegrind or Overcrook."
 			if sim.school.changed_grind:
 				return "Grind switched! Ride to the end and land."
-			if sim.state.is_airborne() and sim.tricks.grind_distance == 0.0 and sim.tricks.rails.size() > 0:
+			if sim.state.is_airborne() and not sim.tricks.rails.is_empty():
 				return "Land clear of the rail to finish the grind."
 			if sim.state.is_grinding():
 				if sim.state.grind_kind == SimState.Grind.BOARDSLIDE:
@@ -216,7 +223,9 @@ func _instruction(id: int, sim: PlayerSim) -> String:
 				return "Flip out of the manual. " + ("Swipe down." if touch else ("Tap Square." if pad else "Tap 2."))
 			if sim.state.is_airborne():
 				return "Hold %s before landing on flat ground to manual." % jump
-			return "Start with a flip, land in a manual, then flip again. Hold %s on landing." % jump
+			if touch:
+				return "Swipe right to flip. Hold on the right as you land, then swipe down."
+			return "Ollie, tap Square, then hold Cross on landing and flip out." if pad else "Hold Space, tap 1 and release. Hold Space again on landing."
 		M.REVERT:
 			if sim.tricks.stance == TrickRun.Stance.REVERT:
 				return "Keep holding %s through the turn into a manual." % jump
