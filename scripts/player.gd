@@ -443,7 +443,8 @@ func _capture_pose_snapshots() -> void:
 	next.copy_from_depth(depth, facing, 0)
 	next.facing_yaw = facing_yaw
 	# Mirror by facing: +Z turns either nose toward +Z, not the same screen side.
-	next.depth_turn_yaw = deg_to_rad(depth_turn_degrees) * _last_wish.y * facing
+	if _sim == null or (_sim.tricks.stance == TrickRun.Stance.RIDE and not _sim.manual_stopped):
+		next.depth_turn_yaw = deg_to_rad(depth_turn_degrees) * _last_wish.y * facing
 	next.board_yaw = _board_yaw.tick(
 		facing, facing_yaw - spin_yaw, force_snap or not _pose_snap_ready, spin_handoff, spin_yaw
 	)

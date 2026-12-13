@@ -37,6 +37,9 @@ var transfer_hold_delay: float = 0.08
 ## Accumulated eligible time while held with a live transfer candidate.
 var transfer_hold_eligible: float = 0.0
 var ollie_pressed: bool = false
+## A spent manual keeps the jump charge, but the same hold can't push off again.
+var manual_stopped := false
+const MANUAL_DRAG := 55.0
 var ollie_just_released: bool = false
 ## Air spin hold (Q/E). Ignored while falling; grounded no-ops in AirSolver.
 var rotate_left: bool = false
@@ -112,6 +115,7 @@ func _finish_setup() -> bool:
 	if rail_line != null:
 		air.rail_crashed.connect(rail_line.note_rail_crash)
 	tricks = TrickRun.new()
+	manual_stopped = false
 	goals = ParkGoals.new(model) if model.name in ParkGoals.TASKS else null
 	flip_just = false
 	flip_direction = 0.0
@@ -259,7 +263,12 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	var pop_from_support := false
 	state.tick += 1
 	var falling := state.falling
-	var wish := Vector2.ZERO if falling else last_wish
+	if not ollie_pressed or falling or not state.is_grounded():
+		manual_stopped = false
+	var coasting := state.is_grounded() and not falling and ollie_pressed and not ollie_just_released \
+			and (tricks.stance != TrickRun.Stance.RIDE or manual_stopped)
+	var previous_roll := ground.roll_momentum_x(state) if coasting else 0.0
+	var wish := Vector2.ZERO if falling or coasting else last_wish
 	if falling:
 		ollie_just_released = false
 		action_just = false
@@ -276,8 +285,11 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		_update_ollie_charge(delta)
 		_try_ollie_jump()
 		pop_from_support = started_supported and state.is_airborne()
-		_update_transfer_hold(delta)
-		_try_actions()
+		if coasting:
+			transfer_hold_eligible = 0.0
+		else:
+			_update_transfer_hold(delta)
+			_try_actions()
 	# Fly-out is consumed by the air solver in the same tick.
 	var plan: ManeuverPlan = state.maneuver
 	if crash != null:
@@ -304,9 +316,9 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 			max_speed,
 			max_speed_z,
 			brake,
-			friction,
-			ramp_friction,
-			false if falling else ollie_pressed,
+			friction + (MANUAL_DRAG if coasting else 0.0),
+			ramp_friction + (MANUAL_DRAG if coasting else 0.0),
+			ollie_pressed and not falling and not coasting,
 			ollie_accel,
 		)
 	else:
@@ -351,8 +363,12 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 			landing_stance = TrickRun.Stance.REVERT
 		elif _is_checkpoint_surface(id):
 			landing_stance = TrickRun.Stance.MANUAL
-	elif state.is_grounded() and ollie_pressed and not ollie_just_released:
+	elif coasting and state.is_grounded() and not state.falling:
 		landing_stance = tricks.stance
+		# Drop the wheels and bank before an uphill manual rolls backwards.
+		if landing_stance == TrickRun.Stance.MANUAL and previous_roll * ground.roll_momentum_x(state) <= 0.0:
+			manual_stopped = true
+			landing_stance = TrickRun.Stance.RIDE
 	tricks.observe(state, pop_from_support, contact_yaw, flip_just, flip_direction, plan, swipe_kind, query,
 			previous_surface_id, rail_distance, landing_stance)
 	if goals != null:
@@ -987,6 +1003,7 @@ const TUNING_FIELDS := [
 
 
 const SNAPSHOT_FIELDS := [
+	"manual_stopped",
 	"transfer_hold_eligible",
 	"ollie_just_popped",
 	"ollie_charge",
@@ -1076,6 +1093,8 @@ static func snapshot_hash(snapshot: Dictionary) -> String:
 	if identity.state.get("spin_settle_speed") == 0.0:
 		identity.state.erase("spin_settle_speed")
 	identity.sim.erase("ollie_just_popped")
+	if not identity.sim.get("manual_stopped", false):
+		identity.sim.erase("manual_stopped")
 	# Preserve v2 hashes when the flip direction is implied by movement.
 	var input: Dictionary = identity.input
 	if input.get("flip_direction") == (input.last_wish.y if input.flip_just else 0.0):
@@ -1105,6 +1124,8 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	if not checked.get("state") is Dictionary:
 		return false
 	checked.state.get_or_add("spin_settle_speed", 0.0)
+	if checked.get("sim") is Dictionary:
+		checked.sim.get_or_add("manual_stopped", false)
 	var plan: Variant = checked.state.get("maneuver")
 	if plan != null and (not plan is Dictionary \
 			or not SimSnapshot.same_shape(plan, ManeuverPlan.new().to_dict()) \
@@ -1153,7 +1174,7 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	goals = restored_goals
 	state = SimState.from_dict(snapshot.state)
 	restore_input(snapshot.input)
-	SimSnapshot.restore_fields(self, snapshot.sim, SNAPSHOT_FIELDS)
+	SimSnapshot.restore_fields(self, checked.sim, SNAPSHOT_FIELDS)
 	apply_tuning(snapshot.tuning)
 	_inside_tick = false
 	_last_penetration_log_tick = -999999

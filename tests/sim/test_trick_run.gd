@@ -4,7 +4,7 @@ const FLAT := "res://tests/levels/runtime/flat.ssk"
 
 
 func cases() -> Array:
-	return ["manual_chain", "revert_manual", "rail_combo", "transfer_bonus", "ramp_swipe", "swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
+	return ["manual_chain", "manual_coast", "revert_manual", "rail_combo", "transfer_bonus", "ramp_swipe", "swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
 		"pipe_kickflip", "pipe_fly_out", "pipe_ollie", "charged_pipe_flip", "pipe_no_flip", "pipe_transfer"]
 
 
@@ -354,6 +354,7 @@ func transfer_bonus() -> bool:
 
 func manual_chain() -> bool:
 	var sim := _session()
+	sim.state.tangent_velocity.x = 180.0
 	_jump(sim)
 	_flip(sim)
 	for tick in 90:
@@ -371,6 +372,44 @@ func manual_chain() -> bool:
 	_swipe(copy, TrickRun.Kind.HEELFLIP, true)
 	_finish(copy)
 	return copy.tricks.stance == TrickRun.Stance.RIDE and copy.tricks.score == 600
+
+
+func manual_coast() -> bool:
+	for side: float in [-1.0, 1.0]:
+		var sim := _session()
+		sim.state.tangent_velocity.x = 165.0 * side
+		_jump(sim)
+		_flip(sim)
+		for tick in 90:
+			sim.set_input(Vector2.ZERO, false, false, true)
+			sim.tick()
+			if sim.state.is_grounded():
+				break
+		sim.ollie_accel = 650.0
+		var lane := sim.state.position.y
+		for tick in 210:
+			var speed := sim.state.tangent_velocity.x * side
+			var axis := Vector2(side, 1) if tick < 60 else Vector2(-side, -1)
+			sim.set_input(axis, true, tick == 1, true)
+			sim.tick()
+			var after := sim.state.tangent_velocity.x * side
+			if after < 0.0 or after > speed or sim.state.position.y != lane:
+				return false
+			if tick == 59 and (absf(after - 110.0) > 0.01 or sim.tricks.stance != TrickRun.Stance.MANUAL):
+				return false
+		if sim.tricks.stance != TrickRun.Stance.RIDE or sim.tricks.score != 200 or sim.state.tangent_velocity.x != 0.0:
+			return false
+		var copy := _session()
+		if not copy.restore_snapshot(sim.gameplay_snapshot()):
+			return false
+		copy.tick()
+		if copy.state.tangent_velocity.x != 0.0:
+			return false
+		copy.set_input(Vector2.ZERO, false, false, false, true)
+		copy.tick()
+		if not copy.state.is_airborne():
+			return false
+	return true
 
 
 func revert_manual() -> bool:
