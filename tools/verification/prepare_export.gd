@@ -5,7 +5,7 @@ extends SceneTree
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var preset := ConfigFile.new()
-	if args.size() not in [1, 5] or preset.load("res://export/html5_prod.cfg") != OK:
+	if args.size() not in [1, 3, 5] or preset.load("res://export/html5_prod.cfg") != OK:
 		push_error("Expected a release preset and a destination for the resolved preset")
 		quit(1)
 		return
@@ -23,7 +23,13 @@ func _initialize() -> void:
 		_collect_loaded(directory, selected)
 	selected.sort()
 	preset.set_value("preset.0", "export_files", selected)
-	if args.size() == 5:
+	if args.size() == 3:
+		if args[0] not in ["apk", "aab"] or not args[1].is_valid_int() or int(args[1]) <= 0:
+			push_error("Expected apk or aab and a positive Android version code")
+			quit(1)
+			return
+		_android_preset(preset, args[0] == "aab", int(args[1]))
+	elif args.size() == 5:
 		var ios := _ios_preset(preset, args)
 		if ios == null:
 			push_error("Failed to prepare iOS release assets")
@@ -45,7 +51,24 @@ func _collect_loaded(directory: String, selected: PackedStringArray) -> void:
 			selected.append(path)
 
 
-# Both targets ship the same production catalog and resources.
+# Direct installs must be able to coexist with a Google Play signed install.
+func _android_preset(preset: ConfigFile, play: bool, code: int) -> void:
+	preset.set_value("preset.0", "name", "Android")
+	preset.set_value("preset.0", "platform", "Android")
+	preset.erase_section_key("preset.0", "export_path")
+	var section := "preset.0.options"
+	preset.erase_section(section)
+	preset.set_value(section, "gradle_build/use_gradle_build", play)
+	preset.set_value(section, "gradle_build/export_format", 1 if play else 0)
+	preset.set_value(section, "version/code", code)
+	preset.set_value(section, "version/name", "1.0.%d" % code)
+	preset.set_value(section, "package/unique_name", "com.wmichelin.sideskate" + ("" if play else ".direct"))
+	preset.set_value(section, "package/name", "SideSkate" if play else "SideSkate Direct")
+	# Sign after export so Godot and Gradle never need access to the credentials.
+	preset.set_value(section, "package/signed", false)
+	preset.set_value(section, "launcher_icons/main_192x192", "res://export/ios_icon.svg")
+
+
 func _ios_preset(base: ConfigFile, args: PackedStringArray) -> ConfigFile:
 	var preset := ConfigFile.new()
 	if preset.load("res://export/ios_prod.cfg") != OK:

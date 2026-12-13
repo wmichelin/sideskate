@@ -170,6 +170,25 @@ browser checks with screenshots and console/network diagnostics under
 Release builds exclude debug tools/maps and do not retain ordinary sim traces;
 explicit diagnostic recording is separate from debug UI availability.
 
+## Android
+
+On the signing Mac, run `./tools/android.sh 4` with a new, increasing version
+code for each release. It tests a clean export of HEAD, builds with the Godot
+4.7.1 Android templates, and verifies the signatures and playable level files.
+The script uses JDK 17 and Android SDK 36 with Build Tools 36.1.0. Configure
+both SDK paths in Godot Editor Settings under Export → Android.
+
+- Share the APK in `build/android/` for direct installs. Later APKs update
+  SideSkate Direct (`com.wmichelin.sideskate.direct`) in place.
+- Upload the AAB to Google Play internal testing for SideSkate
+  (`com.wmichelin.sideskate`). These installs have separate save data.
+
+Keep `direct.p12` and `upload.p12` under
+`~/Library/Application Support/SideSkate/Android/`, with alias `sideskate`.
+The signing passwords are in macOS Keychain under account `sideskate`,
+services `SideSkate-Android-direct` and `SideSkate-Android-upload`. Keep secure
+backups of both keys and their passwords outside the repository.
+
 ## iOS
 
 Run `python3 tools/ios.py device` on macOS for an unsigned device build.
