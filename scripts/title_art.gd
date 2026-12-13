@@ -7,6 +7,12 @@ const GOLD := Color("#ffcf57")
 const BOLD := preload("res://assets/fonts/DejaVuSans-Bold.ttf")
 
 
+var editing := false:
+	set(value):
+		editing = value
+		queue_redraw()
+
+
 func _draw() -> void:
 	var center := Vector2(952, 314)
 	draw_circle(center, 238, Color("#ffdc82"), true, -1, true)
@@ -26,6 +32,8 @@ func _draw() -> void:
 	for i in 3:
 		var a := Vector2(743 + i * 15, 0)
 		draw_line(a, a + Vector2(-36, 164), MINT, 8, true)
+	if editing:
+		return
 	draw_set_transform_matrix(Transform2D(Vector2(1.0, 0.0), Vector2(-0.22, 1), Vector2(70, 142)))
 	draw_string(BOLD, Vector2(0, 6), "SIDESKATE", HORIZONTAL_ALIGNMENT_LEFT, -1, 88, Color("#ff685a"))
 	draw_string(BOLD, Vector2.ZERO, "SIDESKATE", HORIZONTAL_ALIGNMENT_LEFT, -1, 88, Color("#fffaec"))

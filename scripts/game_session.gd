@@ -25,6 +25,7 @@ const _WEB_FULLSCREEN_JS := """
 var warm_up_step := 0
 var progress: ParkProgress
 var skater_look := SkaterLook.new()
+var skater_path := "user://skater.cfg"
 var pending_level_path: String = ""
 var using_gamepad: bool = false
 var _web_fullscreen_done: bool = false
@@ -33,6 +34,9 @@ var _web_fullscreen_done: bool = false
 func _ready() -> void:
 	KeyboardFlips.register_actions()
 	var testing := "--report" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless"
+	if testing:
+		skater_path = ""
+	skater_look.read(skater_path)
 	progress = ParkProgress.new("" if testing else "user://park_records.cfg")
 	if OS.has_feature("web"):
 		# Best-effort at boot (usually blocked without a gesture).

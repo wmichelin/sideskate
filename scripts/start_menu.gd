@@ -20,7 +20,10 @@ const CONTROLS_SCENE := preload("res://scenes/controls_panel.tscn")
 @onready var _status: Label = %StatusLabel
 @onready var _center: VBoxContainer = $Center
 @onready var _controls_btn: Button = %ControlsButton
+@onready var _skater_btn: Button = %SkaterButton
+@onready var _rider: TitleRider = $Portrait/Showcase/Rider
 
+var _creator: SkaterCreator
 var _buttons: Array[Button] = []
 var _controls_panel: Control = null
 
@@ -28,11 +31,13 @@ var _controls_panel: Control = null
 func _ready() -> void:
 	UiChrome.apply_menu_button(_controls_btn, 16, Vector2(180, 36))
 	_controls_btn.pressed.connect(_open_controls)
+	UiChrome.apply_menu_button(_skater_btn, 19, Vector2(200, 55))
+	_skater_btn.pressed.connect(_open_creator)
 	_populate_levels()
 
 
 func _input(event: InputEvent) -> void:
-	if _controls_panel != null and is_instance_valid(_controls_panel) and _controls_panel.visible:
+	if not _center.visible:
 		return
 	if _buttons.is_empty():
 		return
@@ -55,15 +60,19 @@ func _move_focus(delta: int) -> void:
 	if _buttons.is_empty():
 		return
 	var focused := get_viewport().gui_get_focus_owner()
+	if focused == _controls_btn or focused == _skater_btn:
+		_buttons[-1 if delta < 0 else 0].grab_focus()
+		return
 	var idx := 0
 	if focused is Button:
 		var found := _buttons.find(focused as Button)
 		if found >= 0:
 			idx = found
-	var next := (idx + delta) % _buttons.size()
-	if next < 0:
-		next += _buttons.size()
-	_buttons[next].grab_focus()
+	var next := idx + delta
+	if next < 0 or next >= _buttons.size():
+		_skater_btn.grab_focus()
+	else:
+		_buttons[next].grab_focus()
 
 
 func _debug_levels_enabled() -> bool:
@@ -181,9 +190,33 @@ func _on_level_pressed(path: String) -> void:
 	GameSession.play_level(path)
 
 
+func _show_menu(enabled: bool) -> void:
+	_center.visible = enabled
+	_controls_btn.visible = enabled
+	_skater_btn.visible = enabled
+
+
+func _open_creator() -> void:
+	_show_menu(false)
+	$TitleArt.editing = true
+	_creator = SkaterCreator.new()
+	add_child(_creator)
+	_creator.closed.connect(_close_creator)
+	_creator.open(_rider)
+
+
+func _close_creator() -> void:
+	_creator.hide()
+	_creator.queue_free()
+	_creator = null
+	$TitleArt.editing = false
+	_rider.edit_look(false)
+	_show_menu(true)
+	_skater_btn.grab_focus()
+
+
 func _open_controls() -> void:
-	_center.visible = false
-	_controls_btn.visible = false
+	_show_menu(false)
 	if _controls_panel == null or not is_instance_valid(_controls_panel):
 		_controls_panel = CONTROLS_SCENE.instantiate() as Control
 		add_child(_controls_panel)
@@ -194,6 +227,5 @@ func _open_controls() -> void:
 func _on_controls_closed() -> void:
 	if _controls_panel != null and is_instance_valid(_controls_panel):
 		_controls_panel.visible = false
-	_center.visible = true
-	_controls_btn.visible = true
+	_show_menu(true)
 	_controls_btn.grab_focus()

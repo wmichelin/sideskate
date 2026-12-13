@@ -160,6 +160,17 @@ while holding world Y/Z from fall start, then resumes full follow after recovery
 
 Skating sound follows completed physics ticks. Wheels roll on ground, trucks scrape on a rail, and speed changes their pitch and volume. A successful ollie, a clean landing, and the start of a fall each sound once. The scene tree pauses these gameplay sounds with the pause menu.
 
+### My skater
+
+Open **My skater** beside Controls on the park menu. Pick a beanie, cap or
+curls and toggle shades. Use the swatches for skin, hair, headwear, hoodie,
+pants and shoes. Hat colors stay saved while curls are selected. The two
+arrows rotate the preview and **Close-up** shows the face. **Shuffle** rolls
+a new look and **Reset** restores the original outfit in the preview.
+**Cancel** or Escape discards edits. **Save look** updates the title rider and
+the skater in every park. The one local outfit lives in `user://skater.cfg`,
+independent of records and replay data.
+
 ## Debug overlays
 
 Gated by autoload `DebugTools` (`OS.is_debug_build()` or export feature `debug_tools`). Force off: `godot --path . -- --no-debug-tools`.

@@ -77,3 +77,11 @@ offset_top = 625.0
 offset_right = 265.0
 offset_bottom = 680.0
 text = "Controls"
+
+[node name="SkaterButton" type="Button" parent="."]
+unique_name_in_owner = true
+offset_left = 277.0
+offset_top = 625.0
+offset_right = 556.0
+offset_bottom = 680.0
+text = "My skater"

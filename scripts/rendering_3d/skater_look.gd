@@ -44,3 +44,30 @@ func apply(rider: Node) -> void:
 				local = source.duplicate()
 				mesh.set_surface_override_material(index, local)
 			local.albedo_color = colors[source.resource_name]
+
+
+func option_count(part: String) -> int:
+	if part == "Style":
+		return STYLES.size()
+	if part == "Shades":
+		return 2
+	return PALETTES[part].size()
+
+
+func read(path: String) -> void:
+	var file := ConfigFile.new()
+	if path.is_empty() or not FileAccess.file_exists(path) or file.load(path) != OK:
+		return
+	for part in choices:
+		var index: Variant = file.get_value("skater", part, 0)
+		if index is int and index >= 0 and index < option_count(part):
+			choices[part] = index
+
+
+func save(path: String) -> Error:
+	if path.is_empty():
+		return OK
+	var file := ConfigFile.new()
+	for part in choices:
+		file.set_value("skater", part, choices[part])
+	return file.save(path)
