@@ -168,6 +168,16 @@ browser checks with screenshots and console/network diagnostics under
 Release builds exclude debug tools/maps and do not retain ordinary sim traces;
 explicit diagnostic recording is separate from debug UI availability.
 
+## Android
+
+Run `./tools/android.sh VERSION_CODE [GIT_REVISION]` on the signing Mac with a
+new version code. The script tests a clean export and verifies signatures,
+levels and skyline shaders in both packages. It uses Godot 4.7.1, JDK 17 and
+Android SDK 36 with Build Tools 36.1.0. Set the SDK paths in Godot Editor Settings.
+
+The APK in `build/android/` updates SideSkate Direct in place. The Play bundle
+has a separate package ID and save data. Both builds stay local.
+
 ## iOS
 
 Run `python3 tools/ios.py device` on macOS for an unsigned device build.
