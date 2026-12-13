@@ -4,13 +4,16 @@ extends RefCounted
 
 const PARK := "Rail School"
 enum { ROLL = 1, LANES = 2, OLLIE = 4, FLIP = 8, GRIND = 16, GRAB = 32, LINK = 64, TRANSFER = 128,
-	CHANGE = 256, TRIO = 512, MANUAL = 1024, REVERT = 2048 }
+	CHANGE = 256, TRIO = 512, MANUAL = 1024, REVERT = 2048, COMBO = 4096, SCORE = 8192 }
+const COMBO_TARGET := 2000
+const SCORE_TARGET := 5000
 const ALL_GRABS := 0b111
 const BASICS := ROLL | LANES | OLLIE | FLIP
 const NAMES := {
 	ROLL: "Get Rolling", LANES: "Change Lanes", OLLIE: "Ollie", FLIP: "First Flip",
 	GRIND: "First Grind", GRAB: "Grab Some Air", LINK: "Link It Up", MANUAL: "Manual Combo",
 	CHANGE: "Switch Grinds", TRIO: "Grab Trio", REVERT: "Revert", TRANSFER: "Transfer",
+	COMBO: "High Combo", SCORE: "High Score",
 }
 const FIELDS := ["events", "roll", "near_z", "far_z", "ground_pop", "landed_parts",
 	"changed_grind", "grabs"]
@@ -46,7 +49,7 @@ static func available(done: int) -> int:
 		if done & GRAB:
 			open |= TRIO
 	if basics == 4:
-		open |= LINK | TRANSFER | MANUAL | REVERT
+		open |= LINK | TRANSFER | MANUAL | REVERT | COMBO | SCORE
 	return open & ~done
 
 
@@ -79,6 +82,10 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous: Vector3
 	if reverted:
 		events |= REVERT
 	if run.award > 0:
+		if run.best_combo >= COMBO_TARGET:
+			events |= COMBO
+		if run.score >= SCORE_TARGET:
+			events |= SCORE
 		if manual_combo(run.parts):
 			events |= MANUAL
 		if not landed:

@@ -4,7 +4,7 @@ const M = preload("res://scripts/sim/school_missions.gd")
 
 
 func cases() -> Array:
-	return ["profile", "rolling", "landings", "transfer", "grab_collection", "manual_combo", "revert", "switch_grinds"]
+	return ["profile", "rolling", "landings", "transfer", "grab_collection", "manual_combo", "revert", "switch_grinds", "score_goals"]
 
 
 func run() -> bool:
@@ -30,7 +30,7 @@ func profile() -> bool:
 	ok = ok and not p.parks_open() and p.complete(M.LANES) == M.LANES
 	p = ParkProgress.new(path)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	return ok and p.parks_open() and M.available(p.completed) == (M.GRIND | M.LINK | M.TRANSFER | M.MANUAL | M.REVERT | M.TRIO) \
+	return ok and p.parks_open() and M.available(p.completed) == (M.GRIND | M.LINK | M.TRANSFER | M.MANUAL | M.REVERT | M.TRIO | M.COMBO | M.SCORE) \
 			and p.record(ParkGoals.SUNSET) == {"medals": 7, "score": 3460, "combo": 1680}
 
 
@@ -171,3 +171,22 @@ func switch_grinds() -> bool:
 		if bool(earned & M.CHANGE) != (mode == "change") or bool(earned & M.GRIND) != (mode != "fall"):
 			return false
 	return true
+
+
+func score_goals() -> bool:
+	var sim := _park()
+	var run := sim.tricks
+	var p := ParkProgress.new("")
+	p.completed = M.ROLL | M.OLLIE | M.LANES
+	if p.complete(M.COMBO | M.SCORE):
+		return false
+	p.complete(M.FLIP)
+	for row in [[1999, 4999, 1999, 0], [2000, 4999, 0, 0], [2000, 4999, 2000, M.COMBO],
+			[2000, 5000, 1, M.SCORE], [2000, 5000, 1, 0]]:
+		run.best_combo = row[0]
+		run.score = row[1]
+		run.award = row[2]
+		sim.school.observe(sim.model, sim.state, run, sim.state.position, Vector2.ZERO, false, true, false, false)
+		if p.complete(sim.school.events) != row[3]:
+			return false
+	return p.completed == (M.BASICS | M.COMBO | M.SCORE)
