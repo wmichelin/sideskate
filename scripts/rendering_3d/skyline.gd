@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Canvas backdrop behind the 3D park. Distant buildings track camera travel.
+## Backdrop behind the 3D park. Distant buildings track camera travel.
 
 # Colors run from horizon to high sky. Other parks keep the title sunset.
 const PALETTES := {
@@ -16,15 +16,28 @@ var _sky := ShaderMaterial.new()
 
 func _ready() -> void:
 	layer = -10
-	var canvas := ColorRect.new()
-	_sky.shader = preload("res://assets/shaders/sunset.gdshader")
+	if OS.has_feature("android"):
+		# Draw in the park pass so the Android framebuffer does not need
+		# to preserve a previous canvas pass through 3D multisampling.
+		_sky.shader = preload("res://assets/shaders/park_sky.gdshader")
+		var backdrop := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(2, 2)
+		backdrop.mesh = quad
+		backdrop.material_override = _sky
+		backdrop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		backdrop.extra_cull_margin = 10.0
+		camera.add_child(backdrop)
+	else:
+		_sky.shader = preload("res://assets/shaders/sunset.gdshader")
+		var canvas := ColorRect.new()
+		canvas.material = _sky
+		canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(canvas)
+		canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	level.rebuilt.connect(_set_palette)
 	if level.model != null:
 		_set_palette()
-	canvas.material = _sky
-	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(canvas)
-	canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _set_palette() -> void:

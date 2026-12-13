@@ -17,8 +17,9 @@ func _setup_environment() -> void:
 		return
 	if we.environment == null:
 		var env := Environment.new()
-		env.background_mode = Environment.BG_CANVAS
-		env.background_canvas_max_layer = -10
+		if not OS.has_feature("android"):
+			env.background_mode = Environment.BG_CANVAS
+			env.background_canvas_max_layer = -10
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = Color("#c2caef")
 		env.ambient_light_energy = 0.68
