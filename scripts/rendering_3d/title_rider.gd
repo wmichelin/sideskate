@@ -11,6 +11,7 @@ const PERIOD := 6.0
 var _editing := false
 var _yaw := 0.0
 var zoom := 1.0
+var _zoom_out: Tween
 var _blend := 0.0
 var _start_pose: Array[Transform3D] = []
 var _start_rotation: Vector3
@@ -69,8 +70,17 @@ func turn(degrees: float) -> void:
 
 
 func set_zoom(value: float) -> void:
+	if _zoom_out != null:
+		_zoom_out.kill()
 	zoom = clampf(value, 1.0, 2.2)
 	_frame()
+
+
+func show_outfit() -> void:
+	if zoom <= 1.0 or (_zoom_out != null and _zoom_out.is_running()):
+		return
+	_zoom_out = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_zoom_out.tween_property(self, "zoom", 1.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func reset_view() -> void:

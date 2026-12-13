@@ -55,6 +55,8 @@ func open(rider: TitleRider) -> void:
 
 
 func _tab(page: int) -> void:
+	if page == 2:
+		_rider.show_outfit()
 	for i in _tabs.size():
 		_highlight(_tabs[i], i == page)
 	for item in _style:
@@ -152,6 +154,8 @@ func _draw_swatch(button: Button, part: String, index: int) -> void:
 
 
 func _select(part: String, index: int) -> void:
+	if part in ["Hoodie", "Cargo", "Shoes", "Stance"]:
+		_rider.show_outfit()
 	_look.choices[part] = index
 	_refresh()
 
@@ -182,12 +186,14 @@ func _refresh() -> void:
 
 
 func _shuffle() -> void:
+	_rider.show_outfit()
 	for part in _look.choices:
 		_look.choices[part] = randi_range(0, _look.option_count(part) - 1)
 	_refresh()
 
 
 func _reset() -> void:
+	_rider.show_outfit()
 	_look = SkaterLook.new()
 	_refresh()
 
