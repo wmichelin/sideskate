@@ -16,7 +16,6 @@ var direction := Vector2.ZERO
 var primary := &"ollie"
 var charge := 0.0
 var primary_down := false
-var swipes_enabled := true
 var sector := -1
 var airborne := false
 
@@ -31,7 +30,7 @@ func _ready() -> void:
 
 ## Only the feedback moves. Gesture ownership uses the original screen contact.
 func show_at(control: Control, point: Vector2) -> void:
-	control.global_position = point - control.size * 0.5
+	control.global_position = (point - control.size * 0.5).clamp(global_position, get_global_rect().end - control.size)
 	control.show()
 	control.queue_redraw()
 
@@ -105,10 +104,9 @@ func _draw_trick() -> void:
 	_ring(trick, c, 60, tint)
 	if charge > 0.0:
 		trick.draw_arc(c, 60, -PI / 2, TAU * charge - PI / 2, 80, GOLD, 5, true)
-	if swipes_enabled:
-		for i in TrickRun.TOUCH_FLIPS.size():
-			var axis := Vector2.UP.rotated(i * TAU / 8.0)
-			if i == sector:
-				_arrow(trick, c + axis * 80, axis, 12, MINT)
-			else:
-				trick.draw_circle(c + axis * 69, 2.5, EDGE, true, -1, true)
+	for i in TrickRun.TOUCH_FLIPS.size():
+		var axis := Vector2.UP.rotated(i * TAU / 8.0)
+		if i == sector:
+			_arrow(trick, c + axis * 80, axis, 12, MINT)
+		else:
+			trick.draw_circle(c + axis * 69, 2.5, EDGE, true, -1, true)

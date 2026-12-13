@@ -12,7 +12,7 @@ var _old_accumulated: bool
 func cases() -> Array:
 	return ["floating_halves", "safe_area_respects_letterboxing", "pause_cancels_and_resumes", "touch_restores_after_gamepad", "cancel_preserves_physical_input", "focus_and_visibility_cancel", "teardown_releases_owned_actions",
 		"trick_buttons_accept_independent_holds", "trick_input_cancels_on_focus_loss",
-		"swipe_from_ollie", "slide_respects_lesson_and_other_fingers", "steering_keeps_first_finger",
+		"swipe_from_ollie", "slide_ignores_extra_finger", "steering_keeps_first_finger",
 		"second_controller_steers_and_ollies"]
 
 
@@ -181,7 +181,6 @@ func teardown_releases_owned_actions() -> bool:
 	_key(true)
 	_finger("Steering", true, 0)
 	_drag("Steering", 0, Vector2(100, 0))
-	_touch.show_lesson(TouchControls.Lesson.AIR_OUT)
 	_finger("TrickButton", true, 2)
 	var held := Input.is_action_pressed("ollie") and Input.is_action_pressed("stick_right")
 	_host.remove_child(_touch)
@@ -270,19 +269,18 @@ func swipe_from_ollie() -> bool:
 	return ok
 
 
-func slide_respects_lesson_and_other_fingers() -> bool:
+func slide_ignores_extra_finger() -> bool:
 	_setup()
-	_touch.show_lesson(TouchControls.Lesson.RAIL)
 	_finger("TrickButton", true, 1)
 	_drag("TrickButton", 1, Vector2(-90, 0))
 	var ok := _check(Input.is_action_pressed("ollie") and not Input.is_action_pressed("rotate_left"),
-			"The rail lesson must not spin")
+			"A swipe must not spin the skater")
 	_finger("UpperRight", true, 2)
 	_drag("UpperRight", 1)
 	_finger("UpperRight", false, 1)
 	ok = _check(not Input.is_action_pressed("transfer") and not Input.is_action_pressed("ollie")
-			and _touch.consume_swipe() == TrickRun.NONE,
-			"Only Ollie is active in the rail lesson") and ok
+			and _touch.consume_swipe() == TrickRun.Kind.IMPOSSIBLE,
+			"The first finger still controls the swipe") and ok
 	_finger("UpperRight", false, 2)
 	_teardown()
 	return ok
@@ -340,9 +338,9 @@ func second_controller_steers_and_ollies() -> bool:
 func safe_area_respects_letterboxing() -> bool:
 	var canvas := Rect2(0, 0, 1280, 720)
 	var screen := Transform2D(Vector2(2, 0), Vector2(0, 2), Vector2(280, 0))
-	var inside := TouchControls._safe_rect(canvas, screen, Rect2(180, 0, 2760, 1400))
-	var notch := TouchControls._safe_rect(canvas, screen, Rect2(320, 0, 2480, 1440))
-	var unavailable := TouchControls._safe_rect(canvas, screen, Rect2())
+	var inside := UiChrome.safe_rect(canvas, screen, Rect2(180, 0, 2760, 1400))
+	var notch := UiChrome.safe_rect(canvas, screen, Rect2(320, 0, 2480, 1440))
+	var unavailable := UiChrome.safe_rect(canvas, screen, Rect2())
 	return _check(inside == Rect2(0, 0, 1280, 700) and notch == Rect2(20, 0, 1240, 720)
 			and unavailable == canvas, "Only insets overlapping the game move touch controls")
 
@@ -357,9 +355,9 @@ func floating_halves() -> bool:
 		_finger("Steering", true, 0, point - _point("Steering"))
 		_finger("TrickButton", true, 1, other - _point("TrickButton"))
 		ok = _check(pad.steering.visible and pad.trick.visible and pad.direction == Vector2.ZERO
-			and pad.steering.get_global_rect().get_center() == point
-			and pad.trick.get_global_rect().get_center() == other and Input.is_action_pressed("ollie"),
-			"Each thumb lands at a neutral local origin") and ok
+			and pad.get_global_rect().encloses(pad.steering.get_global_rect())
+			and pad.get_global_rect().encloses(pad.trick.get_global_rect()) and Input.is_action_pressed("ollie"),
+			"Edge contacts start neutral with both markers inside the safe area") and ok
 		_drag("Steering", 0, Vector2(900, point.y) - _point("Steering"))
 		_drag("TrickButton", 1, Vector2(200, other.y) - _point("TrickButton"))
 		ok = _check(Input.is_action_pressed("stick_right") and _touch.aimed_trick() == TrickRun.Kind.DOUBLE_HEELFLIP,

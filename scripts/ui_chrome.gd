@@ -34,3 +34,31 @@ static func apply_menu_button(
 		var bg := GOLD if state in ["pressed", "focus"] else MINT
 		btn.add_theme_stylebox_override(state, button_style(bg, bg))
 		btn.add_theme_color_override("font_" + state + "_color", INK)
+
+
+static func safe_area(viewport: Viewport) -> Rect2:
+	var bounds := viewport.get_visible_rect()
+	# Browser safe pixels describe the host window, not the embedded canvas.
+	if OS.has_feature("mobile") and not OS.has_feature("web"):
+		return safe_rect(bounds, viewport.get_screen_transform(), DisplayServer.get_display_safe_area())
+	return bounds
+
+
+static func touch_size(viewport: Viewport, points := 44.0) -> float:
+	if not PlatformCaps.should_show_touch_controls():
+		return maxf(52.0, points)
+	# Work in logical points even with Retina rendering or a scaled Web canvas.
+	var scale := viewport.get_screen_transform().get_scale().y
+	var density := DisplayServer.screen_get_scale()
+	return ceilf(points * maxf(2.0, density / maxf(scale, 0.01)))
+
+
+static func safe_rect(bounds: Rect2, to_screen: Transform2D, safe_pixels: Rect2) -> Rect2:
+	# Insets are physical pixels. Letterboxing may already protect the entire
+	# playfield, so intersect in canvas coordinates before moving the buttons.
+	if is_zero_approx(to_screen.determinant()):
+		return bounds
+	var safe := bounds.intersection(to_screen.affine_inverse() * safe_pixels)
+	if safe.size.x < bounds.size.x * 0.5 or safe.size.y < bounds.size.y * 0.5:
+		return bounds
+	return safe

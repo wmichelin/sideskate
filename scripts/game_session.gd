@@ -22,9 +22,6 @@ const _WEB_FULLSCREEN_JS := """
 })()
 """
 
-var warm_up_step := 0
-var tutorial_active := false
-var depth_practiced := false
 var progress: ParkProgress
 var skater_look := SkaterLook.new()
 var skater_path := "user://skater.cfg"
@@ -63,8 +60,6 @@ func _input(event: InputEvent) -> void:
 
 
 func play_level(path: String) -> void:
-	if path == WARM_UP_LEVEL:
-		tutorial_active = true
 	_try_web_fullscreen(true)
 	pending_level_path = path
 	_change_scene_deferred(GAMEPLAY_SCENE)
@@ -72,9 +67,6 @@ func play_level(path: String) -> void:
 
 func return_to_menu() -> void:
 	pending_level_path = ""
-	warm_up_step = 0
-	tutorial_active = false
-	depth_practiced = false
 	var tree := get_tree()
 	if tree != null:
 		tree.paused = false

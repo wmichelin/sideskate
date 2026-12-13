@@ -71,12 +71,12 @@ func _physics_process(delta: float) -> void:
 					_objective = ParkGoals.MEDALS[i] + "  ·  " + ParkGoals.TASKS[sim.model.name][i]
 					break
 		_score.text += "      " + _objective
-	visible = not guide.visible and not sim.state.falling and sim.state.alive
+	visible = not sim.state.falling and sim.state.alive
 	if not visible:
 		_feedback = 0
 		return
 	var mobile := touch.is_overlay_active()
-	if mobile or GameSession.using_gamepad:
+	if mobile or GameSession.using_gamepad or guide.visible:
 		_keys.hide()
 	else:
 		_keys.show_keys(sim, player.keyboard_flips.selected)
@@ -114,11 +114,15 @@ func _physics_process(delta: float) -> void:
 	_math.modulate = UiChrome.MINT if _feedback > 0 else UiChrome.GOLD
 	# Keep even long lines clear of the pause button and screen edges.
 	var width := UiChrome.BOLD.get_string_size(_caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-	var limit := minf(760, get_viewport().get_visible_rect().size.x - 340)
+	var safe := UiChrome.safe_area(get_viewport())
+	var limit := minf(760, safe.size.x - 340)
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if width > limit else TextServer.AUTOWRAP_OFF
 	_caption.custom_minimum_size.x = limit if width > limit else 0.0
 	_card.reset_size()
-	_card.position.x = (get_viewport().get_visible_rect().size.x - _card.size.x) * 0.5
+	_card.position.x = safe.get_center().x - _card.size.x * 0.5
+	_card.position.y = safe.end.y - _card.size.y - 22 if guide.visible else safe.position.y + 22
+	_card.visible = not guide.visible or not _caption.text.is_empty() or run.score > 0
+	_charge.visible = not guide.visible
 	_card.pivot_offset = _card.size * 0.5
 	_card.scale = Vector2.ONE * (1.0 + 0.10 * smoothstep(1.20, 1.4, _feedback))
 	_charge.position = _card.position + Vector2(0, _card.size.y)

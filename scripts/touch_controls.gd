@@ -38,8 +38,6 @@ var _rail_positions: Array[Vector2] = []
 var _cancel_release := false
 ## Only actions currently held by this overlay.
 var _held_actions: Dictionary[StringName, bool] = {}
-enum Lesson { NONE, WARM_UP, RAIL, AIR_OUT }
-var _lesson := Lesson.NONE
 
 
 ## Both axes start at rest wherever the left thumb lands.
@@ -80,6 +78,8 @@ func _process(_delta: float) -> void:
 	if _joypad_hidden:
 		return
 	_refresh_visibility()
+	if visible and OS.has_feature("mobile"):
+		_apply_safe_area()
 
 
 func _physics_process(_delta: float) -> void:
@@ -101,7 +101,7 @@ func _physics_process(_delta: float) -> void:
 		if _rail_positions.size() > RAIL_SWIPE_TICKS:
 			_rail_positions.pop_front()
 		_aim_swipe(_trick_position)
-	var flip := not _rail_hold and _root.swipes_enabled and sim.tricks.can_swipe(sim.state, sim.query)
+	var flip := not _rail_hold and sim.tricks.can_swipe(sim.state, sim.query)
 	_root.set_primary(&"flip" if flip else &"ollie", held, sim.ollie_charge if held else 0.0)
 
 
@@ -159,14 +159,11 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 		else:
 			return false
 		return true
-	# The pause and tutorial buttons keep normal GUI routing. Once captured,
+	# The pause button keeps normal GUI routing. Once captured,
 	# a finger can cross UI or the midpoint without changing ownership.
 	var bounds := get_viewport().get_visible_rect()
 	if not bounds.has_point(pos) or _root.pause.get_global_rect().has_point(pos):
 		return false
-	for button: Button in get_tree().get_nodes_in_group("lesson_buttons"):
-		if button.is_visible_in_tree() and button.get_global_rect().has_point(pos):
-			return false
 	if pos.x < bounds.get_center().x:
 		if _steering_finger == NO_FINGER:
 			_steering_finger = index
@@ -199,8 +196,6 @@ func _drag(index: int, pos: Vector2) -> bool:
 func _aim_swipe(pos: Vector2) -> void:
 	_trick_position = pos
 	var offset := pos - _trick_start
-	if not _root.swipes_enabled and not (_rail_hold and _lesson == Lesson.RAIL):
-		return
 	if _rail_hold:
 		var flick := pos - _rail_positions[0]
 		if flick.length() >= FLIP_SWIPE:
@@ -257,15 +252,6 @@ func _release_trick() -> void:
 	_root.set_primary(_root.primary, false, 0.0)
 
 
-func show_lesson(lesson: Lesson) -> void:
-	if _lesson == lesson:
-		return
-	_lesson = lesson
-	_swipe = TrickRun.NONE
-	_root.swipes_enabled = lesson in [Lesson.NONE, Lesson.WARM_UP]
-	_release_trick()
-
-
 func is_overlay_active() -> bool:
 	return visible and _root != null and _root.visible and not _joypad_hidden \
 		and _window_focused and not _is_pause_open()
@@ -307,35 +293,15 @@ func _on_pause_pressed() -> void:
 
 
 func _apply_safe_area() -> void:
-	# Web/itch: DisplayServer safe-area often uses a different coordinate space than
-	# the game canvas, which can collapse this Control to zero size (invisible HUD).
-	if OS.has_feature("web"):
-		_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		_root.offset_left = 16.0
-		_root.offset_top = 16.0
-		_root.offset_right = -16.0
-		_root.offset_bottom = -16.0
-		return
-	if not OS.has_feature("mobile"):
-		return
-	var viewport := get_viewport()
-	var bounds := viewport.get_visible_rect()
-	var safe := _safe_rect(bounds, viewport.get_screen_transform(), DisplayServer.get_display_safe_area())
-	_root.offset_left = safe.position.x - bounds.position.x
-	_root.offset_top = safe.position.y - bounds.position.y
-	_root.offset_right = safe.end.x - bounds.end.x
-	_root.offset_bottom = safe.end.y - bounds.end.y
-
-
-static func _safe_rect(bounds: Rect2, to_screen: Transform2D, safe_pixels: Rect2) -> Rect2:
-	# Insets are physical pixels. Letterboxing may already protect the entire
-	# playfield, so intersect in canvas coordinates before moving the buttons.
-	if is_zero_approx(to_screen.determinant()):
-		return bounds
-	var safe := bounds.intersection(to_screen.affine_inverse() * safe_pixels)
-	if safe.size.x < bounds.size.x * 0.5 or safe.size.y < bounds.size.y * 0.5:
-		return bounds
-	return safe
+	var safe := UiChrome.safe_area(get_viewport()).grow(-12)
+	if _root.get_rect() != safe:
+		var bounds := get_viewport().get_visible_rect()
+		_root.offset_left = safe.position.x
+		_root.offset_top = safe.position.y
+		_root.offset_right = safe.end.x - bounds.end.x
+		_root.offset_bottom = safe.end.y - bounds.end.y
+	_root.pause.position = Vector2(8, 6)
+	_root.pause.size = Vector2.ONE * maxf(96.0, UiChrome.touch_size(get_viewport(), 56))
 
 
 func _steer(value: Vector2) -> void:
