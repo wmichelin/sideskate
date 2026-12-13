@@ -511,6 +511,7 @@ func _manual_story() -> void:
 	var reached := await _until(func(): return sim.state.is_grounded(), 80)
 	_check("manual:flat", reached and sim.tricks.parts == ["Kickflip", "Manual"]
 			and sim.tricks.award == 0 and sim.tricks.stance == TrickRun.Stance.MANUAL, _snapshot())
+	_check("manual:no_scuff", not get_tree().current_scene.get_node("SkateAudio/Scuff").playing)
 	await _ticks(28)
 	await _capture("manual", func(): return sim.tricks.stance == TrickRun.Stance.MANUAL)
 	_key(KEY_SPACE, false)
@@ -541,6 +542,11 @@ func _manual_story() -> void:
 	if not _check("revert:contact", reached and sim.tricks.parts == ["Kickflip", "Revert"]
 			and sim.tricks.stance == TrickRun.Stance.REVERT and sim.tricks.half_turns == 0, _snapshot()):
 		return
+	var audio := get_tree().current_scene.get_node("SkateAudio") as SkateAudio
+	var scuff := audio.get_node("Scuff") as AudioStreamPlayer
+	var impact := audio.get_node("Impact") as AudioStreamPlayer
+	_check("revert:scuff_over_landing", scuff.playing and impact.playing
+			and impact.stream == audio.landing and scuff.volume_db < impact.volume_db)
 	var start := _landing_yaws()
 	var previous := start
 	var step := 0.0
@@ -553,6 +559,7 @@ func _manual_story() -> void:
 			and absf(angle_difference(previous.y, start.y + PI)) < 0.01, {"step": step, "from": start, "to": previous})
 	_check("revert:manual", sim.tricks.stance == TrickRun.Stance.MANUAL and sim.state.facing == "r"
 			and sim.tricks.parts == ["Kickflip", "Revert", "Manual"] and sim.ollie_charge == 1.0, _snapshot())
+	_check("revert:scuff_finished", not scuff.playing)
 	await _capture("revert-manual", func(): return sim.tricks.stance == TrickRun.Stance.MANUAL)
 	await _ticks(14)
 	_key(KEY_SPACE, false)

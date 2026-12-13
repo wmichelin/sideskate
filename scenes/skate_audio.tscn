@@ -5,6 +5,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/rail.wav" id="rail"]
 [ext_resource type="AudioStream" path="res://assets/audio/pop.wav" id="pop"]
 [ext_resource type="AudioStream" path="res://assets/audio/landing.wav" id="landing"]
+[ext_resource type="AudioStream" path="res://assets/audio/revert.wav" id="revert"]
 [ext_resource type="AudioStream" path="res://assets/audio/fall.wav" id="fall"]
 
 [node name="SkateAudio" type="Node"]
@@ -18,3 +19,7 @@ fall = ExtResource("fall")
 [node name="Contact" type="AudioStreamPlayer" parent="."]
 
 [node name="Impact" type="AudioStreamPlayer" parent="."]
+
+[node name="Scuff" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("revert")
+volume_db = -15.0

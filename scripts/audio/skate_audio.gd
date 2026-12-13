@@ -12,6 +12,7 @@ const MOTION_THRESHOLD := 8.0
 
 @onready var _contact: AudioStreamPlayer = $Contact
 @onready var _impact: AudioStreamPlayer = $Impact
+@onready var _scuff: AudioStreamPlayer = $Scuff
 const FLICK := preload("res://assets/audio/flick.wav")
 const CATCH := preload("res://assets/audio/catch.wav")
 var _shoe := AudioStreamPlayer.new()
@@ -36,10 +37,15 @@ func observe_tick(state: SimState, popped: bool) -> void:
 		_previous_progress = 0.0
 		_vertical_speed = 0.0
 		_shoe.stop()
+		_scuff.stop()
 	if not state.alive:
 		_contact.stop()
 		_impact.stop()
 		return
+	var sim: PlayerSim = $"../Player".get_sim()
+	var reverting := sim != null and sim.tricks.stance == TrickRun.Stance.REVERT
+	if not reverting and _scuff.playing:
+		_scuff.stop()
 	if state.falling and not _was_falling:
 		_play_impact(fall, -3.0)
 	elif popped:
@@ -47,8 +53,10 @@ func observe_tick(state: SimState, popped: bool) -> void:
 	elif _was_airborne and state.is_grounded() and not state.falling:
 		var force := smoothstep(730.0, 1100.0, -_vertical_speed)
 		_play_impact(landing, -4.0 + force * 2.5, 1.0 - force * 0.23)
+		if reverting:
+			_scuff.pitch_scale = lerpf(0.94, 1.06, smoothstep(0.0, 880.0, state.tangent_velocity.length()))
+			_scuff.play()
 	_vertical_speed = state.velocity.z
-	var sim: PlayerSim = $"../Player".get_sim()
 	if sim != null:
 		_flip_sound(sim.tricks)
 	_was_airborne = state.is_airborne() and not state.falling

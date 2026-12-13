@@ -159,7 +159,7 @@ and twist. Elbows and knees hinge as the limbs contact the park. Recovery
 releases the joints and restores the riding pose. The camera tracks RiderFall X
 while holding world Y/Z from fall start, then resumes full follow after recovery.
 
-Skating sound follows completed physics ticks. Wheels roll on ground, trucks scrape on a rail, and speed changes their pitch and volume. A successful ollie, a clean landing, and the start of a fall each sound once. The scene tree pauses these gameplay sounds with the pause menu.
+Skating sound follows completed physics ticks. Wheels roll on ground, trucks scrape on a rail, and speed changes their pitch and volume. A successful ollie, a clean landing, and the start of a fall each sound once. A revert adds a soft wheel scuff over the landing and two faint wheel trails through the pivot. The scene tree pauses these gameplay sounds with the pause menu.
 
 ### My skater
 
