@@ -566,32 +566,76 @@ if STREET:
     for obj in list(parts):
         if obj.name.startswith(("Hood", "Rolled neckline", "Cord tip", "Pouch", "Pocket",
                                 "Cargo pocket", "Chest print", "Back print", "Dropped shoulder",
-                                "Smile", "Eye", "Catchlight", "Brow", "Freckle", "Nose", "Hem tag")):
+                                "Smile", "Eye", "Catchlight", "Brow", "Freckle", "Nose", "Hem tag",
+                                "Cargo leg", "Trouser seat", "Pullover", "Stud")):
             parts.remove(obj)
             bpy.data.objects.remove(obj, do_unlink=True)
-        elif obj.name.startswith("Cargo leg"):
-            side = 1 if obj.name.endswith(".L") else -1
-            for v in obj.data.vertices:
-                x, y, z = v.co
-                flare = max(0, .90 - z)
-                center = side * (.14 - .048 * (z - .13))
-                v.co.x += (x - center) * (.08 + .32 * flare)
-                v.co.y *= 1.08 + .26 * flare
-                if z < .32:
-                    v.co.z += .012 * math.sin(42*x + 26*y) - .022
-        elif obj.name.startswith("Pullover"):
-            for v in obj.data.vertices:
-                drop = max(0, 1.07 - v.co.z)
-                v.co.z -= .56 * drop + .024 * math.sin(v.co.x * 13) * drop
-                v.co.x *= 1 + .84 * drop + max(0, v.co.z-1.19)*.64
-                v.co.y *= 1 + 1.92 * drop
-    # The tee falls outside the jeans instead of being tucked into the hip.
-    for obj in parts:
-        if obj.name.startswith("Cargo leg"):
-            for v in obj.data.vertices:
-                if v.co.z > .77:
-                    v.co.x *= .91
-                    v.co.y *= .78
+    # A dropped hem and low rise, with folds following the animated joints.
+    def garment(name, rows, mat, axis=None):
+        jeans = mat == M["pants"]
+        segments = 40
+        obj = rings(name, rows, mat, segments, axis)
+        mesh = obj.data
+        coords = mesh.uv_layers.new(name="UVMap")
+        for vertex in mesh.vertices:
+            row, col = divmod(vertex.index, segments)
+            angle = col * math.tau / segments
+            t = row / (len(rows) - 1)
+            radial = vertex.co - Vector(rows[row][0])
+            if jeans:
+                wave = math.sin(3 * angle + row * .93)
+                vertex.co.z += (.009 + .012 * (1 - t)) * wave
+                fold = .045*math.sin(6*angle+t) + .035*math.cos(11*angle-4*t)
+                fold += .055*math.cos(angle*3 + 1.5*row)*(1-t)
+            else:
+                fold = (.055*math.cos(7*angle+3*t) + .045*math.sin(12*angle-4*t))*(1-t)
+                if axis is None:
+                    vertex.co.z += (.054*math.cos(angle) + .016*math.sin(angle*4 + 5*t))*(1-t)
+            vertex.co += radial * fold
+        for poly in mesh.polygons:
+            poly.use_smooth = len(poly.vertices) == 4
+            wrap = any(i % segments == segments-1 for i in poly.vertices)
+            for loop in poly.loop_indices:
+                row, col = divmod(mesh.loops[loop].vertex_index, segments)
+                if wrap and col == 0:
+                    col = segments
+                coords.data[loop].uv = (.025 + .95 * col / segments, .02 + .96*row/(len(rows)-1))
+        return obj
+
+    garment("Oversized tee", [
+        ((0, 0, .778), .257, .19, pelvis),
+        ((0, 0, .789), .259, .197, pelvis),
+        ((0, 0, .83), .252, .186, pelvis),
+        ((0, 0, .864), .247, .178, pelvis),
+        ((0, 0, .914), .235, .159, {"pelvis": .72, "spine": .28}),
+        ((0, 0, .959), .212, .149, {"pelvis": .4, "spine": .6}),
+        ((0, 0, .999), .218, .154, spine),
+        ((0, 0, 1.076), .209, .143, spine),
+        ((0, 0, 1.150), .225, .146, {"spine": .35, "chest": .65}),
+        ((0, 0, 1.240), .244, .136, chest),
+        ((0, 0, 1.297), .243, .123, chest),
+        ((0, 0, 1.339), .199, .102, chest),
+        ((0, 0, 1.365), .094, .081, chest),
+        ((0, 0, 1.370), .083, .076, chest),
+    ], M["jacket"])
+    rings("Waist", [((0, 0, .695), .160, .102, pelvis),
+                    ((0, 0, .78), .190, .130, pelvis),
+                    ((0, 0, .87), .178, .113, pelvis)], M["pants"], 24)
+    for side, sign in (("L", 1), ("R", -1)):
+        shin, thigh = "shin."+side, "thigh."+side
+        rows = []
+        for z, width in ((.094,.097),(.108,.111),(.137,.115),(.169,.098),(.188,.108),
+                         (.21,.117),(.237,.101),(.267,.105),(.31,.114),(.38,.107),
+                         (.45,.114),(.49,.116),(.521,.110),(.564,.122),(.62,.117),
+                         (.69,.119),(.75,.102),(.82,.098),(.90,.088)):
+            weight = max(0, min(1, (z-.43)/.16))
+            weights = {shin:1-weight, thigh:weight} if 0 < weight < 1 else {thigh if weight else shin:1}
+            if z > .69:
+                blend = min(1, (z-.69)/.095)
+                weights = {thigh: 1-blend, "pelvis": blend} if blend < 1 else pelvis
+            center = (sign*(.144-.049*z), -.033*math.sin(3.9*(z-.1)), z)
+            rows.append((center, width, width*1.12, weights))
+        garment("Jeans", rows, M["pants"])
     rings("Nose bridge", [((0, -.128, 1.468), .020, .019, head),
                           ((0, -.138, 1.484), .018, .020, head),
                           ((0, -.117, 1.55), .010, .011, head)], M["skin"], 12)
@@ -599,13 +643,13 @@ if STREET:
         upper, lower, clavicle = (n + "." + side for n in ("upper_arm", "forearm", "clavicle"))
         shoulder, elbow = bone_specs[upper][:2]
         wrist = bone_specs[lower][1]
-        rings("Sleeve", [
-            (shoulder.lerp(elbow, -.24), .030, .032, {clavicle: 1}),
-            (shoulder, .081, .088, {upper: .4, clavicle: .6}),
-            (shoulder.lerp(elbow, .42), .090, .090, {upper: 1}),
+        garment("Sleeve", [
+            (shoulder.lerp(elbow, -.22), .018, .025, {clavicle: 1}),
+            (shoulder, .068, .070, {upper: .4, clavicle: .6}),
+            (shoulder.lerp(elbow, .28), .085, .089, {upper: 1}),
             (shoulder.lerp(elbow, .78), .090, .091, {upper: .9, lower: .1}),
-            (shoulder.lerp(elbow, .83), .093, .093, {upper: .85, lower: .15}),
-        ], M["jacket"], 16, wrist-shoulder)
+            (shoulder.lerp(elbow, .86), .097, .098, {upper: .85, lower: .15}),
+        ], M["jacket"], wrist-shoulder)
         rings("Arm", [
             (shoulder.lerp(elbow, .51), .064, .058, {upper: 1}),
             (elbow, .051, .050, {upper: .5, lower: .5}),
@@ -613,9 +657,12 @@ if STREET:
             (elbow.lerp(wrist, .67), .044, .038, {lower: 1}),
             (wrist, .031, .031, {lower: 1}),
         ], M["skin"], 16, wrist-shoulder)
-        ellipsoid("Lid", (s*.052, -.114, 1.522), (.024, .006, .008), M["ink"], "head", 12, 6)
+        ellipsoid("Lid", (s*.052, -.114, 1.519), (.021, .005, .006), M["freckle"], "head", 16, 6)
+        ellipsoid("Pupil", (s*.052, -.118, 1.521), (.008, .003, .007), M["ink"], "head", 12, 6)
+        between("Lash", (s*.034, -.121, 1.522), (s*.073, -.105, 1.527), .003, M["ink"], "head")
+        between("Nostril", (s*.010, -.147, 1.475), (s*.017, -.144, 1.473), .003, M["freckle"], "head")
         between("Brow", (s*.023, -.121, 1.546), (s*.084, -.099, 1.554), .008, M["hair"], "head", .005)
-        between("Lip", (0, -.124, 1.444), (s*.030, -.116, 1.443), .004, M["freckle"], "head", .002)
+        between("Lip", (0, -.134, 1.444), (s*.030, -.127, 1.443), .004, M["freckle"], "head", .002)
     for i in range(24):
         def orbit(t):
             x = .039 * math.cos(t)
@@ -625,9 +672,15 @@ if STREET:
     for obj in parts + [obj for pieces in options.values() for obj in pieces]:
         if "head" in obj.vertex_groups:
             for v in obj.data.vertices:
-                v.co.x *= .72
+                v.co.x *= .675
                 v.co.y *= .80
-                v.co.z = 1.43 + .81 * (v.co.z - 1.43)
+                v.co.z = 1.43 + .79 * (v.co.z - 1.43)
+        if obj.name.startswith("Face"):
+            for v in obj.data.vertices:
+                if v.co.z < 1.48:
+                    v.co.y -= .003
+                if 1.49 < v.co.z < 1.51:
+                    v.co.y += .005
         if obj.name.startswith(("Face", "Ear", "Arm", "Nose", "Sleeve", "Neck", "Pullover", "Cargo leg", "Five panel", "Lock")):
             for poly in obj.data.polygons:
                 poly.use_smooth = True
@@ -1055,15 +1108,17 @@ for name in (*(["street_idle"] if STREET else []), *GRABS, "ride_idle", "ollie_c
     if name == "street_idle":
         for frame, sway in ((1, 0), (46, .008), (91, 0), (136, -.008), (181, 0)):
             pose_ride(.018 + sway*.35, shift=.03+sway)
-            orient_world("head", Quaternion((0, 0, 1), .67 + 8*sway) @ Quaternion((1, 0, 0), -.24))
+            orient_world("head", Quaternion((0, 0, 1), .83 + 8*sway) @ Quaternion((1, 0, 0), -.16))
             rotate_world("chest", (0, 1, 0), -.066)
             for side, sign in (("L", 1), ("R", -1)):
                 for bone_name, target in (
-                        ("foot", (sign*.155, -.055*sign, .13)),
+                        ("foot", (sign*.130, -.063*sign, .13)),
                         ("knee", (sign*.23, -.6, .48)),
-                        ("hand", (.243+sway, -.070, .903) if sign > 0 else (-.386, -.146, .915))):
+                        ("hand", (.183+sway, -.172, .965) if sign > 0 else (-.390, -.131, .92))):
                     control = "CTRL_" + bone_name + "." + side
                     offset(control, Vector(target) - bone_specs[control][0])
+                rotate_world("CTRL_foot." + side, (0, 0, 1), .52 if sign > 0 else -.19)
+                rotate_world("CTRL_hand." + side, (0, 1, 0), .82 if sign > 0 else -.46)
             insert_pose(frame)
     elif name == "ride_idle":
         for frame, depth, sway in ((1, .085, 0), (16, .09, .008), (31, .095, 0), (46, .09, -.008), (61, .085, 0)):

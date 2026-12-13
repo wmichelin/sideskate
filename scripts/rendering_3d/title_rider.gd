@@ -32,6 +32,17 @@ var _deck := MeshInstance3D.new()
 
 
 func _ready() -> void:
+	if GameSession.street:
+		$"../Key".rotation_degrees = Vector3(-28, -117, 0)
+		$"../Key".light_color = Color("#ffd497")
+		$"../Key".light_energy = 1.26
+		$"../Key".shadow_enabled = true
+		$"../Key".directional_shadow_max_distance = 8.0
+		$"../Rim".rotation_degrees = Vector3(-19, -51, 0)
+		$"../Rim".light_energy = 1.78
+		$"../Environment".environment = $"../Environment".environment.duplicate()
+		$"../Environment".environment.ambient_light_color = Color("#e4dada")
+		$"../Environment".environment.ambient_light_energy = 0.40
 	add_child(_rider)
 	GameSession.skater_look.apply(_rider)
 	_goofy = GameSession.skater_look.goofy
@@ -40,7 +51,7 @@ func _ready() -> void:
 	_skeleton = _rider.find_children("*", "Skeleton3D", true, false)[0]
 	_stance = SkaterStance.new(_skeleton)
 	_bone = _skeleton.find_bone("board_pose")
-	_deck.mesh = Skateboard.build(Vector3(0.87, 0.095, 0.245) if GameSession.street else BOARD_SIZE)
+	_deck.mesh = Skateboard.build(Vector3(0.87, 0.092, 0.223) if GameSession.street else BOARD_SIZE)
 	add_child(_deck)
 	_sample()
 
@@ -109,7 +120,7 @@ func _physics_process(delta: float) -> void:
 func _sample() -> void:
 	_stance.restore()
 	if GameSession.street:
-		rotation_degrees.y = 168.0 + _yaw
+		rotation_degrees.y = 163.0 + _yaw
 		_pose(&"street_idle", _clock / PERIOD)
 		_deck.basis = Basis(Vector3.UP, Vector3.FORWARD, Vector3.LEFT)
 		_deck.position = Vector3(-0.404, 0.435, 0.11)

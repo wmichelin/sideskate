@@ -55,6 +55,8 @@ func _street() -> void:
 			Color(0.06, 0.05, 0.045, 0.87 if editing else 0.26))
 	if editing:
 		return
+	draw_colored_polygon(PackedVector2Array([Vector2(980, 681), Vector2(767, 661),
+			Vector2(325, 717), Vector2(350, 737)]), Color(0.045, 0.027, 0.018, 0.47))
 	for i in 12:
 		draw_set_transform(Vector2(918, 672), 0.03, Vector2(1.0, 0.105))
 		draw_circle(Vector2.ZERO, 114 + i * 8, Color(0.04, 0.02, 0.01, 0.067))

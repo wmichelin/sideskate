@@ -48,10 +48,15 @@ static func build(size: Vector3) -> ArrayMesh:
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
-	material.vertex_color_is_srgb = GameSession.street
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.roughness = 0.65
-	surface.set_material(material)
+	if GameSession.street:
+		var worn := ShaderMaterial.new()
+		worn.shader = load("res://assets/street/deck.gdshader")
+		worn.set_shader_parameter("abrasion", load("res://assets/street/concrete.jpg"))
+		surface.set_material(worn)
+	else:
+		surface.set_material(material)
 	for side: float in [-1.0, 1.0]:
 		_deck_half(surface, size, side)
 		var axle := Vector3(side * size.x * AXLE_OFFSET, -size.y * 0.16, 0)

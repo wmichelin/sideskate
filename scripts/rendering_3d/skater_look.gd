@@ -22,6 +22,7 @@ const STREET_PALETTES := {
 	"Cargo": ["485873", "29374c", "404b36", "aa855a", "78635b", "252429"],
 	"Shoes": ["201e1c", "952d24", "a07d54", "2c4837", "363f56", "e3dac8"],
 }
+var _street := false
 var palette: Dictionary
 var choices := {"Cut": 0, "Hat": 0, "Stance": 0, "Shades": 0}
 var goofy: bool:
@@ -29,6 +30,7 @@ var goofy: bool:
 
 
 func _init(street := false) -> void:
+	_street = street
 	palette = STREET_PALETTES if street else PALETTES
 	if street:
 		choices.Hat = 1
@@ -60,6 +62,16 @@ func apply(rider: Node) -> void:
 		for index in mesh.mesh.get_surface_count():
 			var source := mesh.mesh.surface_get_material(index) as StandardMaterial3D
 			if source == null or not colors.has(source.resource_name):
+				continue
+			if _street and source.resource_name in ["Hoodie", "Ribbing", "Cargo", "Headwear"]:
+				var fabric := mesh.get_surface_override_material(index) as ShaderMaterial
+				if fabric == null:
+					fabric = ShaderMaterial.new()
+					fabric.shader = load("res://assets/street/cloth.gdshader")
+					fabric.set_shader_parameter("weave", load("res://assets/street/fabric.jpg"))
+					fabric.set_shader_parameter("denim", source.resource_name == "Cargo")
+					mesh.set_surface_override_material(index, fabric)
+				fabric.set_shader_parameter("pigment", colors[source.resource_name])
 				continue
 			var local := mesh.get_surface_override_material(index) as StandardMaterial3D
 			if local == null:
