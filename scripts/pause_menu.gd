@@ -28,7 +28,7 @@ func _ready() -> void:
 	_goals.add_theme_font_override("font", UiChrome.BOLD)
 	_goals.add_theme_font_size_override("font_size", 20)
 	_goals.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_goals.modulate = UiChrome.GOLD
+	_goals.modulate = UiChrome.highlight
 	_root.add_child(_goals)
 	_pause_box.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_missions.text = "Missions"
@@ -232,7 +232,7 @@ func _open_sheet() -> void:
 		if id & progress.completed:
 			label = "✓  " + label
 			detail = "Complete"
-			color = UiChrome.MINT
+			color = UiChrome.accent
 		elif not id & opened:
 			detail = _requires(id)
 		elif id == progress.pinned:

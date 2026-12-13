@@ -39,10 +39,10 @@ func _ready() -> void:
 	_preview.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_preview)
 	_label(Label.new(), Vector2(58, 45), 48, "CHOOSE A PARK", Color.WHITE)
-	_label(_title, Vector2(808, 176), 45, "", UiChrome.GOLD)
+	_label(_title, Vector2(808, 176), 45, "", UiChrome.highlight)
 	_label(_features, Vector2(810, 248), 21)
 	_label(_record, Vector2(810, 314), 23)
-	_label(_status, Vector2(810, 404), 23, "", UiChrome.MINT)
+	_label(_status, Vector2(810, 404), 23, "", UiChrome.accent)
 	_button(Button.new(), "Back", Rect2(1034, 36, 190, 94), closed.emit)
 	_button(Button.new(), "‹", Rect2(54, 592, 120, 96), _turn.bind(-1), 48)
 	_button(Button.new(), "›", Rect2(648, 592, 120, 96), _turn.bind(1), 48)
@@ -51,14 +51,14 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	draw_rect((get_global_transform().affine_inverse() * get_viewport_rect()).grow(2), UiChrome.INK)
-	draw_rect(Rect2(54, 136, 110, 6), UiChrome.MINT)
-	draw_rect(Rect2(54, 168, 714, 402), Color("#242f4e"))
-	draw_rect(Rect2(54, 570, 714, 5), UiChrome.GOLD)
+	draw_rect((get_global_transform().affine_inverse() * get_viewport_rect()).grow(2), UiChrome.ink)
+	draw_rect(Rect2(54, 136, 110, 6), UiChrome.accent)
+	draw_rect(Rect2(54, 168, 714, 402), UiChrome.panel)
+	draw_rect(Rect2(54, 570, 714, 5), UiChrome.highlight)
 	if _index < PARKS.size():
 		for i in PARKS.size():
 			draw_circle(Vector2(411 + 38 * (i - (PARKS.size() - 1) * 0.5), 640), 10 if i == _index else 7,
-					UiChrome.GOLD if i == _index else Color("#657592"), true, -1, true)
+					UiChrome.highlight if i == _index else Color("#657592"), true, -1, true)
 	else:
 		draw_string(UiChrome.BOLD, Vector2(235, 650), "DEBUG   /   %d" % (_index - PARKS.size() + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 24)
 

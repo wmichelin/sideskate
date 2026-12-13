@@ -80,7 +80,7 @@ func _refresh_controls() -> void:
 		var left := Label.new()
 		left.text = input_label
 		left.custom_minimum_size = Vector2(410, 0)
-		left.add_theme_color_override("font_color", UiChrome.MINT)
+		left.add_theme_color_override("font_color", UiChrome.accent)
 		left.add_theme_font_size_override("font_size", font_size)
 		var right := Label.new()
 		right.text = action_label

@@ -8,6 +8,7 @@ const CONTROLS_SCENE := preload("res://scenes/controls_panel.tscn")
 @onready var _home: Array[Button] = [%PlayButton, %SkaterButton, %ControlsButton]
 @onready var _reset: Button = %ResetView
 
+var _switch: Button
 var _creator: SkaterCreator
 var _picker: ParkPicker
 var _controls_panel: Control
@@ -21,6 +22,16 @@ var _transition: Tween
 func _ready() -> void:
 	for button in _home:
 		UiChrome.apply_menu_button(button, 32, Vector2(470, 96))
+	if GameSession.street:
+		_street_home()
+	if GameSession.street_preview:
+		_switch = Button.new()
+		_switch.text = "Switch to Classic" if GameSession.street else "Switch to Street"
+		_switch.position = Vector2(76, 622)
+		UiChrome.apply_menu_button(_switch, 21, Vector2(265, 88))
+		_switch.pressed.connect(GameSession.switch_style)
+		_stage.add_child(_switch)
+		_home.append(_switch)
 	%PlayButton.pressed.connect(_play)
 	%ControlsButton.pressed.connect(_open_controls)
 	%SkaterButton.pressed.connect(_open_creator)
@@ -28,6 +39,45 @@ func _ready() -> void:
 	_reset.pressed.connect(_reset_view)
 	_home.front().grab_focus()
 	_layout()
+
+
+func _street_home() -> void:
+	var ink := ShaderMaterial.new()
+	ink.shader = load("res://assets/street/print.gdshader")
+	$Stage/TitleArt.material = ink
+	var photo := TextureRect.new()
+	photo.texture = load("res://assets/street/home.jpg")
+	photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	photo.mouse_filter = MOUSE_FILTER_IGNORE
+	$Backdrop.material = null
+	$Backdrop.add_child(photo)
+	photo.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_center.add_theme_constant_override("separation", 5)
+	for button in _home:
+		button.material = ink
+		button.text = button.text.to_upper()
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.add_theme_font_override("font", load("res://assets/street/Anton-Regular.ttf"))
+		button.add_theme_font_size_override("font_size", 64)
+		for state in ["normal", "focus", "hover", "pressed", "hover_pressed"]:
+			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+			button.add_theme_color_override("font_" + state + "_color", Color("#ffe5c8"))
+		button.add_theme_color_override("font_color", Color("#ffe5c8"))
+		button.draw.connect(_underline.bind(button))
+		button.focus_entered.connect(button.queue_redraw)
+		button.focus_exited.connect(button.queue_redraw)
+
+
+func _underline(button: Button) -> void:
+	if not button.has_focus() and not button.is_hovered():
+		return
+	var w := button.get_theme_font("font").get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
+	var y := button.size.y - 4
+	button.draw_colored_polygon(PackedVector2Array([
+		Vector2(-12, y), Vector2(25, y-6), Vector2(w, y-10), Vector2(w+32, y-6),
+		Vector2(w+13, y-5), Vector2(w+24, y-2), Vector2(51, y+4), Vector2(-6, y+9),
+		Vector2(0, y+4)]), Color("#ea3f21"))
 
 
 func _process(_delta: float) -> void:
@@ -62,7 +112,7 @@ func _input(event: InputEvent) -> void:
 			step = 1
 		if step:
 			var index := _home.find(get_viewport().gui_get_focus_owner())
-			_home[posmod(index + step, 3)].grab_focus()
+			_home[posmod(index + step, _home.size())].grab_focus()
 			get_viewport().set_input_as_handled()
 			return
 	var handled := false
@@ -128,6 +178,8 @@ func _reset_view() -> void:
 func _home_visible(enabled: bool) -> void:
 	_contacts.clear()
 	_center.visible = enabled
+	if _switch != null:
+		_switch.visible = enabled
 	_reset.visible = enabled and (_rider.zoom > 1.0 or _rider._yaw != 0)
 	$Stage/Portrait.visible = enabled or _creator != null
 

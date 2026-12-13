@@ -95,7 +95,7 @@ func _draw() -> void:
 	if not _sparks.is_empty():
 		_draw_grind(cam)
 	for side: float in [-1.0, 1.0]:
-		var tint := UiChrome.GOLD if side > 0.0 else UiChrome.MINT
+		var tint := UiChrome.highlight if side > 0.0 else UiChrome.accent
 		var point := Vector3(0.49 * side, 0.68, 0.34)
 		if _wheel_trail:
 			point = Vector3(Skateboard.AXLE_OFFSET * side, -0.5, 0.36)
@@ -137,7 +137,7 @@ func _draw_speed(cam: Camera3D) -> void:
 		var t := fmod(time * (2.2 + 0.25 * (i % 4)) + i * 0.618, 1.0)
 		var head := origin + scale_px * (up * (0.09 + 0.078 * i) - axis * (0.24 + t * 0.75))
 		var tail := head - axis * scale_px * (0.12 + 0.08 * (i % 3))
-		var tint := UiChrome.MINT if i % 3 == 0 else Color.WHITE
+		var tint := UiChrome.accent if i % 3 == 0 else Color.WHITE
 		draw_line(head, tail, Color(tint, 0.82 * sin(t * PI)), 2.2, true)
 
 

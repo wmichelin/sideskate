@@ -14,12 +14,24 @@ const PALETTES := {
 	"Cargo": ["2f3c46", "405e91", "61714b", "bb865b", "793a5d", "201c30"],
 	"Shoes": ["2f3b4b", "df3848", "fca52d", "1b9589", "8158d8", "f6ebd3"],
 }
+const STREET_PALETTES := {
+	"Skin": ["bc815d", "f9d7b9", "edb089", "b67350", "895038", "5e3429"],
+	"Hair": ["241b16", "101014", "834e31", "cbaa72", "ab5767", "a7a19d"],
+	"Headwear": ["242222", "742d21", "ab7e43", "333952", "d6cbb4", "424b39"],
+	"Hoodie": ["292626", "80302e", "b39b72", "394737", "354357", "e3dac8"],
+	"Cargo": ["485873", "29374c", "404b36", "aa855a", "78635b", "252429"],
+	"Shoes": ["201e1c", "952d24", "a07d54", "2c4837", "363f56", "e3dac8"],
+}
+var palette: Dictionary
 var choices := {"Cut": 0, "Hat": 0, "Stance": 0, "Shades": 0}
 var goofy: bool:
 	get: return choices.Stance == 1
 
 
-func _init() -> void:
+func _init(street := false) -> void:
+	palette = STREET_PALETTES if street else PALETTES
+	if street:
+		choices.Hat = 1
 	for part in PALETTES:
 		choices[part] = 0
 
@@ -27,7 +39,7 @@ func _init() -> void:
 func apply(rider: Node) -> void:
 	var colors := {}
 	for part in PALETTES:
-		colors[part] = Color(PALETTES[part][choices[part]])
+		colors[part] = Color(palette[part][choices[part]])
 	colors.Highlights = colors.Hair.lightened(0.12)
 	colors.HatBand = colors.Headwear.darkened(0.27)
 	colors.Ribbing = colors.Hoodie.darkened(0.39)
@@ -65,7 +77,7 @@ func option_count(part: String) -> int:
 		return STANCES.size()
 	if part == "Shades":
 		return 2
-	return PALETTES[part].size()
+	return palette[part].size()
 
 
 func read(path: String) -> void:

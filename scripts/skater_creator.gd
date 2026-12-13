@@ -4,7 +4,7 @@ extends Control
 
 signal closed
 
-var _look := SkaterLook.new()
+var _look := SkaterLook.new(GameSession.street)
 var _rider: TitleRider
 var _tabs: Array[Button] = []
 var _style: Array[Control] = []
@@ -47,7 +47,7 @@ func open(rider: TitleRider) -> void:
 	_button("↷", Rect2(1122, 624, 94, 94), _rider.turn.bind(30.0), 35)
 	_error = Label.new()
 	_error.position = Vector2(42, 562)
-	_error.add_theme_color_override("font_color", UiChrome.GOLD)
+	_error.add_theme_color_override("font_color", UiChrome.highlight)
 	add_child(_error)
 	_refresh()
 	_tab(0)
@@ -100,20 +100,20 @@ func _button(caption: String, rect: Rect2, action: Callable, font_size := 19) ->
 
 
 func _highlight(button: Button, selected: bool) -> void:
-	var bg := UiChrome.MINT if selected else Color("#242f4e")
+	var bg := UiChrome.accent if selected else UiChrome.panel
 	button.add_theme_stylebox_override("normal", UiChrome.button_style(bg, bg))
-	var focus := UiChrome.button_style(Color.TRANSPARENT, UiChrome.GOLD)
+	var focus := UiChrome.button_style(Color.TRANSPARENT, UiChrome.highlight)
 	focus.set_border_width_all(3)
 	button.add_theme_stylebox_override("focus", focus)
-	button.add_theme_stylebox_override("hover", UiChrome.button_style(bg, UiChrome.GOLD))
+	button.add_theme_stylebox_override("hover", UiChrome.button_style(bg, UiChrome.highlight))
 	for state in ["font_color", "font_focus_color", "font_hover_color"]:
-		button.add_theme_color_override(state, UiChrome.INK if selected else Color.WHITE)
+		button.add_theme_color_override(state, UiChrome.ink if selected else Color.WHITE)
 
 
 func _add_palette(part: String, y: int) -> void:
 	var label := Label.new()
 	_labels[part] = label
-	label.text = "Pants" if part == "Cargo" else part
+	label.text = {"Cargo": "Pants", "Hoodie": "T-shirt" if GameSession.street else "Hoodie"}.get(part, part)
 	label.position = Vector2(38, y - 26)
 	label.size = Vector2(300, 26)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -138,17 +138,17 @@ func _add_palette(part: String, y: int) -> void:
 
 func _draw_swatch(button: Button, part: String, index: int) -> void:
 	var center := button.size * 0.5
-	var color := Color(SkaterLook.PALETTES[part][index])
+	var color := Color(_look.palette[part][index])
 	var selected: bool = index == _look.choices[part]
 	var outline := Color("#4a5774")
 	if selected:
-		outline = UiChrome.MINT
+		outline = UiChrome.accent
 	if button.has_focus() or button.is_hovered():
-		outline = UiChrome.GOLD
+		outline = UiChrome.highlight
 	button.draw_circle(center, 34, outline, false, 3, true)
 	button.draw_circle(center, 28, color, true, -1, true)
 	if selected:
-		var ink := UiChrome.INK if color.get_luminance() > 0.48 else Color.WHITE
+		var ink := UiChrome.ink if color.get_luminance() > 0.48 else Color.WHITE
 		button.draw_polyline(PackedVector2Array([center + Vector2(-10, 0),
 				center + Vector2(-3, 7), center + Vector2(10, -7)]), ink, 4, true)
 
@@ -194,7 +194,7 @@ func _shuffle() -> void:
 
 func _reset() -> void:
 	_rider.show_outfit()
-	_look = SkaterLook.new()
+	_look = SkaterLook.new(GameSession.street)
 	_refresh()
 
 

@@ -10,7 +10,7 @@ const STORIES := [
 	"grind", "grinds", "grabs", "fall", "lava", "animation", "flips", "pipe-flips", "spin-landing", "manual", "wall-return", "touch-tricks", "swipes",
 	"ramp-ride", "park-load", "halfpipe", "tutorial", "creator", "speed",
 ]
-const SCENARIOS := ["spawn", "gameplay", "all", "practice"] + STORIES
+const SCENARIOS := ["spawn", "gameplay", "all", "practice", "street", "styles"] + STORIES
 const FIXTURES := "res://tests/levels/runtime/"
 
 var report: Dictionary = {"schema_version": 1, "completed": false, "checks": [], "errors": [], "screenshots": [], "scenarios": [], "checkpoints": {}, "failure_traces": [], "recordings": []}
@@ -395,6 +395,10 @@ func _story(story: String) -> void:
 			await _pipe_flip_story()
 		"animation":
 			await _animation_story()
+		"styles":
+			await _style_story()
+		"street":
+			await _street_story()
 		"creator":
 			await _creator_story()
 		"manual":
@@ -508,6 +512,56 @@ func _click_at(point: Vector2) -> void:
 		await _ticks(2)
 
 
+func _style_story() -> void:
+	if not _check("styles:preview", GameSession.street and GameSession.street_preview):
+		return
+	await _release_all()
+	_stop_recording()
+	GameSession.return_to_menu()
+	await _scene_ready(GameSession.MENU_SCENE)
+	var progress := GameSession.progress
+	for expected in [false, true]:
+		await _click_at(Vector2(178, 661))
+		await _ticks(5)
+		await _scene_ready(GameSession.MENU_SCENE)
+		_check("styles:switch", GameSession.street == expected)
+		_check("styles:progress", GameSession.progress == progress)
+		_check("styles:outfit", GameSession.skater_look.choices.Hat == (1 if expected else 0))
+		await _capture("style-" + ("street" if expected else "classic"))
+	await _creator_story()
+
+
+func _street_story() -> void:
+	if not _check("street:preview", GameSession.street and GameSession.street_preview):
+		return
+	await _release_all()
+	_stop_recording()
+	GameSession.return_to_menu()
+	await _scene_ready(GameSession.MENU_SCENE)
+	await _ticks(55)
+	await _capture("home-street")
+	await _ticks(72)
+	if not await _load_level(GameSession.HARBOR_LEVEL):
+		return
+	await _ticks(10)
+	await _capture("harbor")
+	var sim := _sim()
+	_key(KEY_D, true)
+	_key(KEY_SPACE, true)
+	await _ticks(22)
+	_key(KEY_D, false)
+	_key(KEY_SPACE, false)
+	await _ticks(3)
+	_key(KEY_SPACE, true)
+	var mounted := await _until(func(): return sim.state.is_grinding(), 100)
+	if _check("street:grind", mounted, _snapshot()):
+		await _ticks(12)
+		await _capture("harbor-grind")
+		await _ticks(45)
+	_key(KEY_SPACE, false)
+	await _ticks(50)
+
+
 func _creator_story() -> void:
 	await _release_all()
 	_stop_recording()
@@ -568,7 +622,7 @@ func _creator_story() -> void:
 	await _capture("creator-goofy")
 	await _click_at(Vector2(440, 653))
 	var look := GameSession.skater_look
-	_check("creator:saved", look.goofy and look.choices.Cut == 4 and look.choices.Hat == 4, look.choices)
+	_check("creator:saved", look.goofy and look.choices.Cut == 4 and look.choices.Hat == (0 if GameSession.street else 4), look.choices)
 	if await _load_level(GameSession.SUNSET_LEVEL):
 		_key(KEY_SPACE, true)
 		await _ticks(18)

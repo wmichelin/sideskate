@@ -26,18 +26,26 @@ func _ready() -> void:
 	_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_card.offset_top = 22
 	_card.offset_bottom = 22
-	var style := UiChrome.button_style(Color(UiChrome.INK, 0.91), UiChrome.INK)
+	var style := UiChrome.button_style(Color(UiChrome.ink, 0.91), UiChrome.ink)
 	style.set_border_width_all(0)
+	if GameSession.street:
+		style.set_corner_radius_all(0)
+		style.border_width_bottom = 4
+		style.border_color = Color("#df4022")
+		style.skew = Vector2(-5, 0)
 	_card.add_theme_stylebox_override("panel", style)
 	var column := VBoxContainer.new()
 	_card.add_child(column)
 	for label: Label in [_score, _caption, _math]:
 		column.add_child(label)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.add_theme_font_override("font", UiChrome.BOLD)
+		label.add_theme_font_override("font", load("res://assets/street/Anton-Regular.ttf") if GameSession.street else UiChrome.BOLD)
+		if GameSession.street:
+			label.uppercase = true
+			label.add_theme_color_override("font_color", UiChrome.highlight)
 		label.add_theme_font_size_override("font_size", 19 if label == _score else 24)
-	_score.add_theme_color_override("font_color", UiChrome.GOLD)
-	_charge.color = UiChrome.GOLD
+	_score.add_theme_color_override("font_color", UiChrome.highlight)
+	_charge.color = UiChrome.accent if GameSession.street else UiChrome.highlight
 	_charge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_charge)
 
@@ -111,7 +119,7 @@ func _physics_process(delta: float) -> void:
 			_caption.text = "Swipe right to kickflip" if mobile else ("Square to kickflip" if GameSession.using_gamepad else "1–8 to flip")
 	_caption.visible = not _caption.text.is_empty()
 	_math.visible = not _math.text.is_empty()
-	_math.modulate = UiChrome.MINT if _feedback > 0 else UiChrome.GOLD
+	_math.modulate = UiChrome.accent if _feedback > 0 else UiChrome.highlight
 	# Keep even long lines clear of the pause button and screen edges.
 	var width := UiChrome.BOLD.get_string_size(_caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	var safe := UiChrome.safe_area(get_viewport())

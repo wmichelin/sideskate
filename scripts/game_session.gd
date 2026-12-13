@@ -27,7 +27,11 @@ const _WEB_FULLSCREEN_JS := """
 """
 
 var progress: ParkProgress
-var skater_look := SkaterLook.new()
+var street_preview := OS.has_feature("street_preview") or (
+		OS.is_debug_build() and OS.get_environment("SLASHFM_STREET_PREVIEW") == "1")
+var street := false
+var style_path := "user://presentation.cfg"
+var skater_look: SkaterLook
 var skater_path := "user://skater.cfg"
 var pending_level_path: String = ""
 var using_gamepad: bool = false
@@ -38,12 +42,37 @@ func _ready() -> void:
 	KeyboardFlips.register_actions()
 	var testing := "--report" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless"
 	if testing:
-		skater_path = ""
-	skater_look.read(skater_path)
+		style_path = ""
+	var config := ConfigFile.new()
+	if street_preview and not style_path.is_empty() and FileAccess.file_exists(style_path):
+		config.load(style_path)
+	_select_style(street_preview and config.get_value("display", "street", true) == true)
 	progress = ParkProgress.new("" if testing else "user://park_records.cfg")
 	if OS.has_feature("web"):
 		# Best-effort at boot (usually blocked without a gesture).
 		call_deferred("_try_web_fullscreen", false)
+
+
+func _select_style(enabled: bool) -> void:
+	street = enabled
+	UiChrome.set_street(street)
+	skater_path = "user://street_skater.cfg" if street else "user://skater.cfg"
+	if style_path.is_empty():
+		skater_path = ""
+	skater_look = SkaterLook.new(street)
+	skater_look.read(skater_path)
+
+
+func switch_style() -> void:
+	if not street_preview:
+		return
+	_select_style(not street)
+	if not style_path.is_empty():
+		var config := ConfigFile.new()
+		config.set_value("display", "street", street)
+		if config.save(style_path) != OK:
+			push_warning("Could not save presentation preference")
+	get_tree().reload_current_scene.call_deferred()
 
 
 func _input(event: InputEvent) -> void:

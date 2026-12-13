@@ -48,6 +48,7 @@ static func build(size: Vector3) -> ArrayMesh:
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = GameSession.street
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.roughness = 0.65
 	surface.set_material(material)
@@ -69,6 +70,8 @@ static func _deck_half(st: SurfaceTool, size: Vector3, side: float) -> void:
 		Vector3(0.65, 1, 0), Vector3(0.73, 1, 0), Vector3(0.86, 0.92, 0.16),
 		Vector3(0.95, 0.68, 0.27), Vector3(1, 0.34, 0.32)]
 	var color := NOSE if side > 0 else TAIL
+	if GameSession.street:
+		color = Color("#b53921")
 	var ply := Vector3.DOWN * size.y * 0.24
 	var a := Vector3.ZERO
 	var b := Vector3.ZERO
@@ -78,8 +81,15 @@ static func _deck_half(st: SurfaceTool, size: Vector3, side: float) -> void:
 		var d := Vector3(c.x, c.y, -c.z)
 		if i > 0:
 			var grip := (CREAM if i == 3 else GRIP) if i <= 4 else color
+			if GameSession.street:
+				grip = Color("#222124")
 			_quad(st, a, b, d, c, grip)
-			_quad(st, a + ply, b + ply, d + ply, c + ply, CREAM if i in [1, 3] else color)
+			if GameSession.street and i == 2:
+				var edge := b.lerp(d, 0.20)
+				_quad(st, a + ply, b + ply, edge + ply, c + ply, Color("#e9c296"))
+				_triangle(st, edge + ply, d + ply, c + ply, color)
+			else:
+				_quad(st, a + ply, b + ply, d + ply, c + ply, CREAM if i in [1, 3] and not GameSession.street else color)
 			_quad(st, a, c, c + ply, a + ply, MAPLE)
 			_quad(st, b, d, d + ply, b + ply, MAPLE)
 		a = c

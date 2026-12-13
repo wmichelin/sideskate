@@ -2,11 +2,11 @@ extends Control
 ## Draw only when the thumb position, available moves or charge change.
 
 const PAPER := Color("#fffbed")
-const DARK := Color(UiChrome.INK, 0.82)
+var DARK := Color(UiChrome.ink, 0.82)
 const EDGE := Color(PAPER, 0.48)
-const INK := UiChrome.INK
-const GOLD := UiChrome.GOLD
-const MINT := UiChrome.MINT
+var INK := UiChrome.ink
+var GOLD := UiChrome.highlight
+var MINT := UiChrome.accent
 
 @onready var steering: Control = %Steering
 @onready var trick: Control = %TrickButton

@@ -17,7 +17,7 @@ var _start_pose: Array[Transform3D] = []
 var _start_rotation: Vector3
 var _start_height: float
 var _enter_yaw := 150.0
-var _rider := SKATER.instantiate()
+var _rider: Node3D = (load("res://assets/street/street_skater.glb") if GameSession.street else SKATER).instantiate()
 @onready var _camera: Camera3D = $"../Camera"
 @onready var _wide_size := _camera.size
 @onready var _wide_position := _camera.position
@@ -40,7 +40,7 @@ func _ready() -> void:
 	_skeleton = _rider.find_children("*", "Skeleton3D", true, false)[0]
 	_stance = SkaterStance.new(_skeleton)
 	_bone = _skeleton.find_bone("board_pose")
-	_deck.mesh = Skateboard.build(BOARD_SIZE)
+	_deck.mesh = Skateboard.build(Vector3(0.87, 0.095, 0.245) if GameSession.street else BOARD_SIZE)
 	add_child(_deck)
 	_sample()
 
@@ -92,6 +92,10 @@ func reset_view() -> void:
 
 func _frame() -> void:
 	var close := (zoom - 1.0) / 1.2
+	if GameSession.street:
+		_camera.size = lerpf(1.91, 2.18, _blend) / zoom
+		_camera.position.y = lerpf(0.91 - 0.08 * _blend, 1.35, close)
+		return
 	_camera.size = lerpf(_wide_size, 2.45, _blend) / zoom
 	_camera.position.y = lerpf(lerpf(_wide_position.y, 0.78, _blend), 1.34 + position.y, close)
 
@@ -104,6 +108,13 @@ func _physics_process(delta: float) -> void:
 
 func _sample() -> void:
 	_stance.restore()
+	if GameSession.street:
+		rotation_degrees.y = 168.0 + _yaw
+		_pose(&"street_idle", _clock / PERIOD)
+		_deck.basis = Basis(Vector3.UP, Vector3.FORWARD, Vector3.LEFT)
+		_deck.position = Vector3(-0.404, 0.435, 0.11)
+		_frame()
+		return
 	if _editing:
 		position.y = 0
 		var yaw := _enter_yaw + _yaw

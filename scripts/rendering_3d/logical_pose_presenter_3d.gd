@@ -106,6 +106,8 @@ func _build_meshes() -> void:
 	_facing_mark.position = Vector3(minf(body_size.x, body_size.z) * 0.5 + 0.01, 0.0, 0.0)
 	_body.add_child(_facing_mark)
 
+	if GameSession.street:
+		skater_mesh = load("res://assets/street/street_skater.glb")
 	_mount_skater_mesh()
 
 	_board = Node3D.new()

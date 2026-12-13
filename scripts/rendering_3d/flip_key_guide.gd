@@ -12,7 +12,7 @@ func _ready() -> void:
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	offset_bottom = -18
-	var style := UiChrome.button_style(Color(UiChrome.INK, 0.91), UiChrome.INK)
+	var style := UiChrome.button_style(Color(UiChrome.ink, 0.91), UiChrome.ink)
 	style.set_border_width_all(0)
 	add_theme_stylebox_override("panel", style)
 	var stack := VBoxContainer.new()
@@ -20,7 +20,7 @@ func _ready() -> void:
 	add_child(stack)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.add_theme_font_override("font", UiChrome.BOLD)
-	_hint.add_theme_color_override("font_color", UiChrome.GOLD)
+	_hint.add_theme_color_override("font_color", UiChrome.highlight)
 	stack.add_child(_hint)
 	var grid := GridContainer.new()
 	grid.columns = 4
@@ -36,9 +36,9 @@ func _ready() -> void:
 		key.custom_minimum_size.x = 25
 		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		key.add_theme_font_override("font", UiChrome.BOLD)
-		key.add_theme_color_override("font_color", UiChrome.INK)
+		key.add_theme_color_override("font_color", UiChrome.ink)
 		var cap := StyleBoxFlat.new()
-		cap.bg_color = UiChrome.MINT
+		cap.bg_color = UiChrome.accent
 		cap.set_corner_radius_all(4)
 		key.add_theme_stylebox_override("normal", cap)
 		row.add_child(key)
@@ -69,4 +69,4 @@ func show_keys(sim: PlayerSim, selection: int) -> void:
 	else:
 		_hint.text = "Hold Space  ·  Tap 1–8 for a flip  ·  Release Space to jump"
 	for i in _names.size():
-		_names[i].modulate = UiChrome.GOLD if KeyboardFlips.TRICKS[i] == selection else Color.WHITE
+		_names[i].modulate = UiChrome.highlight if KeyboardFlips.TRICKS[i] == selection else Color.WHITE

@@ -75,7 +75,7 @@ func _physics_process(delta: float) -> void:
 	var safe := UiChrome.safe_area(get_viewport())
 	_card.size = Vector2(minf(910, safe.size.x - 310), 0)
 	_card.position = Vector2(safe.get_center().x - _card.size.x / 2, safe.position.y + 16)
-	_title.modulate = UiChrome.MINT if _remaining > 0 else UiChrome.GOLD
+	_title.modulate = UiChrome.accent if _remaining > 0 else UiChrome.highlight
 	if _remaining > 0:
 		_title.text = _notice
 		if _notice == _unlock_notice:
