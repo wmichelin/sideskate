@@ -10,6 +10,7 @@ enum MissReason {
 const ROLL_TICKS := 15
 
 var rail: RailSurface
+var lanes: Dictionary
 var phase := Phase.APPROACH
 var rolling_ticks := 0
 var miss_reason: MissReason:
@@ -22,8 +23,25 @@ var _fall_reason_this_tick := MissReason.NONE
 var replaying_legacy_recording := false
 
 
-func _init(target: RailSurface) -> void:
+func _init(target: RailSurface, rails: Dictionary = {}) -> void:
 	rail = target
+	lanes = rails if not rails.is_empty() else {target.id: target}
+
+
+func lane_distance(z: float) -> float:
+	var nearest := INF
+	for lane: RailSurface in lanes.values():
+		nearest = minf(nearest, absf(z - lane.z))
+	return nearest
+
+
+## First lane farther from the camera, shared by the guide and floor paint.
+static func depth_target(model: ParkModel) -> float:
+	var target := INF
+	for lane: RailSurface in model.rails.values():
+		if lane.z > model.spawn_z:
+			target = minf(target, lane.z)
+	return target
 
 
 static func takeoff_x(target: RailSurface, cell_width: float) -> float:
@@ -38,12 +56,12 @@ func start_pop(x: float) -> void:
 
 
 func note_unheld_mount(candidate_id: String) -> void:
-	if phase == Phase.POPPED and candidate_id == rail.id:
+	if phase == Phase.POPPED and lanes.has(candidate_id):
 		_reason = MissReason.GRIND_NOT_HELD
 
 
 func note_rail_crash(rail_id: String) -> void:
-	if phase == Phase.POPPED and rail_id == rail.id and _reason == MissReason.GRIND_NOT_HELD:
+	if phase == Phase.POPPED and lanes.has(rail_id) and _reason == MissReason.GRIND_NOT_HELD:
 		_fall_reason_this_tick = MissReason.GRIND_NOT_HELD
 
 
@@ -67,7 +85,7 @@ func observe(state: SimState, safe_floor: bool) -> void:
 					and state.position.x >= rail.x_min and state.tangent_velocity.x > 0.0:
 				_miss(MissReason.NO_POP)
 		Phase.POPPED:
-			if state.is_grinding() and state.grind_rail_id == rail.id and state.grind_along > 0.0:
+			if state.is_grinding() and lanes.has(state.grind_rail_id) and state.grind_along > 0.0:
 				phase = Phase.GRIND
 				_reason = MissReason.NONE
 			elif state.is_grounded():
@@ -82,7 +100,7 @@ func observe(state: SimState, safe_floor: bool) -> void:
 			elif _reason == MissReason.NONE and state.is_airborne() and state.velocity.x > 0.0 \
 					and rail.contains_x(state.position.x) \
 					and absf(state.position.z - rail.top_height) <= SimTolerances.RAIL_SNAP_RADIUS \
-					and absf(state.position.y - rail.z) > SimTolerances.RAIL_SNAP_RADIUS:
+					and lane_distance(state.position.y) > SimTolerances.RAIL_SNAP_RADIUS:
 				_reason = MissReason.MISALIGNED
 		Phase.GRIND:
 			if not state.is_grinding():

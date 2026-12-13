@@ -43,8 +43,13 @@ static func compile_spec(spec: LevelSpec) -> ParkModel:
 	_compile_decks(spec, model)
 	_compile_pipes(spec, model)
 	_compile_rails(spec, model)
-	if spec.challenge == "rail_line" and model.rails.size() == 1:
-		model.practice_rail_id = model.rails.keys()[0]
+	if spec.challenge == "rail_line":
+		var closest := INF
+		for rail: RailSurface in model.rails.values():
+			var distance := absf(rail.z - model.spawn_z)
+			if distance < closest:
+				model.practice_rail_id = rail.id
+				closest = distance
 	_classify_copings(spec, model)
 	_link_shared_spines(model)
 	_merge_equivalent_coping_spans(model)

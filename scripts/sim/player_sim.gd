@@ -113,7 +113,7 @@ func _finish_setup() -> bool:
 	air = AirSolver.new(model, query, planner, ground)
 	air.crash = crash
 	grind = GrindSolver.new(model, query)
-	rail_line = RailLine.new(model.rails[model.practice_rail_id]) if not model.practice_rail_id.is_empty() else null
+	rail_line = RailLine.new(model.rails[model.practice_rail_id], model.rails) if not model.practice_rail_id.is_empty() else null
 	if rail_line != null:
 		air.rail_crashed.connect(rail_line.note_rail_crash)
 	tricks = TrickRun.new()

@@ -7,7 +7,8 @@ extends Control
 const LEVELS_DIR := "res://levels"
 const DEBUG_LEVELS_DIR := "res://debug_levels"
 const PARK_LINES := {
-	GameSession.WARM_UP_LEVEL: ["5 LESSONS", UiChrome.MINT],
+	GameSession.WARM_UP_LEVEL: ["7 LESSONS", UiChrome.MINT],
+	GameSession.RAIL_LEVEL: ["5 RAIL LANES", Color("#ffb785")],
 	GameSession.HARBOR_LEVEL: ["STREET RAILS", Color("#79e4fb")],
 	GameSession.LAVA_LEVEL: ["GAP JUMPS", Color("#ff9984")],
 	GameSession.BOWLS_LEVEL: ["SPINES", Color("#d8b7ff")],
@@ -86,7 +87,6 @@ func _populate_levels() -> void:
 
 	var paths := _scan_level_paths(LEVELS_DIR)
 	if paths.has(GameSession.RAIL_LEVEL):
-		paths.erase(GameSession.RAIL_LEVEL)
 		paths.insert(0, GameSession.WARM_UP_LEVEL)
 	if _debug_levels_enabled():
 		paths.append_array(_scan_level_paths(DEBUG_LEVELS_DIR))
@@ -108,7 +108,7 @@ func _populate_levels() -> void:
 func _add_level_button(path: String, display: String) -> void:
 	var btn := Button.new()
 	btn.text = display.capitalize() if path.get_base_dir() == LEVELS_DIR else display
-	UiChrome.apply_menu_button(btn, 21, Vector2(420, 52))
+	UiChrome.apply_menu_button(btn, 21, Vector2(420, 45))
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	if PARK_LINES.has(path):
 		if display in ParkGoals.TASKS:

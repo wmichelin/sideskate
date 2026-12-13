@@ -159,8 +159,13 @@ static func parse_text(
 	if not spec.challenge.is_empty():
 		if spec.challenge != "rail_line":
 			return _fail(label, "unknown challenge '%s'" % spec.challenge)
-		if spec.rails.size() != 1 or spec.spawn_facing != "r":
-			return _fail(label, "rail_line requires one rail and a right-facing start")
+		if spec.rails.is_empty() or spec.spawn_facing != "r":
+			return _fail(label, "rail_line requires rails and a right-facing start")
+		# Every lane shares the same takeoff and roll-away lines.
+		var first: Dictionary = spec.rails[0]
+		for lane in spec.rails:
+			if lane.x_min != first.x_min or lane.x_max != first.x_max or lane.base_height != first.base_height:
+				return _fail(label, "rail_line lanes must share a span and height")
 	return spec
 
 

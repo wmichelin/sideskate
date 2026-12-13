@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Displays the completed physics tick. Retry reloads the authored start.
 
+enum Lesson { OLLIE, FLIP, COMBO, GRAB, DEPTH, RAIL, TRANSFER }
 enum Crossing { APPROACH, AIR_OUT, TRANSFER, COMPLETE, MISSED }
 
 @onready var _level: RampLevel = $"../RampLevel"
@@ -19,6 +20,7 @@ enum Crossing { APPROACH, AIR_OUT, TRANSFER, COMPLETE, MISSED }
 var _full_charge := false
 var _tried_jump := false
 var _warm_step := 0
+var _reached_far_lane := false
 var _finished := false
 var _holding_finish := false
 var _settle_ticks := 0
@@ -92,7 +94,7 @@ func _physics_process(_delta: float) -> void:
 	var sim: PlayerSim = _player.get_sim()
 	if sim == null or _pause.is_open() or _changing_level:
 		return
-	var practice := sim.rail_line != null
+	var practice := sim.rail_line != null and GameSession.tutorial_active
 	var warm_up := _level.level_path == GameSession.WARM_UP_LEVEL
 	visible = warm_up or practice or _level.level_path == GameSession.AIR_OUT_LEVEL
 	if not visible:
@@ -115,29 +117,39 @@ func _physics_process(_delta: float) -> void:
 			if _settle_ticks == 0 and sim.state.is_grounded() and not sim.state.falling:
 				_holding_finish = true
 				get_tree().paused = true
-	_charge.visible = (practice and sim.rail_line.phase == RailLine.Phase.APPROACH) or (warm_up and not sim.state.is_airborne() and _warm_step < 3)
+	_charge.visible = (practice and sim.rail_line.phase == RailLine.Phase.APPROACH) or (warm_up and not sim.state.is_airborne() and _warm_step <= Lesson.GRAB)
+	var step: int = Lesson.TRANSFER
+	var controls := TouchControls.Lesson.AIR_OUT
+	var destination := "Sunset Run"
 	if warm_up:
 		_show_warm_up(sim, pop, touch)
-		_next_park.visible = _warm_step == 3
+		_next_park.visible = _warm_step > Lesson.GRAB
+		step = mini(_warm_step, Lesson.GRAB)
+		controls = TouchControls.Lesson.WARM_UP
+		destination = "Next · Depth"
 	elif practice:
-		_show_tutorial(sim, pop)
-		_next_park.visible = _level.level_path == GameSession.RAIL_LEVEL and sim.rail_line.phase == RailLine.Phase.COMPLETE
+		controls = TouchControls.Lesson.RAIL
+		destination = "Next · Transfer"
+		if not GameSession.depth_practiced:
+			_show_depth(sim, touch)
+		if GameSession.depth_practiced:
+			_show_tutorial(sim, pop)
+		step = Lesson.RAIL if GameSession.depth_practiced else Lesson.DEPTH
+		_next_park.visible = GameSession.depth_practiced and sim.rail_line.phase == RailLine.Phase.COMPLETE
 	else:
 		_show_crossing(sim, touch)
 		_next_park.visible = _crossing == Crossing.COMPLETE
-	var step := mini(_warm_step, 2) if warm_up else (3 if practice else 4)
 	if _next_park.visible:
 		if not _finished:
 			_finished = true
 			# Let the rider and camera settle onto the landing before holding it.
 			_settle_ticks = 10
 		_touch.show_lesson(TouchControls.Lesson.WARM_UP if warm_up else TouchControls.Lesson.NONE)
-		var destination := ["Next · Rail", "Next · Transfer", "Sunset Run"][step - 2] as String
 		_next_park.text = destination if touch else destination + (" · Square" if GameSession.using_gamepad else " · Enter")
 		if _holding_finish or _settle_ticks > 0:
 			_hint.text = "Hold %s to keep skating here." % pop
 	else:
-		_touch.show_lesson([TouchControls.Lesson.WARM_UP, TouchControls.Lesson.RAIL, TouchControls.Lesson.AIR_OUT][maxi(0, step - 2)])
+		_touch.show_lesson(controls)
 	_update_steps(step)
 
 
@@ -148,7 +160,7 @@ func _update_steps(step: int) -> void:
 		var color := UiChrome.MINT if done else (UiChrome.GOLD if index == step else Color("#a3acc4"))
 		if label.modulate != color:
 			label.modulate = color
-			label.text = ("%s  " % ("✓" if done else str(index + 1))) + ["OLLIE", "FLIP", "COMBO", "RAIL", "TRANSFER"][index]
+			label.text = ("%s  " % ("✓" if done else str(index + 1))) + Lesson.keys()[index]
 	var accent := UiChrome.MINT if _finished else UiChrome.GOLD
 	_title.modulate = accent
 
@@ -161,23 +173,35 @@ func _show_warm_up(sim: PlayerSim, pop: String, touch: bool) -> void:
 	if run.award > 0:
 		var kick: String = TrickRun.NAMES[TrickRun.Kind.KICKFLIP]
 		var heel: String = TrickRun.NAMES[TrickRun.Kind.HEELFLIP]
-		if _warm_step == 0 and _full_charge and run.landed == TrickRun.Kind.OLLIE:
-			_warm_step = 1
-		elif _warm_step == 1 and kick in run.parts:
-			_warm_step = 2
-		elif _warm_step == 2 and (run.parts.slice(0, 2) == [kick, heel] or (
+		if _warm_step == Lesson.OLLIE and _full_charge and run.landed == TrickRun.Kind.OLLIE:
+			_warm_step = Lesson.FLIP
+		elif _warm_step == Lesson.FLIP and kick in run.parts:
+			_warm_step = Lesson.COMBO
+		elif _warm_step == Lesson.COMBO and (run.parts.slice(0, 2) == [kick, heel] or (
 				not touch and run.parts.slice(0, 2) == [kick, kick])):
-			_warm_step = 3
-		GameSession.warm_up_step = mini(2, _warm_step)
+			_warm_step = Lesson.GRAB
+		elif _warm_step == Lesson.GRAB and run.parts.any(func(part): return part in TrickRun.GRAB_NAMES):
+			_warm_step = Lesson.GRAB + 1
+		GameSession.warm_up_step = mini(Lesson.GRAB, _warm_step)
 	if not airborne:
 		_full_charge = sim.ollie_charge >= 1.0
 	if sim.state.falling:
 		_title.text = "Find your feet"
 		_hint.text = "Let go of steering. Try again on the flat."
-	elif _warm_step == 3:
-		_title.text = "Combo landed!"
-		_hint.text = "Next, catch the rail."
-	elif _warm_step == 2:
+	elif _warm_step > Lesson.GRAB:
+		_title.text = "Grab landed!"
+		_hint.text = "Next, learn to change lanes."
+	elif _warm_step == Lesson.GRAB:
+		_title.text = "Combo landed  ·  Grab the board"
+		var hold := "drag up on the right" if touch else ("hold K" if keyboard else "hold the right stick up")
+		_hint.text = "Ollie, then %s in the air. Let go before landing." % hold
+		if run.grab != TrickRun.NONE:
+			_title.text = TrickRun.GRAB_NAMES[run.grab]
+			_hint.text = "Release now to land. Keep holding to manual."
+		elif run.stance != TrickRun.Stance.RIDE:
+			_title.text = "Manual"
+			_hint.text = "Let go and land to bank your grab."
+	elif _warm_step == Lesson.COMBO:
 		_title.text = "Kickflip landed  ·  Link two flips"
 		_hint.text = "On the right, swipe right, then down in air." if touch else "Release Cross and tap Square twice in the air."
 		if keyboard:
@@ -188,7 +212,7 @@ func _show_warm_up(sim: PlayerSim, pop: String, touch: bool) -> void:
 			_title.text = " + ".join(run.combo().names)
 			_hint.text = "Coast to land." if run.chain.size() >= 2 or run.queued != TrickRun.NONE else (
 					"Swipe down on the right now." if touch else ("Tap 2 for a heelflip now." if keyboard else "Tap Square again now."))
-	elif _warm_step == 1:
+	elif _warm_step == Lesson.FLIP:
 		_title.text = "Ollie landed  ·  Try a kickflip"
 		_hint.text = "Hold on the right, then swipe right." if touch else "Release Cross, then tap Square in the air."
 		if keyboard:
@@ -212,13 +236,45 @@ func _show_warm_up(sim: PlayerSim, pop: String, touch: bool) -> void:
 		_hint.text = "Hold %s to fill the gold bar." % pop
 
 
+func _show_depth(sim: PlayerSim, touch: bool) -> void:
+	# Lesson progress follows measured Z travel, independent of device or speed.
+	var dz := sim.state.position.y - sim.model.spawn_z
+	var gap := RailLine.depth_target(sim.model) - sim.model.spawn_z
+	if not is_finite(gap):
+		GameSession.depth_practiced = true
+		return
+	if sim.rail_line.phase != RailLine.Phase.APPROACH or sim.state.position.x > sim.model.spawn_x + 2.0 * sim.model.cell_w:
+		_title.text = "Change lanes before rolling forward"
+		_hint.text = "Retry, then move up and down at the start."
+		_charge.visible = false
+		return
+	if dz >= gap - SimTolerances.RAIL_SNAP_RADIUS:
+		_reached_far_lane = true
+	var offset := -dz if _reached_far_lane else gap - dz
+	_charge.value = clampf(1.0 - absf(offset) / gap, 0.0, 1.0)
+	if _reached_far_lane and absf(offset) <= SimTolerances.RAIL_SNAP_RADIUS and absf(sim.last_wish.y) < 0.15:
+		GameSession.depth_practiced = true
+		return
+	_title.text = "Depth (Z)  ·  Move away from the camera" if not _reached_far_lane else "Depth (Z)  ·  Return to the middle lane"
+	if absf(offset) <= SimTolerances.RAIL_SNAP_RADIUS:
+		_hint.text = "Stop steering here to line up with the rail."
+		return
+	var up := offset > 0.0
+	var instruction := "Press W or ↑" if up else "Press S or ↓"
+	if touch:
+		instruction = "Drag up on the left" if up else "Drag down on the left"
+	elif GameSession.using_gamepad:
+		instruction = "Push the left stick up" if up else "Push the left stick down"
+	_hint.text = "%s to the %s marks." % [instruction, "mint" if _reached_far_lane else "gold"]
+
+
 func _show_tutorial(sim: PlayerSim, pop: String) -> void:
 	match sim.rail_line.phase:
 		RailLine.Phase.APPROACH:
 			_charge.value = sim.ollie_charge
 			if sim.ollie_charge < 1.0:
 				_title.text = "1/4 · Charge an ollie"
-				_hint.text = "Hold %s to roll toward the gold stripes." % pop
+				_hint.text = "Hold %s to approach the gold stripes in any lane." % pop
 			else:
 				_title.text = "2/4 · Jump at the stripes"
 				_hint.text = "Release %s at the stripes, then hold it again." % pop

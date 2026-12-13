@@ -25,9 +25,9 @@ func _ride() -> void:
 	var first := host.get_viewport().gui_get_focus_owner() as Button
 	var choices := menu.get_node("%LevelList").get_children().map(func(row): return row.text)
 	if not host._check(device + ":tutorial_menu", first != null and first.text == "Tutorial"
-			and choices.count("Tutorial") == 1 and "First Line" not in choices and "Sunset Run" in choices
+			and choices.count("Tutorial") == 1 and "Rail School" in choices and "Sunset Run" in choices
 			and "Layers" not in choices and "Offset Demo" not in choices and "Air Out" not in choices
-			and (DebugTools.available or choices == ["Tutorial", "Harbor Yard", "Lava Loop", "Moonlit Bowls", "Sunset Run"]), {"choices": choices}):
+			and (DebugTools.available or choices == ["Tutorial", "Rail School", "Harbor Yard", "Lava Loop", "Moonlit Bowls", "Sunset Run"]), {"choices": choices}):
 		return
 	if device == "keyboard":
 		await host._capture("tutorial-menu")
@@ -41,6 +41,8 @@ func _ride() -> void:
 	var sim: PlayerSim = host._sim()
 	host._start_recording()
 	var guide := host.get_tree().current_scene.get_node("LineGuide") as CanvasLayer
+	if not await _depth(sim, guide):
+		return
 	var button: String = {"keyboard": "Space", "pad": "Cross", "touch": "the right side"}[device]
 	host._check(device + ":first_lesson", guide.visible and "1/4" in guide.get_node("%Title").text
 			and button in guide.get_node("%Hint").text and not guide.get_node("%NextPark").visible)
@@ -61,6 +63,39 @@ func _ride() -> void:
 	if device == "keyboard" and not await _miss_catch():
 		return
 	await _clean_line()
+
+
+func _depth(sim: PlayerSim, guide: CanvasLayer) -> bool:
+	var title := guide.get_node("%Title") as Label
+	if not host._check(device + ":depth_lesson", "Depth" in title.text and sim.model.rails.size() == 5):
+		return false
+	await host._capture(device + "-depth-start")
+	for up in [true, false]:
+		var axis := -1.0 if up else 1.0
+		if device == "keyboard":
+			host._key(KEY_W if up else KEY_S, true)
+		elif device == "pad":
+			host._axis(JOY_AXIS_LEFT_Y, axis)
+		else:
+			host._touch("Steering", true, 0)
+			host._drag_to_button("Steering", 0, Vector2(0, axis * 100))
+		var target := sim.model.spawn_z + (3.0 * sim.model.cell_h if up else 0.0)
+		await host._until(func(): return absf(sim.state.position.y - target) < 3.0, 35)
+		if device == "keyboard":
+			host._key(KEY_W if up else KEY_S, false)
+		elif device == "pad":
+			host._axis(JOY_AXIS_LEFT_Y, 0.0)
+		else:
+			host._touch("Steering", false, 0)
+		await host._ticks(2)
+		var dz := sim.state.position.y - sim.model.spawn_z
+		if not host._check(device + (":far_lane" if up else ":center_lane"),
+				absf(dz - (3.0 * sim.model.cell_h if up else 0.0)) < 3.0
+				and (("Return" in title.text) if up else GameSession.depth_practiced), host._snapshot()):
+			return false
+		if up:
+			await host._capture(device + "-depth-far")
+	return true
 
 
 func _warm_up() -> bool:
@@ -111,13 +146,37 @@ func _warm_up() -> bool:
 				await _select(next, KEY_2, JOY_BUTTON_X)
 		if not host._check(device + ":lesson_flips_" + str(count),
 				await host._until(func(): return sim.tricks.award > 0, 70)
-				and sim.tricks.parts.size() == count and next.visible == (count == 2), host._snapshot()):
+				and sim.tricks.parts.size() == count and not next.visible, host._snapshot()):
 			return false
 		await host._capture(device + "-lesson-" + str(count))
+	if not host._check(device + ":grab_prompt", "Grab" in title.text):
+		return false
+	_action("ollie", true)
+	await host._ticks(20)
+	_action("ollie", false)
+	await host._ticks(6)
+	if device == "keyboard":
+		host._key(KEY_K, true)
+	elif device == "pad":
+		host._axis(JOY_AXIS_RIGHT_Y, -1.0)
+	else:
+		host._touch("TrickButton", true, 1)
+		host._drag_to_button("TrickButton", 1, Vector2.UP * 80)
+	await host._ticks(17)
+	await host._capture(device + "-lesson-grab", func(): return sim.tricks.grab == TrickRun.Grab.NOSEGRAB)
+	if device == "keyboard":
+		host._key(KEY_K, false)
+	elif device == "pad":
+		host._axis(JOY_AXIS_RIGHT_Y, 0.0)
+	else:
+		host._touch("TrickButton", false, 1, Vector2.UP * 80)
+	if not host._check(device + ":grab_landed", await host._until(func(): return next.visible, 65)
+			and "Grab landed" in title.text, host._snapshot()):
+		return false
 	await host._ticks(12)
 	var tick := sim.state.tick
 	await host._ticks(24)
-	if not host._check(device + ":hold_clean_finish", sim.state.tick == tick and "Next · Rail" in next.text):
+	if not host._check(device + ":hold_clean_finish", sim.state.tick == tick and "Next · Depth" in next.text):
 		return false
 	if device == "keyboard":
 		await host._tap(KEY_ESCAPE)

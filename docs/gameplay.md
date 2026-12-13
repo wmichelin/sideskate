@@ -17,6 +17,14 @@ distance, pitch, yaw and field of view control the view. World dimensions remain
 The 3D park contains floors, decks, elliptical pipe ribbons, ramps, rails and walls.
 Legacy projection helpers support debug/calibration queries.
 
+## Tutorial and Rail School
+
+The tutorial teaches an ollie, a flip, a two-flip combo, a held grab, depth, a grind and a transfer. Retry keeps completed warm-up and depth lessons.
+In Rail School, move away from the camera to the gold marks, then back to the mint marks and center the controls.
+W/S or ↑/↓, the left stick and vertical drags on the left side control depth. You can change lanes in the air too.
+Release Ollie at the gold stripes and hold again to catch any of the five rails. Ride past the end and roll through the mint arrows.
+Choose **Rail School** directly from the menu for free skating on the same course, with quarter pipes across both ends.
+
 ## Simulation law
 
 All gameplay simulation runs on the **fixed physics timestep** (`_physics_process` / physics `delta`) only — never on render frames. Debug/UI may read state in `_process` but must not step the world.

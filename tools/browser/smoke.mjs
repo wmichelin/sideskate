@@ -283,7 +283,7 @@ async function desktopSmoke() {
     const moved = await snapshot(page, level + '-movement');
     const movedDifference = difference(spawn, moved, region);
     check(level + ':keyboard_movement_changes_world', movedDifference > 0.005, { changed_fraction: movedDifference });
-    if (level === 'first_line') await quitLevel(page, level);
+    if (level === 'tutorial') await quitLevel(page, level);
     else await pauseCycle(page, level);
     if (level === 'sunset') {
       // Restart at a standstill so other movement cannot satisfy the jump check.
@@ -477,6 +477,7 @@ try {
   args = argumentsFrom(process.argv.slice(2));
   levels = (await readdir(new URL('../../levels/', import.meta.url)))
     .filter(name => name.endsWith('.ssk') && !name.startsWith('_')).sort().map(name => name.slice(0, -4));
+  levels.unshift('tutorial');
   await mkdir(args.out, { recursive: true });
   await writeFile(join(args.out, 'report.json'), JSON.stringify(report, null, 2));
   report.url = args.url;

@@ -51,7 +51,7 @@ alignment = 1
 [node name="Steps" type="HBoxContainer" parent="Card/Row/Copy"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 9
 
 [node name="Ollie" type="Label" parent="Card/Row/Copy/Steps"]
 layout_mode = 2
@@ -64,6 +64,16 @@ theme_override_fonts/font = ExtResource("2")
 theme_override_font_sizes/font_size = 15
 
 [node name="Combo" type="Label" parent="Card/Row/Copy/Steps"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2")
+theme_override_font_sizes/font_size = 15
+
+[node name="Grab" type="Label" parent="Card/Row/Copy/Steps"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2")
+theme_override_font_sizes/font_size = 15
+
+[node name="Depth" type="Label" parent="Card/Row/Copy/Steps"]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2")
 theme_override_font_sizes/font_size = 15

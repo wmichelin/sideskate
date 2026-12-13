@@ -5,7 +5,7 @@ const PRACTICE := "res://levels/first_line.ssk"
 
 func cases() -> Array:
 	return [
-		"clean_line_replays_from_rail", "interrupted_line_stays_missed",
+		"parallel_lanes", "quarter_pipe_returns", "clean_line_replays_from_rail", "interrupted_line_stays_missed",
 		"short_landing_resets_on_next_pop", "unheld_mount_window_replays_through_impact",
 		"off_center_landing", "steering_keeps_rail_locked", "early_exit_misses_runout",
 		"rolling_past_without_popping", "legacy_recording_preserves_approach_checkpoints",
@@ -54,6 +54,48 @@ func _ride_to_rail(early := false) -> PlayerSim:
 		if sim.state.is_grinding():
 			return sim
 	return null
+
+
+func parallel_lanes() -> bool:
+	for offset in [-2, -1, 0, 1, 2]:
+		var sim := _practice()
+		if sim == null or sim.model.rails.size() != 5:
+			return false
+		for i in absi(offset) * 21:
+			_tick(sim, Vector2(0, signi(offset)))
+		_roll_to_stripe(sim)
+		var caught := false
+		for tick in 190:
+			_tick(sim, Vector2.ZERO, false, tick == 0, true)
+			if sim.state.is_grinding():
+				caught = true
+				if absf(sim.state.position.y - sim.model.spawn_z - offset * 3 * sim.model.cell_h) > 1.0:
+					return false
+			if sim.rail_line.phase == RailLine.Phase.COMPLETE:
+				break
+		if not caught or sim.rail_line.phase != RailLine.Phase.COMPLETE:
+			return false
+	return true
+
+
+func quarter_pipe_returns() -> bool:
+	for direction in [Vector2.LEFT, Vector2.RIGHT]:
+		var sim := _practice()
+		for i in 10:
+			_tick(sim, Vector2.UP)
+		var launched := false
+		var returned := false
+		for i in 380:
+			_tick(sim, Vector2.ZERO if launched else direction)
+			if not sim.state.alive or sim.state.falling:
+				return false
+			launched = launched or sim.state.is_hanging()
+			if launched and sim.state.is_grounded() and sim.model.patches.has(sim.state.surface_id):
+				returned = sim.state.tangent_velocity.x * direction.x < 0.0
+				break
+		if not returned:
+			return false
+	return true
 
 
 func clean_line_replays_from_rail() -> bool:
@@ -135,7 +177,7 @@ func off_center_landing() -> bool:
 		return false
 	_roll_to_stripe(sim)
 	for tick in 90:
-		_tick(sim, Vector2.UP if tick < 20 else Vector2.ZERO, false, tick == 0, true)
+		_tick(sim, Vector2.UP if tick < 10 else Vector2.ZERO, false, tick == 0, true)
 		if sim.rail_line.phase == RailLine.Phase.MISSED:
 			break
 	var rail := sim.rail_line.rail

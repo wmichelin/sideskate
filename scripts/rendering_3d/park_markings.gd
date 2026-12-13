@@ -54,7 +54,8 @@ func _rebuild() -> void:
 				pipe.height_at_theta(depths[i], PI * 0.5) + 0.6)
 			_strip(paint, a, b, Vector3(2.2, 0, 0), color)
 	if not model.practice_rail_id.is_empty():
-		_practice_paint(paint, model, model.rails[model.practice_rail_id])
+		for rail: RailSurface in model.rails.values():
+			_practice_paint(paint, model, rail)
 	if model.pipes.is_empty() and model.practice_rail_id.is_empty():
 		mesh = null
 	else:
@@ -65,6 +66,16 @@ func _practice_paint(paint: SurfaceTool, model: ParkModel, rail: RailSurface) ->
 	var height := rail.base_height + 0.55
 	var cw := model.cell_w
 	var cz := model.cell_h
+	# Two colored pads let the depth lesson use the same lane spacing as the rails.
+	if model.rails.size() > 1:
+		var center := Vector3(model.spawn_x, rail.z, height)
+		var color := MINT if rail.id == model.practice_rail_id else CHALK
+		if is_equal_approx(rail.z, RailLine.depth_target(model)):
+			color = GOLD
+		for side in [-1.0, 1.0]:
+			var corner := center + Vector3(side * .92 * cw, side * .72 * cz, 0)
+			_strip(paint, corner, corner - Vector3(side * .7 * cw, 0, 0), Vector3(0, 2, 0), color)
+			_strip(paint, corner, corner - Vector3(0, side * .54 * cz, 0), Vector3(2, 0, 0), color)
 	# Two dashed lane edges lead into the takeoff stripe, then frame the runout.
 	for offset in [-1.15, 1.15]:
 		var z: float = rail.z + offset * cz
