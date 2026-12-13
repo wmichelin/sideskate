@@ -1041,8 +1041,6 @@ func _offset_acid_story() -> void:
 
 func _complete_transfer_story(story: String, rising: bool) -> void:
 	var sim := _sim()
-	# A held stick travels several ticks before acceptance. Check the ramp
-	# and original reach from where the player first asked to cross.
 	var requested_x := sim.state.position.x
 	if story == "stick-acid":
 		_axis(JOY_AXIS_LEFT_X, 1.0)
@@ -1057,7 +1055,10 @@ func _complete_transfer_story(story: String, rising: bool) -> void:
 		return
 	var plan: ManeuverPlan = sim.state.maneuver
 	var target := plan.dest_pipe_id
-	var distance_cells := absf(plan.land_x - requested_x) / sim.model.cell_w
+	# The stick-acid fixture starts in acid range and coasts closer during
+	# the hold. A deck jump can start well before a pipe is in range.
+	var start_x := requested_x if story == "stick-acid" else plan.start_position.x
+	var distance_cells := absf(plan.land_x - start_x) / sim.model.cell_w
 	if not _check(story + ":phase_and_range", sim.model.pipes.has(target)
 			and (plan.start_velocity.z > 0.0 if rising else plan.start_velocity.z < 0.0)
 			and (distance_cells <= SimTolerances.FACING_COPING_CELLS + 0.05 if rising
@@ -1070,7 +1071,7 @@ func _complete_transfer_story(story: String, rising: bool) -> void:
 	if story in ["acid", "stick-acid"]:
 		var ramp: RampSurface = sim.model.ramps[sim.model.all_ramp_ids()[0]]
 		var ramp_x := ramp.coping_x_at(plan.start_position.y)
-		_check(story + ":passed_nearer_ramp", requested_x < ramp_x and ramp_x < plan.land_x)
+		_check(story + ":passed_nearer_ramp", start_x < ramp_x and ramp_x < plan.land_x)
 	_checkpoint(story + "_accept")
 	reached = await _until(func(): return sim.state.is_hanging(), 120)
 	if not _check(story + ":target_anchor", reached and sim.model.edges[sim.state.hang_edge_id].from_surface_id == target, _snapshot()):
