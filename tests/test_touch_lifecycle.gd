@@ -251,17 +251,20 @@ func swipe_from_ollie() -> bool:
 	ok = _check(Input.is_action_pressed("ollie") and not Input.is_action_pressed("transfer")
 			and Input.is_action_pressed("stick_right"), "A long swipe keeps the Ollie touch") and ok
 	_finger("UpperRight", false, 1)
-	ok = _check(not Input.is_action_pressed("ollie") and _touch.consume_swipe() == TrickRun.NONE,
-			"An upper flick must never queue a flip") and ok
+	ok = _check(not Input.is_action_pressed("ollie") and _touch.consume_swipe() == TrickRun.Kind.IMPOSSIBLE,
+			"Swiping up from a charge selects an impossible") and ok
 	_finger("TrickButton", true, 1)
 	_finger("TrickButton", false, 1, Vector2(23, 23))
 	ok = _check(_touch.consume_swipe() == TrickRun.NONE, "Drift stays a plain ollie") and ok
+	var expected := [TrickRun.Kind.IMPOSSIBLE, TrickRun.Kind.BS_SHOVE, TrickRun.Kind.KICKFLIP,
+		TrickRun.Kind.HARD_FLIP_360, TrickRun.Kind.HEELFLIP, TrickRun.Kind.INWARD_HEEL_360,
+		TrickRun.Kind.DOUBLE_HEELFLIP, TrickRun.Kind.FS_SHOVE]
 	for i in 8:
 		var origin := Vector2(28, 19)
 		_finger("TrickButton", true, 1, origin)
 		var axis := Vector2.UP.rotated(i * TAU / 8.0 + 0.2)
 		_finger("TrickButton", false, 1, origin + axis * 65)
-		ok = _check(_touch.consume_swipe() == TrickRun.TOUCH_FLIPS[i], "Swipe sector %d" % i) and ok
+		ok = _check(_touch.consume_swipe() == expected[i], "Swipe sector %d" % i) and ok
 	_finger("Steering", false)
 	_teardown()
 	return ok

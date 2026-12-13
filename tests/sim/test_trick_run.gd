@@ -101,7 +101,7 @@ func swipe_chains() -> bool:
 	var total := 0
 	for i in TrickRun.SWIPES.size():
 		var first: int = TrickRun.SWIPES[i]
-		var second: int = TrickRun.SWIPES[(i + 1) % 8]
+		var second: int = TrickRun.SWIPES[(i + 1) % TrickRun.SWIPES.size()]
 		for tick in 16:
 			sim.set_input(Vector2.ZERO, false, false, true)
 			sim.tick()

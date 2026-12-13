@@ -656,6 +656,10 @@ func manual_landing_distance() -> float:
 	return maxf(0.0, p.z - float(below.height))
 
 
+func on_flat_ground() -> bool:
+	return state != null and state.is_grounded() and _is_checkpoint_surface(state.surface_id)
+
+
 func _is_checkpoint_surface(surface_id: String) -> bool:
 	if surface_id.is_empty() or surface_id == "__void_floor__":
 		return false

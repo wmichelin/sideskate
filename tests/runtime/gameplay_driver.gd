@@ -1288,6 +1288,8 @@ func _grabs_story() -> void:
 		else:
 			_hold_tweak(false, Vector2.ZERO)
 		await _ticks(12)
+		if touch:
+			_check("grab:manual_lift_no_swipe", sim.tricks.active == TrickRun.Kind.OLLIE, _snapshot())
 
 
 func _grinds_story() -> void:
@@ -1349,7 +1351,7 @@ func _grinds_story() -> void:
 			await _capture(label, func(): return sim.state.is_grinding())
 			await _ticks(12)
 		if touch:
-			_touch("TrickButton", false, 1, Vector2.DOWN * 80)
+			_touch("TrickButton", false, 1)
 		else:
 			_pad(JOY_BUTTON_A, false)
 			_hold_tweak(false, Vector2.ZERO)
@@ -1430,6 +1432,23 @@ func _swipe_story() -> void:
 		return
 	var sim := _sim()
 	await _ticks(12)
+	for sector in [7, 0, 1]:
+		var kind: int = TrickRun.TOUCH_FLIPS[sector]
+		var axis := Vector2.UP.rotated(sector * TAU / 8)
+		var label: String = "flat:" + TrickRun.NAMES[kind]
+		var before := sim.tricks.score
+		_touch("TrickButton", true, 1)
+		await _ticks(23)
+		_drag_to_button("TrickButton", 1, axis * 72)
+		await _ticks(6)
+		_touch("TrickButton", false, 1, axis * 90)
+		await _ticks(7)
+		_check(label + ":launch", sim.tricks.active == kind and sim.tricks.grab == TrickRun.NONE, _snapshot())
+		await _capture("flat-" + str(sector), func(): return sim.state.is_airborne())
+		var landed := await _until(func(): return sim.state.is_grounded(), 70)
+		_check(label + ":score", landed and sim.tricks.landed == kind
+				and sim.tricks.score == before + TrickRun.POINTS[kind], _snapshot())
+		await _ticks(19)
 	for second: int in [TrickRun.Kind.KICKFLIP, TrickRun.Kind.HEELFLIP]:
 		var label: String = "swipe:" + TrickRun.NAMES[second]
 		var before := sim.tricks.score
@@ -1458,6 +1477,65 @@ func _swipe_story() -> void:
 		var landed := await _until(func(): return sim.state.is_grounded(), 65)
 		_check(label + ":score", landed and sim.tricks.landed == second and sim.tricks.score == before + 400, _snapshot())
 		await _ticks(28)
+
+	# Upper airborne holds remain grabs. Releasing one must not queue a flip.
+	_touch("TrickButton", true, 1)
+	await _ticks(24)
+	_touch("TrickButton", false, 1)
+	await _ticks(5)
+	_touch("TrickButton", true, 1)
+	_drag_to_button("TrickButton", 1, Vector2.UP * 80)
+	await _ticks(7)
+	_check("swipe:air_hold", sim.tricks.grab == TrickRun.Grab.NOSEGRAB)
+	_touch("TrickButton", false, 1, Vector2.UP * 80)
+	await _ticks(2)
+	_check("swipe:air_release", sim.tricks.grab == TrickRun.NONE and sim.tricks.active == TrickRun.Kind.OLLIE
+			and sim.tricks.queued == TrickRun.NONE, _snapshot())
+	for sector in range(-1, 8):
+		await _rail_swipe(sector)
+
+
+func _rail_swipe(sector: int) -> void:
+	if not await _load_level(FIXTURES + "rail.ssk"):
+		return
+	var sim := _sim()
+	_touch("Steering", true, 0)
+	_drag_to_button("Steering", 0, Vector2.RIGHT * 85)
+	_touch("TrickButton", true, 1)
+	await _ticks(18)
+	_touch("TrickButton", false, 1)
+	_drag_to_button("Steering", 0, Vector2.UP * 85)
+	await _ticks(3)
+	_touch("TrickButton", true, 1)
+	var rest := Vector2.UP * 85 if sector <= 1 else Vector2.ZERO
+	_drag_to_button("TrickButton", 1, rest)
+	await _ticks(4)
+	_touch("Steering", false, 0)
+	var reached := await _until(func(): return sim.state.is_grinding(), 100)
+	var label := "rail_swipe:%d" % sector
+	if not _check(label + ":mount", reached, _snapshot()):
+		return
+	await _ticks(25)
+	var kind := SimState.Grind.NOSEGRIND if sector <= 1 else SimState.Grind.FIFTY_FIFTY
+	_check(label + ":hold", sim.state.grind_kind == kind and sim.ollie_charge == 1.0, _snapshot())
+	var axis := Vector2.UP.rotated(sector * TAU / 8) if sector >= 0 else Vector2.ZERO
+	_drag_to_button("TrickButton", 1, rest + axis * 64)
+	await _ticks(3)
+	_touch("TrickButton", false, 1, rest + axis * 80)
+	# Move one lane toward the camera to clear the rail on descent.
+	_touch("Steering", true, 0)
+	_drag_to_button("Steering", 0, Vector2.DOWN * 85)
+	await _ticks(8)
+	_touch("Steering", false, 0)
+	var expected: int = TrickRun.TOUCH_FLIPS[sector] if sector >= 0 else TrickRun.Kind.OLLIE
+	_check(label + ":pop", sim.state.is_airborne() and sim.tricks.active == expected
+			and sim.tricks.grab == TrickRun.NONE and sim.tricks.rails.size() == 1
+			and sim.tricks.parts[0] == TrickRun.GRIND_NAMES[kind], _snapshot())
+	if sector == 0:
+		await _capture("rail-impossible", func(): return sim.state.is_airborne())
+	var landed := await _until(func(): return sim.state.is_grounded(), 90)
+	_check(label + ":land", landed and sim.tricks.landed == expected and sim.tricks.award > TrickRun.POINTS[expected]
+			and TrickRun.NAMES[expected] in sim.tricks.parts, _snapshot())
 
 
 func _touch_tricks_story() -> void:

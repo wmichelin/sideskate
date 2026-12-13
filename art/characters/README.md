@@ -135,3 +135,8 @@ Add `--reference` with a timestamped video URL when available. Increment
 in this workspace and stay attached to the original revision and frame. A paused
 frame has a shareable local address such as `/?take=ollie-v1&frame=5`. Each
 revision's discussion is also readable at `/api/<take>/notes`.
+
+The `fs_shove` and `bs_shove` clips scoop the rear foot in opposite directions.
+Godot adds the half-turn and keeps the colored ends swapped at the catch.
+The `impossible` clip moves the board marker around the rear toe as the
+lead knee rises. Its offset is local to the rig and never moves the player.

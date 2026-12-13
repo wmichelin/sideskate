@@ -775,10 +775,9 @@ KICKFLIP_FEET = (
 )
 
 
-def sample_kickflip_feet(tick):
+def sample_feet(keys, tick):
     # Cubic Hermite interpolation with monotone slopes keeps a planted foot
     # still and avoids little stops at successive points of the same flick.
-    keys = KICKFLIP_FEET
     i = next(i for i in range(len(keys) - 1) if tick <= keys[i + 1][0])
     first, last = keys[i:i + 2]
     length = last[0] - first[0]
@@ -815,7 +814,7 @@ def author_flip(heel=False, scoop=False):
     previous = {}
     for tick in range(61):
         scene.frame_set(1 + tick)
-        pitch, fx, fy, fz, yaw, front_toe, rx, ry, rz, rear_toe = sample_kickflip_feet(tick)
+        pitch, fx, fy, fz, yaw, front_toe, rx, ry, rz, rear_toe = sample_feet(KICKFLIP_FEET, tick)
         # The flick leaves the grip after the nose rises. Return both ankles
         # to the same catch targets before the back shoe meets the bolts.
         phase = min(1, max(0, (tick - 9) / 13), max(0, (42 - tick) / 13))
@@ -865,6 +864,62 @@ def author_flip(heel=False, scoop=False):
             previous[name] = quat
             ctrl.rotation_quaternion = quat
             ctrl.keyframe_insert("rotation_quaternion", frame=1 + tick, group=name)
+
+
+# The impossible wraps the grip around the back toe. The board moves
+# forward of the shin at inversion, with the leading knee lifted clear.
+# tick, pitch, grip centre XYZ, lead ankle XYZ, rear ankle XYZ, rear toe angle
+WRAP = (
+    ( 0,   0,  .00,  .00, .00,  .32,  .00, .13, -.32,  .00, .13,   0),
+    ( 7,  32, -.02, -.04, .04,  .32,  .01, .44, -.32, -.01, .01,   5),
+    (13,  82, -.12, -.26, .19,  .42,  .04, .57, -.225,-.04, .14,  18),
+    (19, 131, -.22, -.36, .29,  .46,  .03, .60, -.29, -.035,.27,  19),
+    (24, 185, -.29, -.38, .36,  .44,  .03, .58, -.30, -.025,.41,  11),
+    (30, 252, -.36, -.34, .33,  .38,  .02, .52, -.28, -.02, .44,   5),
+    (35, 311, -.28, -.22, .21,  .35,  .00, .42, -.24, -.01, .38,  -4),
+    (42, 360,  .00,  .00, .00,  .32,  .00, .21, -.32,  .00, .13,   0),
+    (50, 360,  .00,  .00, .00,  .32,  .00, .13, -.32,  .00, .13,   0),
+    (60, 360,  .00,  .00, .00,  .32,  .00, .13, -.32,  .00, .13,   0),
+)
+
+
+def author_scoop(name):
+    wrap = name == "impossible"
+    # Regular stance faces -Y. Frontside pushes the tail toe-side.
+    side = 1 if name == "fs_shove" else -1
+    for tick in range(61):
+        depth, swing, arms, twist, shift = sample_feet((
+            (0, .34, -.75, 0, -.06, -.03),
+            (8, .30, .50, .45, .08, -.04),
+            (20, .215, .65, .74, .24 if wrap else -.23 * side, .015),
+            (32, .20, .42, .59, .16 if wrap else -.14 * side, .04),
+            (46, .26, .31, .39, .08, .02),
+            (60, .20, .15, .27, .015, .01)), tick)
+        pose_ride(depth, swing=swing, twist=twist, shift=shift, arm_lift=(arms, arms * .67))
+        if wrap:
+            pitch, x, y, z, fx, fy, fz, rx, ry, rz, toe = sample_feet(WRAP, tick)
+            center = Vector((x, y, z))
+            lead, rear = Vector((fx, fy, fz)), Vector((rx, ry, rz))
+        else:
+            # Stay over the bolts as the back foot scoops and the front
+            # catches first. The game adds the matching half-turn in yaw.
+            pitch, scoop, lift, back = sample_feet((
+                (0, 0, 0, 0, 0), (6, 14, .25, .12, .025),
+                (14, 3, 1, .23, .19), (24, 0, .74, .20, .31),
+                (32, 0, .36, .10, .21), (40, 0, .12, 0, .09),
+                (48, 0, 0, 0, 0), (60, 0, 0, 0, 0)), tick)
+            center = Vector((0, 0, 0))
+            lead = Vector((.32 + lift * .3, .14 * lift * side, .13 + lift))
+            rear = Vector((-.32 + back * .24, -.225 * side * scoop, .13 + back))
+            toe = scoop * 14
+        deck = Quaternion((0, 1, 0), -math.radians(pitch))
+        orient_world("board_pose", deck)
+        offset("board_pose", center)
+        for foot, ankle, angle in (("L", lead, 0), ("R", rear, toe)):
+            ctrl = "CTRL_foot." + foot
+            offset(ctrl, deck.inverted() @ (ankle - center) - bone_specs[ctrl][0])
+            orient_world(ctrl, deck.inverted() @ Quaternion((1, 0, 0), math.radians(angle)))
+        insert_pose(1 + tick / 2)
 
 
 rig.animation_data_create()
@@ -919,7 +974,7 @@ def pose_grab(name, breath):
         offset("CTRL_knee." + side, knee - bone_specs["CTRL_knee." + side][0])
 
 
-for name in (*GRABS, "ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "kickflip", "heelflip", "scoop_flip", "scoop_heel", "airborne", "landing", "heavy_landing", "grind", "fall", "crouch_preview", "rig_check"):
+for name in (*GRABS, "ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "kickflip", "heelflip", "scoop_flip", "scoop_heel", "fs_shove", "impossible", "bs_shove", "airborne", "landing", "heavy_landing", "grind", "fall", "crouch_preview", "rig_check"):
     rig.animation_data.action = None
     action = bpy.data.actions.new(name)
     rig.animation_data.action = action
@@ -962,6 +1017,8 @@ for name in (*GRABS, "ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_po
             insert_pose(frame)
     elif name in ("kickflip", "heelflip", "scoop_flip", "scoop_heel"):
         author_flip(heel=name in ("heelflip", "scoop_heel"), scoop=name.startswith("scoop"))
+    elif name in ("fs_shove", "impossible", "bs_shove"):
+        author_scoop(name)
     elif name == "airborne":
         # Catch over the bolts. Extend the knees on the way down while the
         # hands finish their swing, meeting the first landing pose.
@@ -1236,7 +1293,7 @@ Move CTRL_elbow/knee to steer the bend. Rotate (R) hand/foot controls.
 Move pelvis to crouch; root moves the entire character.
 Finger bones have two joints each. No facial animation rig is included.
 Object custom properties arm_ik and leg_ik: 1 = IK; 0 = FK.
-Gameplay clips: ride_idle, ollie_charge, ollie_charge_hold, ollie_pop, kickflip, heelflip, scoop_flip, scoop_heel, airborne, landing, heavy_landing, grind, melon, nosegrab, indy, fall.
+Gameplay clips: ride_idle, ollie_charge, ollie_charge_hold, ollie_pop, kickflip, heelflip, scoop_flip, scoop_heel, fs_shove, impossible, bs_shove, airborne, landing, heavy_landing, grind, melon, nosegrab, indy, fall.
 Authoring previews: crouch_preview and rig_check.
 Height: approximately 1.74 m; feet at origin; Blender -Y forward / +Z up.
 GLB contains the mesh, materials, deform skeleton and baked preview clips.

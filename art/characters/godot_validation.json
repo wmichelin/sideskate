@@ -240,11 +240,14 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",
@@ -266,11 +269,14 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",
@@ -292,11 +298,14 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",
@@ -318,11 +327,14 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",
@@ -344,11 +356,14 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",
@@ -370,11 +385,14 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",
@@ -396,11 +414,14 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",
@@ -422,11 +443,14 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",
@@ -448,11 +472,101 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
+					"indy",
+					"kickflip",
+					"landing",
+					"melon",
+					"nosegrab",
+					"ollie_charge",
+					"ollie_charge_hold",
+					"ollie_pop",
+					"ride_idle",
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
+				]
+			},
+			"name": "clip:fs_shove",
+			"ok": true
+		},
+		{
+			"details": {
+				"animations": [
+					"airborne",
+					"bs_shove",
+					"crouch_preview",
+					"fall",
+					"fs_shove",
+					"grind",
+					"heavy_landing",
+					"heelflip",
+					"impossible",
+					"indy",
+					"kickflip",
+					"landing",
+					"melon",
+					"nosegrab",
+					"ollie_charge",
+					"ollie_charge_hold",
+					"ollie_pop",
+					"ride_idle",
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
+				]
+			},
+			"name": "clip:impossible",
+			"ok": true
+		},
+		{
+			"details": {
+				"animations": [
+					"airborne",
+					"bs_shove",
+					"crouch_preview",
+					"fall",
+					"fs_shove",
+					"grind",
+					"heavy_landing",
+					"heelflip",
+					"impossible",
+					"indy",
+					"kickflip",
+					"landing",
+					"melon",
+					"nosegrab",
+					"ollie_charge",
+					"ollie_charge_hold",
+					"ollie_pop",
+					"ride_idle",
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
+				]
+			},
+			"name": "clip:bs_shove",
+			"ok": true
+		},
+		{
+			"details": {
+				"animations": [
+					"airborne",
+					"bs_shove",
+					"crouch_preview",
+					"fall",
+					"fs_shove",
+					"grind",
+					"heavy_landing",
+					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",
@@ -474,11 +588,14 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",
@@ -500,11 +617,14 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",
@@ -526,11 +646,14 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",
@@ -552,11 +675,14 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",
@@ -578,11 +704,14 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",
@@ -604,11 +733,14 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",
@@ -630,11 +762,14 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",
@@ -656,11 +791,14 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",
@@ -682,11 +820,14 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"bs_shove",
 					"crouch_preview",
 					"fall",
+					"fs_shove",
 					"grind",
 					"heavy_landing",
 					"heelflip",
+					"impossible",
 					"indy",
 					"kickflip",
 					"landing",

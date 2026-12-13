@@ -351,13 +351,17 @@ func apply_pose(pose: LogicalPose) -> void:
 			# fit between the flick and catch, while both shoes are clear.
 			var local_tilt := Skateboard.marker_rotation(_skater_skeleton, _board_pose_bone)
 			local_tilt = _skater_animator.board_rotation(local_tilt)
+			# The impossible wraps the deck around the rear toe. The marker is
+			# at the rig origin for every other trick.
+			var center := _skater_skeleton.get_bone_global_pose(_board_pose_bone).origin * skater_uniform
 			if _stance != null:
 				local_tilt = SkaterStance.board(local_tilt)
+				center.z = -center.z
 			var rider_yaw := Basis(Vector3.UP, skater_yaw)
 			var board_tilt := rider_yaw * local_tilt * rider_yaw.inverse()
 			_board.basis = board_tilt * _board.basis
 			# Pivot at the board top, where the character's authored soles sit.
-			_board.position = skater_pos - board_tilt * Vector3(0, board_size.y * 0.5, 0)
+			_board.position = skater_pos + rider_yaw * center - board_tilt * Vector3(0, board_size.y * 0.5, 0)
 		if pose.manual_pitch != 0.0 and not _skater_on_fall:
 			# Follow the trailing axle through a landing pivot, including switch.
 			var pivot := pose.board_yaw - roundf(pose.board_yaw / PI) * PI

@@ -146,6 +146,12 @@ Holding Ollie lowers the rider into a crouch. A hold started in midair begins ch
 On touch, swipe anywhere on the right side, starting from a fresh
 contact each time. Aim from the initial touch and release at least 40 canvas units away. The eight sectors are
 45° wide. A tap in the air leaves the current trick alone.
+On flat ground, a deck or a grind, swipe ↖ for a frontside shove-it (150),
+↑ for an impossible (300) or ↗ for a backside shove-it (150).
+The shove-its turn the board 180° in opposite directions. The impossible
+wraps it around the back foot. On rails, swipe from the held thumb position
+within the last 0.2 seconds to trick out. Lift in place for a plain ollie.
+A grab carried into a manual stays a grab until release.
 
 On keyboard, hold **Space** and tap a number to select a flip for release.
 The last tap during charge wins. Release without a selection for a plain ollie.
@@ -163,7 +169,7 @@ stick sideways or press **F** or **Square** for a kickflip. A downward flick giv
 
 **Grabs.** In flight hold the right stick or a fresh right-side drag ↖ for Melon,
 ↑ for Nosegrab or ↗ for Indy. Keyboard players can hold J, K or L respectively.
-An upper flick never triggers a flip. Each jump earns one grab worth 100 points
+Releasing an airborne grab never queues a flip. Each jump earns one grab worth 100 points
 plus 3 per held tick. A flip must reach its catch before a grab can start.
 Release the grab to land normally. Keep holding to manual on flat ground or
 revert into a manual on a transition. Rail catches take priority over held grabs.
@@ -259,6 +265,7 @@ On mobile, **Controls** in either menu lists the gestures. The tutorial limits t
 | Steer | Drag horizontally anywhere on the left. Lift or return to the starting point to coast. |
 | Change depth | Drag up for farther or down for nearer on the left. |
 | Ollie | Hold anywhere on the right to charge. Lift to jump. |
+| Flat or grind exit | Swipe ↖ for frontside shove-it, ↑ for impossible or ↗ for backside shove-it. |
 | Flip | Swipe on the right at takeoff or in the air. → kickflip, ↓ heelflip, ← double heelflip, ↘ 360 hardflip, ↙ 360 inward heel. |
 | Grab | In the air, hold a right-thumb drag ↖ for Melon, ↑ for Nosegrab or ↗ for Indy. |
 | Spin | Drag horizontally on the left in the air. Lift or center to stop. |

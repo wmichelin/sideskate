@@ -6,17 +6,18 @@ enum Stance { RIDE, REVERT, MANUAL }
 enum Grab { MELON, NOSEGRAB, INDY }
 const GRAB_NAMES := ["Melon", "Nosegrab", "Indy"]
 enum Kind { OLLIE, KICKFLIP, TRE_FLIP, DOUBLE_KICKFLIP, HEELFLIP, DOUBLE_HEELFLIP,
-	LASER_FLIP, HARD_FLIP_360, INWARD_HEEL_360 }
+	LASER_FLIP, HARD_FLIP_360, INWARD_HEEL_360, FS_SHOVE, IMPOSSIBLE, BS_SHOVE }
 const NAMES := ["Ollie", "Kickflip", "Tre flip", "Double kickflip", "Heelflip",
-	"Double heelflip", "Laser flip", "360 hardflip", "360 inward heel"]
-const POINTS := [50, 100, 250, 300, 100, 300, 250, 250, 250]
-# Clockwise from up in screen space.
+	"Double heelflip", "Laser flip", "360 hardflip", "360 inward heel",
+	"Frontside shove-it", "Impossible", "Backside shove-it"]
+const POINTS := [50, 100, 250, 300, 100, 300, 250, 250, 250, 150, 300, 150]
+# All recorded swipe kinds, including keyboard flips.
 const SWIPES := [Kind.KICKFLIP, Kind.TRE_FLIP, Kind.DOUBLE_KICKFLIP, Kind.HARD_FLIP_360,
-	Kind.HEELFLIP, Kind.INWARD_HEEL_360, Kind.DOUBLE_HEELFLIP, Kind.LASER_FLIP]
-# Ground swipes and aerial releases share the lower half. Upper holds
-# never enqueue a flip, including when the thumb lifts between ticks.
-const TOUCH_FLIPS := [-1, -1, Kind.KICKFLIP, Kind.HARD_FLIP_360,
-	Kind.HEELFLIP, Kind.INWARD_HEEL_360, Kind.DOUBLE_HEELFLIP, -1]
+	Kind.HEELFLIP, Kind.INWARD_HEEL_360, Kind.DOUBLE_HEELFLIP, Kind.LASER_FLIP,
+	Kind.FS_SHOVE, Kind.IMPOSSIBLE, Kind.BS_SHOVE]
+# Clockwise from up. Only flat and rail takeoffs use the upper sectors.
+const TOUCH_FLIPS := [Kind.IMPOSSIBLE, Kind.BS_SHOVE, Kind.KICKFLIP, Kind.HARD_FLIP_360,
+	Kind.HEELFLIP, Kind.INWARD_HEEL_360, Kind.DOUBLE_HEELFLIP, Kind.FS_SHOVE]
 const SWIPE_DURATION := 0.40
 const MIN_SWIPE_AIR := 0.16
 const NONE := -1

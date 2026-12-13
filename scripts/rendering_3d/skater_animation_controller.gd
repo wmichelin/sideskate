@@ -11,7 +11,10 @@ const KICKFLIP := &"kickflip"
 const HEELFLIP := &"heelflip"
 const SCOOP_FLIP := &"scoop_flip"
 const SCOOP_HEEL := &"scoop_heel"
-const FLIPS := [KICKFLIP, HEELFLIP, SCOOP_FLIP, SCOOP_HEEL]
+const FS_SHOVE := &"fs_shove"
+const BS_SHOVE := &"bs_shove"
+const IMPOSSIBLE := &"impossible"
+const FLIPS := [KICKFLIP, HEELFLIP, SCOOP_FLIP, SCOOP_HEEL, FS_SHOVE, BS_SHOVE, IMPOSSIBLE]
 const HEAVY_LAND := &"heavy_landing"
 const HEAVY_SPEED := 825.0
 const AIR := &"airborne"
@@ -26,6 +29,8 @@ const MIN_SNAP_SPEED := TrickRun.MIN_SNAP_SPEED
 
 var _trick := TrickRun.NONE
 var _flip_progress := 0.0
+var _reversed := false
+var _caught_shove := false
 
 var pose_name: StringName = &""
 var elapsed: float = 0.0
@@ -50,6 +55,9 @@ func configure(player: AnimationPlayer) -> bool:
 
 
 func reset() -> void:
+	_reversed = false
+	_caught_shove = false
+	_flip_progress = 0.0
 	pose_name = &""
 	_was_airborne = false
 	_previous_vertical_speed = 0.0
@@ -63,6 +71,13 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 		tricks: TrickRun = null, preparing_manual := false) -> void:
 	if _player == null:
 		return
+	# Swap the painted ends exactly once at the catch, even when a grab
+	# immediately takes over the pose or the player chains another flip.
+	var caught := tricks != null and tricks.active in [TrickRun.Kind.FS_SHOVE, TrickRun.Kind.BS_SHOVE] \
+			and tricks.progress >= TrickRun.CATCH
+	if caught and not _caught_shove:
+		_reversed = not _reversed
+	_caught_shove = caught
 	if falling:
 		_transition(FALL, 0.06)
 	elif airborne:
@@ -107,7 +122,7 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 		OLLIE:
 			# The front-foot slide and leveling motion finish at the physical apex.
 			_sample_progress(1.0 - vertical_velocity / _ollie_launch_speed)
-		KICKFLIP, HEELFLIP, SCOOP_FLIP, SCOOP_HEEL:
+		KICKFLIP, HEELFLIP, SCOOP_FLIP, SCOOP_HEEL, FS_SHOVE, BS_SHOVE, IMPOSSIBLE:
 			# A follow-up flick seeks back into the clip, even for the same trick.
 			_trick = tricks.active
 			_flip_progress = tricks.progress
@@ -124,6 +139,12 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 
 static func _flip_clip(kind: int) -> StringName:
 	match kind:
+		TrickRun.Kind.FS_SHOVE:
+			return FS_SHOVE
+		TrickRun.Kind.BS_SHOVE:
+			return BS_SHOVE
+		TrickRun.Kind.IMPOSSIBLE:
+			return IMPOSSIBLE
 		TrickRun.Kind.HEELFLIP, TrickRun.Kind.DOUBLE_HEELFLIP:
 			return HEELFLIP
 		TrickRun.Kind.LASER_FLIP, TrickRun.Kind.INWARD_HEEL_360:
@@ -134,8 +155,13 @@ static func _flip_clip(kind: int) -> StringName:
 
 
 func board_rotation(authored: Basis) -> Basis:
-	if pose_name not in FLIPS:
-		return authored
+	var facing := Basis(Vector3.UP, PI) if _reversed else Basis.IDENTITY
+	if pose_name not in FLIPS or _caught_shove:
+		return authored * facing
+	if pose_name in [FS_SHOVE, BS_SHOVE]:
+		# Positive yaw sends the tail toward the toes in regular stance.
+		var half_turn := PI * smoothstep(0.10, 0.65, _flip_progress)
+		return Basis(Vector3.UP, half_turn if pose_name == FS_SHOVE else -half_turn) * authored * facing
 	# The clip flicks at frame 12 and finishes its roll at frame 41 of 60.
 	var turn := TAU * smoothstep(12.0 / 60.0, 41.0 / 60.0, _flip_progress)
 	# The baked pose already rolls one kickflip. Add two turns to reverse
@@ -154,7 +180,7 @@ func board_rotation(authored: Basis) -> Basis:
 			yaw = 1
 		TrickRun.Kind.LASER_FLIP, TrickRun.Kind.HARD_FLIP_360:
 			yaw = -1
-	return Basis(Vector3.UP, yaw * turn) * authored * Basis(Vector3.RIGHT, roll * turn)
+	return Basis(Vector3.UP, yaw * turn) * authored * Basis(Vector3.RIGHT, roll * turn) * facing
 
 
 func _sample_progress(fraction: float) -> void:

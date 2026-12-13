@@ -272,6 +272,8 @@ func airborne_flip_rotations() -> bool:
 		var roll := 0.0
 		var yaw := 0.0
 		var deck := Basis.IDENTITY
+		var pitch := 0.0
+		var wrap := 0.0
 		for tick in 70:
 			var flip: bool = tick == 24 and kind != TrickRun.Kind.OLLIE
 			sim.set_input(Vector2.ZERO, false, false, tick < 16, tick == 16,
@@ -283,11 +285,26 @@ func airborne_flip_rotations() -> bool:
 					sim.ollie_just_popped, false, sim.state.velocity.z, sim.tricks)
 			sim.ollie_just_popped = false
 			deck = controller.board_rotation(Skateboard.marker_rotation(skeleton, marker))
+			if kind == TrickRun.Kind.IMPOSSIBLE:
+				pitch += angle_difference(pitch, atan2(deck.x.y, deck.x.x))
+				wrap = maxf(wrap, skeleton.get_bone_global_pose(marker).origin.z)
+				continue
 			# Remove the shove and nose pitch to measure rotation around the long axis.
 			yaw += angle_difference(yaw, atan2(-deck.x.z, deck.x.x))
 			var level := Basis(Vector3.UP, -yaw) * deck
 			var normal := Quaternion(level.x.normalized(), Vector3.RIGHT) * level.y
 			roll += angle_difference(roll, atan2(normal.z, normal.y))
+		if kind == TrickRun.Kind.IMPOSSIBLE:
+			ok = _check(absf(pitch - TAU) < 0.08 and wrap > 0.25 and deck.y.y > 0.99,
+					"Impossible must wrap forward of the rear shin once and finish level") and ok
+			continue
+		if kind in [TrickRun.Kind.FS_SHOVE, TrickRun.Kind.BS_SHOVE]:
+			var expected := PI if kind == TrickRun.Kind.FS_SHOVE else -PI
+			controller.tick(DT, false, false, 0, false, false, 0)
+			ok = _check(absf(yaw - expected) < 0.08 and absf(roll) < 0.08 and deck.y.y > 0.99
+					and controller.board_rotation(Basis.IDENTITY).x.x < -0.99,
+					"Shove-it must turn 180 degrees and keep the nose swapped after landing") and ok
+			continue
 		var rolls: int = [0, 1, 1, 2, -1, -2, -1, 1, -1][kind]
 		var turns: int = [0, 0, 1, 0, 0, 0, -1, -1, 1][kind]
 		ok = _check(absf(roll + TAU * rolls) < 0.08 and absf(yaw - TAU * turns) < 0.08
