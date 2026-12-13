@@ -31,6 +31,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	for button in [_retry, _next_park]:
+		button.add_to_group("lesson_buttons")
 		button.add_theme_font_override("font", UiChrome.BOLD)
 		button.add_theme_stylebox_override("hover", UiChrome.button_style(UiChrome.GOLD, UiChrome.GOLD))
 		button.add_theme_color_override("font_hover_color", UiChrome.INK)
@@ -99,8 +100,8 @@ func _physics_process(_delta: float) -> void:
 	var touch := _touch.is_overlay_active()
 	if touch != _touch_layout:
 		_size_controls(touch)
-	var pop := "Ollie" if touch else ("Cross" if GameSession.using_gamepad else "Space")
-	var transfer := "Transfer" if touch else ("R2" if GameSession.using_gamepad else "T")
+	var pop := "the right side" if touch else ("Cross" if GameSession.using_gamepad else "Space")
+	var transfer := "two fingers on the right" if touch else ("R2" if GameSession.using_gamepad else "T")
 	_retry.text = "Retry" if touch else ("Retry · Select" if GameSession.using_gamepad else "Retry · Backspace")
 	if _holding_finish or _settle_ticks > 0:
 		# A fresh steering or ollie press returns to practice in this park.
@@ -139,20 +140,6 @@ func _physics_process(_delta: float) -> void:
 	else:
 		_touch.show_lesson([TouchControls.Lesson.WARM_UP, TouchControls.Lesson.RAIL, TouchControls.Lesson.AIR_OUT][maxi(0, step - 2)])
 	_update_steps(step)
-	if touch:
-		var demo := &""
-		if not _finished and not sim.state.falling:
-			if warm_up:
-				if not sim.state.is_airborne():
-					demo = [&"hold", &"up", &"pair"][_warm_step]
-				elif _warm_step == 2 and sim.tricks.chain == [TrickRun.Kind.KICKFLIP]:
-					demo = &"down"
-			elif practice:
-				if sim.rail_line.phase in [RailLine.Phase.APPROACH, RailLine.Phase.POPPED]:
-					demo = &"hold"
-			elif _crossing in [Crossing.APPROACH, Crossing.AIR_OUT]:
-				demo = &"transfer" if sim.state.position.x < _markings.release_x else &"catch"
-		_touch.demonstrate(demo)
 
 
 func _update_steps(step: int) -> void:
@@ -193,7 +180,7 @@ func _show_warm_up(sim: PlayerSim, pop: String, touch: bool) -> void:
 		_hint.text = "Next, catch the rail."
 	elif _warm_step == 2:
 		_title.text = "Kickflip landed  ·  Link two flips"
-		_hint.text = "Charge, swipe up, then swipe down in air." if touch else "Release Cross and tap Square twice in the air."
+		_hint.text = "On the right, swipe up, then down in air." if touch else "Release Cross and tap Square twice in the air."
 		if keyboard:
 			_hint.text = "Hold Space, tap 1, release Space, then tap 2 in air."
 			if airborne:
@@ -201,10 +188,10 @@ func _show_warm_up(sim: PlayerSim, pop: String, touch: bool) -> void:
 		if airborne and run.active > TrickRun.Kind.OLLIE:
 			_title.text = " + ".join(run.combo().names)
 			_hint.text = "Coast to land." if run.chain.size() >= 2 or run.queued != TrickRun.NONE else (
-					"Swipe down on Flip now." if touch else ("Tap 2 for a heelflip now." if keyboard else "Tap Square again now."))
+					"Swipe down on the right now." if touch else ("Tap 2 for a heelflip now." if keyboard else "Tap Square again now."))
 	elif _warm_step == 1:
 		_title.text = "Ollie landed  ·  Try a kickflip"
-		_hint.text = "Charge Ollie, then swipe up to release." if touch else "Release Cross, then tap Square in the air."
+		_hint.text = "Hold on the right, then swipe up." if touch else "Release Cross, then tap Square in the air."
 		if keyboard:
 			_hint.text = "Hold Space, tap 1, then release Space."
 			if airborne:
@@ -223,7 +210,7 @@ func _show_warm_up(sim: PlayerSim, pop: String, touch: bool) -> void:
 		_hint.text = "Lift without swiping." if touch else "Release %s to jump. Let the board land." % pop
 	else:
 		_title.text = "Hold a little longer" if _tried_jump else "Your first ollie"
-		_hint.text = "Hold %s to roll and fill the gold bar." % pop
+		_hint.text = "Hold %s to fill the gold bar." % pop
 
 
 func _show_tutorial(sim: PlayerSim, pop: String) -> void:
@@ -285,7 +272,7 @@ func _show_crossing(sim: PlayerSim, transfer: String, touch: bool) -> void:
 	var steer := "Push right" if GameSession.using_gamepad else "Skate right with D"
 	var release := "Center the stick" if GameSession.using_gamepad else "Release D"
 	if touch:
-		steer = "Press →"
+		steer = "Drag right on the left half"
 		release = "Lift your left thumb"
 	# Follow the actual air-out and transfer. Reaching the other side by a
 	# fly-out or a deck ride-off does not demonstrate this lesson.

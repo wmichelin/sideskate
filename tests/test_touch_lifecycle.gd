@@ -10,7 +10,7 @@ var _old_accumulated: bool
 
 
 func cases() -> Array:
-	return ["safe_area_respects_letterboxing", "pause_cancels_and_resumes", "touch_restores_after_gamepad", "cancel_preserves_physical_input", "focus_and_visibility_cancel", "teardown_releases_owned_actions",
+	return ["floating_halves", "safe_area_respects_letterboxing", "pause_cancels_and_resumes", "touch_restores_after_gamepad", "cancel_preserves_physical_input", "focus_and_visibility_cancel", "teardown_releases_owned_actions",
 		"trick_buttons_accept_independent_holds", "trick_input_cancels_on_focus_loss",
 		"swipe_from_ollie", "slide_respects_lesson_and_other_fingers", "steering_keeps_first_finger",
 		"second_controller_steers_and_ollies"]
@@ -52,10 +52,18 @@ func _check(ok: bool, message: String) -> bool:
 	return ok
 
 
+# Fixed test contacts, independent of the controls being drawn.
+func _point(control: String) -> Vector2:
+	match control:
+		"Steering": return Vector2(270, 290)
+		"TrickButton": return Vector2(872, 402)
+		"TransferButton": return Vector2(872, 200)
+	return _touch.get_node("%PauseButton").get_global_rect().get_center()
+
+
 func _finger(control: String, down: bool, index: int = 0, offset := Vector2.ZERO) -> void:
-	var node := _touch.get_node("%" + control) as Control
 	var event := InputEventScreenTouch.new()
-	event.position = node.get_global_rect().get_center() + offset
+	event.position = _point(control) + offset
 	event.pressed = down
 	event.index = index
 	Input.parse_input_event(event)
@@ -63,9 +71,8 @@ func _finger(control: String, down: bool, index: int = 0, offset := Vector2.ZERO
 
 
 func _drag(control: String, index: int, offset := Vector2.ZERO) -> void:
-	var node := _touch.get_node("%" + control) as Control
 	var event := InputEventScreenDrag.new()
-	event.position = node.get_global_rect().get_center() + offset
+	event.position = _point(control) + offset
 	event.index = index
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
@@ -90,7 +97,8 @@ func _pad(down: bool) -> void:
 
 func pause_cancels_and_resumes() -> bool:
 	_setup()
-	_finger("Steering", true, 0, Vector2(100, 0))
+	_finger("Steering", true, 0)
+	_drag("Steering", 0, Vector2(100, 0))
 	var ok := _check(Input.get_action_strength("stick_right") > 0.5, "Real touch must steer right")
 	_finger("TrickButton", true, 1)
 	ok = _check(Input.is_action_pressed("ollie"), "Second finger must hold ollie while steering") and ok
@@ -104,7 +112,8 @@ func pause_cancels_and_resumes() -> bool:
 	ok = _check(not Input.is_action_pressed("stick_right") and not Input.is_action_pressed("ollie"), "Pausing must cancel held virtual actions before resume") and ok
 	_pause.close_pause()
 	_touch._process(0.0)
-	_finger("Steering", true, 0, Vector2(100, 0))
+	_finger("Steering", true, 0)
+	_drag("Steering", 0, Vector2(100, 0))
 	ok = _check(Input.get_action_strength("stick_right") > 0.5, "Fresh touch must work after resume") and ok
 	_finger("Steering", false)
 	_teardown()
@@ -118,7 +127,8 @@ func touch_restores_after_gamepad() -> bool:
 	_pad(true)
 	var ok := _check(not _touch.is_overlay_active(), "Controller input must hide touch controls")
 	_pad(false)
-	_finger("Steering", true, 0, Vector2(100, 0))
+	_finger("Steering", true, 0)
+	_drag("Steering", 0, Vector2(100, 0))
 	ok = _check(_touch.is_overlay_active() and Input.get_action_strength("stick_right") > 0.5, "Deliberate touch must restore controls after gamepad use") and ok
 	_finger("Steering", false)
 	_teardown()
@@ -128,10 +138,12 @@ func touch_restores_after_gamepad() -> bool:
 func cancel_preserves_physical_input() -> bool:
 	_setup()
 	_key(true)
-	_finger("Steering", true, 0, Vector2(100, 0))
+	_finger("Steering", true, 0)
+	_drag("Steering", 0, Vector2(100, 0))
 	_finger("Steering", false)
 	var ok := _check(Input.is_action_pressed("move_right"), "Touch release must preserve held keyboard action on the same axis")
-	_finger("Steering", true, 0, Vector2(100, 0))
+	_finger("Steering", true, 0)
+	_drag("Steering", 0, Vector2(100, 0))
 	_finger("TrickButton", true, 1)
 	_touch._joypad_hide_armed_msec = 0
 	_pad(true)
@@ -147,7 +159,8 @@ func cancel_preserves_physical_input() -> bool:
 
 func focus_and_visibility_cancel() -> bool:
 	_setup()
-	_finger("Steering", true, 0, Vector2(100, 0))
+	_finger("Steering", true, 0)
+	_drag("Steering", 0, Vector2(100, 0))
 	_touch.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
 	var ok := _check(not Input.is_action_pressed("stick_right"), "Focus loss must release touch movement")
 	_finger("Steering", true, 1, Vector2(100, 0))
@@ -166,8 +179,10 @@ func focus_and_visibility_cancel() -> bool:
 func teardown_releases_owned_actions() -> bool:
 	_setup()
 	_key(true)
-	_finger("Steering", true, 0, Vector2(100, 0))
+	_finger("Steering", true, 0)
+	_drag("Steering", 0, Vector2(100, 0))
 	_touch.show_lesson(TouchControls.Lesson.AIR_OUT)
+	_finger("TrickButton", true, 2)
 	_finger("TransferButton", true, 1)
 	var held := Input.is_action_pressed("transfer")
 	_host.remove_child(_touch)
@@ -179,9 +194,10 @@ func teardown_releases_owned_actions() -> bool:
 
 func trick_buttons_accept_independent_holds() -> bool:
 	_setup()
-	_finger("Steering", true, 0, Vector2(100, 0))
-	_finger("TransferButton", true, 1)
+	_finger("Steering", true, 0)
+	_drag("Steering", 0, Vector2(100, 0))
 	_finger("TrickButton", true, 2)
+	_finger("TransferButton", true, 1)
 	var ok := _check(Input.get_axis("stick_left", "stick_right") > 0.5
 		and Input.is_action_pressed("transfer") and Input.is_action_pressed("ollie"),
 		"Independent fingers must steer, charge an ollie and hold transfer")
@@ -214,6 +230,7 @@ func trick_input_cancels_on_focus_loss() -> bool:
 	_finger("TrickButton", false, 0)
 	_finger("TransferButton", false, 1)
 	_touch.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	_finger("TrickButton", true, 0)
 	_finger("TransferButton", true, 1)
 	ok = _check(Input.is_action_pressed("transfer"), "A fresh transfer touch must work after focus returns") and ok
 	_finger("TransferButton", false, 1)
@@ -223,7 +240,8 @@ func trick_input_cancels_on_focus_loss() -> bool:
 
 func swipe_from_ollie() -> bool:
 	_setup()
-	_finger("Steering", true, 0, Vector2(100, 0))
+	_finger("Steering", true, 0)
+	_drag("Steering", 0, Vector2(100, 0))
 	_finger("TrickButton", true, 1)
 	_drag("TrickButton", 1, Vector2(45, 10))
 	_drag("TransferButton", 1, Vector2(0, 50))
@@ -261,7 +279,7 @@ func slide_respects_lesson_and_other_fingers() -> bool:
 	_finger("TransferButton", false, 1)
 	ok = _check(not Input.is_action_pressed("transfer") and not Input.is_action_pressed("ollie")
 			and not _touch.get_node("%TransferButton").visible and _touch.consume_swipe() == TrickRun.NONE,
-			"Only the round button is active in the rail lesson") and ok
+			"Only Ollie is active in the rail lesson") and ok
 	_finger("TransferButton", false, 2)
 	_teardown()
 	return ok
@@ -269,7 +287,8 @@ func slide_respects_lesson_and_other_fingers() -> bool:
 
 func steering_keeps_first_finger() -> bool:
 	_setup()
-	_finger("Steering", true, 0, Vector2(100, 55))
+	_finger("Steering", true, 0, Vector2(0, 55))
+	_drag("Steering", 0, Vector2(100, 55))
 	_finger("Steering", true, 1, Vector2(-100, 0))
 	_finger("Steering", false, 1)
 	var ok := _check(Input.get_action_strength("stick_right") > 0.5 and not Input.is_action_pressed("move_up"),
@@ -282,7 +301,7 @@ func steering_keeps_first_finger() -> bool:
 			"A centered drag retains depth relative to the initial contact") and ok
 	_drag("Steering", 0, Vector2(-100, 55))
 	ok = _check(Input.is_action_pressed("stick_left") and not Input.is_action_pressed("move_up"),
-			"Crossing the strip reverses steering without lifting") and ok
+			"Crossing the origin reverses steering without lifting") and ok
 	_finger("Steering", false, 0)
 	_teardown()
 	return ok
@@ -323,3 +342,28 @@ func safe_area_respects_letterboxing() -> bool:
 	var unavailable := TouchControls._safe_rect(canvas, screen, Rect2())
 	return _check(inside == Rect2(0, 0, 1280, 700) and notch == Rect2(20, 0, 1240, 720)
 			and unavailable == canvas, "Only insets overlapping the game move touch controls")
+
+
+func floating_halves() -> bool:
+	_setup()
+	var pad := _touch._root
+	var ok := _check(not pad.trick.visible and not pad.steering.visible and not pad.transfer_button.visible,
+			"Idle gameplay has no thumb markers")
+	for point in [Vector2(2, 333), Vector2(625, 53), Vector2(400, 707)]:
+		var other: Vector2 = Vector2(1280, 720) - point
+		_finger("Steering", true, 0, point - _point("Steering"))
+		_finger("TrickButton", true, 1, other - _point("TrickButton"))
+		ok = _check(pad.steering.visible and pad.trick.visible and pad.direction == Vector2.ZERO
+			and pad.steering.get_global_rect().get_center() == point
+			and pad.trick.get_global_rect().get_center() == other and Input.is_action_pressed("ollie"),
+			"Each thumb lands at a neutral local origin") and ok
+		_drag("Steering", 0, Vector2(900, point.y) - _point("Steering"))
+		_drag("TrickButton", 1, Vector2(200, other.y) - _point("TrickButton"))
+		ok = _check(Input.is_action_pressed("stick_right") and _touch.aimed_trick() == TrickRun.Kind.DOUBLE_HEELFLIP,
+			"Crossing halves must retain independent ownership") and ok
+		_finger("TrickButton", false, 1, Vector2(200, other.y) - _point("TrickButton"))
+		_finger("Steering", false)
+		ok = _check(not pad.trick.visible and not pad.steering.visible and pad.direction == Vector2.ZERO
+			and _touch.consume_swipe() == TrickRun.Kind.DOUBLE_HEELFLIP, "Lifts clear only the active contacts") and ok
+	_teardown()
+	return ok

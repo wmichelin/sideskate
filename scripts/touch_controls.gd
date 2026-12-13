@@ -25,22 +25,23 @@ var _window_focused: bool = true
 ## Ignore phantom gamepad noise briefly after the overlay appears (common on mobile Web).
 var _joypad_hide_armed_msec: int = 0
 var _steering_finger := NO_FINGER
-var _steering_start_y := 0.0
+var _steering_start := Vector2.ZERO
 var _trick_finger := NO_FINGER
 var _trick_start := Vector2.ZERO
 var _swipe := TrickRun.NONE
 var _transfer_finger := NO_FINGER
+var _transfer_gesture := false
+var _cancel_release := false
 ## Only actions currently held by this overlay.
 var _held_actions: Dictionary[StringName, bool] = {}
 enum Lesson { NONE, WARM_UP, RAIL, AIR_OUT }
 var _lesson := Lesson.NONE
 
 
-## Horizontal presses steer immediately. Depth is relative to the initial
-## contact so a low or high press still starts on a straight line.
-static func steering_input(x_from_center: float, drag_y: float) -> Vector2:
-	var x := signf(x_from_center) * clampf((absf(x_from_center) - 36.0) / 42.0, 0.0, 1.0)
-	var y := signf(drag_y) * clampf((absf(drag_y) - 24.0) / 64.0, 0.0, 1.0)
+## Both axes start at rest wherever the left thumb lands.
+static func steering_input(dx: float, dy: float) -> Vector2:
+	var x := signf(dx) * clampf((absf(dx) - 12.0) / 52.0, 0.0, 1.0)
+	var y := signf(dy) * clampf((absf(dy) - 18.0) / 56.0, 0.0, 1.0)
 	return Vector2(x, y)
 
 
@@ -84,12 +85,12 @@ func _physics_process(_delta: float) -> void:
 	if sim == null:
 		return
 	var airborne := sim.state.is_airborne()
-	_root.set_airborne(airborne, not sim.model.rails.is_empty())
+	_root.set_airborne(airborne)
+	if _transfer_finger == NO_FINGER and sim.state.is_grounded():
+		_transfer_gesture = false
 	var held := _trick_finger != NO_FINGER
 	var flip := _root.swipes_enabled and sim.tricks.can_swipe(sim.state, sim.query)
 	_root.set_primary(&"flip" if flip else &"ollie", held, sim.ollie_charge if held else 0.0)
-	_root.transfer_button.visible = _lesson == Lesson.AIR_OUT or (
-			_lesson == Lesson.NONE and not sim.model.pipes.is_empty())
 
 
 func _input(event: InputEvent) -> void:
@@ -134,9 +135,12 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 	if canceled or not down:
 		if index == _steering_finger:
 			_steering_finger = NO_FINGER
+			_root.steering.hide()
 			_steer(Vector2.ZERO)
 		elif index == _trick_finger:
-			if not canceled:
+			if canceled or _transfer_gesture:
+				_cancel_release = true
+			else:
 				_aim_swipe(pos)
 				_swipe = aimed_trick()
 			_release_trick()
@@ -145,27 +149,40 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 		else:
 			return false
 		return true
-	if _steering_finger == NO_FINGER and _root.steering.get_global_rect().has_point(pos):
-		_steering_finger = index
-		_steering_start_y = pos.y
-		return _drag(index, pos)
-	if _transfer_finger == NO_FINGER and _root.transfer_button.visible and _root.transfer_button.get_global_rect().has_point(pos):
-		_press_transfer(index)
+	# The pause and tutorial buttons keep normal GUI routing. Once captured,
+	# a finger can cross UI or the midpoint without changing ownership.
+	var bounds := get_viewport().get_visible_rect()
+	if not bounds.has_point(pos) or _root.pause.get_global_rect().has_point(pos):
+		return false
+	for button: Button in get_tree().get_nodes_in_group("lesson_buttons"):
+		if button.is_visible_in_tree() and button.get_global_rect().has_point(pos):
+			return false
+	if pos.x < bounds.get_center().x:
+		if _steering_finger == NO_FINGER:
+			_steering_finger = index
+			_steering_start = pos
+			_root.show_at(_root.steering, pos)
 		return true
-	if _trick_finger == NO_FINGER and _root.trick.visible and _root.trick.get_global_rect().has_point(pos):
+	if _trick_finger == NO_FINGER:
 		_trick_finger = index
 		_trick_start = pos
+		_transfer_gesture = false
+		_root.show_at(_root.trick, pos)
 		_root.set_primary(_root.primary, true, 0.0)
-		# A hold through landing starts charging on contact.
 		_set_action(&"ollie", true)
-		return true
-	return false
+	elif _transfer_finger == NO_FINGER and _lesson in [Lesson.NONE, Lesson.AIR_OUT]:
+		_transfer_gesture = true
+		_root.set_sector(-1)
+		_root.show_at(_root.transfer_button, pos)
+		_transfer_finger = index
+		_set_action(&"transfer", true)
+	return true
 
 
 func _drag(index: int, pos: Vector2) -> bool:
 	if index == _steering_finger:
-		var center := _root.steering.get_global_rect().get_center()
-		_steer(steering_input(pos.x - center.x, pos.y - _steering_start_y))
+		var drag := pos - _steering_start
+		_steer(steering_input(drag.x, drag.y))
 		return true
 	if index != _trick_finger:
 		return index == _transfer_finger
@@ -175,7 +192,7 @@ func _drag(index: int, pos: Vector2) -> bool:
 
 func _aim_swipe(pos: Vector2) -> void:
 	var offset := pos - _trick_start
-	if _root.swipes_enabled and offset.length() >= FLIP_SWIPE:
+	if not _transfer_gesture and _root.swipes_enabled and offset.length() >= FLIP_SWIPE:
 		# Retain the last deliberate direction through lift jitter.
 		_root.set_sector(posmod(roundi(Vector2.UP.angle_to(offset) / (TAU / 8.0)), 8))
 
@@ -190,27 +207,25 @@ func consume_swipe() -> int:
 	return result
 
 
+## Releasing a two-finger transfer or losing focus must not pop the stored charge.
+func consume_cancel_release() -> bool:
+	var result := _cancel_release
+	_cancel_release = false
+	return result
+
+
 func _release_trick() -> void:
+	_root.trick.hide()
 	_trick_finger = NO_FINGER
 	_root.set_sector(-1)
 	_set_action(&"ollie", false)
 	_root.set_primary(_root.primary, false, 0.0)
 
 
-func _press_transfer(index: int) -> void:
-	_transfer_finger = index
-	_root.set_transfer(true)
-	_set_action(&"transfer", true)
-
-
 func _release_transfer() -> void:
 	_transfer_finger = NO_FINGER
 	_set_action(&"transfer", false)
-	_root.set_transfer(false)
-
-
-func demonstrate(gesture: StringName) -> void:
-	_root.demonstrate(gesture)
+	_root.transfer_button.hide()
 
 
 func show_lesson(lesson: Lesson) -> void:
@@ -221,8 +236,6 @@ func show_lesson(lesson: Lesson) -> void:
 	_root.swipes_enabled = lesson in [Lesson.NONE, Lesson.WARM_UP]
 	_release_trick()
 	_release_transfer()
-	_root.trick.visible = lesson != Lesson.AIR_OUT
-	_root.transfer_button.visible = lesson == Lesson.AIR_OUT
 
 
 func is_overlay_active() -> bool:
@@ -336,8 +349,10 @@ func _clear_all_actions() -> void:
 	_swipe = TrickRun.NONE
 	if _steering_finger != NO_FINGER:
 		_steering_finger = NO_FINGER
+		_root.steering.hide()
 		_steer(Vector2.ZERO)
 	if _trick_finger != NO_FINGER:
+		_cancel_release = true
 		_release_trick()
 	if _transfer_finger != NO_FINGER:
 		_release_transfer()

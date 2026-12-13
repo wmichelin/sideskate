@@ -32,9 +32,7 @@ then tap **2** in the air for a kickflip into a heelflip. Tap **1** again instea
 to repeat the kickflip. Skip the number for a plain ollie. Press **Esc** and
 choose **Controls** to see all eight keys.
 
-On touch, hold **Ollie** and lift straight off for a plain jump. Swipe off it
-to flip on takeoff. Swipe the same button again in midair to repeat or switch
-tricks. An up swipe followed by a down swipe lands a kickflip and a heelflip.
+On touch, drag anywhere on the **left half** to steer or spin. Hold anywhere on the **right half** to charge Ollie. Lift to jump or swipe to flip. Repeat in the air to chain tricks. Hold through landing for a manual or over a rail to grind. Hold two fingers on the right to transfer.
 
 | Key | Swipe | Trick | Key | Swipe | Trick |
 |---|---|---|---|---|---|
@@ -49,13 +47,13 @@ Choose **Tutorial** to learn at your own pace.
 
 1. **Ollie.** Hold Ollie until the bar fills, then lift without swiping and land on the flat.
 2. **Flip.** Charge again and swipe up to release into a kickflip.
-3. **Combo.** Swipe up on Ollie, then swipe down on Flip before landing.
+3. **Combo.** Swipe up on the right, then swipe down before landing.
    On keyboard, tap 1 while charging and 2 after release. On gamepad, release Cross and tap Square twice in the air.
 4. **Grind the rail.** Hold Ollie to roll and charge. At the gold stripes, release
-   Ollie, then hold the same button again in the air. Keep holding to ride to
+   Ollie, then hold again in the air. Keep holding to ride to
    the end. Release after the rail ends and coast through the green arrows.
    Select **Next · Transfer** with Enter, Square, or a tap.
-5. **Air out and transfer.** Skate right while holding Transfer (T or R2).
+5. **Air out and transfer.** Skate right while holding Transfer (T, R2 or two fingers on the right).
    At the gold stripes, release D or center the stick. The pipe launches you
    straight up. Keep holding Transfer until you cross to the green pipe.
    Holding right through the lip causes a fly-out.

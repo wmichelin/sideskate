@@ -41,12 +41,12 @@ func _ride() -> void:
 	var sim: PlayerSim = host._sim()
 	host._start_recording()
 	var guide := host.get_tree().current_scene.get_node("LineGuide") as CanvasLayer
-	var button: String = {"keyboard": "Space", "pad": "Cross", "touch": "Ollie"}[device]
+	var button: String = {"keyboard": "Space", "pad": "Cross", "touch": "the right side"}[device]
 	host._check(device + ":first_lesson", guide.visible and "1/4" in guide.get_node("%Title").text
 			and button in guide.get_node("%Hint").text and not guide.get_node("%NextPark").visible)
 	if device == "touch":
 		var controls: Node = host.get_tree().current_scene.get_node("TouchControls")
-		host._check("touch:lesson_controls", controls.get_node("%TrickButton").is_visible_in_tree()
+		host._check("touch:lesson_controls", not controls.get_node("%TrickButton").is_visible_in_tree()
 				and not controls.get_node("%TransferButton").is_visible_in_tree())
 	await host._capture(device + "-tutorial-start")
 
@@ -245,13 +245,13 @@ func _air_out() -> void:
 	var guide: CanvasLayer = host.get_tree().current_scene.get_node("LineGuide")
 	var hint := guide.get_node("%Hint") as Label
 	var next := guide.get_node("%NextPark") as Button
-	var transfer: String = {"keyboard": "T", "pad": "R2", "touch": "Transfer"}[device]
+	var transfer: String = {"keyboard": "T", "pad": "R2", "touch": "two fingers on the right"}[device]
 	if not host._check(device + ":air_out_instructions", guide.visible and transfer in hint.text
 			and "gold stripes" in hint.text and not next.visible, {"hint": hint.text}):
 		return
 	if device == "touch":
 		var controls: Node = host.get_tree().current_scene.get_node("TouchControls")
-		host._check("touch:transfer_controls", controls.get_node("%TransferButton").is_visible_in_tree()
+		host._check("touch:transfer_controls", not controls.get_node("%TransferButton").is_visible_in_tree()
 				and not controls.get_node("%TrickButton").is_visible_in_tree())
 	await host._capture(device + "-air-out-start")
 	_action("right", true)
@@ -308,11 +308,14 @@ func _action(action: String, down: bool) -> void:
 		else:
 			host._pad(JOY_BUTTON_A, down)
 	else:
-		var controls: Node = host.get_tree().current_scene.get_node("TouchControls")
-		var target: Control = controls.get_node({"right": "%Steering", "ollie": "%TrickButton",
-				"transfer": "%TransferButton"}[action])
-		_finger(target, down, {"right": 0, "ollie": 1, "transfer": 3}[action],
-				Vector2(target.size.x * 0.48, 0) if action == "right" else Vector2.ZERO)
+		if action == "right":
+			host._touch("Steering", down, 0)
+			if down:
+				host._drag_to_button("Steering", 0, Vector2.RIGHT * 100)
+		else:
+			host._touch("TrickButton", down, 1)
+			if action == "transfer":
+				host._touch("TransferButton", down, 3)
 
 
 func _finger(control: Control, down: bool, index: int, offset := Vector2.ZERO) -> void:

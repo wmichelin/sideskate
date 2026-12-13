@@ -171,6 +171,8 @@ func _physics_process(_delta: float) -> void:
 	var action_edge := Input.is_action_just_pressed("transfer")
 	var ollie_down := Input.is_action_pressed("ollie")
 	var ollie_released := Input.is_action_just_released("ollie")
+	if _touch != null and _touch.consume_cancel_release():
+		ollie_released = false
 	if _sim.state.falling or swipe != TrickRun.NONE or GameSession.using_gamepad:
 		keyboard_flips.selected = TrickRun.NONE
 	else:

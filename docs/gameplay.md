@@ -65,7 +65,7 @@ Stick → wish. Per axis:
 
 **Fly-out / deck-out:** same unlock — clear X-lock, keep rising height, seed outward free-air X from climb/air speed, and **reset surface lean upright**. Stick must be outward to accept; after unlock X is ballistic. Cross-story walls gate the height window on the connected upper lip; outward stick stays with the source-pipe climb direction.
 
-**Air spin** uses the left/right arrows, left stick or touch strip while airborne, including during transfers. Center it or lift to stop spinning. Up/down still changes depth. Steering resumes on landing. To fly out with the stick, steer outward on the approach to the lip. Keyboard and shoulder buttons still spin with **Q** / **L1** (CCW) and **E** / **R1** (CW). Spin leaves `velocity.x` unchanged. Release freezes airborne yaw. On valid contact, every angle lands and the nearest half-turn scores. The rider and board pivot together to that angle, keeping a switch stance after an odd half-turn on flat ground. Gameplay facing follows the roll. The pivot carries rotation toward the target and eases to a stop. A 90° correction takes 0.32 seconds by default, with smaller corrections finishing sooner. A quick ollie carries any unfinished turn visually without adding to the new spin score.
+**Air spin** uses the left/right arrows, left stick or left thumb while airborne, including during transfers. Center it or lift to stop spinning. Up/down still changes depth. Steering resumes on landing. To fly out with the stick, steer outward on the approach to the lip. Keyboard and shoulder buttons still spin with **Q** / **L1** (CCW) and **E** / **R1** (CW). Spin leaves `velocity.x` unchanged. Release freezes airborne yaw. On valid contact, every angle lands and the nearest half-turn scores. The rider and board pivot together to that angle, keeping a switch stance after an odd half-turn on flat ground. Gameplay facing follows the roll. The pivot carries rotation toward the target and eases to a stop. A 90° correction takes 0.32 seconds by default, with smaller corrections finishing sooner. A quick ollie carries any unfinished turn visually without adding to the new spin score.
 
 **Manual and revert.** Hold Ollie on landing to carry the combo on the trailing wheels. A pipe, ramp or wall adds a ground half-turn before the manual. Ground steering and charging still work. Release to pop again and land without holding to bank the line.
 
@@ -120,9 +120,8 @@ low-poly skater (`assets/characters/ssk_skater.glb`) on a red **nose** / blue
 `SkaterAnimationController` observes completed physics ticks and blends riding,
 charge crouch, successful ollie pop, airborne, landing and grind clips. The fall clip serves as a fallback for rigs without the crash joints.
 Holding Ollie lowers the rider into a crouch. A hold started in midair begins charging on the landing tick, including when mounting a rail. Release after landing for the next ollie.
-On touch, swipe from **Ollie** to flip on takeoff or from **Flip** during
-flight. Each swipe starts on the same round button. Aim from the initial
-touch and release at least 40 canvas units away. The eight sectors are
+On touch, swipe anywhere on the right side, starting from a fresh
+contact each time. Aim from the initial touch and release at least 40 canvas units away. The eight sectors are
 45° wide. A tap in the air leaves the current trick alone.
 
 On keyboard, hold **Space** and tap a number to select a flip for release.
@@ -216,7 +215,7 @@ Tunable sim values sync into `SimTolerances` / `PlayerSim` each physics tick. Ca
 | [`rendering_3d/fall_box_constraint.gd`](../scripts/rendering_3d/fall_box_constraint.gd) | RiderFall / BoardFall plane clamp (visual only) |
 | [`platform_caps.gd`](../scripts/platform_caps.gd) | OS feature gates (`should_show_touch_controls`) |
 | [`touch_controls.gd`](../scripts/touch_controls.gd) | Mobile steering and trick gestures |
-| [`touch_pad.gd`](../scripts/touch_pad.gd) | Draw the steering strip, action labels and charge ring |
+| [`touch_pad.gd`](../scripts/touch_pad.gd) | Draw feedback at active touch origins |
 | [`tests/runtime/gameplay_driver.gd`](../tests/runtime/gameplay_driver.gd) | Real scene/input scenarios, checkpoints, screenshots and recordings |
 | [`tests/runtime/physics_observer.gd`](../tests/runtime/physics_observer.gd) | Observe scenario state after the player's physics tick |
 | [`tools/check.sh`](../tools/check.sh) | Supervised setup, tests, gameplay, render and local Web checks |
@@ -227,15 +226,16 @@ On mobile, **Controls** in either menu lists the gestures. The tutorial limits t
 
 | Move | Gesture |
 |------|---------|
-| Steer | Hold either arrow on the left strip. Slide across to reverse. Lift or return to the center to coast. |
-| Change depth | Drag up for farther or down for nearer, relative to where you touched the strip. Start in the center to change depth alone. |
-| Ollie | Hold the round button through landing to charge the next ollie. The gold ring shows charge. Lift to jump. |
-| Flip | Swipe off **Ollie** and repeat in the air on **Flip**. ↑ kickflip, ↓ heelflip, → double kickflip, ← double heelflip, ↗ tre flip, ↖ laser flip, ↘ 360 hardflip, ↙ 360 inward heel. |
-| Spin | Hold left or right on the steering strip in the air. Lift or center to stop. |
-| Grind | Hold the same round button again in the air near a rail, even when it reads **Flip**. Lift on the rail to jump off. |
-| Transfer | Hold **Transfer** on the pipe approach or tap it when a target is available. |
+| Steer | Drag horizontally anywhere on the left. Lift or return to the starting point to coast. |
+| Change depth | Drag up for farther or down for nearer on the left. |
+| Ollie | Hold anywhere on the right to charge. Lift to jump. |
+| Flip | Swipe on the right at takeoff or in the air. ↑ kickflip, ↓ heelflip, → double kickflip, ← double heelflip, ↗ tre flip, ↖ laser flip, ↘ 360 hardflip, ↙ 360 inward heel. |
+| Spin | Drag horizontally on the left in the air. Lift or center to stop. |
+| Grind | Hold the right side in the air near a rail. Lift on the rail to jump off. |
+| Manual | Hold on the right through landing. A transition adds a revert. |
+| Transfer | Hold two fingers on the right. Lift both once the transfer begins. |
 
-The upper button shows **Transfer** in parks with pipes. The rail lesson uses just the round button and steering strip. A held action stays with its finger until release. InputMap holds have separate device ownership. The player reads each swipe once on the next physics tick. Only the simulation decides whether a trick, grind or transfer succeeds.
+Each thumb marker is centered at first contact and disappears on lift. Crossing the midpoint never hands a gesture to the other side. Pause and lesson buttons retain their normal taps. InputMap holds have separate device ownership. The player reads each swipe once on the next physics tick. Only the simulation decides whether a trick, grind or transfer succeeds.
 
 `PlatformCaps.should_show_touch_controls()` enables the overlay on native mobile and HTML5 phones and tablets. A real screen touch also enables it on desktop web. Joypad input hides it and another screen touch restores it. Pause, hiding, focus loss and scene exit clear touch holds while preserving physical inputs.
 

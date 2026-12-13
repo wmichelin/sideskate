@@ -1148,7 +1148,7 @@ func _swipe_story() -> void:
 		await _ticks(21)
 		_drag_to_button("TrickButton", 1, Vector2.UP * 65)
 		await _ticks(4)
-		# Cross the upper button without handing off to Transfer.
+		# Drag far above the origin without handing off to Transfer.
 		_drag_to_button("TransferButton", 1)
 		await _ticks(2)
 		_check(label + ":still_charging", sim.ollie_charge == 1.0 and not sim.grind_held and not sim.action_held)
@@ -1177,6 +1177,7 @@ func _touch_tricks_story() -> void:
 	var sim := _sim()
 	await _ticks(10)
 	await _capture("touch-controls")
+	_check("touch:no_idle_markers", not get_tree().current_scene.get_node("TouchControls")._root.trick.visible)
 	_touch("TrickButton", true, 1)
 	await _ticks(18)
 	_touch("TrickButton", false, 1)
@@ -1193,7 +1194,7 @@ func _touch_tricks_story() -> void:
 	_check("touch:swipe_to_flip", sim.state.is_airborne() and sim.tricks.active == TrickRun.Kind.KICKFLIP, _snapshot())
 	var touch := get_tree().current_scene.get_node("TouchControls") as TouchControls
 	var pad := touch._root
-	_check("touch:can_repeat", pad.trick.visible and pad.primary == &"flip", _snapshot())
+	_check("touch:can_repeat", not pad.trick.visible and pad.primary == &"flip", _snapshot())
 	_touch("TrickButton", true, 1)
 	var landed := await _until(func(): return sim.state.is_grounded(), 90)
 	_check("touch:flip_lands", landed and sim.tricks.landed == TrickRun.Kind.KICKFLIP, _snapshot())
@@ -1204,7 +1205,7 @@ func _touch_tricks_story() -> void:
 	_touch("TrickButton", false, 1)
 	await _ticks(4)
 	_check("touch:next_ollie", sim.state.is_airborne() and pad.primary == &"flip", _snapshot())
-	# Hold the button while it still says Flip. A hold through landing must
+	# Hold on the right while a flip is available. A hold through landing must
 	# become the next charge without a new press or a kickflip on release.
 	_touch("TrickButton", true, 1)
 	landed = await _until(func(): return sim.state.is_grounded(), 90)
@@ -1259,12 +1260,14 @@ func _touch_tricks_story() -> void:
 		var direction := 1.0 if button == "spin-left" else -1.0
 		_touch("TrickButton", false, 1)
 		await _ticks(3)
-		_touch("Steering", true, 0, Vector2(-direction * 105, 0))
+		_touch("Steering", true, 0)
+		_drag_to_button("Steering", 0, Vector2(-direction * 105, 0))
 		_touch("TrickButton", true, 1)
 		_drag_to_button("TrickButton", 1, Vector2(0, -direction * 70))
 		_touch("TrickButton", false, 1, Vector2(0, -direction * 80))
 		await _ticks(2)
 		var kind := TrickRun.Kind.KICKFLIP if direction > 0 else TrickRun.Kind.HEELFLIP
+		await _capture("touch-" + button + "-steer")
 		_check("touch:" + button + ":flip", sim.tricks.active == kind and sim.last_wish == Vector2.ZERO, _snapshot())
 		reached = await _until(func(): return sim.state.is_airborne() and direction * sim.state.spin_yaw >= PI, 60)
 		_touch("Steering", false, 0)
@@ -1278,19 +1281,22 @@ func _touch_tricks_story() -> void:
 		await _ticks(20)
 
 
+# Deliberately away from the old fixed controls.
+const CONTACTS := {"Steering": Vector2(374, 365), "TrickButton": Vector2(867, 392),
+		"TransferButton": Vector2(867, 222)}
+
+
 func _drag_to_button(button: String, index: int, offset := Vector2.ZERO) -> void:
-	var control := get_tree().current_scene.get_node("TouchControls").get_node("%" + button) as Control
 	var event := InputEventScreenDrag.new()
-	event.position = get_viewport().get_final_transform() * (control.get_global_rect().get_center() + offset)
+	event.position = get_viewport().get_final_transform() * (CONTACTS[button] + offset)
 	event.index = index
 	_events.append(event)
 
 
 func _touch(button: String, down: bool, index: int, offset := Vector2.ZERO) -> void:
-	var control := get_tree().current_scene.get_node("TouchControls").get_node("%" + button) as Control
 	var event := InputEventScreenTouch.new()
 	# Input.parse_input_event takes window pixels, including stretch and letterboxing.
-	event.position = get_viewport().get_final_transform() * (control.get_global_rect().get_center() + offset)
+	event.position = get_viewport().get_final_transform() * (CONTACTS[button] + offset)
 	event.pressed = down
 	event.index = index
 	_events.append(event)

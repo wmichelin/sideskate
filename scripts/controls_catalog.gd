@@ -33,16 +33,16 @@ static func rows() -> Array:
 
 static func touch_rows() -> Array:
 	return [
-		["Steer", "Hold ← or →. Lift to coast."],
-		["Change lanes", "Drag up or down on the steering strip."],
-		["Ollie", "Hold through landing to charge. Lift to jump."],
-		["Flip", "Swipe off Ollie. Swipe again in the air."],
+		["Left half", "Drag to steer or spin. Lift to coast."],
+		["Change lanes", "Drag up or down on the left."],
+		["Right half", "Hold to charge Ollie. Lift to jump."],
+		["Flip", "Swipe on the right. Repeat in the air."],
 		["↑  /  ↓", "Kickflip / Heelflip"],
 		["→  /  ←", "Double kickflip / Double heelflip"],
 		["↗  /  ↖", "Tre flip / Laser flip"],
 		["↘  /  ↙", "360 hardflip / 360 inward heel"],
-		["Spin", "Hold ← or → in the air. Lift to stop."],
+		["Spin", "Drag left or right on the left half."],
 		["Manual", "Hold Ollie on landing. Slopes add a revert."],
 		["Grind", "Hold Ollie again in the air. Lift to jump off."],
-		["Transfer", "Hold Transfer as you ride up the pipe."],
+		["Transfer", "Hold two fingers on the right."],
 	]
