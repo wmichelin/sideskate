@@ -14,7 +14,7 @@ imports are handled by the check commands.
 
 | Input | Action |
 |-------|--------|
-| WASD / arrows / left stick | Steer on the ground. In the air, hold the left stick sideways to spin. |
+| WASD / arrows / left stick | Steer on the ground. In the air, hold ← / → or the left stick sideways to spin. ↑ / ↓ still changes depth. |
 | Space / Cross (×) | Hold to charge ollie; release to jump |
 | 1–8 / numpad 1–8 | Tap while holding Space to pick a flip, or tap in midair to start or chain flips |
 | F / Square (□) | Tap in the air after an ollie or quarter-pipe launch to kickflip |
@@ -83,7 +83,7 @@ around the first spine near the camera or the second along the fence.
 **Sunset Run** has a flat runway between two quarter pipes. Skate right and
 slightly toward the fence to find the gold rail. The starting lane stays clear
 for flips. Hold Space or Cross for a quarter second, release for an ollie, then
-tap 1 or Square during the rise. Hold left or right on the left stick or touch strip to spin. Center it to stop. Land within 45° of a
+tap 1 or Square during the rise. Hold ← or → to spin. Release to stop. Land within 45° of a
 half-turn to keep the points.
 
 On a quarter pipe, coast through the lip and swipe up on Flip during the rise to

@@ -6,8 +6,8 @@ extends RefCounted
 static func rows() -> Array:
 	## Each entry: [input_label, action_label]
 	var controls := [
-		["WASD / arrows", "Move (W = farther)"],
-		["Left stick", "Steer on ground, spin ← / → in air"],
+		["WASD / ↑ ↓", "Move (W or ↑ = farther)"],
+		["← → / Left stick", "Steer on ground, spin in air"],
 		["Space / Cross (×)", "Hold to charge, release to ollie"],
 		["1–8 while holding Space", "Pick a flip, then release Space"],
 		["1–8 in the air", "Flip again or switch tricks"],

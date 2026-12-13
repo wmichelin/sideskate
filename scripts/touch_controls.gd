@@ -5,7 +5,7 @@ extends CanvasLayer
 const _PlatformCaps := preload("res://scripts/platform_caps.gd")
 const Pad := preload("res://scripts/touch_pad.gd")
 const JOYPAD_MOTION_DEADZONE := 0.25
-const GAMEPLAY_ACTIONS := [&"move_left", &"move_right", &"move_up", &"move_down",
+const GAMEPLAY_ACTIONS := [&"stick_left", &"stick_right", &"move_left", &"move_right", &"move_up", &"move_down",
 		&"ollie", &"flip", &"transfer", &"rotate_left", &"rotate_right"]
 const FLIP_SWIPE := 40.0
 const NO_FINGER := -1

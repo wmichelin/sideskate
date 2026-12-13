@@ -434,7 +434,33 @@ func _landing_yaws() -> Vector2:
 	return Vector2(pose.facing_yaw + (PI if pose.facing_h < 0 else 0.0), pose.board_yaw)
 
 
+func _arrow_spin_story() -> void:
+	for key in [KEY_LEFT, KEY_RIGHT]:
+		if not await _load_level(FIXTURES + "spin_landing.ssk"):
+			return
+		var sim := _sim()
+		var side := -1.0 if key == KEY_LEFT else 1.0
+		var label := "arrow:" + OS.get_keycode_string(key)
+		_key(key, true)
+		_key(KEY_SPACE, true)
+		await _ticks(18)
+		_check(label + ":ground", sim.last_wish.x == side and sim.state.tangent_velocity.x * side > 0.0, _snapshot())
+		_key(KEY_SPACE, false)
+		await _ticks(3)
+		var speed := sim.state.velocity.x
+		var reached := await _until(func(): return absf(sim.state.spin_yaw) >= PI, 35)
+		_check(label + ":spin_only", reached and sim.state.is_airborne() and sim.last_wish.x == 0.0
+				and sim.state.spin_yaw * side < 0.0 and is_equal_approx(speed, sim.state.velocity.x), _snapshot())
+		_key(key, false)
+		var yaw := sim.state.spin_yaw
+		await _ticks(3)
+		_check(label + ":stop", sim.state.spin_yaw == yaw and sim.state.is_airborne(), _snapshot())
+		var landed := await _until(func(): return sim.state.is_grounded(), 65)
+		_check(label + ":land", landed and not sim.state.falling and sim.tricks.half_turns == 1, _snapshot())
+
+
 func _spin_landing_story() -> void:
+	await _arrow_spin_story()
 	for side in ["r", "l"]:
 		if not await _load_level(FIXTURES + "spin_landing.ssk"):
 			return
