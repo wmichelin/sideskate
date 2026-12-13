@@ -33,7 +33,7 @@ func _tick(sim: PlayerSim, wish := Vector2.ZERO, charge := false, release := fal
 
 func _roll_to_stripe(sim: PlayerSim) -> void:
 	var stripe := RailLine.takeoff_x(sim.rail_line.rail, sim.model.cell_w)
-	for tick in 90:
+	for tick in 240:
 		_tick(sim, Vector2.RIGHT, true)
 		if sim.state.position.x >= stripe:
 			break
@@ -45,6 +45,8 @@ func _ride_to_rail(early := false) -> PlayerSim:
 		return null
 	if early:
 		# A slower, earlier takeoff gives sustained steering time on the rail.
+		# Start the same short approach ten cells before the rail on the longer flat.
+		sim.state.position.x = sim.rail_line.rail.x_min - 9.5 * sim.model.cell_w
 		for tick in 15:
 			_tick(sim, Vector2.RIGHT, true)
 	else:
@@ -85,7 +87,7 @@ func quarter_pipe_returns() -> bool:
 			_tick(sim, Vector2.UP)
 		var launched := false
 		var returned := false
-		for i in 380:
+		for i in 620:
 			_tick(sim, Vector2.ZERO if launched else direction)
 			if not sim.state.alive or sim.state.falling:
 				return false
@@ -216,7 +218,7 @@ func rolling_past_without_popping() -> bool:
 	var sim := _practice()
 	if sim == null:
 		return false
-	for tick in 120:
+	for tick in 240:
 		_tick(sim, Vector2.RIGHT)
 		if sim.state.position.x >= sim.rail_line.rail.x_min:
 			break

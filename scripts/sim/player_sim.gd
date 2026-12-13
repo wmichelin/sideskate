@@ -53,6 +53,7 @@ var flip_direction := 0.0
 var swipe_kind := TrickRun.NONE
 var grind_tweak := Vector2.ZERO
 var grab_held := TrickRun.NONE
+var school: SchoolMissions
 var rail_line: RailLine
 ## Presentation latch: set when an ollie impulse actually fires; consume via player.
 var ollie_just_popped: bool = false
@@ -113,6 +114,7 @@ func _finish_setup() -> bool:
 	air = AirSolver.new(model, query, planner, ground)
 	air.crash = crash
 	grind = GrindSolver.new(model, query)
+	school = SchoolMissions.new() if model.name == SchoolMissions.PARK else null
 	rail_line = RailLine.new(model.rails[model.practice_rail_id], model.rails) if not model.practice_rail_id.is_empty() else null
 	if rail_line != null:
 		air.rail_crashed.connect(rail_line.note_rail_crash)
@@ -265,6 +267,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		return
 	_inside_tick = true
 	var previous_surface_id := state.surface_id
+	var previous_position := state.position
 	var previous_x := state.position.x
 	var previous_yaw := state.spin_yaw
 	var pivot_started := state.spin_settling or state.spin_pending_rebase
@@ -386,6 +389,10 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 			previous_surface_id, rail_distance, landing_stance)
 	if state.is_airborne() and not state.falling and state.alive:
 		tricks.hold_grab(grab_held)
+	if school != null:
+		school.observe(model, state, tricks, previous_position, wish,
+				pop_from_support and model.patches.has(previous_surface_id),
+				not started_supported and state.is_grounded())
 	if goals != null:
 		goals.observe(model, state, tricks, previous_x, started_supported and state.is_airborne(), held_landing)
 	flip_just = false
@@ -1126,6 +1133,8 @@ func gameplay_snapshot() -> Dictionary:
 		"tricks": SimSnapshot.fields(tricks, TrickRun.FIELDS),
 		"input": input_snapshot(), "tuning": tuning_snapshot(),
 	}
+	if school != null:
+		snapshot["school"] = SimSnapshot.fields(school, SchoolMissions.FIELDS)
 	if rail_line != null:
 		snapshot["rail_line"] = rail_line.snapshot()
 	if goals != null:
@@ -1230,6 +1239,8 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		return false
 	if rail_line != null and not rail_line.restore(checked.rail_line):
 		return false
+	if school != null:
+		SimSnapshot.restore_fields(school, checked.school, SchoolMissions.FIELDS)
 	tricks = restored_tricks
 	goals = restored_goals
 	state = SimState.from_dict(snapshot.state)

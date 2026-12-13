@@ -28,14 +28,17 @@ func _rebuild() -> void:
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	paint.set_material(material)
 	var targets: Array = []
-	if level.level_path == GameSession.AIR_OUT_LEVEL:
+	var crossing_z := model.spawn_z
+	if level.level_path == GameSession.RAIL_LEVEL:
+		crossing_z = (model.grid_h - 2.5) * model.cell_h
+	if level.level_path in [GameSession.AIR_OUT_LEVEL, GameSession.RAIL_LEVEL]:
 		targets = SurfaceQuery.new(model).copings_in_direction(
-			model.spawn_x, model.spawn_z, model.spawn_height, 1.0, model.grid_w)
+			model.spawn_x, crossing_z, model.spawn_height, 1.0, model.grid_w)
 	crossing_source = model.pipes.get(targets[0].coping.pipe_id) if targets.size() >= 2 else null
 	crossing_target = model.pipes.get(targets[1].coping.pipe_id) if targets.size() >= 2 else null
 	if crossing_source != null:
-		release_x = crossing_source.x_at_theta(model.spawn_z, 0.0) - 4.0 * model.cell_w
-		_takeoff(paint, Vector3(release_x, model.spawn_z, model.spawn_height + 0.55), 2.5 * model.cell_h)
+		release_x = crossing_source.x_at_theta(crossing_z, 0.0) - 4.0 * model.cell_w
+		_takeoff(paint, Vector3(release_x, crossing_z, model.spawn_height + 0.55), 2.5 * model.cell_h)
 	for id in model.all_pipe_ids():
 		var pipe: PipeSurface = model.pipes[id]
 		var color := CHALK.darkened(0.24)
@@ -79,8 +82,8 @@ func _practice_paint(paint: SurfaceTool, model: ParkModel, rail: RailSurface) ->
 	# Two dashed lane edges lead into the takeoff stripe, then frame the runout.
 	for offset in [-1.15, 1.15]:
 		var z: float = rail.z + offset * cz
-		var x := model.spawn_x - cw
-		while x < rail.x_max + 8.0 * cw:
+		var x := 4.0 * cw
+		while x < model.width - 4.0 * cw:
 			var color := MINT if x > rail.x_max else CHALK
 			_strip(paint, Vector3(x, z, height), Vector3(x + 0.58 * cw, z, height),
 					Vector3(0, 1.6, 0), color)

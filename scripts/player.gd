@@ -227,6 +227,11 @@ func _physics_process(_delta: float) -> void:
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.
 	_sim.tick(SimTolerances.FIXED_DT)
+	if _sim.school != null:
+		if _sim.school.events:
+			GameSession.progress.complete(_sim.school.events)
+		if _sim.tricks.award > 0:
+			GameSession.progress.update(_sim.model.name, null, _sim.tricks)
 	if _sim.goals != null and (_sim.tricks.award > 0 or _sim.goals.medals != _last_medals):
 		_last_medals = _sim.goals.medals
 		var earned := GameSession.progress.update(_sim.model.name, _sim.goals, _sim.tricks)
