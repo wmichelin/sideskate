@@ -1,7 +1,7 @@
 # SideSkate skater
 
 An original low-poly skater with a striped hoodie, folded beanie, cargo trousers,
-skate shoes and a sculpted face. The cap, curls and shades share the body rig. `scenes/main.tscn` uses this character
+skate shoes and a sculpted face. The beanie, both cap orientations, bucket hat, hair and shades share the body rig. Each hairstyle splits at the hat line. The crown mesh is visible only without a hat. `scenes/main.tscn` uses this character
 on the existing board, with gameplay-driven skeletal animation.
 
 ## Open and pose

@@ -5,11 +5,11 @@ const MENU := preload("res://scenes/start_menu.tscn")
 
 
 func cases() -> Array:
-	return ["local_profile", "independent_instances", "preview_cancel_and_save"]
+	return ["local_profile", "wardrobe", "stance", "independent_instances", "preview_cancel_and_save"]
 
 
 func run() -> bool:
-	return local_profile() and independent_instances() and preview_cancel_and_save()
+	return local_profile() and wardrobe() and stance() and independent_instances() and preview_cancel_and_save()
 
 
 func local_profile() -> bool:
@@ -29,13 +29,18 @@ func local_profile() -> bool:
 	ok = ok and file.save(path) == OK
 	var partial := SkaterLook.new()
 	partial.read(path)
+	file.set_value("skater", "Style", 2)
+	ok = ok and file.save(path) == OK
+	var legacy := SkaterLook.new()
+	legacy.read(path)
+	ok = ok and legacy.choices.Hat == 2 and legacy.choices.Cut == 0 and not legacy.goofy
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	return ok and partial.choices.Style == 0 and partial.choices.Headwear == 0 \
+	return ok and partial.choices.Hat == 0 and partial.choices.Headwear == 0 \
 		and partial.choices.Shades == 0 and partial.choices.Cargo == 2
 
 
 func _color(rider: Node, part: String) -> Color:
-	var body := rider.find_child("Skater_Mesh", true, false) as MeshInstance3D
+	var body := rider.find_child("Curls" if part == "Hair" else "Skater_Mesh", true, false) as MeshInstance3D
 	for i in body.mesh.get_surface_count():
 		if body.mesh.surface_get_material(i).resource_name == part:
 			return body.get_active_material(i).albedo_color
@@ -46,7 +51,7 @@ func independent_instances() -> bool:
 	var a := MODEL.instantiate()
 	var b := MODEL.instantiate()
 	var look := SkaterLook.new()
-	look.choices.Style = 2
+	look.choices.Hat = 2
 	for part in SkaterLook.PALETTES:
 		look.choices[part] = 3
 	look.apply(b)
@@ -68,7 +73,8 @@ func preview_cancel_and_save() -> bool:
 	(Engine.get_main_loop() as SceneTree).root.add_child(menu)
 	menu.get_node("%SkaterButton").pressed.emit()
 	var creator: SkaterCreator = menu._creator
-	creator._styles[2].pressed.emit()
+	creator._hats.pressed.emit()
+	creator._hats.pressed.emit()
 	creator.get_node("Hoodie4").pressed.emit()
 	var ok: bool = creator.get_node("Headwear1").disabled and GameSession.skater_look.choices.Hoodie == 0
 	ok = ok and _color(menu._rider, "Hoodie") == Color(SkaterLook.PALETTES.Hoodie[4])
@@ -76,7 +82,9 @@ func preview_cancel_and_save() -> bool:
 	ok = ok and _color(menu._rider, "Hoodie") == Color(SkaterLook.PALETTES.Hoodie[0])
 	menu.get_node("%SkaterButton").pressed.emit()
 	creator = menu._creator
-	creator._styles[1].pressed.emit()
+	creator._hats.pressed.emit()
+	creator._cuts.pressed.emit()
+	creator._stances[1].pressed.emit()
 	creator._shades.pressed.emit()
 	creator.get_node("Hoodie3").pressed.emit()
 	creator._save()
@@ -84,9 +92,62 @@ func preview_cancel_and_save() -> bool:
 	presenter.skater_mesh = MODEL
 	menu.add_child(presenter)
 	ok = ok and presenter.find_child("Cap", true, false).visible and presenter.find_child("Shades", true, false).visible
-	ok = ok and not presenter.find_child("Beanie", true, false).visible
+	ok = ok and not presenter.find_child("Beanie", true, false).visible and presenter.find_child("Crop", true, false).visible and GameSession.skater_look.goofy
 	ok = ok and _color(presenter, "Hoodie") == Color(SkaterLook.PALETTES.Hoodie[3])
 	menu.free()
 	GameSession.skater_look = original
 	GameSession.skater_path = path
+	return ok
+
+
+func wardrobe() -> bool:
+	var rider := MODEL.instantiate()
+	(Engine.get_main_loop() as SceneTree).root.add_child(rider)
+	var look := SkaterLook.new()
+	var ok := true
+	for cut in SkaterLook.CUTS.size():
+		for hat in SkaterLook.HATS.size():
+			look.choices.Cut = cut
+			look.choices.Hat = hat
+			look.apply(rider)
+			for style in SkaterLook.CUTS:
+				if style != "Bald":
+					var visible: bool = style == SkaterLook.CUTS[cut]
+					ok = ok and rider.find_child(style, true, false).visible == visible
+					ok = ok and rider.find_child(style + "Top", true, false).visible == (visible and SkaterLook.HATS[hat] == "None")
+			for cap in SkaterLook.HATS:
+				if cap != "None":
+					ok = ok and rider.find_child(cap, true, false).visible == (cap == SkaterLook.HATS[hat])
+	# Keep overrides alive through teardown of the single test instance.
+	var overrides: Array[Material] = []
+	for mesh: MeshInstance3D in rider.find_children("*", "MeshInstance3D", true, false):
+		for index in mesh.mesh.get_surface_count():
+			overrides.append(mesh.get_surface_override_material(index))
+	rider.free()
+	return ok
+
+
+func stance() -> bool:
+	var rider := MODEL.instantiate()
+	(Engine.get_main_loop() as SceneTree).root.add_child(rider)
+	var rig: Skeleton3D = rider.find_children("*", "Skeleton3D", true, false)[0]
+	var animator: AnimationPlayer = rider.find_children("*", "AnimationPlayer", true, false)[0]
+	var stance := SkaterStance.new(rig)
+	var ok := true
+	var left := rig.find_bone("foot.L")
+	var right := rig.find_bone("foot.R")
+	for clip in ["ride_idle", "ollie_pop", "kickflip", "grind", "landing"]:
+		animator.play(clip)
+		animator.seek(animator.current_animation_length * 0.4, true)
+		animator.advance(0.0)
+		var lead := rig.get_bone_global_pose(left).origin
+		var trail := rig.get_bone_global_pose(right).origin
+		stance.mirror()
+		ok = ok and lead.x > trail.x and rig.get_bone_global_pose(right).origin.distance_to(Basis.FLIP_Z * lead) < 0.001
+		ok = ok and rig.get_bone_global_pose(left).origin.distance_to(Basis.FLIP_Z * trail) < 0.001
+		for i in rig.get_bone_count():
+			ok = ok and rig.get_bone_global_pose(i).basis.determinant() > 0.0
+		stance.restore()
+		ok = ok and rig.get_bone_global_pose(left).origin.distance_to(lead) < 0.001
+	rider.free()
 	return ok

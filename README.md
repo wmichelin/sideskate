@@ -10,6 +10,10 @@ Open the project in Godot **4.7** and play. It starts at the level select menu.
 For a fresh checkout, the unattended setup below installs the pinned engine and
 imports are handled by the check commands.
 
+## My skater
+
+Choose a hairstyle and a hat independently. Regular puts your left foot forward and Goofy puts your right foot forward. Use **Close-up** and the turn arrows to check the fit. **Save look** keeps your choices on this device.
+
 ## Controls
 
 | Input | Action |

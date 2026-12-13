@@ -88,12 +88,62 @@
 		},
 		{
 			"details": {},
+			"name": "mesh_has_skin:ShagTop",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_geometry:ShagTop",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_skin:Shag",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_geometry:Shag",
+			"ok": true
+		},
+		{
+			"details": {},
 			"name": "mesh_has_skin:Shades",
 			"ok": true
 		},
 		{
 			"details": {},
 			"name": "mesh_has_geometry:Shades",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_skin:PonytailTop",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_geometry:PonytailTop",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_skin:Ponytail",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_geometry:Ponytail",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_skin:CurlsTop",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_geometry:CurlsTop",
 			"ok": true
 		},
 		{
@@ -108,6 +158,26 @@
 		},
 		{
 			"details": {},
+			"name": "mesh_has_skin:CropTop",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_geometry:CropTop",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_skin:Crop",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_geometry:Crop",
+			"ok": true
+		},
+		{
+			"details": {},
 			"name": "mesh_has_skin:Cap",
 			"ok": true
 		},
@@ -118,12 +188,52 @@
 		},
 		{
 			"details": {},
+			"name": "mesh_has_skin:Bucket",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_geometry:Bucket",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_skin:BraidsTop",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_geometry:BraidsTop",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_skin:Braids",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_geometry:Braids",
+			"ok": true
+		},
+		{
+			"details": {},
 			"name": "mesh_has_skin:Beanie",
 			"ok": true
 		},
 		{
 			"details": {},
 			"name": "mesh_has_geometry:Beanie",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_skin:Backwards",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_geometry:Backwards",
 			"ok": true
 		},
 		{

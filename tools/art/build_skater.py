@@ -42,6 +42,8 @@ def material(name, color, roughness=0.8):
 
 
 M = {
+    "strand": material("Highlights", (.079, .042, .035)),
+    "band": material("HatBand", (.005, .218, .193)),
     "hair": material("Hair", (.046, .020, .017)),
     "freckle": material("Freckle", (.203, .053, .023)),
     "gold": material("Brass", (.98, .51, .035)),
@@ -239,14 +241,21 @@ for s in (-1, 1):
         y = -.010 - .113 * math.sqrt(1 - (x/.126)**2)
         ellipsoid("Freckle", (s*x, y, z), (.0037, .004, .0037), M["freckle"], "head", 8, 4)
 
-ellipsoid("Hair", (0, .040, 1.574), (.147, .119, .127), M["hair"], "head")
-for i in range(13):
-    a = math.radians(-115 + i * 230 / 12)
-    z = 1.516 - .040*math.cos(a) + .014*(i%2)
-    ellipsoid("Curl", (.112*math.sin(a), .104*math.cos(a)+.015, z),
-              (.042, .041, .063), M["hair"], "head", 10, 6)
-for x, z in ((-.088, 1.604), (-.044, 1.617), (.003, 1.628), (.092, 1.614)):
-    ellipsoid("Fringe", (x, -.110+x*x*3.2, z), (.032, .023, .036), M["hair"], "head", 10, 6)
+# Stitched kangaroo pocket. The lip follows the lower torso through the crouch.
+rings("Pouch", [
+    ((0, -.134, .935), .149, .035, {"pelvis": .76, "spine": .24}),
+    ((0, -.140, .963), .146, .034, {"pelvis": .60, "spine": .40}),
+    ((0, -.139, 1.036), .089, .030, spine),
+    ((0, -.136, 1.050), .086, .024, spine),
+], M["jacket"], 16)
+for s in (-1, 1):
+    rings("Pocket welt", [
+        ((s*.136, -.151, .956), .009, .009, {"pelvis": .65, "spine": .35}),
+        ((s*.086, -.151, 1.038), .009, .009, spine),
+    ], M["trim"], 8)
+    ellipsoid("Ear fold", (s*.145, -.030, 1.497), (.012, .009, .019), M["freckle"], "head", 10, 6)
+    between("Hood eyelet", (s*.064, -.126, 1.325), (s*.064, -.136, 1.325), .009, M["gold"], "chest")
+block("Hem tag", (-.142, -.102, .881), (.033, .016, .041), M["cream"], "pelvis", .004)
 
 options = {}
 base_count = len(parts)
@@ -273,30 +282,169 @@ rings("Folded brim", [
 block("Woven label", (0, -.147, 1.625), (.059, .009, .050), M["cream"], "head", .004)
 flash("Label logo", (0, -.153, 1.625), .0036, "ink", "head")
 
+for i in range(28):
+    a = math.tau * i / 28
+    x, y = .169*math.cos(a), .007+.154*math.sin(a)
+    if y > -.14 or abs(x) > .032:
+        between("Knit", (x, y, 1.602), (x, y, 1.650), .0024, M["band"], "head")
 finish_option("Beanie")
 
-rings("Five panel", [
-    ((0, .008, 1.586), .165, .149, head),
-    ((0, .008, 1.613), .167, .151, head),
-    ((0, .015, 1.680), .154, .142, head),
-    ((0, .029, 1.718), .102, .103, head),
-    ((0, .030, 1.730), .046, .047, head),
-], M["teal"], 20)
-ellipsoid("Button", (0, .030, 1.730), (.017, .017, .008), M["cream"], "head", 10, 4)
-ellipsoid("Bill", (0, -.142, 1.593), (.147, .104, .012), M["teal"], "head", 20, 6)
-flash("Cap logo", (0, -.144, 1.646), .006, "cream", "head")
-finish_option("Cap")
+for reverse in (False, True):
+    rings("Five panel", [
+        ((0, .008, 1.586), .165, .149, head),
+        ((0, .008, 1.613), .167, .151, head),
+        ((0, .015, 1.680), .154, .142, head),
+        ((0, .029, 1.718), .102, .103, head),
+        ((0, .030, 1.730), .046, .047, head),
+    ], M["teal"], 20)
+    ellipsoid("Button", (0, .030, 1.730), (.017, .017, .008), M["cream"], "head", 10, 4)
+    ellipsoid("Bill", (0, -.142, 1.593), (.147, .104, .012), M["teal"], "head", 20, 6)
+    flash("Cap logo", (0, -.144, 1.646), .006, "cream", "head")
+    for side in (-1, 1):
+        ellipsoid("Vent", (side*.161, .008, 1.644), (.005, .009, .009), M["band"], "head", 8, 4)
+    if reverse:
+        for obj in parts[base_count:]:
+            for v in obj.data.vertices:
+                v.co.x *= -1
+                v.co.y = .016 - v.co.y
+        block("Snap closure", (0, -.143, 1.603), (.106, .016, .025), M["band"], "head", .005)
+        for x in (-.034, -.017, 0, .017, .034):
+            ellipsoid("Snap", (x, -.152, 1.603), (.004, .003, .004), M["cream"], "head", 8, 4)
+    finish_option("Backwards" if reverse else "Cap")
 
-ellipsoid("Volume", (0, .019, 1.644), (.155, .147, .091), M["hair"], "head")
-for i in range(15):
-    a = i * math.tau / 15
-    ellipsoid("Ringlet", (.129*math.sin(a), .124*math.cos(a)+.011, 1.621+.009*(i%3)),
-              (.056, .058, .053), M["hair"], "head", 10, 6)
-for i in range(8):
-    a = i * math.tau / 8
-    ellipsoid("Crown", (.077*math.sin(a), .075*math.cos(a)+.011, 1.682),
-              (.066, .064, .056), M["hair"], "head", 10, 6)
+rings("Bucket hat", [
+    ((0, .009, 1.574), .217, .199, head),
+    ((0, .009, 1.586), .219, .201, head),
+    ((0, .009, 1.613), .170, .155, head),
+    ((0, .013, 1.709), .153, .143, head),
+    ((0, .013, 1.722), .139, .126, head),
+], M["teal"], 24)
+rings("Ribbon", [((0, .009, 1.615), .171, .156, head),
+                 ((0, .010, 1.645), .166, .153, head)], M["band"], 24)
+flash("Bucket logo", (0, -.148, 1.632), .003, "cream", "head")
+finish_option("Bucket")
+
+# The hairline and nape remain visible under every hat. Bare heads add a
+# separate crown, so even the fullest hairstyle fits beneath the cap bill.
+def lock(center, radii, accent=False):
+    ellipsoid("Lock", center, radii, M["strand" if accent else "hair"], "head", 9, 6)
+
+
+def hairline(short=False):
+    rings("Hairline", [
+        ((0, .073, 1.465 if short else 1.429), .094, .059, head),
+        ((0, .058, 1.510), .134, .085, head),
+        ((0, .034, 1.556), .146, .109, head),
+        ((0, .003, 1.595), .146, .134, head),
+        ((0, .008, 1.620), .142, .130, head),
+    ], M["hair"], 20)
+
+
+def crown():
+    rings("Crown", [
+        ((0, .008, 1.601), .146, .134, head),
+        ((0, .007, 1.649), .134, .123, head),
+        ((0, .007, 1.685), .083, .082, head),
+        ((0, .007, 1.694), .038, .037, head),
+    ], M["hair"], 20)
+
+
+hairline(True)
+for side in (-1, 1):
+    lock((.131*side, -.040, 1.544), (.015, .023, .042))
+finish_option("Crop")
+crown()
+for i in range(7):
+    x = (i-3)*.034
+    between("Sweep", (x-.021, -.093+x*x*2, 1.584+.018*(i%3)),
+            (x+.023, -.017, 1.702-.028*abs(i-4)/4), .017, M["hair"], "head", .038)
+finish_option("CropTop")
+
+hairline()
+# Staggered clusters break up the outline from the temples to the nape.
+for row in range(2):
+    for i in range(15):
+        a = -2.18 + i*.31 + row*.07
+        z = 1.523 - .063*math.cos(a) + row*.049 + .011*math.sin(i*4)
+        lock((.132*math.sin(a), .122*math.cos(a)+.011, min(z, 1.552)),
+             (.038, .037, .039+.006*(i%2)), (i+row)%5 == 2)
+for i in range(6):
+    x = (i-2.5)*.038
+    lock((x, -.115+x*x*2.9, 1.586+.009*math.sin(i*5)), (.029, .026, .025))
 finish_option("Curls")
+crown()
+for row, count in enumerate((17, 14, 9, 4)):
+    for i in range(count):
+        a = i*math.tau/count+row*.24
+        radius = (.132, .117, .080, .033)[row] + .008*math.cos(7*i+row)
+        z = (1.611, 1.655, 1.683, 1.693)[row] + .013*math.sin(4*i+row)
+        lock((radius*math.sin(a), radius*math.cos(a)+.009, z),
+             (.042+.005*(i%3), .044, .043), (i+row)%6 == 0)
+finish_option("CurlsTop")
+
+hairline()
+for i in range(17):
+    a = -2.20 + i*.275
+    x, y = math.sin(a), math.cos(a)
+    end = 1.375 + .063*abs(x) + .023*(i%3)
+    rings("Layer", [
+        ((.181*x, .172*y+.023, end), .008, .012, head),
+        ((.142*x, .140*y+.013, end+.075), .038, .032, head),
+        ((.121*x, .112*y+.009, 1.601), .035, .032, head),
+    ], M["strand" if i%4 == 1 else "hair"], 8)
+finish_option("Shag")
+crown()
+for i in range(8):
+    x = (i-3.5)*.031
+    between("Bangs", (x-.037, -.131+x*x*3, 1.544+.042*(i%3)/2),
+            (x+.023, -.032, 1.680), .006, M["hair"], "head", .054)
+finish_option("ShagTop")
+
+hairline()
+for i in range(11):
+    a = -1.87 + i*.374
+    # Two interwoven tapered strands with a small brass cuff at each end.
+    for side in (-1, 1):
+        braid = []
+        for j in range(13):
+            x = (.132+j*.0045)*math.sin(a)
+            y = .012+(.136+j*.0055)*math.cos(a)
+            angle = a + j*math.pi*.62
+            r = .0175 - .0005*j
+            braid.append(((x+side*.010*math.sin(angle), y+side*.010*math.cos(angle),
+                           1.583-j*.020+.012*(i%3)), r, r, head))
+        rings("Plait", list(reversed(braid)), M["hair" if side < 0 else "strand"], 7)
+    z = 1.352+.012*(i%3)
+    between("Braid tie", (x, y, z), (x, y, z+.015), .023, M["gold"], "head")
+finish_option("Braids")
+crown()
+for i in range(7):
+    a = (i-3)*.386
+    for j in range(10):
+        b = .235+j*.295
+        lock((.138*math.sin(a)+.005*(-1)**j, -.127*math.cos(b)+.008,
+              1.590+.116*math.cos(a)*math.sin(b)), (.026, .033, .024), j%3 == 0)
+finish_option("BraidsTop")
+
+hairline()
+for side in (-1, 1):
+    between("Tendril", (.122*side, -.064, 1.585), (.136*side, -.082, 1.445),
+            .021, M["hair"], "head", .005)
+lock((0, .145, 1.508), (.066, .054, .054))
+between("Hair tie", (0, .166, 1.511), (0, .188, 1.513), .053, M["gold"], "head")
+rings("Ponytail", [
+    ((.053, .277, 1.247), .012, .022, head),
+    ((.014, .258, 1.333), .064, .052, head),
+    ((0, .241, 1.446), .073, .059, head),
+    ((0, .213, 1.525), .058, .049, head),
+    ((0, .196, 1.548), .029, .026, head),
+], M["hair"], 12)
+finish_option("Ponytail")
+crown()
+for i in range(5):
+    x = (i-2)*.043
+    lock((x, -.030, 1.640-x*x*2), (.046, .100, .061), i == 1)
+finish_option("PonytailTop")
 
 for s in (-1, 1):
     block("Frame", (s*.064, -.131, 1.520), (.109, .023, .067), M["ink"], "head", .011)
@@ -343,6 +491,8 @@ for side, s in (("L", 1), ("R", -1)):
         shoe(-.054, .098, .073, .124), shoe(-.012, .135, .068, .085),
         shoe(-.004, .154, .067, .073),
     ], ["rubber", "rubber", "cream", "ink", "shoe", "shoe", "shoe", "shoe"], 16)
+    block("Heel pull", (s*.14, .068, .110), (.043, .018, .062), M["cream"], foot, .005)
+    block("Tongue patch", (s*.14, -.110, .125), (.046, .035, .013), M["gold"], foot, .004)
     for j in (-1, 1):
         between("Shoe stripe", (s*.14+j*.064, .023, .102), (s*.14+j*.077, -.081, .068),
                 .012, M["cream"], foot)
@@ -934,7 +1084,7 @@ bpy.ops.export_scene.gltf(filepath=str(EXPORT), export_format="GLB", use_selecti
                           export_rest_position_armature=True, export_cameras=False, export_lights=False)
 
 for obj in accessories:
-    obj.hide_render = obj.name != "Beanie"
+    obj.hide_render = obj.name not in ("Beanie", "Curls")
     obj.hide_set(obj.hide_render)
 
 # A separate studio collection provides a useful, editable presentation scene.

@@ -163,9 +163,9 @@ Skating sound follows completed physics ticks. Wheels roll on ground, trucks scr
 
 ### My skater
 
-Open **My skater** beside Controls on the park menu. Pick a beanie, cap or
-curls and toggle shades. Use the swatches for skin, hair, headwear, hoodie,
-pants and shoes. Hat colors stay saved while curls are selected. The two
+Open **My skater** beside Controls on the park menu. Select curls, a crop, shag, braids, a ponytail or a bald head. Add a beanie, forward or backward cap, bucket hat or no hat. Hair and hat colors stay saved when their swatches are inactive. Shades are independent. The other swatches set skin, hoodie, pants and shoes.
+
+Regular leads with the left foot. Goofy leads with the right. The presenter swaps paired bones and reflects the authored pose and board rotation across the deck, preserving wheel contact, movement and spin direction. The two
 arrows rotate the preview and **Close-up** shows the face. **Shuffle** rolls
 a new look and **Reset** restores the original outfit in the preview.
 **Cancel** or Escape discards edits. **Save look** updates the title rider and

@@ -3,12 +3,12 @@
   "blender": "5.2.0 LTS",
   "blend": "art/characters/ssk_skater.blend",
   "glb": "assets/characters/ssk_skater.glb",
-  "vertices": 6472,
-  "triangles": 12416,
-  "materials": 14,
+  "vertices": 17092,
+  "triangles": 32652,
+  "materials": 16,
   "deform_bones": 43,
   "control_bones": 8,
-  "height_m": 1.7380000352859497,
+  "height_m": 1.744540810585022,
   "actions": [
     "airborne",
     "crouch_preview",
@@ -30,7 +30,7 @@
     {
       "name": "all_vertices_weighted",
       "ok": true,
-      "vertices": 6472
+      "vertices": 17092
     },
     {
       "name": "normalized_weights",

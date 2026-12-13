@@ -33,6 +33,7 @@ var _skater: Node3D
 var _skater_anim: AnimationPlayer
 var _skater_animator: SkaterAnimationController
 var _skater_skeleton: Skeleton3D
+var _stance: SkaterStance
 var _board_pose_bone: int = -1
 var _supports_ragdoll := false
 var _ragdoll: SkaterRagdoll
@@ -153,6 +154,9 @@ func _mount_skater_mesh() -> void:
 		_skater_skeleton = skeletons[0] as Skeleton3D
 		_board_pose_bone = _skater_skeleton.find_bone("board_pose")
 	_supports_ragdoll = SkaterRagdoll.supports(_skater_skeleton)
+	if GameSession.skater_look.goofy and _supports_ragdoll:
+		_stance = SkaterStance.new(_skater_skeleton)
+		_stance.mirror()
 	_polish_skater_meshes(_skater)
 	GameSession.skater_look.apply(_skater)
 
@@ -341,6 +345,8 @@ func apply_pose(pose: LogicalPose) -> void:
 			# fit between the flick and catch, while both shoes are clear.
 			var local_tilt := Skateboard.marker_rotation(_skater_skeleton, _board_pose_bone)
 			local_tilt = _skater_animator.board_rotation(local_tilt)
+			if _stance != null:
+				local_tilt = SkaterStance.board(local_tilt)
 			var rider_yaw := Basis(Vector3.UP, skater_yaw)
 			var board_tilt := rider_yaw * local_tilt * rider_yaw.inverse()
 			_board.basis = board_tilt * _board.basis
@@ -558,8 +564,12 @@ func _physics_process(delta: float) -> void:
 	elif _skater_animator != null and _player != null:
 		var sim: PlayerSim = _player.call("get_sim")
 		if sim != null:
+			if _stance != null and not _skater_on_fall:
+				_stance.restore()
 			_skater_animator.tick(delta, sim.state.is_airborne(), falling, sim.ollie_charge,
 				popped, sim.state.is_grinding(), sim.state.velocity.z, sim.tricks)
+			if _stance != null and not _skater_on_fall:
+				_stance.mirror()
 
 
 func _refresh_fall_body_planes() -> void:

@@ -19,15 +19,19 @@ var _clock := 1.10
 var _player: AnimationPlayer
 var _skeleton: Skeleton3D
 var _bone: int
+var _stance: SkaterStance
+var _goofy := false
 var _deck := MeshInstance3D.new()
 
 
 func _ready() -> void:
 	add_child(_rider)
 	GameSession.skater_look.apply(_rider)
+	_goofy = GameSession.skater_look.goofy
 	_player = _rider.find_children("*", "AnimationPlayer", true, false)[0]
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_skeleton = _rider.find_children("*", "Skeleton3D", true, false)[0]
+	_stance = SkaterStance.new(_skeleton)
 	_bone = _skeleton.find_bone("board_pose")
 	_deck.mesh = Skateboard.build(BOARD_SIZE)
 	add_child(_deck)
@@ -38,12 +42,13 @@ func edit_look(enabled: bool) -> void:
 	_editing = enabled
 	_yaw = 143.0
 	close_up(false)
-	GameSession.skater_look.apply(_rider)
-	_sample()
+	preview(GameSession.skater_look)
 
 
 func preview(look: SkaterLook) -> void:
 	look.apply(_rider)
+	_goofy = look.goofy
+	_sample()
 
 
 func turn(degrees: float) -> void:
@@ -64,14 +69,18 @@ func _physics_process(delta: float) -> void:
 
 
 func _sample() -> void:
+	_stance.restore()
 	if _editing:
 		position.y = 0
-		rotation_degrees = Vector3(0, _yaw, 0)
+		rotation_degrees = Vector3(0, 180.0 - _yaw if _goofy else _yaw, 0)
 		var duration := _player.get_animation(SkaterAnimationController.RIDE).length
 		_pose(SkaterAnimationController.RIDE, fmod(_clock, duration) / duration)
 	else:
 		_sample_trick()
 	_deck.basis = Skateboard.marker_rotation(_skeleton, _bone)
+	if _goofy:
+		_stance.mirror()
+		_deck.basis = SkaterStance.board(_deck.basis)
 	_deck.position = _deck.basis * Vector3.DOWN * BOARD_SIZE.y * 0.5
 
 
@@ -81,7 +90,8 @@ func _sample_trick() -> void:
 	var phase := t + sin(TAU * t) * 0.085
 	var lift := 4.0 * phase * (1.0 - phase)
 	position.y = 0.57 * lift
-	rotation_degrees = Vector3(0, 168 - 18 * lift, 9 * lift)
+	var yaw := 168 - 18 * lift
+	rotation_degrees = Vector3(0, 180.0 - yaw if _goofy else yaw, 9 * lift)
 	if _clock < FLIGHT:
 		_pose(SkaterAnimationController.KICKFLIP, phase)
 	elif _clock < 4.55:

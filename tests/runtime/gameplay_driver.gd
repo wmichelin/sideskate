@@ -8,7 +8,7 @@ const TEARDOWN := preload("res://tests/support/gameplay_teardown.gd")
 const STORIES := [
 	"air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak",
 	"grind", "fall", "lava", "animation", "flips", "pipe-flips", "spin-landing", "manual", "wall-return", "touch-tricks", "swipes",
-	"ramp-ride", "park-load", "tutorial",
+	"ramp-ride", "park-load", "tutorial", "creator",
 ]
 const SCENARIOS := ["spawn", "gameplay", "all", "practice"] + STORIES
 const FIXTURES := "res://tests/levels/runtime/"
@@ -373,6 +373,8 @@ func _story(story: String) -> void:
 			await _pipe_flip_story()
 		"animation":
 			await _animation_story()
+		"creator":
+			await _creator_story()
 		"manual":
 			await _manual_story()
 		"spin-landing":
@@ -434,6 +436,63 @@ func _landing_yaws() -> Vector2:
 	var player := get_tree().current_scene.get_node("Player")
 	var pose: LogicalPose = player._pose_curr
 	return Vector2(pose.facing_yaw + (PI if pose.facing_h < 0 else 0.0), pose.board_yaw)
+
+
+func _click_at(point: Vector2) -> void:
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = get_viewport().get_final_transform() * point
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		_events.append(event)
+		await _ticks(2)
+
+
+func _creator_story() -> void:
+	await _release_all()
+	_stop_recording()
+	var saved := GameSession.skater_look
+	var path := GameSession.skater_path
+	GameSession.skater_path = ""
+	GameSession.return_to_menu()
+	await _scene_ready(GameSession.MENU_SCENE)
+	await _click_at(Vector2(410, 650))
+	await _click_at(Vector2(510, 69)) # Reset this preview only.
+	await _capture("creator")
+	await _click_at(Vector2(950, 675))
+	await _click_at(Vector2(540, 160))
+	await _click_at(Vector2(540, 160))
+	await _capture("creator-curls")
+	await _click_at(Vector2(540, 160))
+	await _click_at(Vector2(285, 160))
+	await _click_at(Vector2(285, 160))
+	await _click_at(Vector2(285, 160))
+	await _click_at(Vector2(410, 338))
+	await _capture("creator-braids")
+	await _click_at(Vector2(540, 160))
+	await _click_at(Vector2(285, 160))
+	await _click_at(Vector2(300, 220))
+	await _capture("creator-goofy")
+	await _click_at(Vector2(440, 653))
+	var look := GameSession.skater_look
+	_check("creator:saved", look.goofy and look.choices.Cut == 4 and look.choices.Hat == 4, look.choices)
+	if await _load_level(GameSession.SUNSET_LEVEL):
+		_key(KEY_SPACE, true)
+		await _ticks(18)
+		_key(KEY_SPACE, false)
+		await _ticks(4)
+		_key(KEY_F, true)
+		await _ticks(2)
+		_key(KEY_F, false)
+		await _ticks(10)
+		await _capture("goofy-flip", func(): return _sim().tricks.active == TrickRun.Kind.KICKFLIP)
+		_key(KEY_SPACE, true)
+		await _ticks(55)
+		await _capture("goofy-manual", func(): return _sim().tricks.stance == TrickRun.Stance.MANUAL)
+		_key(KEY_SPACE, false)
+		await _ticks(52)
+	GameSession.skater_path = path
+	GameSession.skater_look = saved
 
 
 func _manual_story() -> void:
