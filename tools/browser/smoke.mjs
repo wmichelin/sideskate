@@ -331,22 +331,32 @@ async function phoneTutorial() {
   check('phone:tutorial_tap_opens_lesson', menuTitle(ready) < MENU_WORDMARK_FRACTION && difference(menu, ready) > 0.08);
   const cdp = await context.newCDPSession(page);
   const ollie = await touchPoint(page, 1110, 560);
-  // Release before full charge and wait for the warm-up landing feedback.
-  // Start fresh for the full meter because holding Ollie also propels the rider.
+  // Check a completed lesson here. The native story covers short releases
+  // at exact ticks. Touch dispatch alone can take a full charge on SwiftShader.
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...ollie, id: 0 }] });
-  await sleep(80);
+  await sleep(450);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await sleep(1500);
-  const missed = await snapshot(page, 'phone-tutorial-missed');
-  const missedDifference = difference(ready, missed, card);
-  check('phone:early_release_changes_lesson', missedDifference > 0.012, { changed_fraction: missedDifference });
+  await sleep(1600);
+  const landed = await snapshot(page, 'phone-tutorial-landed');
+  const ollieStep = [0.16, 0.03, 0.247, 0.066];
+  const mint = (r, g, b) => r < 145 && g > 180 && b > 140;
+  const completed = pixelsIn(landed, ollieStep, mint) - pixelsIn(ready, ollieStep, mint);
+  check('phone:ollie_advances_to_flip', completed > 0.01 && difference(ready, landed, card) > 0.012,
+    { completed_step_ink: completed });
   const retry = await touchPoint(page, 1010, 63);
   await page.touchscreen.tap(retry.x, retry.y);
   await sleep(850);
   const reset = await snapshot(page, 'phone-tutorial-retried');
-  const resetDifference = difference(ready, reset, card);
-  check('phone:one_tap_retry_restores_lesson', missedDifference > 0.012 && resetDifference < 0.003,
-    { changed_fraction_from_first_lesson: resetDifference, css_tap: retry });
+  // Retry must return the wheels to spawn and keep the earned checkmark.
+  const ground = [0.16, 0.56, 0.42, 0.72];
+  const moved = difference(ready, landed, ground);
+  const restored = difference(ready, reset, ground);
+  // Compare text only. The translucent card shows different scenery at spawn.
+  const lessonInk = frame => pixelsIn(frame, [0.17, 0.03, 0.72, 0.15], (r, g, b) => Math.max(r, g, b) > 160);
+  const lessonChange = Math.abs(lessonInk(landed) - lessonInk(reset));
+  const retained = pixelsIn(reset, ollieStep, mint) - pixelsIn(ready, ollieStep, mint);
+  check('phone:one_tap_retry_restores_lesson', moved > 0.05 && restored < 0.02 && retained > 0.01 && lessonChange < 0.003,
+    { moved, restored, retained, lessonChange, css_tap: retry });
   // Keep the frame that actually shows the full bar before releasing Ollie.
   const brightGold = (r, g, b) => r > 195 && g > 125 && r > b * 1.6;
   const idleGold = pixelsIn(reset, card, brightGold);
