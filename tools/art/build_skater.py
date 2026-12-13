@@ -879,6 +879,65 @@ def pose_ride(depth=.085, sway=0, pitch=0.0, swing=0.0, twist=0.0, shift=0.0, ar
         for finger in ("index", "middle", "ring", "pinky"):
             for n in ("01", "02"):
                 rotate_world(f"{finger}_{n}.{side}", (s * .8, 0, .6), .24)
+    if STREET and rig.animation_data.action.name in (
+            "ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "airborne", "landing", "heavy_landing",
+            "kickflip", "heelflip", "scoop_flip", "scoop_heel", "fs_shove", "impossible", "bs_shove"):
+        street_stance(depth, sway, pitch, swing, twist, shift, arm_lift or (0, 0), front_slide)
+
+
+def planted_yaw(depth, lead):
+    tuck = min(1, max(0, (depth - .115) / .30))
+    return .205 - .072*tuck if lead else 0.0
+
+
+def relax_wrist(side, drop):
+    wrist = "CTRL_hand." + side
+    forearm = rig.pose.bones["forearm." + side]
+    direction = (forearm.tail - forearm.head).normalized()
+    relaxed = (direction + Vector((0, -.09, -drop))).normalized()
+    rest = (bone_specs[wrist][1] - bone_specs[wrist][0]).normalized()
+    orient_world(wrist, rest.rotation_difference(relaxed))
+
+
+def street_stance(depth, sway, pitch, swing, twist, shift, arms, slide):
+    # Roll over the front bolts. Sit behind them to load the tail. Unwind
+    # through the shoulders before the feet come back down to the grip.
+    loaded = min(1, max(0, -swing / .75))
+    tuck = min(1, max(0, (depth - .115) / .30))
+    open_chest = .31 - .26 * loaded + .19 * swing
+    shift += .036 * (1 - tuck) - .013 * loaded
+    offset("pelvis", (shift - pitch*.08, .037 + depth*.37, -depth))
+    rotate_world("pelvis", (0, 0, 1), twist + .085 * (1 - loaded))
+    rotate_world("spine", (1, 0, 0), .19 + .58 * depth - .11 * abs(swing) - .092*tuck)
+    orient_world("chest", Quaternion((0, 0, 1), open_chest)
+                 @ Quaternion((0, 1, 0), .055 - .088*max(0, swing) + slide)
+                 @ Quaternion((1, 0, 0), .055 + tuck*.05))
+    orient_world("head", Quaternion((0, 0, 1), 1.20 - open_chest - twist)
+                 @ Quaternion((1, 0, 0), -.21 + .09*tuck))
+    bpy.context.view_layer.update()
+    for side, sign, lift in (("L", 1, arms[0]), ("R", -1, arms[1])):
+        lead = side == "L"
+        # Angle the front shoe towards the nose. The planted ankle remains
+        # at its authored bolt position throughout the load, slide and catch.
+        rotate_world("CTRL_foot." + side, (0, 0, 1), planted_yaw(depth, lead))
+        knee = Vector((.42 + slide if lead else -.372 - .062*tuck, -.62, .48))
+        offset("CTRL_knee." + side, knee - bone_specs["CTRL_knee." + side][0])
+        shoulder = rig.pose.bones["upper_arm." + side].head.copy()
+        # The lead arm opens first. Let the rear arm trail the shoulders,
+        # then follow through as the knees compress on impact.
+        reach = min(1, lift*1.58)
+        lateral = (.092 if lead else .16) + (.29 if lead else .225)*reach
+        forward = (-.102 if lead else -.029) + sway*sign + .115*loaded - .075*swing
+        down = -.405 + .39*reach + (.042 if lead else -.044)*swing
+        delta = Vector((sign*lateral, forward, down))
+        delta *= min(1, .444/delta.length)
+        wrist = "CTRL_hand." + side
+        offset(wrist, shoulder + delta - bone_specs[wrist][0])
+        pole = "CTRL_elbow." + side
+        hint = Vector((sign * .20, .38 - reach*.20, -.17 - reach*.28))
+        offset(pole, shoulder + hint - bone_specs[pole][0])
+        bpy.context.view_layer.update()
+        relax_wrist(side, .21 + .11*reach)
 
 
 def insert_pose(frame):
@@ -981,6 +1040,10 @@ def author_flip(heel=False, scoop=False):
         for side, ankle, shoe_yaw, toe in (
                 ("L", front_ankle, yaw, front_toe), ("R", rear_ankle, 0, rear_toe)):
             name = "CTRL_foot." + side
+            if STREET:
+                # Ease from the planted angle into the authored flick and back at contact.
+                plant = .34 if tick < 30 else .20
+                shoe_yaw += math.degrees(planted_yaw(plant, side == "L")) * (1-weight)
             shoe = nose @ Quaternion((0, 0, 1), math.radians(shoe_yaw)) @ Quaternion((1, 0, 0), math.radians(toe))
             # Foot controls inherit the deck. Cancel its transform before
             # keying the ankle and shoe in skater space, including upside down.
@@ -1049,7 +1112,12 @@ def author_scoop(name):
         for foot, ankle, angle in (("L", lead, 0), ("R", rear, toe)):
             ctrl = "CTRL_foot." + foot
             offset(ctrl, deck.inverted() @ (ankle - center) - bone_specs[ctrl][0])
-            orient_world(ctrl, deck.inverted() @ Quaternion((1, 0, 0), math.radians(angle)))
+            yaw = 0
+            if STREET:
+                plant = .34 if tick < 30 else .20
+                yaw = planted_yaw(plant, foot == "L") * max(0, 1-min(tick, 60-tick)/10)
+            orient_world(ctrl, deck.inverted() @ Quaternion((0, 0, 1), yaw)
+                         @ Quaternion((1, 0, 0), math.radians(angle)))
         insert_pose(1 + tick / 2)
 
 
@@ -1129,7 +1197,12 @@ for name in (*(["street_idle"] if STREET else []), *GRABS, "ride_idle", "ollie_c
             insert_pose(frame)
     elif name == "ride_idle":
         for frame, depth, sway in ((1, .085, 0), (16, .09, .008), (31, .095, 0), (46, .09, -.008), (61, .085, 0)):
-            pose_ride(depth, sway)
+            if STREET:
+                depth = .109 + (depth - .085) * 2.6
+                sway *= 2
+                pose_ride(depth, sway, twist=sway, shift=sway*.68)
+            else:
+                pose_ride(depth, sway)
             insert_pose(frame)
     elif name == "ollie_charge":
         for frame, depth, swing, twist, shift in (
@@ -1197,7 +1270,10 @@ for name in (*(["street_idle"] if STREET else []), *GRABS, "ride_idle", "ollie_c
                 (1, .035, .0, .0), (9, .052, -.024, .029),
                 (17, .031, .008, -.017), (25, .021, .014, -.022),
                 (33, .035, .0, .0)):
-            pose_ride(.245 - rise, shift=shift, twist=.065)
+            pose_ride(.26 - rise, shift=shift, twist=.065)
+            rotate_world("CTRL_foot.L", (0, 0, 1), planted_yaw(.26 - rise, True))
+            rotate_world("CTRL_foot.R", (0, 0, 1), planted_yaw(.26 - rise, False))
+            offset("CTRL_knee.R", Vector((-.36, -.61, .48)) - bone_specs["CTRL_knee.R"][0])
             rotate_world("chest", (0, 0, 1), .175 + reach)
             orient_world("head", Quaternion((0, 0, 1), .89) @ Quaternion((1, 0, 0), -.22))
             bpy.context.view_layer.update()
@@ -1205,16 +1281,13 @@ for name in (*(["street_idle"] if STREET else []), *GRABS, "ride_idle", "ollie_c
                 shoulder = rig.pose.bones["upper_arm."+side].head.copy()
                 wrist = "CTRL_hand."+side
                 pole = "CTRL_elbow."+side
-                extension = Vector((.394, -.126, -.078 + reach)) if sign > 0 else Vector((-.402, .033, -.148 - reach))
+                extension = (Vector((.384, -.115, -.108 + 1.7*reach)) if sign > 0
+                             else Vector((-.413, .033, -.059 - 1.8*reach)))
                 target = shoulder + extension
                 offset(wrist, target - bone_specs[wrist][0])
                 offset(pole, shoulder + Vector((sign*.18, .25, -.42)) - bone_specs[pole][0])
                 bpy.context.view_layer.update()
-                forearm = rig.pose.bones["forearm."+side]
-                direction = (forearm.tail - forearm.head).normalized()
-                relaxed = (direction + Vector((0, -.09, -.27))).normalized()
-                rest = (bone_specs[wrist][1] - bone_specs[wrist][0]).normalized()
-                orient_world(wrist, rest.rotation_difference(relaxed))
+                relax_wrist(side, .27)
             insert_pose(frame)
     elif name == "grind":
         for frame, sway in ((1, -.012), (16, .012), (31, -.012)):
