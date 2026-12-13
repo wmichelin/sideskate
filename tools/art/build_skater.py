@@ -868,7 +868,58 @@ def author_flip(heel=False, scoop=False):
 
 
 rig.animation_data_create()
-for name in ("ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "kickflip", "heelflip", "scoop_flip", "scoop_heel", "airborne", "landing", "heavy_landing", "grind", "fall", "crouch_preview", "rig_check"):
+# Contact points in the board marker frame, in rig metres. The grip is
+# 1.26 m long and 0.44 m wide at gameplay scale. Feet inherit the marker.
+GRABS = {
+    "melon": ("L", (.04, .21, .00), -.19, .44, -.05),
+    "nosegrab": ("L", (.58, -.04, .035), .51, .10, .13),
+    "indy": ("R", (-.08, -.21, 0), .40, -.68, .075),
+}
+
+
+def pose_grab(name, breath):
+    lead, edge, pitch, roll, shift = GRABS[name]
+    nose = name == "nosegrab"
+    melon = name == "melon"
+    pose_ride((.52 if nose else .584) + breath, twist=.12 if melon else -.07, shift=shift)
+    turn = Quaternion((0, 1, 0), -pitch) @ Quaternion((1, 0, 0), roll)
+    orient_world("board_pose", turn)
+    # Fold over the grabbing side while the other arm counterbalances.
+    lean = -.48 if melon else (.69 if nose else 1.26)
+    rotate_world("spine", (1, 0, 0), lean)
+    orient_world("chest", Quaternion((0, 1, 0), .62 if nose else (.51 if melon else -.24))
+                 @ Quaternion((1, 0, 0), .08))
+    orient_world("head", Quaternion((1, 0, 0), -lean * .64) @ Quaternion((0, 0, 1), .80))
+    if name == "indy":
+        # Pull the toe edge to the trailing palm, still looking down the line.
+        # Drop the rear shoulder instead of folding the head into the knees.
+        offset("pelvis", (shift, .075, -.535 - breath))
+        turn = Quaternion((0, 0, 1), -.20) @ turn
+        orient_world("board_pose", turn)
+        rotate_world("spine", (1, 0, 0), .62)
+        orient_world("chest", Quaternion((0, 1, 0), -.55) @ Quaternion((1, 0, 0), .18))
+        rotate_world("clavicle.R", (0, 1, 0), -.72)
+        orient_world("head", Quaternion((1, 0, 0), -.60) @ Quaternion((0, 1, 0), .45)
+                     @ Quaternion((0, 0, 1), 1.10))
+    bpy.context.view_layer.update()
+    for side, sign in (("L", 1), ("R", -1)):
+        if side == lead:
+            palm = turn @ Vector(edge)
+            direction = Vector((sign * .049, -.002, -.063)).normalized()
+            reach = Vector((.5 if nose else 0, -.25 if melon else .25, -1)).normalized()
+            target = palm - reach * .083
+            orient_world("CTRL_hand." + side, direction.rotation_difference(reach))
+            pole = Vector((.55 * sign, .48 if melon else -.62, .28))
+            offset("CTRL_elbow." + side, pole - bone_specs["CTRL_elbow." + side][0])
+        else:
+            extension = (.41, .065, .135 + breath) if name == "indy" else (sign * .38, -.11, .20 + breath)
+            target = rig.pose.bones["upper_arm." + side].head + Vector(extension)
+        offset("CTRL_hand." + side, target - bone_specs["CTRL_hand." + side][0])
+        knee = Vector((sign * .68, -.53, .56))
+        offset("CTRL_knee." + side, knee - bone_specs["CTRL_knee." + side][0])
+
+
+for name in (*GRABS, "ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "kickflip", "heelflip", "scoop_flip", "scoop_heel", "airborne", "landing", "heavy_landing", "grind", "fall", "crouch_preview", "rig_check"):
     rig.animation_data.action = None
     action = bpy.data.actions.new(name)
     rig.animation_data.action = action
@@ -928,6 +979,10 @@ for name in ("ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "kic
             if name == "heavy_landing":
                 depth += .09 * math.sin(math.pi * (frame - 1) / 12)**2
             pose_ride(depth, swing=swing, twist=twist, shift=shift, arm_lift=arms)
+            insert_pose(frame)
+    elif name in GRABS:
+        for frame, breath in ((1, 0), (11, .012), (21, 0)):
+            pose_grab(name, breath)
             insert_pose(frame)
     elif name == "grind":
         for frame, sway in ((1, -.012), (16, .012), (31, -.012)):
@@ -1011,6 +1066,16 @@ def action_matrices(action, tick):
     rig.animation_data.action = bpy.data.actions[action]
     scene.frame_set(1 + tick)
     return [rig.pose.bones[b].matrix.copy() for b in sorted(deform_names)]
+
+
+for grab, (side, edge, *_) in GRABS.items():
+    errors = []
+    for tick in range(41):
+        action_matrices(grab, tick)
+        bones = rig.pose.bones
+        deck = bones["board_pose"].matrix @ bones["board_pose"].bone.matrix_local.inverted()
+        errors.append((bones["hand." + side].tail - deck @ Vector(edge)).length)
+    check(grab + "_contact", max(errors) < .055, error_m=max(errors))
 
 
 for endpoint, neighbor, neighbor_tick in ((0, "ollie_charge", 30), (60, "airborne", 30)):
@@ -1171,7 +1236,7 @@ Move CTRL_elbow/knee to steer the bend. Rotate (R) hand/foot controls.
 Move pelvis to crouch; root moves the entire character.
 Finger bones have two joints each. No facial animation rig is included.
 Object custom properties arm_ik and leg_ik: 1 = IK; 0 = FK.
-Gameplay clips: ride_idle, ollie_charge, ollie_charge_hold, ollie_pop, kickflip, heelflip, scoop_flip, scoop_heel, airborne, landing, heavy_landing, grind, fall.
+Gameplay clips: ride_idle, ollie_charge, ollie_charge_hold, ollie_pop, kickflip, heelflip, scoop_flip, scoop_heel, airborne, landing, heavy_landing, grind, melon, nosegrab, indy, fall.
 Authoring previews: crouch_preview and rig_check.
 Height: approximately 1.74 m; feet at origin; Blender -Y forward / +Z up.
 GLB contains the mesh, materials, deform skeleton and baked preview clips.

@@ -93,7 +93,7 @@ func _warm_up() -> bool:
 		_action("ollie", true)
 		await host._ticks(19)
 		if device == "touch":
-			host._touch("TrickButton", false, 1, Vector2.UP * 75)
+			host._touch("TrickButton", false, 1, Vector2.RIGHT * 75)
 		elif device == "keyboard":
 			await _select(next, KEY_1, JOY_BUTTON_X)
 			_action("ollie", false)

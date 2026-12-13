@@ -151,8 +151,15 @@ follow-up waits for the catch. A new airborne flip needs more than 0.16 s
 of estimated flight left. Air-out and fly-out share the chain. After a ramp peak or ride-off, the first swipe estimates remaining flight from the support below. The board
 uses the rider's baked footwork with trick-specific roll and yaw.
 The F key and gamepad keep the original full-arc timing. Flick the right
-stick sideways or press **F** or **Square** for a kickflip. Up selects a tre
-flip and down selects a double kickflip. A plain pipe launch earns no points.
+stick sideways or press **F** or **Square** for a kickflip. A downward flick gives a double kickflip. Use up with F or Square for a tre flip.
+
+**Grabs.** In flight hold the right stick or a fresh right-side drag ↖ for Melon,
+↑ for Nosegrab or ↗ for Indy. Keyboard players can hold J, K or L respectively.
+An upper flick never triggers a flip. Each jump earns one grab worth 100 points
+plus 3 per held tick. A flip must reach its catch before a grab can start.
+Release the grab to land normally. Keep holding to manual on flat ground or
+revert into a manual on a transition. Rail catches take priority over held grabs.
+A plain pipe launch earns no points.
 
 Land after the last catch to bank every flip. Singles earn 100, doubles 300
 and diagonal tricks 250. A plain ollie earns 50. Spin adds 100 per half-turn
@@ -244,7 +251,8 @@ On mobile, **Controls** in either menu lists the gestures. The tutorial limits t
 | Steer | Drag horizontally anywhere on the left. Lift or return to the starting point to coast. |
 | Change depth | Drag up for farther or down for nearer on the left. |
 | Ollie | Hold anywhere on the right to charge. Lift to jump. |
-| Flip | Swipe on the right at takeoff or in the air. ↑ kickflip, ↓ heelflip, → double kickflip, ← double heelflip, ↗ tre flip, ↖ laser flip, ↘ 360 hardflip, ↙ 360 inward heel. |
+| Flip | Swipe on the right at takeoff or in the air. → kickflip, ↓ heelflip, ← double heelflip, ↘ 360 hardflip, ↙ 360 inward heel. |
+| Grab | In the air, hold a right-thumb drag ↖ for Melon, ↑ for Nosegrab or ↗ for Indy. |
 | Spin | Drag horizontally on the left in the air. Lift or center to stop. |
 | Grind | Hold the right side in the air near a rail. Drag and hold to choose a grind. Lift to jump off. |
 | Manual | Hold on the right through landing to coast in a fixed lane. A transition adds a revert. |

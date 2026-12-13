@@ -179,7 +179,7 @@ func _show_warm_up(sim: PlayerSim, pop: String, touch: bool) -> void:
 		_hint.text = "Next, catch the rail."
 	elif _warm_step == 2:
 		_title.text = "Kickflip landed  ·  Link two flips"
-		_hint.text = "On the right, swipe up, then down in air." if touch else "Release Cross and tap Square twice in the air."
+		_hint.text = "On the right, swipe right, then down in air." if touch else "Release Cross and tap Square twice in the air."
 		if keyboard:
 			_hint.text = "Hold Space, tap 1, release Space, then tap 2 in air."
 			if airborne:
@@ -190,7 +190,7 @@ func _show_warm_up(sim: PlayerSim, pop: String, touch: bool) -> void:
 					"Swipe down on the right now." if touch else ("Tap 2 for a heelflip now." if keyboard else "Tap Square again now."))
 	elif _warm_step == 1:
 		_title.text = "Ollie landed  ·  Try a kickflip"
-		_hint.text = "Hold on the right, then swipe up." if touch else "Release Cross, then tap Square in the air."
+		_hint.text = "Hold on the right, then swipe right." if touch else "Release Cross, then tap Square in the air."
 		if keyboard:
 			_hint.text = "Hold Space, tap 1, then release Space."
 			if airborne:

@@ -199,16 +199,20 @@ func _physics_process(_delta: float) -> void:
 		swipe = keyboard_flips.sample(airborne, ollie_down, ollie_released)
 	var rot_l := Input.is_action_pressed("rotate_left") or (airborne and stick_x < -0.25)
 	var rot_r := Input.is_action_pressed("rotate_right") or (airborne and stick_x > 0.25)
-	var flip_up := Input.is_action_just_pressed("flip_up")
 	var flip_down := Input.is_action_just_pressed("flip_down")
 	var sideways := Input.is_action_just_pressed("flip_left") or Input.is_action_just_pressed("flip_right")
-	var tweak := Vector2.ZERO
-	if ollie_down and (airborne or is_grinding()):
-		tweak = Input.get_vector("flip_left", "flip_right", "flip_up", "flip_down", 0.0)
-		if _touch != null and _touch.grind_tweak != Vector2.ZERO:
-			tweak = _touch.grind_tweak
-	var flick := (flip_up or flip_down or sideways) and not (ollie_down and airborne)
-	var flip_direction := float(int(flip_up) - int(flip_down)) if flick else wish.y
+	var axis := Input.get_vector("flip_left", "flip_right", "flip_up", "flip_down", 0.0)
+	if _touch != null and _touch.grind_tweak != Vector2.ZERO:
+		axis = _touch.grind_tweak
+	var tweak := axis if ollie_down and (airborne or is_grinding()) else Vector2.ZERO
+	var grab := TrickRun.grab_direction(axis)
+	for i in KeyboardFlips.GRABS.size():
+		if Input.is_action_pressed(KeyboardFlips.GRABS[i]):
+			grab = i
+			break
+	var flick := (flip_down or sideways) and not (ollie_down and airborne) \
+			and grab == TrickRun.NONE and _sim.grab_held == TrickRun.NONE
+	var flip_direction := (-1.0 if flip_down else 0.0) if flick else wish.y
 	# A second button press uses the same catch queue as a second swipe.
 	if swipe == TrickRun.NONE and _sim.tricks.active > TrickRun.Kind.OLLIE and Input.is_action_just_pressed("flip"):
 		swipe = TrickRun.Kind.KICKFLIP
@@ -219,7 +223,7 @@ func _physics_process(_delta: float) -> void:
 		_sim.begin_fall()
 	_sim.set_input(
 		wish, action_down, action_edge, ollie_down, ollie_released, rot_l, rot_r, false,
-		flick or Input.is_action_just_pressed("flip"), flip_direction, swipe, tweak,
+		flick or Input.is_action_just_pressed("flip"), flip_direction, swipe, tweak, grab,
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.
 	_sim.tick(SimTolerances.FIXED_DT)

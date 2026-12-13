@@ -4,7 +4,7 @@ const FLAT := "res://tests/levels/runtime/flat.ssk"
 
 
 func cases() -> Array:
-	return ["manual_chain", "manual_coast", "revert_manual", "rail_combo", "rail_angles", "rail_tweaks", "transfer_bonus", "ramp_swipe", "swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
+	return ["grab_landings", "manual_chain", "manual_coast", "revert_manual", "rail_combo", "rail_angles", "rail_tweaks", "transfer_bonus", "ramp_swipe", "swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
 		"pipe_kickflip", "pipe_fly_out", "pipe_ollie", "charged_pipe_flip", "pipe_no_flip", "pipe_transfer"]
 
 
@@ -462,6 +462,42 @@ func manual_coast() -> bool:
 		copy.set_input(Vector2.ZERO, false, false, false, true)
 		copy.tick()
 		if not copy.state.is_airborne():
+			return false
+	return true
+
+
+func grab_landings() -> bool:
+	for pipe in [false, true]:
+		var sim := _pipe_session() if pipe else _session()
+		if pipe:
+			if not _air_out(sim):
+				return false
+		else:
+			sim.state.tangent_velocity.x = 180.0
+			_jump(sim)
+		sim.set_input(Vector2.ZERO, false, false, false, false, false, false, false,
+				false, 0.0, TrickRun.NONE, Vector2.ZERO, TrickRun.Grab.INDY)
+		for i in 8:
+			sim.tick()
+		if sim.tricks.grab_ticks != 8 or not sim.start_recording():
+			return false
+		for i in 85:
+			sim.tick()
+			if sim.state.is_grounded():
+				break
+		if sim.state.falling or sim.tricks.stance != (TrickRun.Stance.REVERT if pipe else TrickRun.Stance.MANUAL):
+			return false
+		for i in 30:
+			sim.tick()
+		if sim.tricks.stance != TrickRun.Stance.MANUAL or sim.tricks.parts.count("Indy") != 1 \
+				or sim.tricks.parts.count("Revert") != int(pipe) or sim.tricks.score != 0:
+			return false
+		var copy := _pipe_session() if pipe else _session()
+		if not SimTrace.replay(sim.stop_recording(), copy).get("ok", false) or copy.gameplay_hash() != sim.gameplay_hash():
+			return false
+		sim.set_input(Vector2.ZERO, false, false)
+		sim.tick()
+		if sim.tricks.score <= 100 or sim.tricks.stance != TrickRun.Stance.RIDE:
 			return false
 	return true
 

@@ -85,7 +85,7 @@ func _physics_process(delta: float) -> void:
 		_feedback = 0
 		_caption.text = TrickRun.NAMES[aimed]
 		_math.text = ""
-	elif run.award > 0 or not run.parts.is_empty() or run.active != TrickRun.NONE:
+	elif run.award > 0 or not run.parts.is_empty() or run.active != TrickRun.NONE or run.last_grab != TrickRun.NONE:
 		_feedback = 1.4 if run.award > 0 else 0.0
 		var line := run.combo(sim.state.spin_yaw if sim.state.is_airborne() else 0.0)
 		# Manuals can link arbitrarily long lines. Keep the newest moves in view.
@@ -108,7 +108,7 @@ func _physics_process(delta: float) -> void:
 		if sim.ollie_charge > 0.0:
 			_caption.text = "Lift to ollie  ·  Swipe to flip" if mobile else "Release to ollie"
 		elif run.can_swipe(sim.state, sim.query) if mobile else run.can_flip(sim.state.velocity.z):
-			_caption.text = "Swipe up to kickflip" if mobile else ("Square to kickflip" if GameSession.using_gamepad else "1–8 to flip")
+			_caption.text = "Swipe right to kickflip" if mobile else ("Square to kickflip" if GameSession.using_gamepad else "1–8 to flip")
 	_caption.visible = not _caption.text.is_empty()
 	_math.visible = not _math.text.is_empty()
 	_math.modulate = UiChrome.MINT if _feedback > 0 else UiChrome.GOLD

@@ -16,9 +16,10 @@ const HEAVY_LAND := &"heavy_landing"
 const HEAVY_SPEED := 825.0
 const AIR := &"airborne"
 const LAND := &"landing"
+const GRABS := [&"melon", &"nosegrab", &"indy"]
 const GRIND := &"grind"
 const FALL := &"fall"
-const REQUIRED := [RIDE, CHARGE, CHARGE_HOLD, OLLIE, AIR, LAND, HEAVY_LAND, GRIND, FALL] + FLIPS
+const REQUIRED := [RIDE, CHARGE, CHARGE_HOLD, OLLIE, AIR, LAND, HEAVY_LAND, GRIND, FALL] + FLIPS + GRABS
 # The steep snap needs clearance under the tail. One- and two-tick taps
 # use the level-board air pose; stronger launches can play the whole snap.
 const MIN_SNAP_SPEED := TrickRun.MIN_SNAP_SPEED
@@ -43,7 +44,7 @@ func configure(player: AnimationPlayer) -> bool:
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for clip in REQUIRED:
 		var animation := _player.get_animation(clip)
-		animation.loop_mode = Animation.LOOP_LINEAR if clip in [RIDE, CHARGE_HOLD, GRIND, FALL] else Animation.LOOP_NONE
+		animation.loop_mode = Animation.LOOP_LINEAR if clip in [RIDE, CHARGE_HOLD, GRIND, FALL] or clip in GRABS else Animation.LOOP_NONE
 	reset()
 	return true
 
@@ -59,7 +60,7 @@ func reset() -> void:
 
 func tick(delta: float, airborne: bool, falling: bool, charge: float,
 		popped: bool, grinding: bool, vertical_velocity: float,
-		tricks: TrickRun = null) -> void:
+		tricks: TrickRun = null, preparing_manual := false) -> void:
 	if _player == null:
 		return
 	if falling:
@@ -70,9 +71,11 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 		elif vertical_velocity > 0.0 and _previous_vertical_speed <= 0.0:
 			_ollie_launch_speed = 0.0
 		var snap := _ollie_launch_speed >= MIN_SNAP_SPEED
-		if tricks != null and tricks.active not in [TrickRun.NONE, TrickRun.Kind.OLLIE]:
+		if tricks != null and tricks.grab != TrickRun.NONE and not preparing_manual:
+			_transition(GRABS[tricks.grab], 0.10)
+		elif tricks != null and tricks.active not in [TrickRun.NONE, TrickRun.Kind.OLLIE]:
 			_transition(_flip_clip(tricks.active), 0.055)
-		elif vertical_velocity > 0.0 and snap:
+		elif vertical_velocity > 0.0 and snap and pose_name not in GRABS:
 			_transition(OLLIE, 0.035)
 		else:
 			if pose_name == OLLIE:

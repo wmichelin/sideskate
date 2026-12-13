@@ -202,7 +202,7 @@ func trick_buttons_accept_independent_holds() -> bool:
 	var ok := _check(Input.is_action_pressed("stick_right") and not Input.is_action_pressed("transfer")
 			and Input.is_action_pressed("ollie"), "An extra finger never triggers transfer")
 	_finger("UpperRight", false, 1)
-	_finger("TrickButton", false, 2, Vector2.UP * 80)
+	_finger("TrickButton", false, 2, Vector2.RIGHT * 80)
 	ok = _check(_touch.consume_swipe() == TrickRun.Kind.KICKFLIP and not _touch.consume_cancel_release()
 			and Input.is_action_pressed("stick_right"), "An extra finger cannot cancel a swipe or steering") and ok
 	for pair in [[-90, "rotate_left"], [90, "rotate_right"]]:
@@ -251,8 +251,8 @@ func swipe_from_ollie() -> bool:
 	ok = _check(Input.is_action_pressed("ollie") and not Input.is_action_pressed("transfer")
 			and Input.is_action_pressed("stick_right"), "A long swipe keeps the Ollie touch") and ok
 	_finger("UpperRight", false, 1)
-	ok = _check(not Input.is_action_pressed("ollie") and _touch.consume_swipe() == TrickRun.Kind.KICKFLIP
-			and _touch.consume_swipe() == TrickRun.NONE, "Lift emits a single upward swipe") and ok
+	ok = _check(not Input.is_action_pressed("ollie") and _touch.consume_swipe() == TrickRun.NONE,
+			"An upper flick must never queue a flip") and ok
 	_finger("TrickButton", true, 1)
 	_finger("TrickButton", false, 1, Vector2(23, 23))
 	ok = _check(_touch.consume_swipe() == TrickRun.NONE, "Drift stays a plain ollie") and ok
@@ -261,7 +261,7 @@ func swipe_from_ollie() -> bool:
 		_finger("TrickButton", true, 1, origin)
 		var axis := Vector2.UP.rotated(i * TAU / 8.0 + 0.2)
 		_finger("TrickButton", false, 1, origin + axis * 65)
-		ok = _check(_touch.consume_swipe() == TrickRun.SWIPES[i], "Swipe sector %d" % i) and ok
+		ok = _check(_touch.consume_swipe() == TrickRun.TOUCH_FLIPS[i], "Swipe sector %d" % i) and ok
 	_finger("Steering", false)
 	_teardown()
 	return ok

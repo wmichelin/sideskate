@@ -17,8 +17,8 @@ static func rows() -> Array:
 		controls.append(["%d / %d" % [i + 1, i + 2], "%s / %s" % [
 			TrickRun.NAMES[KeyboardFlips.TRICKS[i]], TrickRun.NAMES[KeyboardFlips.TRICKS[i + 1]]]])
 	controls.append_array([
-		["Right stick ← / →", "Kickflip"],
-		["Right stick ↑ / ↓", "Tre flip / double kickflip"],
+		["Right stick ← → / ↓", "Kickflip / Double kickflip"],
+		["Hold ↖ ↑ ↗ or J K L", "Melon / Nosegrab / Indy in air"],
 		["F / Square (□)", "Kickflip (↑ tre, ↓ double)"],
 		["P / T / R2", "Hold before takeoff to transfer"],
 		["Q / L1 · E / R1", "Spin left / right"],
@@ -42,9 +42,9 @@ static func touch_rows() -> Array:
 		["Change lanes", "Drag up or down on the left."],
 		["Right half", "Hold to charge Ollie. Lift to jump."],
 		["Flip", "Swipe on the right. Repeat in the air."],
-		["↑  /  ↓", "Kickflip / Heelflip"],
-		["→  /  ←", "Double kickflip / Double heelflip"],
-		["↗  /  ↖", "Tre flip / Laser flip"],
+		["Hold ↖ ↑ ↗ in air", "Melon / Nosegrab / Indy"],
+		["→  /  ↓", "Kickflip / Heelflip"],
+		["←", "Double heelflip"],
 		["↘  /  ↙", "360 hardflip / 360 inward heel"],
 		["Deck out", "Hold out with no pipe to cross to."],
 		["Manual", "Hold Ollie on landing to coast in a manual."],

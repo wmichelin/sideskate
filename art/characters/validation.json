@@ -16,8 +16,11 @@
     "grind",
     "heavy_landing",
     "heelflip",
+    "indy",
     "kickflip",
     "landing",
+    "melon",
+    "nosegrab",
     "ollie_charge",
     "ollie_charge_hold",
     "ollie_pop",
@@ -7261,6 +7264,990 @@
       "ok": true
     },
     {
+      "name": "indy:1:shin.L:IK",
+      "ok": true,
+      "error": 1.9635440813534164e-05
+    },
+    {
+      "name": "indy:1:forearm.L:IK",
+      "ok": true,
+      "error": 1.301187962038292e-07
+    },
+    {
+      "name": "indy:1:shin.R:IK",
+      "ok": true,
+      "error": 2.4613736977457674e-05
+    },
+    {
+      "name": "indy:1:forearm.R:IK",
+      "ok": true,
+      "error": 3.7073657824470784e-07
+    },
+    {
+      "name": "indy:1:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:2:shin.L:IK",
+      "ok": true,
+      "error": 1.9664210817372802e-05
+    },
+    {
+      "name": "indy:2:forearm.L:IK",
+      "ok": true,
+      "error": 1.2013700229374393e-07
+    },
+    {
+      "name": "indy:2:shin.R:IK",
+      "ok": true,
+      "error": 2.4729409709191707e-05
+    },
+    {
+      "name": "indy:2:forearm.R:IK",
+      "ok": true,
+      "error": 4.323905148669156e-07
+    },
+    {
+      "name": "indy:2:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:3:shin.L:IK",
+      "ok": true,
+      "error": 1.9709067199075027e-05
+    },
+    {
+      "name": "indy:3:forearm.L:IK",
+      "ok": true,
+      "error": 1.3514129182113002e-07
+    },
+    {
+      "name": "indy:3:shin.R:IK",
+      "ok": true,
+      "error": 2.4916091674458718e-05
+    },
+    {
+      "name": "indy:3:forearm.R:IK",
+      "ok": true,
+      "error": 4.003950608534933e-07
+    },
+    {
+      "name": "indy:3:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:4:shin.L:IK",
+      "ok": true,
+      "error": 1.979116700229133e-05
+    },
+    {
+      "name": "indy:4:forearm.L:IK",
+      "ok": true,
+      "error": 1.3348812510944096e-07
+    },
+    {
+      "name": "indy:4:shin.R:IK",
+      "ok": true,
+      "error": 2.542638977404062e-05
+    },
+    {
+      "name": "indy:4:forearm.R:IK",
+      "ok": true,
+      "error": 4.45292973443387e-07
+    },
+    {
+      "name": "indy:4:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:5:shin.L:IK",
+      "ok": true,
+      "error": 1.9927328213037976e-05
+    },
+    {
+      "name": "indy:5:forearm.L:IK",
+      "ok": true,
+      "error": 1.341104507446289e-07
+    },
+    {
+      "name": "indy:5:shin.R:IK",
+      "ok": true,
+      "error": 2.5884089063089286e-05
+    },
+    {
+      "name": "indy:5:forearm.R:IK",
+      "ok": true,
+      "error": 5.483141390375524e-07
+    },
+    {
+      "name": "indy:5:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:6:shin.L:IK",
+      "ok": true,
+      "error": 2.003775856421145e-05
+    },
+    {
+      "name": "indy:6:forearm.L:IK",
+      "ok": true,
+      "error": 1.2013700229374393e-07
+    },
+    {
+      "name": "indy:6:shin.R:IK",
+      "ok": true,
+      "error": 2.6521944680391976e-05
+    },
+    {
+      "name": "indy:6:forearm.R:IK",
+      "ok": true,
+      "error": 4.6433319005021106e-07
+    },
+    {
+      "name": "indy:6:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:7:shin.L:IK",
+      "ok": true,
+      "error": 2.0211184093913264e-05
+    },
+    {
+      "name": "indy:7:forearm.L:IK",
+      "ok": true,
+      "error": 1.9556887072930765e-07
+    },
+    {
+      "name": "indy:7:shin.R:IK",
+      "ok": true,
+      "error": 2.722278615767001e-05
+    },
+    {
+      "name": "indy:7:forearm.R:IK",
+      "ok": true,
+      "error": 4.59284633619262e-07
+    },
+    {
+      "name": "indy:7:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:8:shin.L:IK",
+      "ok": true,
+      "error": 2.034005910265671e-05
+    },
+    {
+      "name": "indy:8:forearm.L:IK",
+      "ok": true,
+      "error": 1.2013700229374393e-07
+    },
+    {
+      "name": "indy:8:shin.R:IK",
+      "ok": true,
+      "error": 2.8052008834817333e-05
+    },
+    {
+      "name": "indy:8:forearm.R:IK",
+      "ok": true,
+      "error": 5.689824548970695e-07
+    },
+    {
+      "name": "indy:8:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:9:shin.L:IK",
+      "ok": true,
+      "error": 2.0586531243915458e-05
+    },
+    {
+      "name": "indy:9:forearm.L:IK",
+      "ok": true,
+      "error": 0.0
+    },
+    {
+      "name": "indy:9:shin.R:IK",
+      "ok": true,
+      "error": 2.8943905186256338e-05
+    },
+    {
+      "name": "indy:9:forearm.R:IK",
+      "ok": true,
+      "error": 6.172750943067068e-07
+    },
+    {
+      "name": "indy:9:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:10:shin.L:IK",
+      "ok": true,
+      "error": 2.0712170503947564e-05
+    },
+    {
+      "name": "indy:10:forearm.L:IK",
+      "ok": true,
+      "error": 1.2013700229374393e-07
+    },
+    {
+      "name": "indy:10:shin.R:IK",
+      "ok": true,
+      "error": 2.977704302218269e-05
+    },
+    {
+      "name": "indy:10:forearm.R:IK",
+      "ok": true,
+      "error": 5.585451368686948e-07
+    },
+    {
+      "name": "indy:10:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:11:shin.L:IK",
+      "ok": true,
+      "error": 2.0938397020655357e-05
+    },
+    {
+      "name": "indy:11:forearm.L:IK",
+      "ok": true,
+      "error": 1.2128666487410446e-07
+    },
+    {
+      "name": "indy:11:shin.R:IK",
+      "ok": true,
+      "error": 3.0707207962841456e-05
+    },
+    {
+      "name": "indy:11:forearm.R:IK",
+      "ok": true,
+      "error": 6.083981890259267e-07
+    },
+    {
+      "name": "indy:11:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:12:shin.L:IK",
+      "ok": true,
+      "error": 2.1114021298629986e-05
+    },
+    {
+      "name": "indy:12:forearm.L:IK",
+      "ok": true,
+      "error": 1.3514129182113002e-07
+    },
+    {
+      "name": "indy:12:shin.R:IK",
+      "ok": true,
+      "error": 3.1604649792233866e-05
+    },
+    {
+      "name": "indy:12:forearm.R:IK",
+      "ok": true,
+      "error": 5.545554776766418e-07
+    },
+    {
+      "name": "indy:12:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:13:shin.L:IK",
+      "ok": true,
+      "error": 2.120540082710947e-05
+    },
+    {
+      "name": "indy:13:forearm.L:IK",
+      "ok": true,
+      "error": 1.7896908744371404e-07
+    },
+    {
+      "name": "indy:13:shin.R:IK",
+      "ok": true,
+      "error": 3.24307915052615e-05
+    },
+    {
+      "name": "indy:13:forearm.R:IK",
+      "ok": true,
+      "error": 7.43566450469175e-07
+    },
+    {
+      "name": "indy:13:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:14:shin.L:IK",
+      "ok": true,
+      "error": 2.1467269063060446e-05
+    },
+    {
+      "name": "indy:14:forearm.L:IK",
+      "ok": true,
+      "error": 1.7896908744371404e-07
+    },
+    {
+      "name": "indy:14:shin.R:IK",
+      "ok": true,
+      "error": 3.327017868976897e-05
+    },
+    {
+      "name": "indy:14:forearm.R:IK",
+      "ok": true,
+      "error": 1.0345312927788366e-06
+    },
+    {
+      "name": "indy:14:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:15:shin.L:IK",
+      "ok": true,
+      "error": 2.164194117143954e-05
+    },
+    {
+      "name": "indy:15:forearm.L:IK",
+      "ok": true,
+      "error": 1.228781230931777e-07
+    },
+    {
+      "name": "indy:15:shin.R:IK",
+      "ok": true,
+      "error": 3.408029132072011e-05
+    },
+    {
+      "name": "indy:15:forearm.R:IK",
+      "ok": true,
+      "error": 1.2309477584399808e-06
+    },
+    {
+      "name": "indy:15:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:16:shin.L:IK",
+      "ok": true,
+      "error": 2.186242718812818e-05
+    },
+    {
+      "name": "indy:16:forearm.L:IK",
+      "ok": true,
+      "error": 1.7943374184954607e-07
+    },
+    {
+      "name": "indy:16:shin.R:IK",
+      "ok": true,
+      "error": 3.483264919167849e-05
+    },
+    {
+      "name": "indy:16:forearm.R:IK",
+      "ok": true,
+      "error": 1.360011602533416e-06
+    },
+    {
+      "name": "indy:16:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:17:shin.L:IK",
+      "ok": true,
+      "error": 2.1942308982539184e-05
+    },
+    {
+      "name": "indy:17:forearm.L:IK",
+      "ok": true,
+      "error": 1.7896908744371404e-07
+    },
+    {
+      "name": "indy:17:shin.R:IK",
+      "ok": true,
+      "error": 3.5470783074420816e-05
+    },
+    {
+      "name": "indy:17:forearm.R:IK",
+      "ok": true,
+      "error": 1.5191878170887152e-06
+    },
+    {
+      "name": "indy:17:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:18:shin.L:IK",
+      "ok": true,
+      "error": 2.2022823583204188e-05
+    },
+    {
+      "name": "indy:18:forearm.L:IK",
+      "ok": true,
+      "error": 2.394640249012142e-07
+    },
+    {
+      "name": "indy:18:shin.R:IK",
+      "ok": true,
+      "error": 3.5912265294748786e-05
+    },
+    {
+      "name": "indy:18:forearm.R:IK",
+      "ok": true,
+      "error": 1.6165528000540822e-06
+    },
+    {
+      "name": "indy:18:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:19:shin.L:IK",
+      "ok": true,
+      "error": 2.211355039296387e-05
+    },
+    {
+      "name": "indy:19:forearm.L:IK",
+      "ok": true,
+      "error": 1.431209796093296e-07
+    },
+    {
+      "name": "indy:19:shin.R:IK",
+      "ok": true,
+      "error": 3.630733592753488e-05
+    },
+    {
+      "name": "indy:19:forearm.R:IK",
+      "ok": true,
+      "error": 1.7498557374584289e-06
+    },
+    {
+      "name": "indy:19:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:20:shin.L:IK",
+      "ok": true,
+      "error": 2.2121903019513214e-05
+    },
+    {
+      "name": "indy:20:forearm.L:IK",
+      "ok": true,
+      "error": 1.2013700229374393e-07
+    },
+    {
+      "name": "indy:20:shin.R:IK",
+      "ok": true,
+      "error": 3.658045996443208e-05
+    },
+    {
+      "name": "indy:20:forearm.R:IK",
+      "ok": true,
+      "error": 1.7548608565083612e-06
+    },
+    {
+      "name": "indy:20:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:21:shin.L:IK",
+      "ok": true,
+      "error": 2.2172633686745225e-05
+    },
+    {
+      "name": "indy:21:forearm.L:IK",
+      "ok": true,
+      "error": 6.664001874625056e-08
+    },
+    {
+      "name": "indy:21:shin.R:IK",
+      "ok": true,
+      "error": 3.6687031083771377e-05
+    },
+    {
+      "name": "indy:21:forearm.R:IK",
+      "ok": true,
+      "error": 1.7551139006129943e-06
+    },
+    {
+      "name": "indy:21:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:22:shin.L:IK",
+      "ok": true,
+      "error": 2.2121903019513214e-05
+    },
+    {
+      "name": "indy:22:forearm.L:IK",
+      "ok": true,
+      "error": 1.7896908744371404e-07
+    },
+    {
+      "name": "indy:22:shin.R:IK",
+      "ok": true,
+      "error": 3.658045996443208e-05
+    },
+    {
+      "name": "indy:22:forearm.R:IK",
+      "ok": true,
+      "error": 1.7548608565083612e-06
+    },
+    {
+      "name": "indy:22:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:23:shin.L:IK",
+      "ok": true,
+      "error": 2.211355039296387e-05
+    },
+    {
+      "name": "indy:23:forearm.L:IK",
+      "ok": true,
+      "error": 1.4600096599955427e-07
+    },
+    {
+      "name": "indy:23:shin.R:IK",
+      "ok": true,
+      "error": 3.630733592753488e-05
+    },
+    {
+      "name": "indy:23:forearm.R:IK",
+      "ok": true,
+      "error": 1.7498557374584289e-06
+    },
+    {
+      "name": "indy:23:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:24:shin.L:IK",
+      "ok": true,
+      "error": 2.2022823583204188e-05
+    },
+    {
+      "name": "indy:24:forearm.L:IK",
+      "ok": true,
+      "error": 1.7943374184954607e-07
+    },
+    {
+      "name": "indy:24:shin.R:IK",
+      "ok": true,
+      "error": 3.5912265294748786e-05
+    },
+    {
+      "name": "indy:24:forearm.R:IK",
+      "ok": true,
+      "error": 1.6165528000540822e-06
+    },
+    {
+      "name": "indy:24:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:25:shin.L:IK",
+      "ok": true,
+      "error": 2.1942308982539184e-05
+    },
+    {
+      "name": "indy:25:forearm.L:IK",
+      "ok": true,
+      "error": 2.669762502188819e-07
+    },
+    {
+      "name": "indy:25:shin.R:IK",
+      "ok": true,
+      "error": 3.5470783074420816e-05
+    },
+    {
+      "name": "indy:25:forearm.R:IK",
+      "ok": true,
+      "error": 1.5191878170887152e-06
+    },
+    {
+      "name": "indy:25:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:26:shin.L:IK",
+      "ok": true,
+      "error": 2.1799188009968707e-05
+    },
+    {
+      "name": "indy:26:forearm.L:IK",
+      "ok": true,
+      "error": 1.802055034406159e-07
+    },
+    {
+      "name": "indy:26:shin.R:IK",
+      "ok": true,
+      "error": 3.4836830685815866e-05
+    },
+    {
+      "name": "indy:26:forearm.R:IK",
+      "ok": true,
+      "error": 1.360011602533416e-06
+    },
+    {
+      "name": "indy:26:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:27:shin.L:IK",
+      "ok": true,
+      "error": 2.1654572577864014e-05
+    },
+    {
+      "name": "indy:27:forearm.L:IK",
+      "ok": true,
+      "error": 8.72068100476237e-08
+    },
+    {
+      "name": "indy:27:shin.R:IK",
+      "ok": true,
+      "error": 3.416416430019777e-05
+    },
+    {
+      "name": "indy:27:forearm.R:IK",
+      "ok": true,
+      "error": 1.2719343503042042e-06
+    },
+    {
+      "name": "indy:27:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:28:shin.L:IK",
+      "ok": true,
+      "error": 2.1467269063060446e-05
+    },
+    {
+      "name": "indy:28:forearm.L:IK",
+      "ok": true,
+      "error": 1.3348812510944096e-07
+    },
+    {
+      "name": "indy:28:shin.R:IK",
+      "ok": true,
+      "error": 3.327017868976897e-05
+    },
+    {
+      "name": "indy:28:forearm.R:IK",
+      "ok": true,
+      "error": 1.0345312927788366e-06
+    },
+    {
+      "name": "indy:28:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:29:shin.L:IK",
+      "ok": true,
+      "error": 2.1245671221491045e-05
+    },
+    {
+      "name": "indy:29:forearm.L:IK",
+      "ok": true,
+      "error": 1.3657139822709083e-07
+    },
+    {
+      "name": "indy:29:shin.R:IK",
+      "ok": true,
+      "error": 3.2476259521407327e-05
+    },
+    {
+      "name": "indy:29:forearm.R:IK",
+      "ok": true,
+      "error": 8.565251745700785e-07
+    },
+    {
+      "name": "indy:29:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:30:shin.L:IK",
+      "ok": true,
+      "error": 2.1114021298629986e-05
+    },
+    {
+      "name": "indy:30:forearm.L:IK",
+      "ok": true,
+      "error": 1.700626643078525e-07
+    },
+    {
+      "name": "indy:30:shin.R:IK",
+      "ok": true,
+      "error": 3.1604649792233866e-05
+    },
+    {
+      "name": "indy:30:forearm.R:IK",
+      "ok": true,
+      "error": 5.545554776766418e-07
+    },
+    {
+      "name": "indy:30:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:31:shin.L:IK",
+      "ok": true,
+      "error": 2.0938397020655357e-05
+    },
+    {
+      "name": "indy:31:forearm.L:IK",
+      "ok": true,
+      "error": 6.143906154658885e-08
+    },
+    {
+      "name": "indy:31:shin.R:IK",
+      "ok": true,
+      "error": 3.0707207962841456e-05
+    },
+    {
+      "name": "indy:31:forearm.R:IK",
+      "ok": true,
+      "error": 6.083981890259267e-07
+    },
+    {
+      "name": "indy:31:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:32:shin.L:IK",
+      "ok": true,
+      "error": 2.0712170503947564e-05
+    },
+    {
+      "name": "indy:32:forearm.L:IK",
+      "ok": true,
+      "error": 1.884864366154897e-07
+    },
+    {
+      "name": "indy:32:shin.R:IK",
+      "ok": true,
+      "error": 2.977704302218269e-05
+    },
+    {
+      "name": "indy:32:forearm.R:IK",
+      "ok": true,
+      "error": 5.585451368686948e-07
+    },
+    {
+      "name": "indy:32:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:33:shin.L:IK",
+      "ok": true,
+      "error": 2.0538315664501966e-05
+    },
+    {
+      "name": "indy:33:forearm.L:IK",
+      "ok": true,
+      "error": 1.2128666487410446e-07
+    },
+    {
+      "name": "indy:33:shin.R:IK",
+      "ok": true,
+      "error": 2.8898872679926824e-05
+    },
+    {
+      "name": "indy:33:forearm.R:IK",
+      "ok": true,
+      "error": 6.172750943067068e-07
+    },
+    {
+      "name": "indy:33:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:34:shin.L:IK",
+      "ok": true,
+      "error": 2.034005910265671e-05
+    },
+    {
+      "name": "indy:34:forearm.L:IK",
+      "ok": true,
+      "error": 1.341104507446289e-07
+    },
+    {
+      "name": "indy:34:shin.R:IK",
+      "ok": true,
+      "error": 2.8052008834817333e-05
+    },
+    {
+      "name": "indy:34:forearm.R:IK",
+      "ok": true,
+      "error": 5.689824548970695e-07
+    },
+    {
+      "name": "indy:34:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:35:shin.L:IK",
+      "ok": true,
+      "error": 2.014545650084947e-05
+    },
+    {
+      "name": "indy:35:forearm.L:IK",
+      "ok": true,
+      "error": 1.2731557704981462e-07
+    },
+    {
+      "name": "indy:35:shin.R:IK",
+      "ok": true,
+      "error": 2.725814640027013e-05
+    },
+    {
+      "name": "indy:35:forearm.R:IK",
+      "ok": true,
+      "error": 4.59284633619262e-07
+    },
+    {
+      "name": "indy:35:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:36:shin.L:IK",
+      "ok": true,
+      "error": 2.0009386947985885e-05
+    },
+    {
+      "name": "indy:36:forearm.L:IK",
+      "ok": true,
+      "error": 1.3328003749250113e-07
+    },
+    {
+      "name": "indy:36:shin.R:IK",
+      "ok": true,
+      "error": 2.655490612056417e-05
+    },
+    {
+      "name": "indy:36:forearm.R:IK",
+      "ok": true,
+      "error": 4.937661148840455e-07
+    },
+    {
+      "name": "indy:36:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:37:shin.L:IK",
+      "ok": true,
+      "error": 1.9927328213037976e-05
+    },
+    {
+      "name": "indy:37:forearm.L:IK",
+      "ok": true,
+      "error": 1.6875194986024685e-07
+    },
+    {
+      "name": "indy:37:shin.R:IK",
+      "ok": true,
+      "error": 2.5884089063089286e-05
+    },
+    {
+      "name": "indy:37:forearm.R:IK",
+      "ok": true,
+      "error": 5.483141390375524e-07
+    },
+    {
+      "name": "indy:37:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:38:shin.L:IK",
+      "ok": true,
+      "error": 1.979116700229133e-05
+    },
+    {
+      "name": "indy:38:forearm.L:IK",
+      "ok": true,
+      "error": 1.6875194986024685e-07
+    },
+    {
+      "name": "indy:38:shin.R:IK",
+      "ok": true,
+      "error": 2.542638977404062e-05
+    },
+    {
+      "name": "indy:38:forearm.R:IK",
+      "ok": true,
+      "error": 4.45292973443387e-07
+    },
+    {
+      "name": "indy:38:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:39:shin.L:IK",
+      "ok": true,
+      "error": 1.9709067199075027e-05
+    },
+    {
+      "name": "indy:39:forearm.L:IK",
+      "ok": true,
+      "error": 1.341104507446289e-07
+    },
+    {
+      "name": "indy:39:shin.R:IK",
+      "ok": true,
+      "error": 2.4916091674458718e-05
+    },
+    {
+      "name": "indy:39:forearm.R:IK",
+      "ok": true,
+      "error": 4.003950608534933e-07
+    },
+    {
+      "name": "indy:39:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:40:shin.L:IK",
+      "ok": true,
+      "error": 1.9664210817372802e-05
+    },
+    {
+      "name": "indy:40:forearm.L:IK",
+      "ok": true,
+      "error": 5.960464477539063e-08
+    },
+    {
+      "name": "indy:40:shin.R:IK",
+      "ok": true,
+      "error": 2.4729409709191707e-05
+    },
+    {
+      "name": "indy:40:forearm.R:IK",
+      "ok": true,
+      "error": 4.323905148669156e-07
+    },
+    {
+      "name": "indy:40:finite",
+      "ok": true
+    },
+    {
+      "name": "indy:41:shin.L:IK",
+      "ok": true,
+      "error": 1.9635440813534164e-05
+    },
+    {
+      "name": "indy:41:forearm.L:IK",
+      "ok": true,
+      "error": 1.301187962038292e-07
+    },
+    {
+      "name": "indy:41:shin.R:IK",
+      "ok": true,
+      "error": 2.4613736977457674e-05
+    },
+    {
+      "name": "indy:41:forearm.R:IK",
+      "ok": true,
+      "error": 3.7073657824470784e-07
+    },
+    {
+      "name": "indy:41:finite",
+      "ok": true
+    },
+    {
       "name": "kickflip:1:shin.L:IK",
       "ok": true,
       "error": 6.436003344632159e-05
@@ -9322,6 +10309,1974 @@
     },
     {
       "name": "landing:25:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:1:shin.L:IK",
+      "ok": true,
+      "error": 1.6094625575873867e-05
+    },
+    {
+      "name": "melon:1:forearm.L:IK",
+      "ok": true,
+      "error": 2.599174312131466e-07
+    },
+    {
+      "name": "melon:1:shin.R:IK",
+      "ok": true,
+      "error": 1.265660950772977e-05
+    },
+    {
+      "name": "melon:1:forearm.R:IK",
+      "ok": true,
+      "error": 6.664001874625056e-08
+    },
+    {
+      "name": "melon:1:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:2:shin.L:IK",
+      "ok": true,
+      "error": 1.6144812474299552e-05
+    },
+    {
+      "name": "melon:2:forearm.L:IK",
+      "ok": true,
+      "error": 1.8431718463976653e-07
+    },
+    {
+      "name": "melon:2:shin.R:IK",
+      "ok": true,
+      "error": 1.2683978345805038e-05
+    },
+    {
+      "name": "melon:2:forearm.R:IK",
+      "ok": true,
+      "error": 8.429369702178807e-08
+    },
+    {
+      "name": "melon:2:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:3:shin.L:IK",
+      "ok": true,
+      "error": 1.6236663556146053e-05
+    },
+    {
+      "name": "melon:3:forearm.L:IK",
+      "ok": true,
+      "error": 1.5787497237635472e-07
+    },
+    {
+      "name": "melon:3:shin.R:IK",
+      "ok": true,
+      "error": 1.268092374346286e-05
+    },
+    {
+      "name": "melon:3:forearm.R:IK",
+      "ok": true,
+      "error": 2.7314279645418166e-07
+    },
+    {
+      "name": "melon:3:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:4:shin.L:IK",
+      "ok": true,
+      "error": 1.6382556544061918e-05
+    },
+    {
+      "name": "melon:4:forearm.L:IK",
+      "ok": true,
+      "error": 1.4975481660844222e-07
+    },
+    {
+      "name": "melon:4:shin.R:IK",
+      "ok": true,
+      "error": 1.2721106561874744e-05
+    },
+    {
+      "name": "melon:4:forearm.R:IK",
+      "ok": true,
+      "error": 1.0745380149674383e-07
+    },
+    {
+      "name": "melon:4:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:5:shin.L:IK",
+      "ok": true,
+      "error": 1.6594873784857048e-05
+    },
+    {
+      "name": "melon:5:forearm.L:IK",
+      "ok": true,
+      "error": 1.444721179430583e-07
+    },
+    {
+      "name": "melon:5:shin.R:IK",
+      "ok": true,
+      "error": 1.2751847173473676e-05
+    },
+    {
+      "name": "melon:5:forearm.R:IK",
+      "ok": true,
+      "error": 1.9082797281243946e-07
+    },
+    {
+      "name": "melon:5:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:6:shin.L:IK",
+      "ok": true,
+      "error": 1.677225855167447e-05
+    },
+    {
+      "name": "melon:6:forearm.L:IK",
+      "ok": true,
+      "error": 1.7958835949292705e-07
+    },
+    {
+      "name": "melon:6:shin.R:IK",
+      "ok": true,
+      "error": 1.273500391540456e-05
+    },
+    {
+      "name": "melon:6:forearm.R:IK",
+      "ok": true,
+      "error": 1.4600096599955427e-07
+    },
+    {
+      "name": "melon:6:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:7:shin.L:IK",
+      "ok": true,
+      "error": 1.7102767188525327e-05
+    },
+    {
+      "name": "melon:7:forearm.L:IK",
+      "ok": true,
+      "error": 8.688795409866125e-08
+    },
+    {
+      "name": "melon:7:shin.R:IK",
+      "ok": true,
+      "error": 1.2753879404835644e-05
+    },
+    {
+      "name": "melon:7:forearm.R:IK",
+      "ok": true,
+      "error": 2.2302015940987714e-07
+    },
+    {
+      "name": "melon:7:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:8:shin.L:IK",
+      "ok": true,
+      "error": 1.740550551182057e-05
+    },
+    {
+      "name": "melon:8:forearm.L:IK",
+      "ok": true,
+      "error": 6.143906154658885e-08
+    },
+    {
+      "name": "melon:8:shin.R:IK",
+      "ok": true,
+      "error": 1.2818965879961177e-05
+    },
+    {
+      "name": "melon:8:forearm.R:IK",
+      "ok": true,
+      "error": 1.9082797281243946e-07
+    },
+    {
+      "name": "melon:8:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:9:shin.L:IK",
+      "ok": true,
+      "error": 1.7787265656110944e-05
+    },
+    {
+      "name": "melon:9:forearm.L:IK",
+      "ok": true,
+      "error": 1.4919776018337002e-07
+    },
+    {
+      "name": "melon:9:shin.R:IK",
+      "ok": true,
+      "error": 1.2892613490770966e-05
+    },
+    {
+      "name": "melon:9:forearm.R:IK",
+      "ok": true,
+      "error": 1.228781230931777e-07
+    },
+    {
+      "name": "melon:9:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:10:shin.L:IK",
+      "ok": true,
+      "error": 1.806908540703146e-05
+    },
+    {
+      "name": "melon:10:forearm.L:IK",
+      "ok": true,
+      "error": 1.5575099706923122e-07
+    },
+    {
+      "name": "melon:10:shin.R:IK",
+      "ok": true,
+      "error": 1.287456069358793e-05
+    },
+    {
+      "name": "melon:10:forearm.R:IK",
+      "ok": true,
+      "error": 2.2302015940987714e-07
+    },
+    {
+      "name": "melon:10:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:11:shin.L:IK",
+      "ok": true,
+      "error": 1.8391849128434836e-05
+    },
+    {
+      "name": "melon:11:forearm.L:IK",
+      "ok": true,
+      "error": 1.5910086411284374e-07
+    },
+    {
+      "name": "melon:11:shin.R:IK",
+      "ok": true,
+      "error": 1.286881785477449e-05
+    },
+    {
+      "name": "melon:11:forearm.R:IK",
+      "ok": true,
+      "error": 1.228781230931777e-07
+    },
+    {
+      "name": "melon:11:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:12:shin.L:IK",
+      "ok": true,
+      "error": 1.8800469832258422e-05
+    },
+    {
+      "name": "melon:12:forearm.L:IK",
+      "ok": true,
+      "error": 7.300048299977713e-08
+    },
+    {
+      "name": "melon:12:shin.R:IK",
+      "ok": true,
+      "error": 1.2948569456409812e-05
+    },
+    {
+      "name": "melon:12:forearm.R:IK",
+      "ok": true,
+      "error": 1.3328003749250113e-07
+    },
+    {
+      "name": "melon:12:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:13:shin.L:IK",
+      "ok": true,
+      "error": 1.910157194682227e-05
+    },
+    {
+      "name": "melon:13:forearm.L:IK",
+      "ok": true,
+      "error": 1.5503653918716917e-07
+    },
+    {
+      "name": "melon:13:shin.R:IK",
+      "ok": true,
+      "error": 1.3010497301384699e-05
+    },
+    {
+      "name": "melon:13:forearm.R:IK",
+      "ok": true,
+      "error": 1.812804499357408e-07
+    },
+    {
+      "name": "melon:13:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:14:shin.L:IK",
+      "ok": true,
+      "error": 1.947698945840141e-05
+    },
+    {
+      "name": "melon:14:forearm.L:IK",
+      "ok": true,
+      "error": 1.700626643078525e-07
+    },
+    {
+      "name": "melon:14:shin.R:IK",
+      "ok": true,
+      "error": 1.298757376532352e-05
+    },
+    {
+      "name": "melon:14:forearm.R:IK",
+      "ok": true,
+      "error": 1.228781230931777e-07
+    },
+    {
+      "name": "melon:14:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:15:shin.L:IK",
+      "ok": true,
+      "error": 1.976094345992609e-05
+    },
+    {
+      "name": "melon:15:forearm.L:IK",
+      "ok": true,
+      "error": 2.669762502188819e-07
+    },
+    {
+      "name": "melon:15:shin.R:IK",
+      "ok": true,
+      "error": 1.3113458400776117e-05
+    },
+    {
+      "name": "melon:15:forearm.R:IK",
+      "ok": true,
+      "error": 8.429369702178807e-08
+    },
+    {
+      "name": "melon:15:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:16:shin.L:IK",
+      "ok": true,
+      "error": 2.0062118828369886e-05
+    },
+    {
+      "name": "melon:16:forearm.L:IK",
+      "ok": true,
+      "error": 2.00058841438555e-07
+    },
+    {
+      "name": "melon:16:shin.R:IK",
+      "ok": true,
+      "error": 1.3132324649423974e-05
+    },
+    {
+      "name": "melon:16:forearm.R:IK",
+      "ok": true,
+      "error": 1.4600096599955427e-07
+    },
+    {
+      "name": "melon:16:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:17:shin.L:IK",
+      "ok": true,
+      "error": 2.0264108570837834e-05
+    },
+    {
+      "name": "melon:17:forearm.L:IK",
+      "ok": true,
+      "error": 1.8551796075684924e-07
+    },
+    {
+      "name": "melon:17:shin.R:IK",
+      "ok": true,
+      "error": 1.3101462005416526e-05
+    },
+    {
+      "name": "melon:17:forearm.R:IK",
+      "ok": true,
+      "error": 1.6049041769309353e-07
+    },
+    {
+      "name": "melon:17:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:18:shin.L:IK",
+      "ok": true,
+      "error": 2.042616382684105e-05
+    },
+    {
+      "name": "melon:18:forearm.L:IK",
+      "ok": true,
+      "error": 1.475139697881291e-07
+    },
+    {
+      "name": "melon:18:shin.R:IK",
+      "ok": true,
+      "error": 1.3157780707137224e-05
+    },
+    {
+      "name": "melon:18:forearm.R:IK",
+      "ok": true,
+      "error": 8.429369702178807e-08
+    },
+    {
+      "name": "melon:18:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:19:shin.L:IK",
+      "ok": true,
+      "error": 2.056680682483405e-05
+    },
+    {
+      "name": "melon:19:forearm.L:IK",
+      "ok": true,
+      "error": 1.9894584898380473e-07
+    },
+    {
+      "name": "melon:19:shin.R:IK",
+      "ok": true,
+      "error": 1.3194010593801687e-05
+    },
+    {
+      "name": "melon:19:forearm.R:IK",
+      "ok": true,
+      "error": 1.4600096599955427e-07
+    },
+    {
+      "name": "melon:19:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:20:shin.L:IK",
+      "ok": true,
+      "error": 2.0629733729075133e-05
+    },
+    {
+      "name": "melon:20:forearm.L:IK",
+      "ok": true,
+      "error": 1.043081283569336e-07
+    },
+    {
+      "name": "melon:20:shin.R:IK",
+      "ok": true,
+      "error": 1.3201331892827138e-05
+    },
+    {
+      "name": "melon:20:forearm.R:IK",
+      "ok": true,
+      "error": 1.9082797281243946e-07
+    },
+    {
+      "name": "melon:20:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:21:shin.L:IK",
+      "ok": true,
+      "error": 2.0663794418530364e-05
+    },
+    {
+      "name": "melon:21:forearm.L:IK",
+      "ok": true,
+      "error": 1.399837004248495e-07
+    },
+    {
+      "name": "melon:21:shin.R:IK",
+      "ok": true,
+      "error": 1.3156613606574218e-05
+    },
+    {
+      "name": "melon:21:forearm.R:IK",
+      "ok": true,
+      "error": 1.4901161193847656e-07
+    },
+    {
+      "name": "melon:21:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:22:shin.L:IK",
+      "ok": true,
+      "error": 2.0629733729075133e-05
+    },
+    {
+      "name": "melon:22:forearm.L:IK",
+      "ok": true,
+      "error": 1.1372817696983924e-07
+    },
+    {
+      "name": "melon:22:shin.R:IK",
+      "ok": true,
+      "error": 1.3239696919573913e-05
+    },
+    {
+      "name": "melon:22:forearm.R:IK",
+      "ok": true,
+      "error": 1.9082797281243946e-07
+    },
+    {
+      "name": "melon:22:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:23:shin.L:IK",
+      "ok": true,
+      "error": 2.056680682483405e-05
+    },
+    {
+      "name": "melon:23:forearm.L:IK",
+      "ok": true,
+      "error": 1.9894584898380473e-07
+    },
+    {
+      "name": "melon:23:shin.R:IK",
+      "ok": true,
+      "error": 1.3194010593801687e-05
+    },
+    {
+      "name": "melon:23:forearm.R:IK",
+      "ok": true,
+      "error": 1.3657139822709083e-07
+    },
+    {
+      "name": "melon:23:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:24:shin.L:IK",
+      "ok": true,
+      "error": 2.0419657757225462e-05
+    },
+    {
+      "name": "melon:24:forearm.L:IK",
+      "ok": true,
+      "error": 1.475139697881291e-07
+    },
+    {
+      "name": "melon:24:shin.R:IK",
+      "ok": true,
+      "error": 1.3157780707137224e-05
+    },
+    {
+      "name": "melon:24:forearm.R:IK",
+      "ok": true,
+      "error": 1.0323827311807139e-07
+    },
+    {
+      "name": "melon:24:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:25:shin.L:IK",
+      "ok": true,
+      "error": 2.031441242624997e-05
+    },
+    {
+      "name": "melon:25:forearm.L:IK",
+      "ok": true,
+      "error": 1.8551796075684924e-07
+    },
+    {
+      "name": "melon:25:shin.R:IK",
+      "ok": true,
+      "error": 1.3092086363384781e-05
+    },
+    {
+      "name": "melon:25:forearm.R:IK",
+      "ok": true,
+      "error": 1.6049041769309353e-07
+    },
+    {
+      "name": "melon:25:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:26:shin.L:IK",
+      "ok": true,
+      "error": 2.0038865971981515e-05
+    },
+    {
+      "name": "melon:26:forearm.L:IK",
+      "ok": true,
+      "error": 1.8566751173700558e-07
+    },
+    {
+      "name": "melon:26:shin.R:IK",
+      "ok": true,
+      "error": 1.3158974597160275e-05
+    },
+    {
+      "name": "melon:26:forearm.R:IK",
+      "ok": true,
+      "error": 1.3328003749250113e-07
+    },
+    {
+      "name": "melon:26:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:27:shin.L:IK",
+      "ok": true,
+      "error": 1.976094345992609e-05
+    },
+    {
+      "name": "melon:27:forearm.L:IK",
+      "ok": true,
+      "error": 2.669762502188819e-07
+    },
+    {
+      "name": "melon:27:shin.R:IK",
+      "ok": true,
+      "error": 1.3113458400776117e-05
+    },
+    {
+      "name": "melon:27:forearm.R:IK",
+      "ok": true,
+      "error": 1.3328003749250113e-07
+    },
+    {
+      "name": "melon:27:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:28:shin.L:IK",
+      "ok": true,
+      "error": 1.9451568601778113e-05
+    },
+    {
+      "name": "melon:28:forearm.L:IK",
+      "ok": true,
+      "error": 1.700626643078525e-07
+    },
+    {
+      "name": "melon:28:shin.R:IK",
+      "ok": true,
+      "error": 1.2992112145257018e-05
+    },
+    {
+      "name": "melon:28:forearm.R:IK",
+      "ok": true,
+      "error": 1.228781230931777e-07
+    },
+    {
+      "name": "melon:28:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:29:shin.L:IK",
+      "ok": true,
+      "error": 1.910157194682227e-05
+    },
+    {
+      "name": "melon:29:forearm.L:IK",
+      "ok": true,
+      "error": 1.5503653918716917e-07
+    },
+    {
+      "name": "melon:29:shin.R:IK",
+      "ok": true,
+      "error": 1.3010497301384699e-05
+    },
+    {
+      "name": "melon:29:forearm.R:IK",
+      "ok": true,
+      "error": 1.812804499357408e-07
+    },
+    {
+      "name": "melon:29:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:30:shin.L:IK",
+      "ok": true,
+      "error": 1.8748024474635132e-05
+    },
+    {
+      "name": "melon:30:forearm.L:IK",
+      "ok": true,
+      "error": 1.1151007970493857e-07
+    },
+    {
+      "name": "melon:30:shin.R:IK",
+      "ok": true,
+      "error": 1.299553197633926e-05
+    },
+    {
+      "name": "melon:30:forearm.R:IK",
+      "ok": true,
+      "error": 1.3657139822709083e-07
+    },
+    {
+      "name": "melon:30:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:31:shin.L:IK",
+      "ok": true,
+      "error": 1.839405646668436e-05
+    },
+    {
+      "name": "melon:31:forearm.L:IK",
+      "ok": true,
+      "error": 9.424321830774485e-08
+    },
+    {
+      "name": "melon:31:shin.R:IK",
+      "ok": true,
+      "error": 1.289480918806732e-05
+    },
+    {
+      "name": "melon:31:forearm.R:IK",
+      "ok": true,
+      "error": 1.228781230931777e-07
+    },
+    {
+      "name": "melon:31:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:32:shin.L:IK",
+      "ok": true,
+      "error": 1.806467478067104e-05
+    },
+    {
+      "name": "melon:32:forearm.L:IK",
+      "ok": true,
+      "error": 1.770982790590035e-07
+    },
+    {
+      "name": "melon:32:shin.R:IK",
+      "ok": true,
+      "error": 1.2918627849261034e-05
+    },
+    {
+      "name": "melon:32:forearm.R:IK",
+      "ok": true,
+      "error": 1.3328003749250113e-07
+    },
+    {
+      "name": "melon:32:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:33:shin.L:IK",
+      "ok": true,
+      "error": 1.7787265656110944e-05
+    },
+    {
+      "name": "melon:33:forearm.L:IK",
+      "ok": true,
+      "error": 1.4919776018337002e-07
+    },
+    {
+      "name": "melon:33:shin.R:IK",
+      "ok": true,
+      "error": 1.2892613490770966e-05
+    },
+    {
+      "name": "melon:33:forearm.R:IK",
+      "ok": true,
+      "error": 1.228781230931777e-07
+    },
+    {
+      "name": "melon:33:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:34:shin.L:IK",
+      "ok": true,
+      "error": 1.740550551182057e-05
+    },
+    {
+      "name": "melon:34:forearm.L:IK",
+      "ok": true,
+      "error": 6.143906154658885e-08
+    },
+    {
+      "name": "melon:34:shin.R:IK",
+      "ok": true,
+      "error": 1.2818965879961177e-05
+    },
+    {
+      "name": "melon:34:forearm.R:IK",
+      "ok": true,
+      "error": 1.9082797281243946e-07
+    },
+    {
+      "name": "melon:34:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:35:shin.L:IK",
+      "ok": true,
+      "error": 1.7102767188525327e-05
+    },
+    {
+      "name": "melon:35:forearm.L:IK",
+      "ok": true,
+      "error": 8.688795409866125e-08
+    },
+    {
+      "name": "melon:35:shin.R:IK",
+      "ok": true,
+      "error": 1.2753879404835644e-05
+    },
+    {
+      "name": "melon:35:forearm.R:IK",
+      "ok": true,
+      "error": 2.2302015940987714e-07
+    },
+    {
+      "name": "melon:35:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:36:shin.L:IK",
+      "ok": true,
+      "error": 1.6776727706668335e-05
+    },
+    {
+      "name": "melon:36:forearm.L:IK",
+      "ok": true,
+      "error": 1.7958835949292705e-07
+    },
+    {
+      "name": "melon:36:shin.R:IK",
+      "ok": true,
+      "error": 1.2730853525723449e-05
+    },
+    {
+      "name": "melon:36:forearm.R:IK",
+      "ok": true,
+      "error": 1.4600096599955427e-07
+    },
+    {
+      "name": "melon:36:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:37:shin.L:IK",
+      "ok": true,
+      "error": 1.6589457637470755e-05
+    },
+    {
+      "name": "melon:37:forearm.L:IK",
+      "ok": true,
+      "error": 1.4466410755327046e-07
+    },
+    {
+      "name": "melon:37:shin.R:IK",
+      "ok": true,
+      "error": 1.2781253314499122e-05
+    },
+    {
+      "name": "melon:37:forearm.R:IK",
+      "ok": true,
+      "error": 1.7120130796843852e-07
+    },
+    {
+      "name": "melon:37:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:38:shin.L:IK",
+      "ok": true,
+      "error": 1.6373581522149184e-05
+    },
+    {
+      "name": "melon:38:forearm.L:IK",
+      "ok": true,
+      "error": 1.718485742013275e-07
+    },
+    {
+      "name": "melon:38:shin.R:IK",
+      "ok": true,
+      "error": 1.268652738806154e-05
+    },
+    {
+      "name": "melon:38:forearm.R:IK",
+      "ok": true,
+      "error": 1.3328003749250113e-07
+    },
+    {
+      "name": "melon:38:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:39:shin.L:IK",
+      "ok": true,
+      "error": 1.6236663556146053e-05
+    },
+    {
+      "name": "melon:39:forearm.L:IK",
+      "ok": true,
+      "error": 1.5787497237635472e-07
+    },
+    {
+      "name": "melon:39:shin.R:IK",
+      "ok": true,
+      "error": 1.268092374346286e-05
+    },
+    {
+      "name": "melon:39:forearm.R:IK",
+      "ok": true,
+      "error": 2.4027400458748785e-07
+    },
+    {
+      "name": "melon:39:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:40:shin.L:IK",
+      "ok": true,
+      "error": 1.6101348523773146e-05
+    },
+    {
+      "name": "melon:40:forearm.L:IK",
+      "ok": true,
+      "error": 2.03224743857769e-07
+    },
+    {
+      "name": "melon:40:shin.R:IK",
+      "ok": true,
+      "error": 1.2731846014817459e-05
+    },
+    {
+      "name": "melon:40:forearm.R:IK",
+      "ok": true,
+      "error": 8.429369702178807e-08
+    },
+    {
+      "name": "melon:40:finite",
+      "ok": true
+    },
+    {
+      "name": "melon:41:shin.L:IK",
+      "ok": true,
+      "error": 1.6094625575873867e-05
+    },
+    {
+      "name": "melon:41:forearm.L:IK",
+      "ok": true,
+      "error": 2.599174312131466e-07
+    },
+    {
+      "name": "melon:41:shin.R:IK",
+      "ok": true,
+      "error": 1.265660950772977e-05
+    },
+    {
+      "name": "melon:41:forearm.R:IK",
+      "ok": true,
+      "error": 6.664001874625056e-08
+    },
+    {
+      "name": "melon:41:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:1:shin.L:IK",
+      "ok": true,
+      "error": 4.003950062636159e-05
+    },
+    {
+      "name": "nosegrab:1:forearm.L:IK",
+      "ok": true,
+      "error": 2.9815715522177825e-05
+    },
+    {
+      "name": "nosegrab:1:shin.R:IK",
+      "ok": true,
+      "error": 1.4045415281819172e-05
+    },
+    {
+      "name": "nosegrab:1:forearm.R:IK",
+      "ok": true,
+      "error": 1.884864366154897e-07
+    },
+    {
+      "name": "nosegrab:1:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:2:shin.L:IK",
+      "ok": true,
+      "error": 3.9975469306256755e-05
+    },
+    {
+      "name": "nosegrab:2:forearm.L:IK",
+      "ok": true,
+      "error": 2.9771584066745733e-05
+    },
+    {
+      "name": "nosegrab:2:shin.R:IK",
+      "ok": true,
+      "error": 1.4088396558927692e-05
+    },
+    {
+      "name": "nosegrab:2:forearm.R:IK",
+      "ok": true,
+      "error": 1.4901161193847656e-07
+    },
+    {
+      "name": "nosegrab:2:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:3:shin.L:IK",
+      "ok": true,
+      "error": 4.002574429936234e-05
+    },
+    {
+      "name": "nosegrab:3:forearm.L:IK",
+      "ok": true,
+      "error": 3.0040903578234872e-05
+    },
+    {
+      "name": "nosegrab:3:shin.R:IK",
+      "ok": true,
+      "error": 1.4252192186192562e-05
+    },
+    {
+      "name": "nosegrab:3:forearm.R:IK",
+      "ok": true,
+      "error": 1.3328003749250113e-07
+    },
+    {
+      "name": "nosegrab:3:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:4:shin.L:IK",
+      "ok": true,
+      "error": 4.010034646060302e-05
+    },
+    {
+      "name": "nosegrab:4:forearm.L:IK",
+      "ok": true,
+      "error": 3.0255787712345903e-05
+    },
+    {
+      "name": "nosegrab:4:shin.R:IK",
+      "ok": true,
+      "error": 1.4526516474907642e-05
+    },
+    {
+      "name": "nosegrab:4:forearm.R:IK",
+      "ok": true,
+      "error": 1.6049041769309353e-07
+    },
+    {
+      "name": "nosegrab:4:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:5:shin.L:IK",
+      "ok": true,
+      "error": 4.0040839269180306e-05
+    },
+    {
+      "name": "nosegrab:5:forearm.L:IK",
+      "ok": true,
+      "error": 3.070359946907656e-05
+    },
+    {
+      "name": "nosegrab:5:shin.R:IK",
+      "ok": true,
+      "error": 1.4840080946578034e-05
+    },
+    {
+      "name": "nosegrab:5:forearm.R:IK",
+      "ok": true,
+      "error": 1.7881393432617188e-07
+    },
+    {
+      "name": "nosegrab:5:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:6:shin.L:IK",
+      "ok": true,
+      "error": 4.007018458601342e-05
+    },
+    {
+      "name": "nosegrab:6:forearm.L:IK",
+      "ok": true,
+      "error": 3.111009979887176e-05
+    },
+    {
+      "name": "nosegrab:6:shin.R:IK",
+      "ok": true,
+      "error": 1.5148033565005963e-05
+    },
+    {
+      "name": "nosegrab:6:forearm.R:IK",
+      "ok": true,
+      "error": 1.0745380149674383e-07
+    },
+    {
+      "name": "nosegrab:6:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:7:shin.L:IK",
+      "ok": true,
+      "error": 4.0103912101361783e-05
+    },
+    {
+      "name": "nosegrab:7:forearm.L:IK",
+      "ok": true,
+      "error": 3.1664901796440996e-05
+    },
+    {
+      "name": "nosegrab:7:shin.R:IK",
+      "ok": true,
+      "error": 1.556860211829171e-05
+    },
+    {
+      "name": "nosegrab:7:forearm.R:IK",
+      "ok": true,
+      "error": 1.1920928955078125e-07
+    },
+    {
+      "name": "nosegrab:7:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:8:shin.L:IK",
+      "ok": true,
+      "error": 4.001883718362468e-05
+    },
+    {
+      "name": "nosegrab:8:forearm.L:IK",
+      "ok": true,
+      "error": 3.2154786186969974e-05
+    },
+    {
+      "name": "nosegrab:8:shin.R:IK",
+      "ok": true,
+      "error": 1.6134384527679383e-05
+    },
+    {
+      "name": "nosegrab:8:forearm.R:IK",
+      "ok": true,
+      "error": 1.7881393432617188e-07
+    },
+    {
+      "name": "nosegrab:8:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:9:shin.L:IK",
+      "ok": true,
+      "error": 4.005934987277899e-05
+    },
+    {
+      "name": "nosegrab:9:forearm.L:IK",
+      "ok": true,
+      "error": 3.2698743605555004e-05
+    },
+    {
+      "name": "nosegrab:9:shin.R:IK",
+      "ok": true,
+      "error": 1.664586392084999e-05
+    },
+    {
+      "name": "nosegrab:9:forearm.R:IK",
+      "ok": true,
+      "error": 1.0848209096909341e-07
+    },
+    {
+      "name": "nosegrab:9:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:10:shin.L:IK",
+      "ok": true,
+      "error": 4.01710712728447e-05
+    },
+    {
+      "name": "nosegrab:10:forearm.L:IK",
+      "ok": true,
+      "error": 3.330918527596195e-05
+    },
+    {
+      "name": "nosegrab:10:shin.R:IK",
+      "ok": true,
+      "error": 1.7158655369648386e-05
+    },
+    {
+      "name": "nosegrab:10:forearm.R:IK",
+      "ok": true,
+      "error": 1.744136200952474e-07
+    },
+    {
+      "name": "nosegrab:10:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:11:shin.L:IK",
+      "ok": true,
+      "error": 4.0218324985952144e-05
+    },
+    {
+      "name": "nosegrab:11:forearm.L:IK",
+      "ok": true,
+      "error": 3.397395800949079e-05
+    },
+    {
+      "name": "nosegrab:11:shin.R:IK",
+      "ok": true,
+      "error": 1.768105446747277e-05
+    },
+    {
+      "name": "nosegrab:11:forearm.R:IK",
+      "ok": true,
+      "error": 1.2013700229374393e-07
+    },
+    {
+      "name": "nosegrab:11:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:12:shin.L:IK",
+      "ok": true,
+      "error": 4.0217888135964245e-05
+    },
+    {
+      "name": "nosegrab:12:forearm.L:IK",
+      "ok": true,
+      "error": 3.466039002205505e-05
+    },
+    {
+      "name": "nosegrab:12:shin.R:IK",
+      "ok": true,
+      "error": 1.8213093424956515e-05
+    },
+    {
+      "name": "nosegrab:12:forearm.R:IK",
+      "ok": true,
+      "error": 1.6118070224511577e-07
+    },
+    {
+      "name": "nosegrab:12:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:13:shin.L:IK",
+      "ok": true,
+      "error": 4.0338074148416864e-05
+    },
+    {
+      "name": "nosegrab:13:forearm.L:IK",
+      "ok": true,
+      "error": 3.52471156265578e-05
+    },
+    {
+      "name": "nosegrab:13:shin.R:IK",
+      "ok": true,
+      "error": 1.881336607760024e-05
+    },
+    {
+      "name": "nosegrab:13:forearm.R:IK",
+      "ok": true,
+      "error": 8.024520884654677e-08
+    },
+    {
+      "name": "nosegrab:13:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:14:shin.L:IK",
+      "ok": true,
+      "error": 4.021798716951328e-05
+    },
+    {
+      "name": "nosegrab:14:forearm.L:IK",
+      "ok": true,
+      "error": 3.5616995379581906e-05
+    },
+    {
+      "name": "nosegrab:14:shin.R:IK",
+      "ok": true,
+      "error": 1.9188282535770543e-05
+    },
+    {
+      "name": "nosegrab:14:forearm.R:IK",
+      "ok": true,
+      "error": 1.4057727354849284e-07
+    },
+    {
+      "name": "nosegrab:14:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:15:shin.L:IK",
+      "ok": true,
+      "error": 4.03159530440126e-05
+    },
+    {
+      "name": "nosegrab:15:forearm.L:IK",
+      "ok": true,
+      "error": 3.6301559958317396e-05
+    },
+    {
+      "name": "nosegrab:15:shin.R:IK",
+      "ok": true,
+      "error": 1.9694384975886322e-05
+    },
+    {
+      "name": "nosegrab:15:forearm.R:IK",
+      "ok": true,
+      "error": 1.2644054553268208e-07
+    },
+    {
+      "name": "nosegrab:15:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:16:shin.L:IK",
+      "ok": true,
+      "error": 4.027963619178672e-05
+    },
+    {
+      "name": "nosegrab:16:forearm.L:IK",
+      "ok": true,
+      "error": 3.684021001227288e-05
+    },
+    {
+      "name": "nosegrab:16:shin.R:IK",
+      "ok": true,
+      "error": 2.0141156401815987e-05
+    },
+    {
+      "name": "nosegrab:16:forearm.R:IK",
+      "ok": true,
+      "error": 5.3726900748371916e-08
+    },
+    {
+      "name": "nosegrab:16:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:17:shin.L:IK",
+      "ok": true,
+      "error": 4.0314651505570854e-05
+    },
+    {
+      "name": "nosegrab:17:forearm.L:IK",
+      "ok": true,
+      "error": 3.7170103563288145e-05
+    },
+    {
+      "name": "nosegrab:17:shin.R:IK",
+      "ok": true,
+      "error": 2.0506599892324526e-05
+    },
+    {
+      "name": "nosegrab:17:forearm.R:IK",
+      "ok": true,
+      "error": 8.940696716308594e-08
+    },
+    {
+      "name": "nosegrab:17:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:18:shin.L:IK",
+      "ok": true,
+      "error": 4.037339111024877e-05
+    },
+    {
+      "name": "nosegrab:18:forearm.L:IK",
+      "ok": true,
+      "error": 3.7443389998452234e-05
+    },
+    {
+      "name": "nosegrab:18:shin.R:IK",
+      "ok": true,
+      "error": 2.0790061001028897e-05
+    },
+    {
+      "name": "nosegrab:18:forearm.R:IK",
+      "ok": true,
+      "error": 5.3726900748371916e-08
+    },
+    {
+      "name": "nosegrab:18:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:19:shin.L:IK",
+      "ok": true,
+      "error": 4.0361414602976844e-05
+    },
+    {
+      "name": "nosegrab:19:forearm.L:IK",
+      "ok": true,
+      "error": 3.7697052450595626e-05
+    },
+    {
+      "name": "nosegrab:19:shin.R:IK",
+      "ok": true,
+      "error": 2.0952281540667653e-05
+    },
+    {
+      "name": "nosegrab:19:forearm.R:IK",
+      "ok": true,
+      "error": 1.6049041769309353e-07
+    },
+    {
+      "name": "nosegrab:19:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:20:shin.L:IK",
+      "ok": true,
+      "error": 4.035913007869474e-05
+    },
+    {
+      "name": "nosegrab:20:forearm.L:IK",
+      "ok": true,
+      "error": 3.79156181450114e-05
+    },
+    {
+      "name": "nosegrab:20:shin.R:IK",
+      "ok": true,
+      "error": 2.1223142632622682e-05
+    },
+    {
+      "name": "nosegrab:20:forearm.R:IK",
+      "ok": true,
+      "error": 9.996002811937585e-08
+    },
+    {
+      "name": "nosegrab:20:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:21:shin.L:IK",
+      "ok": true,
+      "error": 4.026443135671739e-05
+    },
+    {
+      "name": "nosegrab:21:forearm.L:IK",
+      "ok": true,
+      "error": 3.7990468819928876e-05
+    },
+    {
+      "name": "nosegrab:21:shin.R:IK",
+      "ok": true,
+      "error": 2.1262234300763094e-05
+    },
+    {
+      "name": "nosegrab:21:forearm.R:IK",
+      "ok": true,
+      "error": 1.959941750461743e-07
+    },
+    {
+      "name": "nosegrab:21:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:22:shin.L:IK",
+      "ok": true,
+      "error": 4.040080231281459e-05
+    },
+    {
+      "name": "nosegrab:22:forearm.L:IK",
+      "ok": true,
+      "error": 3.79156181450114e-05
+    },
+    {
+      "name": "nosegrab:22:shin.R:IK",
+      "ok": true,
+      "error": 2.1204563774271864e-05
+    },
+    {
+      "name": "nosegrab:22:forearm.R:IK",
+      "ok": true,
+      "error": 6.664001874625056e-08
+    },
+    {
+      "name": "nosegrab:22:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:23:shin.L:IK",
+      "ok": true,
+      "error": 4.0361414602976844e-05
+    },
+    {
+      "name": "nosegrab:23:forearm.L:IK",
+      "ok": true,
+      "error": 3.7697052450595626e-05
+    },
+    {
+      "name": "nosegrab:23:shin.R:IK",
+      "ok": true,
+      "error": 2.0952281540667653e-05
+    },
+    {
+      "name": "nosegrab:23:forearm.R:IK",
+      "ok": true,
+      "error": 1.3328003749250113e-07
+    },
+    {
+      "name": "nosegrab:23:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:24:shin.L:IK",
+      "ok": true,
+      "error": 4.0342062027562666e-05
+    },
+    {
+      "name": "nosegrab:24:forearm.L:IK",
+      "ok": true,
+      "error": 3.734224157049307e-05
+    },
+    {
+      "name": "nosegrab:24:shin.R:IK",
+      "ok": true,
+      "error": 2.079790055018707e-05
+    },
+    {
+      "name": "nosegrab:24:forearm.R:IK",
+      "ok": true,
+      "error": 8.429369702178807e-08
+    },
+    {
+      "name": "nosegrab:24:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:25:shin.L:IK",
+      "ok": true,
+      "error": 4.030799152187509e-05
+    },
+    {
+      "name": "nosegrab:25:forearm.L:IK",
+      "ok": true,
+      "error": 3.715467914826258e-05
+    },
+    {
+      "name": "nosegrab:25:shin.R:IK",
+      "ok": true,
+      "error": 2.0494791141749928e-05
+    },
+    {
+      "name": "nosegrab:25:forearm.R:IK",
+      "ok": true,
+      "error": 1.0323827311807139e-07
+    },
+    {
+      "name": "nosegrab:25:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:26:shin.L:IK",
+      "ok": true,
+      "error": 4.027963619178672e-05
+    },
+    {
+      "name": "nosegrab:26:forearm.L:IK",
+      "ok": true,
+      "error": 3.684021001227288e-05
+    },
+    {
+      "name": "nosegrab:26:shin.R:IK",
+      "ok": true,
+      "error": 2.0141156401815987e-05
+    },
+    {
+      "name": "nosegrab:26:forearm.R:IK",
+      "ok": true,
+      "error": 5.3726900748371916e-08
+    },
+    {
+      "name": "nosegrab:26:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:27:shin.L:IK",
+      "ok": true,
+      "error": 4.03159530440126e-05
+    },
+    {
+      "name": "nosegrab:27:forearm.L:IK",
+      "ok": true,
+      "error": 3.6301559958317396e-05
+    },
+    {
+      "name": "nosegrab:27:shin.R:IK",
+      "ok": true,
+      "error": 1.9694384975886322e-05
+    },
+    {
+      "name": "nosegrab:27:forearm.R:IK",
+      "ok": true,
+      "error": 1.2644054553268208e-07
+    },
+    {
+      "name": "nosegrab:27:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:28:shin.L:IK",
+      "ok": true,
+      "error": 4.021798716951328e-05
+    },
+    {
+      "name": "nosegrab:28:forearm.L:IK",
+      "ok": true,
+      "error": 3.5616995379581906e-05
+    },
+    {
+      "name": "nosegrab:28:shin.R:IK",
+      "ok": true,
+      "error": 1.9188282535770543e-05
+    },
+    {
+      "name": "nosegrab:28:forearm.R:IK",
+      "ok": true,
+      "error": 1.6118070224511577e-07
+    },
+    {
+      "name": "nosegrab:28:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:29:shin.L:IK",
+      "ok": true,
+      "error": 4.0338074148416864e-05
+    },
+    {
+      "name": "nosegrab:29:forearm.L:IK",
+      "ok": true,
+      "error": 3.52471156265578e-05
+    },
+    {
+      "name": "nosegrab:29:shin.R:IK",
+      "ok": true,
+      "error": 1.881336607760024e-05
+    },
+    {
+      "name": "nosegrab:29:forearm.R:IK",
+      "ok": true,
+      "error": 8.024520884654677e-08
+    },
+    {
+      "name": "nosegrab:29:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:30:shin.L:IK",
+      "ok": true,
+      "error": 4.017966281447221e-05
+    },
+    {
+      "name": "nosegrab:30:forearm.L:IK",
+      "ok": true,
+      "error": 3.463207144824143e-05
+    },
+    {
+      "name": "nosegrab:30:shin.R:IK",
+      "ok": true,
+      "error": 1.8226698990097697e-05
+    },
+    {
+      "name": "nosegrab:30:forearm.R:IK",
+      "ok": true,
+      "error": 1.4370159448672764e-07
+    },
+    {
+      "name": "nosegrab:30:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:31:shin.L:IK",
+      "ok": true,
+      "error": 4.018838494919448e-05
+    },
+    {
+      "name": "nosegrab:31:forearm.L:IK",
+      "ok": true,
+      "error": 3.399704498283344e-05
+    },
+    {
+      "name": "nosegrab:31:shin.R:IK",
+      "ok": true,
+      "error": 1.7698514490562203e-05
+    },
+    {
+      "name": "nosegrab:31:forearm.R:IK",
+      "ok": true,
+      "error": 1.341104507446289e-07
+    },
+    {
+      "name": "nosegrab:31:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:32:shin.L:IK",
+      "ok": true,
+      "error": 4.0143266222155796e-05
+    },
+    {
+      "name": "nosegrab:32:forearm.L:IK",
+      "ok": true,
+      "error": 3.34139858808652e-05
+    },
+    {
+      "name": "nosegrab:32:shin.R:IK",
+      "ok": true,
+      "error": 1.7124120773368283e-05
+    },
+    {
+      "name": "nosegrab:32:forearm.R:IK",
+      "ok": true,
+      "error": 1.6323404237781945e-07
+    },
+    {
+      "name": "nosegrab:32:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:33:shin.L:IK",
+      "ok": true,
+      "error": 4.005934987277899e-05
+    },
+    {
+      "name": "nosegrab:33:forearm.L:IK",
+      "ok": true,
+      "error": 3.2698743605555004e-05
+    },
+    {
+      "name": "nosegrab:33:shin.R:IK",
+      "ok": true,
+      "error": 1.664586392084999e-05
+    },
+    {
+      "name": "nosegrab:33:forearm.R:IK",
+      "ok": true,
+      "error": 1.0848209096909341e-07
+    },
+    {
+      "name": "nosegrab:33:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:34:shin.L:IK",
+      "ok": true,
+      "error": 4.001883718362468e-05
+    },
+    {
+      "name": "nosegrab:34:forearm.L:IK",
+      "ok": true,
+      "error": 3.2154786186969974e-05
+    },
+    {
+      "name": "nosegrab:34:shin.R:IK",
+      "ok": true,
+      "error": 1.6134384527679383e-05
+    },
+    {
+      "name": "nosegrab:34:forearm.R:IK",
+      "ok": true,
+      "error": 2.0267770452403194e-07
+    },
+    {
+      "name": "nosegrab:34:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:35:shin.L:IK",
+      "ok": true,
+      "error": 4.0103912101361783e-05
+    },
+    {
+      "name": "nosegrab:35:forearm.L:IK",
+      "ok": true,
+      "error": 3.1664901796440996e-05
+    },
+    {
+      "name": "nosegrab:35:shin.R:IK",
+      "ok": true,
+      "error": 1.556860211829171e-05
+    },
+    {
+      "name": "nosegrab:35:forearm.R:IK",
+      "ok": true,
+      "error": 1.1920928955078125e-07
+    },
+    {
+      "name": "nosegrab:35:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:36:shin.L:IK",
+      "ok": true,
+      "error": 4.007018458601342e-05
+    },
+    {
+      "name": "nosegrab:36:forearm.L:IK",
+      "ok": true,
+      "error": 3.111009979887176e-05
+    },
+    {
+      "name": "nosegrab:36:shin.R:IK",
+      "ok": true,
+      "error": 1.5148033565005963e-05
+    },
+    {
+      "name": "nosegrab:36:forearm.R:IK",
+      "ok": true,
+      "error": 1.0745380149674383e-07
+    },
+    {
+      "name": "nosegrab:36:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:37:shin.L:IK",
+      "ok": true,
+      "error": 4.0040839269180306e-05
+    },
+    {
+      "name": "nosegrab:37:forearm.L:IK",
+      "ok": true,
+      "error": 3.070359946907656e-05
+    },
+    {
+      "name": "nosegrab:37:shin.R:IK",
+      "ok": true,
+      "error": 1.4840080946578034e-05
+    },
+    {
+      "name": "nosegrab:37:forearm.R:IK",
+      "ok": true,
+      "error": 1.7881393432617188e-07
+    },
+    {
+      "name": "nosegrab:37:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:38:shin.L:IK",
+      "ok": true,
+      "error": 4.007964297238658e-05
+    },
+    {
+      "name": "nosegrab:38:forearm.L:IK",
+      "ok": true,
+      "error": 3.0271694295190952e-05
+    },
+    {
+      "name": "nosegrab:38:shin.R:IK",
+      "ok": true,
+      "error": 1.4546320584819165e-05
+    },
+    {
+      "name": "nosegrab:38:forearm.R:IK",
+      "ok": true,
+      "error": 1.884864366154897e-07
+    },
+    {
+      "name": "nosegrab:38:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:39:shin.L:IK",
+      "ok": true,
+      "error": 4.002574429936234e-05
+    },
+    {
+      "name": "nosegrab:39:forearm.L:IK",
+      "ok": true,
+      "error": 3.0040903578234872e-05
+    },
+    {
+      "name": "nosegrab:39:shin.R:IK",
+      "ok": true,
+      "error": 1.4252192186192562e-05
+    },
+    {
+      "name": "nosegrab:39:forearm.R:IK",
+      "ok": true,
+      "error": 1.3328003749250113e-07
+    },
+    {
+      "name": "nosegrab:39:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:40:shin.L:IK",
+      "ok": true,
+      "error": 4.002374245247588e-05
+    },
+    {
+      "name": "nosegrab:40:forearm.L:IK",
+      "ok": true,
+      "error": 2.9867318364407896e-05
+    },
+    {
+      "name": "nosegrab:40:shin.R:IK",
+      "ok": true,
+      "error": 1.41159554624876e-05
+    },
+    {
+      "name": "nosegrab:40:forearm.R:IK",
+      "ok": true,
+      "error": 1.8431718463976653e-07
+    },
+    {
+      "name": "nosegrab:40:finite",
+      "ok": true
+    },
+    {
+      "name": "nosegrab:41:shin.L:IK",
+      "ok": true,
+      "error": 4.003950062636159e-05
+    },
+    {
+      "name": "nosegrab:41:forearm.L:IK",
+      "ok": true,
+      "error": 2.9815715522177825e-05
+    },
+    {
+      "name": "nosegrab:41:shin.R:IK",
+      "ok": true,
+      "error": 1.4045415281819172e-05
+    },
+    {
+      "name": "nosegrab:41:forearm.R:IK",
+      "ok": true,
+      "error": 1.884864366154897e-07
+    },
+    {
+      "name": "nosegrab:41:finite",
       "ok": true
     },
     {
@@ -20723,6 +23678,21 @@
     {
       "name": "scoop_heel:61:finite",
       "ok": true
+    },
+    {
+      "name": "melon_contact",
+      "ok": true,
+      "error_m": 0.00316287205565704
+    },
+    {
+      "name": "nosegrab_contact",
+      "ok": true,
+      "error_m": 0.003137416313107753
+    },
+    {
+      "name": "indy_contact",
+      "ok": true,
+      "error_m": 0.003162311846594415
     },
     {
       "name": "kickflip:join_ollie_charge",

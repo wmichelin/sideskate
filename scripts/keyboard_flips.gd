@@ -8,11 +8,17 @@ const TRICKS := [
 	TrickRun.Kind.TRE_FLIP, TrickRun.Kind.LASER_FLIP,
 	TrickRun.Kind.HARD_FLIP_360, TrickRun.Kind.INWARD_HEEL_360,
 ]
+const GRABS := [&"grab_melon", &"grab_nose", &"grab_indy"]
 static var actions: Array[StringName] = []
 var selected := TrickRun.NONE
 
 
 static func register_actions() -> void:
+	for i in GRABS.size():
+		var key := InputEventKey.new()
+		key.physical_keycode = [KEY_J, KEY_K, KEY_L][i]
+		InputMap.add_action(GRABS[i])
+		InputMap.action_add_event(GRABS[i], key)
 	for i in TRICKS.size():
 		var action := StringName("flip_%d" % (i + 1))
 		actions.append(action)

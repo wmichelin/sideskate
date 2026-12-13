@@ -3,6 +3,8 @@ extends RefCounted
 ## Flip timing and scoring never change the trajectory or contact solver.
 
 enum Stance { RIDE, REVERT, MANUAL }
+enum Grab { MELON, NOSEGRAB, INDY }
+const GRAB_NAMES := ["Melon", "Nosegrab", "Indy"]
 enum Kind { OLLIE, KICKFLIP, TRE_FLIP, DOUBLE_KICKFLIP, HEELFLIP, DOUBLE_HEELFLIP,
 	LASER_FLIP, HARD_FLIP_360, INWARD_HEEL_360 }
 const NAMES := ["Ollie", "Kickflip", "Tre flip", "Double kickflip", "Heelflip",
@@ -11,6 +13,10 @@ const POINTS := [50, 100, 250, 300, 100, 300, 250, 250, 250]
 # Clockwise from up in screen space.
 const SWIPES := [Kind.KICKFLIP, Kind.TRE_FLIP, Kind.DOUBLE_KICKFLIP, Kind.HARD_FLIP_360,
 	Kind.HEELFLIP, Kind.INWARD_HEEL_360, Kind.DOUBLE_HEELFLIP, Kind.LASER_FLIP]
+# Ground swipes and aerial releases share the lower half. Upper holds
+# never enqueue a flip, including when the thumb lifts between ticks.
+const TOUCH_FLIPS := [-1, -1, Kind.KICKFLIP, Kind.HARD_FLIP_360,
+	Kind.HEELFLIP, Kind.INWARD_HEEL_360, Kind.DOUBLE_HEELFLIP, -1]
 const SWIPE_DURATION := 0.40
 const MIN_SWIPE_AIR := 0.16
 const NONE := -1
@@ -25,9 +31,11 @@ const ACID_POINTS := 200
 const COMBO_DEFAULTS := {
 	"parts": [], "base": 0, "rails": [], "grind_distance": 0.0,
 	"transfer_x": [], "best_combo": 0, "stance": Stance.RIDE,
+	"grab": NONE, "last_grab": NONE, "grab_ticks": 0,
 }
 const FIELDS := ["active", "launch_speed", "flip_speed", "progress", "score",
-	"landed", "half_turns", "award", "too_late", "chain", "queued"] + ["parts", "base", "rails", "grind_distance", "transfer_x", "best_combo", "stance"]
+	"landed", "half_turns", "award", "too_late", "chain", "queued"] + ["parts", "base", "rails", "grind_distance", "transfer_x", "best_combo", "stance",
+	"grab", "last_grab", "grab_ticks"]
 
 var stance := Stance.RIDE
 var active := NONE
@@ -41,6 +49,9 @@ var award := 0
 var too_late := false
 var chain: Array = []
 var queued := NONE
+var grab := NONE
+var last_grab := NONE
+var grab_ticks := 0
 
 
 # Completed elements stay provisional until solid ground. During the award
@@ -67,7 +78,25 @@ func cancel() -> void:
 	_reset_air()
 
 
+static func grab_direction(axis: Vector2) -> int:
+	if axis.length_squared() < 0.55 * 0.55:
+		return NONE
+	var sector := roundi(Vector2.UP.angle_to(axis) / (TAU / 8.0))
+	return sector + 1 if absi(sector) <= 1 else NONE
+
+
+func hold_grab(kind: int) -> void:
+	# A flip must finish its catch before a hand can take the board.
+	grab = NONE if active > Kind.OLLIE and progress < CATCH else kind
+	if grab != NONE:
+		last_grab = grab
+		grab_ticks += 1
+
+
 func _reset_air() -> void:
+	grab = NONE
+	last_grab = NONE
+	grab_ticks = 0
 	chain.clear()
 	queued = NONE
 	active = NONE
@@ -117,7 +146,7 @@ func observe(state: SimState, popped: bool, contact_yaw: float, flip: bool, flip
 			parts.append("Manual")
 		return
 	if not state.is_airborne():
-		if launch_speed > 0.0 or (state.is_grounded() and not parts.is_empty()):
+		if launch_speed > 0.0 or last_grab != NONE or (state.is_grounded() and not parts.is_empty()):
 			# A cancelled hold on the ground banks the existing line once.
 			_land(state, contact_yaw if previous == Stance.RIDE else 0.0)
 		return
@@ -222,6 +251,9 @@ func combo(yaw := 0.0) -> Dictionary:
 	for kind in chain:
 		names.append(NAMES[kind])
 		points += POINTS[kind]
+	if last_grab != NONE:
+		names.append(GRAB_NAMES[last_grab])
+		points += 100 + grab_ticks * 3
 	var turns := roundi(absf(yaw) / PI)
 	if turns > 0 and not names.is_empty():
 		names.append("%d°" % (turns * 180))
@@ -232,7 +264,10 @@ func combo(yaw := 0.0) -> Dictionary:
 
 
 func _land(state: SimState, contact_yaw: float) -> void:
-	if active != NONE and progress < CATCH:
+	if state.is_grinding() and grab != NONE:
+		# A held approach angle belongs to the rail at contact.
+		last_grab = NONE
+	if active != NONE and progress < CATCH and (active != Kind.OLLIE or last_grab == NONE):
 		_reset_air()
 		contact_yaw = 0.0
 	if state.grind_kind == SimState.Grind.BOARDSLIDE:
@@ -254,6 +289,8 @@ func _land(state: SimState, contact_yaw: float) -> void:
 
 
 func restore(data: Dictionary) -> bool:
+	if data.grab_ticks < 0 or data.grab not in [NONE, data.last_grab] or (data.last_grab != NONE and data.last_grab not in Grab.values()):
+		return false
 	if data.stance not in Stance.values():
 		return false
 	for item in data.parts + data.rails:

@@ -195,7 +195,7 @@ func _aim_swipe(pos: Vector2) -> void:
 func aimed_trick() -> int:
 	if _rail_hold or (_player != null and _player.is_grinding()):
 		return TrickRun.NONE
-	return TrickRun.SWIPES[_root.sector] if _root.sector >= 0 else TrickRun.NONE
+	return TrickRun.TOUCH_FLIPS[_root.sector] if _root.sector >= 0 else TrickRun.NONE
 
 
 func consume_swipe() -> int:
@@ -349,7 +349,7 @@ func _clear_all_actions() -> void:
 
 
 func _is_gameplay_key(event: InputEventKey) -> bool:
-	for action: StringName in GAMEPLAY_ACTIONS + KeyboardFlips.actions:
+	for action: StringName in GAMEPLAY_ACTIONS + KeyboardFlips.actions + KeyboardFlips.GRABS:
 		if event.is_action(action):
 			return true
 	return false

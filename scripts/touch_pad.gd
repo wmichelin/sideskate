@@ -106,7 +106,7 @@ func _draw_trick() -> void:
 	if charge > 0.0:
 		trick.draw_arc(c, 60, -PI / 2, TAU * charge - PI / 2, 80, GOLD, 5, true)
 	if swipes_enabled:
-		for i in TrickRun.SWIPES.size():
+		for i in TrickRun.TOUCH_FLIPS.size():
 			var axis := Vector2.UP.rotated(i * TAU / 8.0)
 			if i == sector:
 				_arrow(trick, c + axis * 80, axis, 12, MINT)

@@ -227,6 +227,10 @@ static func _replay_events(data: Dictionary, sim: PlayerSim, legacy_line: bool) 
 		var expected := sim.input_snapshot(not event.input.has("flip_direction"), not event.input.has("swipe_kind"))
 		if not event.input.has("grind_tweak"):
 			expected.erase("grind_tweak")
+		if not event.input.has("grab_held"):
+			expected.erase("grab_held")
+		elif event.input.grab_held != TrickRun.NONE and event.input.grab_held not in TrickRun.Grab.values():
+			return {"ok": false, "index": index, "error": "Invalid grab"}
 		if not SimSnapshot.same_shape(event.input, expected) \
 				or (event.input.has("swipe_kind") and event.input.swipe_kind != TrickRun.NONE and event.input.swipe_kind not in TrickRun.SWIPES) \
 				or not SimSnapshot.all_numbers_finite(event.input) \

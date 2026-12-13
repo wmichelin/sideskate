@@ -56,6 +56,10 @@ over the front bolts. The rear foot catches the tail bolts first on a slightly
 nose-down deck. The lead foot joins before landing. The shoe targets cancel the
 rotating board marker during the flip. [Dan Corrigan’s reference](https://www.youtube.com/watch?v=jC47GDAPyOs&t=2s)
 
+The looping `melon`, `nosegrab` and `indy` clips use board-relative hand targets.
+The Blender builder checks hand contact against the animated edge on every baked frame.
+The free arm balances the rider while the knees tuck and both shoes follow the deck.
+
 The `board_pose` animation marker drives the existing game's board tilt from the
 same baked clip as the feet. It adds no gameplay translation or collision motion.
 The face has static geometry, without facial controls or expressions.
