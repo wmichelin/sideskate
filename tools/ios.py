@@ -58,6 +58,8 @@ def prepare_project(team: str, bundle_id: str, build: str, simulator: bool) -> P
         # doesn't request any of these capabilities.
         info = stage / "SideSkate/SideSkate-Info.plist"
         metadata = plistlib.loads(info.read_bytes())
+        metadata["CFBundleDisplayName"] = "SlashFM"
+        metadata["CFBundleName"] = "SlashFM"
         for key in ("NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NSPhotoLibraryUsageDescription"):
             if metadata.get(key) == "":
                 del metadata[key]
@@ -78,6 +80,7 @@ def verify_app(app: Path, platform: str, bundle_id: str, build: str) -> None:
         if set(info.get(key, [])) != orientations:
             raise RuntimeError(f"Expected both landscape orientations in {key}")
     expected = {"CFBundleIdentifier": bundle_id, "CFBundleVersion": build,
+                "CFBundleDisplayName": "SlashFM", "CFBundleName": "SlashFM",
                 "DTPlatformName": platform, "UIDeviceFamily": [1, 2]}
     for key, value in expected.items():
         if info.get(key) != value:

@@ -4,6 +4,7 @@ extends Control
 const INK := Color("#10172e")
 const MINT := Color("#63ffcb")
 const GOLD := Color("#ffcf57")
+const WORDMARK := preload("res://assets/slashfm.svg")
 const BOLD := preload("res://assets/fonts/DejaVuSans-Bold.ttf")
 
 
@@ -34,7 +35,8 @@ func _draw() -> void:
 		draw_line(a, a + Vector2(-36, 164), MINT, 8, true)
 	if editing:
 		return
-	draw_set_transform_matrix(Transform2D(Vector2(1.0, 0.0), Vector2(-0.22, 1), Vector2(70, 142)))
-	draw_string(BOLD, Vector2(0, 6), "SIDESKATE", HORIZONTAL_ALIGNMENT_LEFT, -1, 88, Color("#ff685a"))
-	draw_string(BOLD, Vector2.ZERO, "SIDESKATE", HORIZONTAL_ALIGNMENT_LEFT, -1, 88, Color("#fffaec"))
-	draw_rect(Rect2(3, 21, 128, 8), MINT)
+	draw_texture_rect(WORDMARK, Rect2(74, 27, 548, 130), false)
+	draw_set_transform_matrix(Transform2D(Vector2.RIGHT, Vector2(-0.22, 1), Vector2(76, 182)))
+	draw_rect(Rect2(0, -12, 65, 5), MINT)
+	draw_string(BOLD, Vector2(85, 0), "ARCADE SKATEBOARDING", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("#fffaec"))
+	draw_rect(Rect2(466, -12, 65, 5), MINT)

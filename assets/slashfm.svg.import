@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://creitvsosgkh8"
-path="res://.godot/imported/ios_icon.svg-9d7127b18aaaf2c22b16c1d3f49266a5.ctex"
+uid="uid://cmhy67fkp0n8c"
+path="res://.godot/imported/slashfm.svg-08c32933afec86d9be13c51a50dfd4d2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://export/ios_icon.svg"
-dest_files=["res://.godot/imported/ios_icon.svg-9d7127b18aaaf2c22b16c1d3f49266a5.ctex"]
+source_file="res://assets/slashfm.svg"
+dest_files=["res://.godot/imported/slashfm.svg-08c32933afec86d9be13c51a50dfd4d2.ctex"]
 
 [params]
 

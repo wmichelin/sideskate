@@ -16,14 +16,17 @@
       background: #10172e;
       font: bold 1rem system-ui, sans-serif;
     }
-    h1 {
-      margin: 0 0 .45em;
-      text-align: center;
-      font: 900 min(12vw, 18vh, 5rem)/1 system-ui, sans-serif;
-      letter-spacing: -.045em;
-      transform: skew(-12deg);
-      text-shadow: 0 .065em #ff685a;
+    h1 { margin: 0 0 1.4rem; width: min(80vw, 28rem); text-align: center; }
+    h1 img { display: block; width: 100%; }
+    h1 span {
+      display: flex;
+      align-items: center;
+      gap: .8em;
+      margin-top: .35em;
+      font: italic 900 min(3.6vw, 1.25rem)/1.2 system-ui, sans-serif;
+      letter-spacing: .04em;
     }
+    h1 span::before, h1 span::after { content: ""; flex: 1; height: .2em; background: #63ffcb; }
     #meter { width: min(80vw, 28rem); }
     progress:not([hidden]) {
       display: block;
@@ -56,13 +59,13 @@
 <body>
   <canvas id="canvas"></canvas>
   <div id="status">
-    <h1>SIDESKATE</h1>
+    <h1><img src="slashfm.svg" alt="SlashFM"><span>ARCADE SKATEBOARDING</span></h1>
     <div id="meter">
       <progress id="status-progress" aria-label="Game download" max="100" value="0"></progress>
       <div id="message">
         <span id="percent" aria-hidden="true"></span><span id="phase" role="status">Loading…</span>
       </div>
-      <noscript>Enable JavaScript to play SideSkate.</noscript>
+      <noscript>Enable JavaScript to play SlashFM.</noscript>
     </div>
   </div>
   <script src="$GODOT_URL"></script>
@@ -75,7 +78,7 @@
 
     function showStarting() {
       bar.value = 100;
-      phase.textContent = 'Starting SideSkate…';
+      phase.textContent = 'Starting SlashFM…';
       percent.textContent = '';
       overlay.classList.add('starting');
     }
@@ -121,7 +124,7 @@
       console.error(error);
       bar.hidden = true;
       percent.remove();
-      phase.textContent = 'Unable to start SideSkate.\n' + (error.message || error);
+      phase.textContent = 'Unable to start SlashFM.\n' + (error.message || error);
     });
   </script>
 </body>

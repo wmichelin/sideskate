@@ -1,5 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="24" fill="#1a1a2e"/>
-  <circle cx="64" cy="64" r="36" fill="#e94560"/>
-  <text x="64" y="74" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="28" fill="#ffffff">SK</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#10172e"/>
+  <g transform="translate(512 512) scale(6.35) translate(-398 -69)">
+    <path fill="#63ffcb" d="M335 47H364L358 56H331ZM345 32H373L367 41H341ZM429 76H459L455 85H421ZM416 91H444L440 100H408Z"/>
+    <path fill="#ff685a" d="M402 10H441L401 57H427L360 134L382 77H360Z"/>
+    <path fill="#ffcf57" d="M398 4H437L397 51H423L356 128L378 71H356Z"/>
+  </g>
 </svg>

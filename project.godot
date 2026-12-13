@@ -10,8 +10,11 @@ config_version=5
 
 [application]
 
-config/name="SideSkate"
-config/description="Pseudo-3D depth movement feel prototype"
+config/name="SlashFM Arcade Skateboarding"
+config/description="Flip, grind and link tricks across four skateparks."
+; Keep desktop park records and skater profiles in their original location.
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Godot/app_userdata/SideSkate"
 run/main_scene="res://scenes/start_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 run/max_fps=120

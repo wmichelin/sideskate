@@ -308,6 +308,7 @@ def export_web(binary: str, out: Path, args, env: dict[str, str]) -> Path:
     with staged_export(destination) as staged:
         html = staged / "index.html"
         export_release(binary, env, args.timeout, out / "web", "HTML5 Prod", html)
+        shutil.copyfile(ROOT / "assets/slashfm.svg", staged / "slashfm.svg")
         for suffix in ("html", "js", "wasm", "pck"):
             asset = staged / ("index." + suffix)
             if not asset.is_file() or not asset.stat().st_size:
