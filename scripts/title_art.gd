@@ -24,15 +24,15 @@ func _draw() -> void:
 		var w := sqrt(238.0 * 238.0 - pow(y - center.y, 2))
 		draw_line(Vector2(center.x - w, y), Vector2(center.x + w, y), Color("#ff9062"), 4 + i * 1.2)
 	# A ledge and two coping lines beneath the wheels.
-	draw_colored_polygon(PackedVector2Array([Vector2(550, 627), Vector2(1280, 627),
-		Vector2(1280, 720), Vector2(550, 720)]), INK)
-	draw_line(Vector2(550, 627), Vector2(1280, 627), GOLD, 9, true)
-	draw_line(Vector2(550, 641), Vector2(1280, 641), Color("#ff685a"), 4, true)
-	draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(732, 0),
-		Vector2(574, 720), Vector2(0, 720)]), INK)
+	draw_colored_polygon(PackedVector2Array([Vector2(550, 627), Vector2(4096, 627),
+		Vector2(4096, 2048), Vector2(550, 2048)]), INK)
+	draw_line(Vector2(550, 627), Vector2(4096, 627), GOLD, 9, true)
+	draw_line(Vector2(550, 641), Vector2(4096, 641), Color("#ff685a"), 4, true)
+	draw_colored_polygon(PackedVector2Array([Vector2(-2048, -2048), Vector2(1181, -2048),
+		Vector2(283, 2048), Vector2(-2048, 2048)]), INK)
 	for i in 3:
 		var a := Vector2(743 + i * 15, 0)
-		draw_line(a, a + Vector2(-36, 164), MINT, 8, true)
+		draw_line(a - Vector2(-180, 820), a + Vector2(-36, 164), MINT, 8, true)
 	if editing:
 		return
 	draw_texture_rect(WORDMARK, Rect2(74, 27, 548, 130), false)

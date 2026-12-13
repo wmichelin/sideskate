@@ -9,7 +9,13 @@ const FLIGHT := 3.8
 const PERIOD := 6.0
 
 var _editing := false
-var _yaw := 143.0
+var _yaw := 0.0
+var zoom := 1.0
+var _blend := 0.0
+var _start_pose: Array[Transform3D] = []
+var _start_rotation: Vector3
+var _start_height: float
+var _enter_yaw := 150.0
 var _rider := SKATER.instantiate()
 @onready var _camera: Camera3D = $"../Camera"
 @onready var _wide_size := _camera.size
@@ -39,9 +45,15 @@ func _ready() -> void:
 
 
 func edit_look(enabled: bool) -> void:
+	_stance.restore()
+	_start_pose.clear()
+	for i in _skeleton.get_bone_count():
+		_start_pose.append(_skeleton.get_bone_pose(i))
+	_start_rotation = rotation
+	_start_height = position.y
+	if enabled:
+		_enter_yaw = (180 - rotation_degrees.y if _goofy else rotation_degrees.y) - _yaw
 	_editing = enabled
-	_yaw = 143.0
-	close_up(false)
 	preview(GameSession.skater_look)
 
 
@@ -56,15 +68,27 @@ func turn(degrees: float) -> void:
 	_sample()
 
 
-func close_up(enabled: bool) -> void:
-	_camera.size = (1.12 if enabled else 2.45) if _editing else _wide_size
-	_camera.position = _wide_position
-	if _editing:
-		_camera.position.y = 1.38 if enabled else 0.78
+func set_zoom(value: float) -> void:
+	zoom = clampf(value, 1.0, 2.2)
+	_frame()
+
+
+func reset_view() -> void:
+	_yaw = 0.0
+	_enter_yaw = 150.0
+	set_zoom(1.0)
+	_sample()
+
+
+func _frame() -> void:
+	var close := (zoom - 1.0) / 1.2
+	_camera.size = lerpf(_wide_size, 2.45, _blend) / zoom
+	_camera.position.y = lerpf(lerpf(_wide_position.y, 0.78, _blend), 1.34 + position.y, close)
 
 
 func _physics_process(delta: float) -> void:
 	_clock = fmod(_clock + delta, PERIOD)
+	_blend = move_toward(_blend, 1.0 if _editing else 0.0, delta / 0.30)
 	_sample()
 
 
@@ -72,11 +96,21 @@ func _sample() -> void:
 	_stance.restore()
 	if _editing:
 		position.y = 0
-		rotation_degrees = Vector3(0, 180.0 - _yaw if _goofy else _yaw, 0)
+		var yaw := _enter_yaw + _yaw
+		rotation_degrees = Vector3(0, 180.0 - yaw if _goofy else yaw, 0)
 		var duration := _player.get_animation(SkaterAnimationController.RIDE).length
 		_pose(SkaterAnimationController.RIDE, fmod(_clock, duration) / duration)
 	else:
 		_sample_trick()
+	if not _start_pose.is_empty():
+		var t := smoothstep(0.0, 1.0, _blend if _editing else 1.0 - _blend)
+		position.y = lerpf(_start_height, position.y, t)
+		rotation = Vector3(0, lerp_angle(_start_rotation.y, rotation.y, t), lerp_angle(_start_rotation.z, rotation.z, t))
+		for i in _start_pose.size():
+			_skeleton.set_bone_pose(i, _start_pose[i].interpolate_with(_skeleton.get_bone_pose(i), t))
+		if t >= 1.0:
+			_start_pose.clear()
+	_frame()
 	_deck.basis = Skateboard.marker_rotation(_skeleton, _bone)
 	if _goofy:
 		_stance.mirror()
@@ -90,7 +124,7 @@ func _sample_trick() -> void:
 	var phase := t + sin(TAU * t) * 0.085
 	var lift := 4.0 * phase * (1.0 - phase)
 	position.y = 0.57 * lift
-	var yaw := 168 - 18 * lift
+	var yaw := 168 - 18 * lift + _yaw
 	rotation_degrees = Vector3(0, 180.0 - yaw if _goofy else yaw, 9 * lift)
 	if _clock < FLIGHT:
 		_pose(SkaterAnimationController.KICKFLIP, phase)

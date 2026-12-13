@@ -11,6 +11,9 @@ const LAVA_LEVEL := "res://levels/lava_loop.ssk"
 const BOWLS_LEVEL := "res://levels/moonlit_bowls.ssk"
 const SUNSET_LEVEL := "res://levels/sunset.ssk"
 
+const PARKS := [RAIL_LEVEL, SUNSET_LEVEL, HARBOR_LEVEL, LAVA_LEVEL, BOWLS_LEVEL]
+var selected_park := RAIL_LEVEL
+
 const _WEB_FULLSCREEN_JS := """
 (function () {
 	var el = document.getElementById('canvas') || document.body || document.documentElement;
@@ -59,7 +62,19 @@ func _input(event: InputEvent) -> void:
 		_try_web_fullscreen(true)
 
 
+func can_play(path: String) -> bool:
+	return path == RAIL_LEVEL or path not in PARKS or progress.parks_open()
+
+
 func play_level(path: String) -> void:
+	if not can_play(path):
+		return
+	if path in PARKS:
+		selected_park = path
+	_load_scene(path)
+
+
+func _load_scene(path: String) -> void:
 	_try_web_fullscreen(true)
 	pending_level_path = path
 	_change_scene_deferred(GAMEPLAY_SCENE)

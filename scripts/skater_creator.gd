@@ -6,8 +6,8 @@ signal closed
 
 var _look := SkaterLook.new()
 var _rider: TitleRider
-var _zoomed := false
-var _zoom: Button
+var _tabs: Array[Button] = []
+var _style: Array[Control] = []
 var _cuts: Button
 var _hats: Button
 var _stances: Array[Button] = []
@@ -22,47 +22,63 @@ func open(rider: TitleRider) -> void:
 	_rider = rider
 	_rider.edit_look(true)
 	_look.choices = GameSession.skater_look.choices.duplicate()
-	_button("Reset", Rect2(454, 42, 122, 50), _reset)
-	_cuts = _picker("Cut", 56)
-	_hats = _picker("Hat", 320)
+	_button("Reset", Rect2(452, 14, 142, 92), _reset, 24)
+	for i in 3:
+		_tabs.append(_button(["Style", "Face", "Outfit"][i], Rect2(38 + i * 188, 118, 180, 92), _tab.bind(i), 24))
+	_cuts = _picker("Cut", 244)
+	_hats = _picker("Hat", 354)
 	for i in SkaterLook.STANCES.size():
-		_stances.append(_button(SkaterLook.STANCES[i], Rect2(56 + i * 174, 193, 164, 52),
-				_select.bind("Stance", i)))
-	_shades = _button("Shades", Rect2(404, 193, 172, 52), _toggle_shades)
-	var y := 256
+		_stances.append(_button(SkaterLook.STANCES[i], Rect2(38 + i * 188, 464, 180, 92),
+				_select.bind("Stance", i), 24))
+		_style.append(_stances.back())
+	_shades = _button("Shades", Rect2(414, 464, 180, 92), _toggle_shades, 24)
+	_style.append(_shades)
+	var index := 0
 	for part in SkaterLook.PALETTES:
-		_add_palette(part, y)
-		y += 56
-	_button("Cancel", Rect2(56, 623, 135, 60), closed.emit)
-	_button("Shuffle", Rect2(202, 623, 146, 60), _shuffle)
-	var save := _button("Save look", Rect2(359, 623, 217, 60), _save)
+		_add_palette(part, 239 + (index % 3) * 118)
+		index += 1
+	_button("Cancel", Rect2(38, 603, 155, 96), closed.emit, 24)
+	_button("Shuffle", Rect2(201, 603, 159, 96), _shuffle, 24)
+	var save := _button("Save look", Rect2(368, 603, 226, 96), _save, 24)
 	_highlight(save, true)
-	_button("↶", Rect2(783, 648, 78, 60), _rider.turn.bind(-30.0), 30)
-	_zoom = _button("Close-up", Rect2(871, 648, 162, 60), _toggle_zoom)
-	_button("↷", Rect2(1043, 648, 78, 60), _rider.turn.bind(30.0), 30)
+	_button("↶", Rect2(700, 624, 94, 94), _rider.turn.bind(-30.0), 35)
+	_button("Zoom", Rect2(800, 624, 128, 94), _toggle_zoom, 23)
+	_button("Reset view", Rect2(934, 624, 182, 94), _rider.reset_view, 22)
+	_button("↷", Rect2(1122, 624, 94, 94), _rider.turn.bind(30.0), 35)
 	_error = Label.new()
-	_error.position = Vector2(56, 593)
+	_error.position = Vector2(42, 562)
 	_error.add_theme_color_override("font_color", UiChrome.GOLD)
 	add_child(_error)
 	_refresh()
+	_tab(0)
 	_cuts.grab_focus()
 
 
+func _tab(page: int) -> void:
+	for i in _tabs.size():
+		_highlight(_tabs[i], i == page)
+	for item in _style:
+		item.visible = page == 0
+	var idx := 0
+	for part in _swatches:
+		var show_row := page == (1 if idx < 3 else 2)
+		_labels[part].visible = show_row
+		for swatch in _swatches[part]:
+			swatch.visible = show_row
+		idx += 1
+
+
 func _draw() -> void:
-	draw_set_transform_matrix(Transform2D(Vector2.RIGHT, Vector2(-0.22, 1), Vector2(55, 87)))
-	draw_string(UiChrome.BOLD, Vector2(0, 5), "MY SKATER", HORIZONTAL_ALIGNMENT_LEFT, -1, 57, Color("#ff685a"))
-	draw_string(UiChrome.BOLD, Vector2.ZERO, "MY SKATER", HORIZONTAL_ALIGNMENT_LEFT, -1, 57, Color("#fffaec"))
-	draw_set_transform_matrix(Transform2D.IDENTITY)
-	draw_line(Vector2(56, 107), Vector2(162, 107), UiChrome.MINT, 5)
-	for x in [56, 320]:
-		draw_string(UiChrome.BOLD, Vector2(x, 129), "HAIRSTYLE" if x == 56 else "HAT",
-				HORIZONTAL_ALIGNMENT_CENTER, 256, 16, UiChrome.MINT)
+	draw_set_transform_matrix(Transform2D(Vector2.RIGHT, Vector2(-0.22, 1), Vector2(42, 81)))
+	draw_string(UiChrome.BOLD, Vector2(0, 5), "MY SKATER", HORIZONTAL_ALIGNMENT_LEFT, -1, 54, Color("#ff685a"))
+	draw_string(UiChrome.BOLD, Vector2.ZERO, "MY SKATER", HORIZONTAL_ALIGNMENT_LEFT, -1, 54, Color("#fffaec"))
 
 
-func _picker(part: String, x: int) -> Button:
-	_button("‹", Rect2(x, 135, 52, 52), _cycle.bind(part, -1), 24)
-	var choice := _button("", Rect2(x + 56, 135, 144, 52), _cycle.bind(part, 1), 17)
-	_button("›", Rect2(x + 204, 135, 52, 52), _cycle.bind(part, 1), 24)
+func _picker(part: String, y: int) -> Button:
+	_style.append(_button("‹", Rect2(38, y, 96, 92), _cycle.bind(part, -1), 42))
+	var choice := _button("", Rect2(142, y, 348, 92), _cycle.bind(part, 1), 25)
+	_style.append(choice)
+	_style.append(_button("›", Rect2(498, y, 96, 92), _cycle.bind(part, 1), 42))
 	return choice
 
 
@@ -96,8 +112,8 @@ func _add_palette(part: String, y: int) -> void:
 	var label := Label.new()
 	_labels[part] = label
 	label.text = "Pants" if part == "Cargo" else part
-	label.position = Vector2(56, y)
-	label.size = Vector2(128, 54)
+	label.position = Vector2(38, y - 26)
+	label.size = Vector2(300, 26)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_override("font", UiChrome.BOLD)
 	label.add_theme_font_size_override("font_size", 20)
@@ -107,8 +123,8 @@ func _add_palette(part: String, y: int) -> void:
 		var swatch := Button.new()
 		swatch.name = part + str(i)
 		swatch.flat = true
-		swatch.size = Vector2(61, 54)
-		swatch.position = Vector2(190 + i * 65, y)
+		swatch.size = Vector2(92, 88)
+		swatch.position = Vector2(38 + i * 93, y)
 		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 			swatch.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		swatch.draw.connect(_draw_swatch.bind(swatch, part, i))
@@ -127,8 +143,8 @@ func _draw_swatch(button: Button, part: String, index: int) -> void:
 		outline = UiChrome.MINT
 	if button.has_focus() or button.is_hovered():
 		outline = UiChrome.GOLD
-	button.draw_circle(center, 23, outline, false, 3, true)
-	button.draw_circle(center, 18, color, true, -1, true)
+	button.draw_circle(center, 34, outline, false, 3, true)
+	button.draw_circle(center, 28, color, true, -1, true)
 	if selected:
 		var ink := UiChrome.INK if color.get_luminance() > 0.48 else Color.WHITE
 		button.draw_polyline(PackedVector2Array([center + Vector2(-10, 0),
@@ -145,20 +161,18 @@ func _toggle_shades() -> void:
 
 
 func _toggle_zoom() -> void:
-	_zoomed = not _zoomed
-	_zoom.text = "Full view" if _zoomed else "Close-up"
-	_rider.close_up(_zoomed)
+	_rider.set_zoom(1.0 if _rider.zoom > 1.1 else 2.2)
 
 
 func _refresh() -> void:
 	_rider.preview(_look)
-	_cuts.text = SkaterLook.CUTS[_look.choices.Cut]
-	_hats.text = SkaterLook.HATS[_look.choices.Hat]
+	_cuts.text = "Hair   /   " + SkaterLook.CUTS[_look.choices.Cut]
+	_hats.text = "Hat   /   " + SkaterLook.HATS[_look.choices.Hat]
 	for i in _stances.size():
 		_highlight(_stances[i], i == _look.choices.Stance)
 	_highlight(_shades, _look.choices.Shades == 1)
 	for part in _swatches:
-		var disabled: bool = (_hats.text == "None" and part == "Headwear") or (_cuts.text == "Bald" and part == "Hair")
+		var disabled: bool = (_hats.text.ends_with("None") and part == "Headwear") or (_cuts.text.ends_with("Bald") and part == "Hair")
 		_labels[part].modulate.a = 0.35 if disabled else 1.0
 		for swatch: Button in _swatches[part]:
 			swatch.disabled = disabled
@@ -187,6 +201,6 @@ func _save() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu_back"):
+	if visible and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu_back")):
 		get_viewport().set_input_as_handled()
 		closed.emit()
