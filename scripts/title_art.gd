@@ -23,16 +23,19 @@ func _draw() -> void:
 		var y := 392.0 + 22 * i
 		var w := sqrt(238.0 * 238.0 - pow(y - center.y, 2))
 		draw_line(Vector2(center.x - w, y), Vector2(center.x + w, y), Color("#ff9062"), 4 + i * 1.2)
-	# A ledge and two coping lines beneath the wheels.
-	draw_colored_polygon(PackedVector2Array([Vector2(550, 627), Vector2(4096, 627),
-		Vector2(4096, 2048), Vector2(550, 2048)]), INK)
-	draw_line(Vector2(550, 627), Vector2(4096, 627), GOLD, 9, true)
-	draw_line(Vector2(550, 641), Vector2(4096, 641), Color("#ff685a"), 4, true)
-	draw_colored_polygon(PackedVector2Array([Vector2(-2048, -2048), Vector2(1181, -2048),
-		Vector2(283, 2048), Vector2(-2048, 2048)]), INK)
+	# Limit the artwork to the visible canvas. Very large offscreen triangles
+	# can lose one half of the panel on the iPad simulator.
+	var view := (get_global_transform().affine_inverse() * get_viewport_rect()).grow(2)
+	draw_rect(Rect2(view.position.x, 627, view.size.x, view.end.y - 627), INK)
+	draw_line(Vector2(520, 627), Vector2(view.end.x, 627), GOLD, 9, true)
+	draw_line(Vector2(520, 641), Vector2(view.end.x, 641), Color("#ff685a"), 4, true)
+	var slope := Vector2(-158.0 / 720.0, 1)
+	draw_set_transform_matrix(Transform2D(Vector2.RIGHT, slope, Vector2(732, 0)))
+	draw_rect(Rect2(-view.size.x, view.position.y, view.size.x, view.size.y), INK)
 	for i in 3:
-		var a := Vector2(743 + i * 15, 0)
-		draw_line(a - Vector2(-180, 820), a + Vector2(-36, 164), MINT, 8, true)
+		var x := 11 + i * 15
+		draw_line(Vector2(x, view.position.y), Vector2(x, 164), MINT, 8, true)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if editing:
 		return
 	draw_texture_rect(WORDMARK, Rect2(74, 27, 548, 130), false)

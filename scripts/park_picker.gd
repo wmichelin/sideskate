@@ -50,7 +50,7 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(-2048, -2048, 5376, 4816), UiChrome.INK)
+	draw_rect((get_global_transform().affine_inverse() * get_viewport_rect()).grow(2), UiChrome.INK)
 	draw_rect(Rect2(54, 136, 110, 6), UiChrome.MINT)
 	draw_rect(Rect2(54, 168, 714, 402), Color("#242f4e"))
 	draw_rect(Rect2(54, 570, 714, 5), UiChrome.GOLD)

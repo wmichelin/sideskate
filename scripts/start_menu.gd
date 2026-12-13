@@ -40,6 +40,9 @@ func _layout() -> void:
 	var fit := minf(_safe.size.x / 1280.0, _safe.size.y / 720.0)
 	_stage.scale = Vector2.ONE * fit
 	_stage.position = _safe.get_center() - _stage.size * fit / 2
+	$Stage/TitleArt.queue_redraw()
+	if _picker != null:
+		_picker.queue_redraw()
 	_contacts.clear()
 
 
