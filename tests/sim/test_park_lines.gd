@@ -2,11 +2,11 @@ extends RefCounted
 ## Ride the shipped center lines with the same inputs as a player.
 
 func cases() -> Array:
-	return ["harbor_grind", "lava_jumps", "linked_spines"]
+	return ["harbor_grind", "lava_jumps", "linked_spines", "halfpipe_coast"]
 
 
 func run() -> bool:
-	return harbor_grind() and lava_jumps() and linked_spines()
+	return harbor_grind() and lava_jumps() and linked_spines() and halfpipe_coast()
 
 
 func _park(path: String) -> PlayerSim:
@@ -72,3 +72,31 @@ func linked_spines() -> bool:
 		if landings.size() == 2 and state.is_grounded() and sim.model.patches.has(state.surface_id):
 			return state.tangent_velocity.x > 0
 	return false
+
+
+func halfpipe_coast() -> bool:
+	# A short push in either direction should sustain alternating air-outs,
+	# including when the skater changes depth in the air.
+	for direction in [-1, 1]:
+		var sim := _park(GameSession.HALFPIPE_LEVEL)
+		if sim == null or sim.goals == null:
+			return false
+		var returns := 0
+		var side: int = direction
+		for tick in 420:
+			var was_hanging := sim.state.is_hanging()
+			var stick := Vector2(direction if tick < 20 else 0, side if was_hanging else 0)
+			sim.set_input(stick, false, false)
+			sim.tick()
+			var state := sim.state
+			if state.falling or not state.alive or sim.goals.medals != 0:
+				return false
+			if was_hanging and state.is_grounded():
+				if not sim.model.pipes.has(state.surface_id) or state.tangent_velocity.x >= 0.0 \
+						or signf(state.position.x - sim.model.width * 0.5) != side:
+					return false
+				returns += 1
+				side = -side
+		if returns < 5:
+			return false
+	return true

@@ -6,8 +6,10 @@ const SUNSET := "Sunset Run"
 const HARBOR := "Harbor Yard"
 const LAVA := "Lava Loop"
 const BOWLS := "Moonlit Bowls"
+const HALFPIPE := "Dawn Halfpipe"
 const MEDALS := ["Bronze", "Silver", "Gold"]
 const TASKS := {
+	HALFPIPE: ["Land a flip on a wall", "Land flips on both walls", "Land a flip with a 360° spin on a wall"],
 	SUNSET: ["Land a kickflip", "Land a 360° spin", "Score 2,000 in one combo"],
 	HARBOR: ["Grind a rail", "Grind all three rails", "Link two rails in one combo"],
 	LAVA: ["Clear all three gaps", "Flip over each gap", "Clear all three in one clean pass"],
@@ -53,6 +55,13 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous_x: float
 		_observe_gaps(state, run, previous_x, launched)
 	elif run.award > 0 or held_landing:
 		match model.name:
+			HALFPIPE:
+				if model.pipes.has(state.surface_id) and run.landed > TrickRun.Kind.OLLIE:
+					if state.surface_id not in visited:
+						visited.append(state.surface_id)
+					_earn(0, true)
+					_earn(1, visited.size() == 2)
+					_earn(2, run.half_turns >= 2)
 			SUNSET:
 				_earn(0, TrickRun.NAMES[TrickRun.Kind.KICKFLIP] in run.parts)
 				_earn(1, run.half_turns >= 2)

@@ -10,6 +10,7 @@ const M = preload("res://scripts/sim/school_missions.gd")
 @onready var _charge: ProgressBar = %Charge
 @onready var _card: PanelContainer = $Card
 
+var _unlock_notice := "%d Parks Unlocked!" % (GameSession.PARKS.size() - 1)
 var _done := 0
 var _notice := ""
 var _remaining := 0.0
@@ -45,7 +46,7 @@ func _physics_process(delta: float) -> void:
 	if p.completed != _done:
 		var earned := p.completed & ~_done
 		var unlocked := p.parks_open() and (earned & M.BASICS) != 0
-		_notice = "4 Parks Unlocked!" if unlocked else "✓  " + _names(earned)
+		_notice = _unlock_notice if unlocked else "✓  " + _names(earned)
 		_remaining = 3.0 if unlocked else 1.35
 		_done = p.completed
 		_rotate_in = 0
@@ -77,7 +78,7 @@ func _physics_process(delta: float) -> void:
 	_title.modulate = UiChrome.MINT if _remaining > 0 else UiChrome.GOLD
 	if _remaining > 0:
 		_title.text = _notice
-		if _notice == "4 Parks Unlocked!":
+		if _notice == _unlock_notice:
 			_hint.text = "Keep skating for extras. Pause to pin a lesson or switch parks."
 		elif _active.is_empty():
 			_hint.text = "Rail School complete! Try your best line in another park."

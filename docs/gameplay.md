@@ -19,7 +19,7 @@ Legacy projection helpers support debug/calibration queries.
 
 ## Tutorial and Rail School
 
-Play opens a five-park carousel. Rail School is the first playable park for every local profile. `SchoolMissions` observes the fixed tick and reports successful actions independently of saved progress. `ParkProgress` awards only missions available before that tick, stores them as `missions_v1` alongside records and leaves the other parks’ medals intact.
+Play opens a six-park carousel. Rail School is the first playable park for every local profile. `SchoolMissions` observes the fixed tick and reports successful actions independently of saved progress. `ParkProgress` awards only missions available before that tick, stores them as `missions_v1` alongside records and leaves the other parks’ medals intact.
 
 Roll and brake to open lane changes and ollies. Either opens flips. Landing any swipe trick counts. Three basics open grinds and grabs. All four open the other parks and the remaining optional lessons. The first clean grind opens Switch Grinds. Change to a different held truck on the same rail and land safely. The first landed grab opens Grab Trio. Melon, Nosegrab and Indy each count once, including the first grab. Older profiles retain completed missions and start collecting grab names on the next ride.
 

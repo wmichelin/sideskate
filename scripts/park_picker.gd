@@ -9,6 +9,7 @@ const PARKS := {
 	GameSession.HARBOR_LEVEL: [ParkGoals.HARBOR, "Street rails   /   Banks", preload("res://assets/parks/harbor_yard.jpg")],
 	GameSession.LAVA_LEVEL: [ParkGoals.LAVA, "Lava gaps   /   Ramp jumps", preload("res://assets/parks/lava_loop.jpg")],
 	GameSession.BOWLS_LEVEL: [ParkGoals.BOWLS, "Twin spines   /   Transfers", preload("res://assets/parks/moonlit_bowls.jpg")],
+	GameSession.HALFPIPE_LEVEL: [ParkGoals.HALFPIPE, "Wall to wall   /   Big airs", preload("res://assets/parks/dawn_halfpipe.jpg")],
 }
 
 var _paths := GameSession.PARKS.duplicate()
@@ -56,10 +57,10 @@ func _draw() -> void:
 	draw_rect(Rect2(54, 570, 714, 5), UiChrome.GOLD)
 	if _index < PARKS.size():
 		for i in PARKS.size():
-			draw_circle(Vector2(411 + 38 * (i - 2), 640), 10 if i == _index else 7,
+			draw_circle(Vector2(411 + 38 * (i - (PARKS.size() - 1) * 0.5), 640), 10 if i == _index else 7,
 					UiChrome.GOLD if i == _index else Color("#657592"), true, -1, true)
 	else:
-		draw_string(UiChrome.BOLD, Vector2(235, 650), "DEBUG   /   %d" % (_index - 4), HORIZONTAL_ALIGNMENT_LEFT, -1, 24)
+		draw_string(UiChrome.BOLD, Vector2(235, 650), "DEBUG   /   %d" % (_index - PARKS.size() + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 24)
 
 
 func _button(button: Button, caption: String, rect: Rect2, action: Callable, font_size := 28) -> void:

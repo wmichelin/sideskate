@@ -100,6 +100,8 @@ func _clear_meshes() -> void:
 
 
 func _material_for(key: String) -> ShaderMaterial:
+	if source_model.name == ParkGoals.HALFPIPE and key == "floor":
+		key = "deck"
 	if not _materials.has(key):
 		var mat := ShaderMaterial.new()
 		mat.shader = PARK

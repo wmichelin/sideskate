@@ -8,7 +8,7 @@ const TEARDOWN := preload("res://tests/support/gameplay_teardown.gd")
 const STORIES := [
 	"air-out", "fly-out", "spine", "acid", "stick-acid", "late-shortcut", "offset-acid", "deck-transfer", "ramp-peak",
 	"grind", "grinds", "grabs", "fall", "lava", "animation", "flips", "pipe-flips", "spin-landing", "manual", "wall-return", "touch-tricks", "swipes",
-	"ramp-ride", "park-load", "tutorial", "creator", "speed",
+	"ramp-ride", "park-load", "halfpipe", "tutorial", "creator", "speed",
 ]
 const SCENARIOS := ["spawn", "gameplay", "all", "practice"] + STORIES
 const FIXTURES := "res://tests/levels/runtime/"
@@ -373,6 +373,8 @@ func _story(story: String) -> void:
 			await _ramp_story()
 		"ramp-ride":
 			await _ramp_ride_story()
+		"halfpipe":
+			await _halfpipe_story()
 		"park-load":
 			await _park_load_story()
 		"grabs":
@@ -1218,6 +1220,47 @@ func _complete_transfer_story(story: String, rising: bool) -> void:
 			and sim.state.position.x > floor_x + 5.0, _snapshot())
 		_checkpoint("offset-acid_roll_away")
 		await _capture("offset-acid-roll-away")
+
+
+func _halfpipe_story() -> void:
+	if not await _load_level(GameSession.HALFPIPE_LEVEL):
+		return
+	var sim := _sim()
+	_check("halfpipe:unbroken", sim.model.pipes.size() == 2 and sim.model.rails.is_empty()
+		and sim.model.ramps.is_empty() and sim.model.walls.is_empty())
+	await _ticks(12)
+	await _capture("halfpipe")
+	# One push, then coast up both walls before charging the third air.
+	_key(KEY_D, true)
+	await _ticks(20)
+	_key(KEY_D, false)
+	for pass_index in 3:
+		if pass_index == 2:
+			_key(KEY_SPACE, true)
+			var high := await _until(func(): return sim.state.is_grounded() and sim.model.pipes.has(sim.state.surface_id) \
+					and sim.state.tangent_velocity.x > 0 and sim.state.u >= 0.7, 90)
+			_key(KEY_SPACE, false)
+			if not _check("halfpipe:charge", high, _snapshot()):
+				return
+		var launch := await _until(func(): return sim.state.is_hanging() or sim.state.falling, 90)
+		var right := pass_index != 1
+		if not _check("halfpipe:air_%d" % pass_index, launch and sim.state.is_hanging()
+				and (sim.state.position.x > sim.model.width * 0.5) == right, _snapshot()):
+			return
+		var wall: String = sim.model.edges[sim.state.hang_edge_id].from_surface_id
+		if pass_index == 2:
+			_key(KEY_Q, true)
+		await _tap(KEY_2 if pass_index == 1 else KEY_1)
+		if pass_index == 2:
+			await _until(func(): return sim.state.velocity.z <= 0, 45)
+			await _capture("halfpipe-spin", func(): return sim.state.is_hanging())
+		var landed := await _until(func(): return sim.state.is_grounded() or sim.state.falling, 90)
+		_key(KEY_Q, false)
+		if not _check("halfpipe:land_%d" % pass_index, landed and not sim.state.falling
+				and sim.state.surface_id == wall and sim.state.tangent_velocity.x < 0.0
+				and sim.goals.medals == [1, 3, 7][pass_index], _snapshot()):
+			return
+	await _ticks(25)
 
 
 func _park_load_story() -> void:

@@ -532,7 +532,7 @@ try {
   args = argumentsFrom(process.argv.slice(2));
   levels = (await readdir(new URL('../../levels/', import.meta.url)))
     .filter(name => name.endsWith('.ssk') && !name.startsWith('_')).sort().map(name => name.slice(0, -4));
-  const order = ['first_line', 'sunset', 'harbor_yard', 'lava_loop', 'moonlit_bowls'];
+  const order = ['first_line', 'sunset', 'harbor_yard', 'lava_loop', 'moonlit_bowls', 'dawn_halfpipe'];
   if (levels.join() !== [...order].sort().join()) throw new Error('Unexpected shipped park catalog');
   levels = order;
   await mkdir(args.out, { recursive: true });

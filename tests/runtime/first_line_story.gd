@@ -122,7 +122,7 @@ func _ride() -> void:
 	_steer(-1, -1)
 	var open: bool = await host._until(func(): return progress.parks_open(), 65)
 	_steer(0)
-	if not host._check(device + ":all_parks_open", open and "4 Parks Unlocked!" in guide.get_node("%Title").text
+	if not host._check(device + ":all_parks_open", open and "5 Parks Unlocked!" in guide.get_node("%Title").text
 			and not host.get_tree().paused and guide._active.size() == 3, host._snapshot()):
 		return
 	await host._capture(device + "-unlocked")

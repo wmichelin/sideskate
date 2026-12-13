@@ -3,6 +3,7 @@ extends CanvasLayer
 
 # Colors run from horizon to high sky. Other parks keep the title sunset.
 const PALETTES := {
+	GameSession.HALFPIPE_LEVEL: ["#ffb18b", "#8eead2", "#226494", "#9575a2"],
 	GameSession.HARBOR_LEVEL: ["#fff0c3", "#6bd4df", "#3767bb", "#549cbc"],
 	GameSession.LAVA_LEVEL: ["#ffce73", "#f55443", "#4f265e", "#ac4154"],
 	GameSession.BOWLS_LEVEL: ["#af85ef", "#46448f", "#101b46", "#4e4792"],

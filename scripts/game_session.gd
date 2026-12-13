@@ -9,9 +9,10 @@ const AIR_OUT_LEVEL := "res://levels/tutorial/air_out.ssk"
 const HARBOR_LEVEL := "res://levels/harbor_yard.ssk"
 const LAVA_LEVEL := "res://levels/lava_loop.ssk"
 const BOWLS_LEVEL := "res://levels/moonlit_bowls.ssk"
+const HALFPIPE_LEVEL := "res://levels/dawn_halfpipe.ssk"
 const SUNSET_LEVEL := "res://levels/sunset.ssk"
 
-const PARKS := [RAIL_LEVEL, SUNSET_LEVEL, HARBOR_LEVEL, LAVA_LEVEL, BOWLS_LEVEL]
+const PARKS := [RAIL_LEVEL, SUNSET_LEVEL, HARBOR_LEVEL, LAVA_LEVEL, BOWLS_LEVEL, HALFPIPE_LEVEL]
 var selected_park := RAIL_LEVEL
 
 const _WEB_FULLSCREEN_JS := """

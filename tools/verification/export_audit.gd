@@ -25,7 +25,7 @@ func _initialize() -> void:
 		_check("packaged:" + path, FileAccess.file_exists(path) and not FileAccess.get_file_as_string(path).is_empty())
 	for path in ["res://scenes/start_menu.tscn", "res://scenes/main.tscn", "res://scripts/sim/player_sim.gd", "res://scenes/controls_panel.tscn", "res://assets/fonts/DejaVuSans.ttf", "res://assets/fonts/DejaVuSans-Bold.ttf", "res://assets/characters/ssk_skater.glb"]:
 		_check("packaged:" + path, ResourceLoader.exists(path))
-	for name in ["first_line", "sunset", "harbor_yard", "lava_loop", "moonlit_bowls"]:
+	for name in ["first_line", "sunset", "harbor_yard", "lava_loop", "moonlit_bowls", "dawn_halfpipe"]:
 		var path := "res://assets/parks/%s.jpg" % name
 		_check("preview:" + name, ResourceLoader.exists(path))
 	for cue in ["wheels", "rail", "pop", "landing", "fall"]:

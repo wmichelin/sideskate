@@ -42,7 +42,7 @@ Swipe →, ↓ or ← for a kickflip, heelflip or double heelflip. The lower dia
 
 ## Levels
 
-Choose **Play** and swipe or press left and right to preview five parks. Start at **Rail School**. You can leave at any time and pick up where you left off.
+Choose **Play** and swipe or press left and right to preview six parks. Start at **Rail School**. You can leave at any time and pick up where you left off.
 
 1. Roll on the flat and steer the other way to brake.
 2. Change lanes while rolling. Drag up on the left to go farther from the camera or down to come closer. Use W/S or the left stick on other devices.
@@ -53,7 +53,11 @@ After braking, try lanes and ollies in either order. Finishing either opens the 
 
 For extra practice, release Ollie at the gold stripes and hold again to grind any of the five rails. Try landing a grab, linking two flips in one jump or transferring over the spine in the far lane. On approach, hold toward the opposite pipe through takeoff.
 
-The other four parks each have three medals. Pause to check their objectives. Medals, best scores and combos stay on this device.
+The other five parks each have three medals. Pause to check their objectives. Medals, best scores and combos stay on this device.
+
+**Dawn Halfpipe** is one uninterrupted halfpipe. Push left or right up to speed,
+then let go and coast between the walls. Swipe as you clear the coping to flip.
+For more airtime, charge an ollie and release high on the wall.
 
 **Harbor Yard** starts in line with a long rail. Grind it, drift toward the fence
 for the second rail and cut back toward the camera for the last one. The banks
