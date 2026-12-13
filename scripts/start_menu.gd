@@ -7,7 +7,7 @@ extends Control
 const LEVELS_DIR := "res://levels"
 const DEBUG_LEVELS_DIR := "res://debug_levels"
 const PARK_LINES := {
-	GameSession.WARM_UP_LEVEL: ["3 LESSONS", UiChrome.MINT],
+	GameSession.WARM_UP_LEVEL: ["5 LESSONS", UiChrome.MINT],
 	GameSession.HARBOR_LEVEL: ["STREET RAILS", Color("#79e4fb")],
 	GameSession.LAVA_LEVEL: ["GAP JUMPS", Color("#ff9984")],
 	GameSession.BOWLS_LEVEL: ["SPINES", Color("#d8b7ff")],

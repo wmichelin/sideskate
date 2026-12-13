@@ -86,38 +86,43 @@ func _warm_up() -> bool:
 	await host._ticks(3)
 	if not host._check(device + ":wait_for_landing", sim.state.is_airborne() and not next.visible):
 		return false
-	if not host._check(device + ":ollie_landed", await host._until(func(): return next.visible, 75)
-			and sim.state.is_grounded() and "Next · Rail" in next.text and "Ollie landed" in title.text):
+	if not host._check(device + ":ollie_landed", await host._until(func(): return sim.tricks.award > 0, 75)
+			and sim.state.is_grounded() and not next.visible and "Ollie landed" in title.text):
 		return false
+	await host._capture(device + "-ollie-finish")
+	for count in [1, 2]:
+		_action("ollie", true)
+		await host._ticks(19)
+		if device == "touch":
+			host._touch("TrickButton", false, 1, Vector2.UP * 75)
+		else:
+			_action("ollie", false)
+			await host._ticks(3)
+			await _select(next, KEY_F, JOY_BUTTON_X)
+		await host._ticks(6)
+		if count == 2:
+			if device == "touch":
+				_action("ollie", true)
+				await host._ticks(2)
+				host._touch("TrickButton", false, 1, Vector2.DOWN * 75)
+			else:
+				await _select(next, KEY_F, JOY_BUTTON_X)
+		if not host._check(device + ":lesson_flips_" + str(count),
+				await host._until(func(): return sim.tricks.award > 0, 70)
+				and sim.tricks.parts.size() == count and next.visible == (count == 2), host._snapshot()):
+			return false
+		await host._capture(device + "-lesson-" + str(count))
 	await host._ticks(12)
 	var tick := sim.state.tick
 	await host._ticks(24)
-	if not host._check(device + ":hold_clean_finish", sim.state.tick == tick):
+	if not host._check(device + ":hold_clean_finish", sim.state.tick == tick and "Next · Rail" in next.text):
 		return false
-	await host._capture(device + "-ollie-finish")
 	if device == "keyboard":
 		await host._tap(KEY_ESCAPE)
 		var pause: Node = host.get_tree().current_scene.get_node("PauseMenu")
 		host._check("finish_pause", pause.is_open())
 		await host._tap(KEY_ESCAPE)
 		host._check("finish_resume", not pause.is_open() and sim.state.tick == tick)
-	_action("ollie", true)
-	await host._ticks(22)
-	_action("ollie", false)
-	await host._ticks(4)
-	if not host._check(device + ":practice_again", sim.state.is_airborne() and next.visible):
-		return false
-	if device == "touch":
-		_action("ollie", true)
-		await host._ticks(1)
-		host._touch("TrickButton", false, 1, Vector2.UP * 75)
-	elif device == "pad":
-		await _select(next, KEY_F, JOY_BUTTON_X)
-	else:
-		await host._tap(KEY_F)
-	if not host._check(device + ":bonus_flip", await host._until(func(): return sim.tricks.award > 0, 70)
-			and sim.tricks.landed == TrickRun.Kind.KICKFLIP and "Kickflip" in title.text and host._sim() == sim):
-		return false
 	await _select(next, KEY_ENTER, JOY_BUTTON_X)
 	return await host._until(func(): return host._sim() != null and host._sim() != sim, 120)
 

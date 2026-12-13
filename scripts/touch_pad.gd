@@ -22,15 +22,51 @@ var swipes_enabled := true
 var sector := -1
 var airborne := false
 var secondary_down := false
+var _demo := &""
+var _clock := 0.0
 
 
 func _ready() -> void:
+	set_process(false)
 	steering.draw.connect(_draw_steering)
 	trick.draw.connect(_draw_trick)
 	catch_button.draw.connect(_draw_catch)
 	pause.draw.connect(_draw_pause)
 	for state in ["normal", "pressed", "hover", "hover_pressed"]:
 		pause.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+
+
+func demonstrate(gesture: StringName) -> void:
+	if gesture == _demo:
+		return
+	_demo = gesture
+	_clock = 0.0
+	set_process(gesture != &"")
+	_redraw_demo()
+
+
+func _process(delta: float) -> void:
+	_clock = fmod(_clock + delta, 1.65)
+	_redraw_demo()
+
+
+func _redraw_demo() -> void:
+	for node in [steering, trick, catch_button]:
+		node.queue_redraw()
+
+
+func _finger(node: Control, start: Vector2, travel := Vector2.ZERO, delay := 0.0) -> void:
+	var t := _clock - delay
+	var end := 1.2 if travel.is_zero_approx() else 0.75
+	if t < 0.0 or t > end:
+		return
+	var alpha := smoothstep(0.0, 0.10, t) * (1.0 - smoothstep(end - 0.14, end, t))
+	var point := start + travel * smoothstep(0.2, end - 0.14, t)
+	if not travel.is_zero_approx():
+		node.draw_line(start, point, Color(INK, alpha * 0.6), 10, true)
+	node.draw_circle(point, 20, Color(INK, alpha * 0.78), true, -1, true)
+	node.draw_circle(point, 15, Color(PAPER, alpha * 0.9), true, -1, true)
+	node.draw_circle(point, 20 + t * 14, Color(PAPER, alpha * 0.8), false, 3, true)
 
 
 func steer(value: Vector2) -> void:
@@ -115,6 +151,8 @@ func _draw_steering() -> void:
 		_text(steering, "SPIN", c.y + 7, 20, MINT)
 	else:
 		steering.draw_circle(c + Vector2(0, direction.y * 27), 10, MINT if direction.y else PAPER, true, -1, true)
+	if _demo == &"transfer" and direction.is_zero_approx():
+		_finger(steering, c + Vector2(107, 0))
 
 
 func _draw_catch() -> void:
@@ -123,6 +161,8 @@ func _draw_catch() -> void:
 	var color := INK if secondary_down else PAPER
 	_text(catch_button, label, 52, 29, color)
 	_text(catch_button, "HOLD", 80, 19, color if secondary_down else MINT)
+	if _demo in [&"catch", &"transfer"] and not secondary_down:
+		_finger(catch_button, catch_button.size * 0.5 + Vector2(76, 0))
 
 
 func _draw_trick() -> void:
@@ -147,3 +187,11 @@ func _draw_trick() -> void:
 			_arrow(trick, c + axis * 81, axis, 13 if selected else 9, tint)
 	_text(trick, title, c.y + 5, 36, color)
 	_text(trick, hint, c.y + 34, 18, color)
+	if _demo in [&"up", &"pair", &"down"] and sector < 0:
+		var start := c + Vector2(54, 4)
+		if _demo != &"down":
+			_finger(trick, start, Vector2.UP * 115)
+		if _demo != &"up":
+			_finger(trick, start, Vector2.DOWN * 110, 0.80 if _demo == &"pair" else 0.0)
+	elif _demo == &"hold" and not primary_down:
+		_finger(trick, c + Vector2(0, 60))

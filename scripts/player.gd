@@ -177,6 +177,11 @@ func _physics_process(_delta: float) -> void:
 	var sideways := Input.is_action_just_pressed("flip_left") or Input.is_action_just_pressed("flip_right")
 	var flick := flip_up or flip_down or sideways
 	var flip_direction := float(int(flip_up) - int(flip_down)) if flick else wish.y
+	# A second button press uses the same catch queue as a second swipe.
+	if swipe == TrickRun.NONE and _sim.tricks.active > TrickRun.Kind.OLLIE and Input.is_action_just_pressed("flip"):
+		swipe = TrickRun.Kind.KICKFLIP
+		if absf(flip_direction) > 0.5:
+			swipe = TrickRun.Kind.TRE_FLIP if flip_direction > 0 else TrickRun.Kind.DOUBLE_KICKFLIP
 	_sync_tuning_to_sim()
 	if DebugTools.available and Input.is_action_just_pressed("fall"):
 		_sim.begin_fall()

@@ -222,6 +222,10 @@ func _release_catch() -> void:
 	_root.set_secondary(_root.secondary, false)
 
 
+func demonstrate(gesture: StringName) -> void:
+	_root.demonstrate(gesture)
+
+
 func show_lesson(lesson: Lesson) -> void:
 	if _lesson == lesson:
 		return

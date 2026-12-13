@@ -22,6 +22,7 @@ const _WEB_FULLSCREEN_JS := """
 })()
 """
 
+var warm_up_step := 0
 var progress: ParkProgress
 var pending_level_path: String = ""
 var using_gamepad: bool = false
@@ -61,6 +62,7 @@ func play_level(path: String) -> void:
 
 func return_to_menu() -> void:
 	pending_level_path = ""
+	warm_up_step = 0
 	var tree := get_tree()
 	if tree != null:
 		tree.paused = false

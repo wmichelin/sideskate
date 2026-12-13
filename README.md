@@ -40,20 +40,26 @@ tricks. An up swipe followed by a down swipe lands a kickflip and a heelflip.
 
 Choose **Tutorial** to learn at your own pace.
 
-1. **Warm up.** Hold Ollie until the bar fills, then release and land on the flat.
-   Try another jump and swipe up on Flip during the rise for a bonus, or continue to the rail.
-2. **Grind the rail.** Hold Ollie to roll and charge. At the gold stripes, release
+1. **Ollie.** Hold Ollie until the bar fills, then lift without swiping and land on the flat.
+2. **Flip.** Charge again and swipe up to release into a kickflip.
+3. **Combo.** Swipe up on Ollie, then swipe down on Flip before landing.
+   With a keyboard or gamepad, release Space or Cross and tap F or Square twice in the air.
+4. **Grind the rail.** Hold Ollie to roll and charge. At the gold stripes, release
    Ollie and hold Grind. Center your steering and coast through the green arrows.
    Select **Next · Transfer** with Enter, Square, or a tap.
-3. **Air out and transfer.** Skate right while holding Transfer (T or R2).
+5. **Air out and transfer.** Skate right while holding Transfer (T or R2).
    At the gold stripes, release D or center the stick. The pipe launches you
    straight up. Keep holding Transfer until you cross to the green pipe.
    Holding right through the lip causes a fly-out.
 
 Backspace, Back/Select, or **Retry** restarts the current lesson. After landing
-on the green pipe, choose **Sunset Run**. Each lesson holds on a clean finish.
+on the green pipe, choose **Sunset Run**. The game holds after the combo, rail and transfer landings.
 Press Enter or Square or tap the mint button to advance. Hold Ollie to keep
 skating in the same park.
+
+All four parks are open for free skating. Pause to see the three medal
+objectives. The park menu shows medals, completion, best session score and
+best combo saved locally on this device.
 
 **Harbor Yard** starts in line with a long rail. Grind it, drift toward the fence
 for the second rail and cut back toward the camera for the last one. The banks

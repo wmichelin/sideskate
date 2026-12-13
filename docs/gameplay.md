@@ -133,8 +133,14 @@ flip and down selects a double kickflip. A plain pipe launch earns no points.
 
 Land after the last catch to bank every flip. Singles earn 100, doubles 300
 and diagonal tricks 250. A plain ollie earns 50. Spin adds 100 per half-turn
-once per landing. A transfer, fall, lava or early contact cancels the chain.
-Recording format v2 includes optional swipe input and the active and queued tricks.
+once per landing. A second F or Square press queues a follow-up at the catch.
+Rails keep a combo alive and earn 100 points per metre of actual grind travel.
+Completing a spine adds 250 and an acid adds 200. Each flip, spin, grind and
+transfer counts once toward the multiplier. Plain ollies add no multiplier.
+Kickflip + heelflip + 180° banks 300 × 3 on clean ground contact. A fall or
+lava clears pending points. An interrupted flip earns nothing.
+Recording format v2 includes the swipe queue, combo and park challenge state.
+Saved local personal records are independent of replay state.
 
 Board yaw is presentation-owned and independent of facing; hang apex co-rotates
 the board, and depth-turn yaw is temporary on both. Hang keeps coping lean.
