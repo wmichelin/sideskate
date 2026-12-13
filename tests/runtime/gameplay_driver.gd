@@ -6,7 +6,7 @@ const DIAGNOSTICS := preload("res://tests/support/runtime_diagnostics.gd")
 const OBSERVER := preload("res://tests/runtime/physics_observer.gd")
 const TEARDOWN := preload("res://tests/support/gameplay_teardown.gd")
 const STORIES := [
-	"air-out", "fly-out", "spine", "acid", "stick-acid", "offset-acid", "deck-transfer", "ramp-peak",
+	"air-out", "fly-out", "spine", "acid", "stick-acid", "late-shortcut", "offset-acid", "deck-transfer", "ramp-peak",
 	"grind", "fall", "lava", "animation", "flips", "pipe-flips", "spin-landing", "manual", "wall-return", "touch-tricks", "swipes",
 	"ramp-ride", "park-load", "tutorial", "creator",
 ]
@@ -351,7 +351,7 @@ func _story(story: String) -> void:
 	match story:
 		"air-out", "fly-out", "spine":
 			await _pipe_story(story)
-		"acid", "stick-acid", "deck-transfer":
+		"acid", "stick-acid", "late-shortcut", "deck-transfer":
 			await _deck_transfer_story(story)
 		"offset-acid":
 			await _offset_acid_story()
@@ -936,6 +936,8 @@ func _pipe_story(story: String) -> void:
 	var reached := await _until(func(): return sim.state.is_grounded() and sim.model.pipes.has(sim.state.surface_id) and sim.state.u > climb_u, 180)
 	if story != "fly-out":
 		_key(KEY_D, false)
+	if story == "spine":
+		_key(KEY_T, true)
 	_check(story + ":climbed_pipe", reached, _snapshot())
 	if not reached:
 		return
@@ -975,7 +977,6 @@ func _pipe_story(story: String) -> void:
 			and absf(angle_difference(_landing_yaws().x, takeoff.x)) < 0.01 and not sim.state.falling, _snapshot())
 		await _ticks(14)
 	elif story == "spine":
-		_key(KEY_T, true)
 		reached = await _until(func(): return sim.state.has_maneuver(), 45)
 		_key(KEY_T, false)
 		_check("spine:accepted_transfer", reached, _snapshot())
@@ -1008,13 +1009,30 @@ func _deck_transfer_story(story: String) -> void:
 		_key(KEY_D, true)
 	_key(KEY_SPACE, true)
 	await _ticks(18)
+	if story in ["deck-transfer", "acid"]:
+		_key(KEY_T, true)
 	_key(KEY_SPACE, false)
 	await _ticks(1)
 	_key(KEY_D, false)
 	if not rising:
 		var descending := await _until(func(): return sim.state.is_airborne() and sim.state.velocity.z < 0.0, 90)
-		if not _check(story + ":descending_approach", descending, _snapshot()):
+		if not _check(story + ":descending_approach", descending
+				and not sim.query.transfer_candidates(sim.state, sim.max_speed).is_empty(), _snapshot()):
 			return
+	if story in ["stick-acid", "late-shortcut"]:
+		# A reachable pipe can't turn an airborne spin or a late T into an acid.
+		if story == "stick-acid":
+			_axis(JOY_AXIS_LEFT_X, 1.0)
+		else:
+			_key(KEY_T, true)
+		await _ticks(9)
+		_axis(JOY_AXIS_LEFT_X, 0.0)
+		_key(KEY_T, false)
+		_check(story + ":no_airborne_transfer", sim.state.is_airborne() and not sim.action_held
+				and not sim.state.has_maneuver() and sim.transfer_hold_eligible == 0.0
+				and (story != "stick-acid" or sim.state.spin_yaw < -0.5), _snapshot())
+		await _capture(story)
+		return
 	await _complete_transfer_story(story, rising)
 
 
@@ -1033,6 +1051,7 @@ func _offset_acid_story() -> void:
 	_key(KEY_D, false)
 	if not _check("offset-acid:climbed_source", climbing, _snapshot()):
 		return
+	_key(KEY_T, true)
 	var descending := await _until(func(): return sim.state.is_hanging() and sim.state.velocity.z < 0.0, 100)
 	if not _check("offset-acid:descending_air_out", descending, _snapshot()):
 		return
@@ -1041,23 +1060,16 @@ func _offset_acid_story() -> void:
 
 func _complete_transfer_story(story: String, rising: bool) -> void:
 	var sim := _sim()
-	var requested_x := sim.state.position.x
-	if story == "stick-acid":
-		_axis(JOY_AXIS_LEFT_X, 1.0)
-	else:
-		_key(KEY_T, true)
+	# On descent the acid cast extends beyond spine range. The player
+	# keeps coasting during the hold delay before the transfer starts.
+	var eligible_x := sim.state.position.x
 	var reached := await _until(func(): return sim.state.has_maneuver(), 45)
-	if story == "stick-acid":
-		_axis(JOY_AXIS_LEFT_X, 0.0)
-	else:
-		_key(KEY_T, false)
+	_key(KEY_T, false)
 	if not _check(story + ":accepted_transfer", reached, _snapshot()):
 		return
 	var plan: ManeuverPlan = sim.state.maneuver
 	var target := plan.dest_pipe_id
-	# The stick-acid fixture starts in acid range and coasts closer during
-	# the hold. A deck jump can start well before a pipe is in range.
-	var start_x := requested_x if story == "stick-acid" else plan.start_position.x
+	var start_x := plan.start_position.x if rising else eligible_x
 	var distance_cells := absf(plan.land_x - start_x) / sim.model.cell_w
 	if not _check(story + ":phase_and_range", sim.model.pipes.has(target)
 			and (plan.start_velocity.z > 0.0 if rising else plan.start_velocity.z < 0.0)
@@ -1065,10 +1077,8 @@ func _complete_transfer_story(story: String, rising: bool) -> void:
 				else distance_cells > SimTolerances.FACING_COPING_CELLS and distance_cells <= SimTolerances.ACID_COPING_CELLS + 0.05),
 			{"distance_cells": distance_cells, "vertical_speed": plan.start_velocity.z, "target": target}):
 		return
-	if story == "stick-acid":
-		_check("stick-acid:coast_until_accept", plan.start_position.x > requested_x
-				and is_zero_approx(sim.state.spin_yaw) and not Input.is_action_pressed("transfer"))
-	if story in ["acid", "stick-acid"]:
+	if story == "acid":
+		_check("acid:coast_until_accept", plan.start_position.x > eligible_x)
 		var ramp: RampSurface = sim.model.ramps[sim.model.all_ramp_ids()[0]]
 		var ramp_x := ramp.coping_x_at(plan.start_position.y)
 		_check(story + ":passed_nearer_ramp", start_x < ramp_x and ramp_x < plan.land_x)
@@ -1274,6 +1284,21 @@ func _swipe_story() -> void:
 
 
 func _touch_tricks_story() -> void:
+	if not await _load_level(FIXTURES + "spine.ssk"):
+		return
+	var spine := _sim()
+	_touch("Steering", true, 0)
+	_drag_to_button("Steering", 0, Vector2.RIGHT * 84)
+	var approach := await _until(func(): return spine.model.pipes.has(spine.state.surface_id) and spine.state.u > 0.65, 120)
+	_drag_to_button("Steering", 0)
+	var launch := await _until(func(): return spine.state.is_hanging(), 50)
+	var source := spine.state.hang_edge_id
+	_drag_to_button("Steering", 0, Vector2.RIGHT * 84)
+	await _ticks(9)
+	_touch("Steering", false, 0)
+	_check("touch:spin_beside_spine", approach and launch and spine.state.spin_yaw < -0.5
+			and not spine.query.transfer_candidates(spine.state, spine.max_speed).is_empty()
+			and spine.state.hang_edge_id == source and not spine.state.has_maneuver(), _snapshot())
 	for carry in [true, false]:
 		if not await _load_level(GameSession.SUNSET_LEVEL):
 			return

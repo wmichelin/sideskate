@@ -34,12 +34,16 @@ Logical axes in this document: **X** left/right, **Z** near/far, **height** up. 
 Spine and acid select a candidate in the facing half-plane, on the opposite side,
 above the target's effective hang lip. The gap must be within the phase's cast
 range and reachable at the current maximum skating speed before gravity brings
-the skater down to lip contact. A tap accepts immediately; holding transfer
-accepts after `transfer_hold_delay` (default 0.08 seconds) of continuous eligibility.
+the skater down to lip contact. Transfer input must begin on support. Carry
+the direction or shortcut through takeoff. Releasing it cancels that request.
+An airborne press cannot start or resume a hold. A grounded tap can accept
+immediately. A hold accepts after `transfer_hold_delay` (default 0.08 seconds) of continuous eligibility.
 A horizontal hold toward a reachable pipe also requests a transfer at half
 stick strength or higher. On a rising air-out, one fixed tick of lookahead
 reserves the direction before a fly-out can consume it. Only a live target
-starts the hold clock. With no target, ordinary fly-out and spin rules apply.
+starts the hold clock. While an eligible acid is pending, the automatic
+turn back into the pipe waits for the request to resolve. With no target,
+ordinary fly-out and spin rules apply.
 Both use normal gravity and a time-phased `TRANSFER` plan: X and lean advance from
 0→1, facing stays fixed, and arrival clears `vx` and re-anchors air-out. Depth stays
 free-air. A descending acid can originate from deck ollie/ride-off free air.
@@ -235,7 +239,7 @@ Facing never changes velocity, spin classification or trick credit.
 | Manual / revert | On valid airborne → grounded contact with Ollie still down, floor and deck start a manual. A pipe, ramp or wall extends the landing pivot by a half-turn and then enters manual. Only airborne yaw counts toward the spin bonus. The hold carries the combo through seams and keeps charging. A rail mount takes priority. Release pops with the existing charge. A clean unheld landing banks the line. Falls and lava cancel it. |
 | Flip | A plain touch release pops an ollie. Swiping on the right half selects one of eight tricks on the release tick. Each fresh airborne swipe on the right can repeat or change the trick. One early follow-up waits for the catch, subject to remaining airtime. Air-out and the following fly-out share the same chain. Right-stick flicks and F / Square retain their original bindings. Transfers cancel the chain. Flip never changes the trajectory, X-lock or landing facing. |
 | Fly-out / deck-out | Same action. X-dominant outward stick (−X left pipe / +X right pipe) while rising in `FLY_OUT_ABOVE` on `OPEN` / `SHARED_SPINE` or while air-out. Cross-story wall tops gate height on the connected upper lip, but outward stick stays with the source pipe that climbed the wall. Clears hang, seeds outward free-air X, and resets presentation lean upright. |
-| Spine / Acid | Tap transfer with a candidate, or hold through `transfer_hold_delay` of continuous eligibility. Target must be in the facing half-plane, opposite-facing, and below the skater at its effective hang lip. Both use `ManeuverPlan.Kind.TRANSFER`; descending transfer is acid. |
+| Spine / Acid | Tap transfer on support with a candidate, or hold from support through `transfer_hold_delay` of continuous eligibility. Target must be in the facing half-plane, opposite-facing, and below the skater at its effective hang lip. Both use `ManeuverPlan.Kind.TRANSFER`; descending transfer is acid. |
 | Grind | Hold Ollie while airborne near an eligible rail to mount. Release on the rail to ollie off or keep holding to ride off the end. |
 | Fall | `fall` input starts the same soft fall bout as a classified crash; gameplay input stays ignored until checkpoint recovery. |
 

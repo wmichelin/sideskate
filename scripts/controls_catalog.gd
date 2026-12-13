@@ -20,7 +20,7 @@ static func rows() -> Array:
 		["Right stick ← / →", "Kickflip"],
 		["Right stick ↑ / ↓", "Tre flip / double kickflip"],
 		["F / Square (□)", "Kickflip (↑ tre, ↓ double)"],
-		["P / T / R2", "Transfer shortcut (spine or acid drop)"],
+		["P / T / R2", "Hold before takeoff to transfer"],
 		["Q / L1 · E / R1", "Spin left / right"],
 		["Hold Space / Cross on landing", "Coast in manual. Slopes add a revert."],
 		["Hold Space / Cross in air", "Grind a rail. Release to ollie off."],
@@ -45,5 +45,5 @@ static func touch_rows() -> Array:
 		["Deck out", "Hold out with no pipe to cross to."],
 		["Manual", "Hold Ollie on landing to coast in a manual."],
 		["Grind", "Hold Ollie again in the air. Lift to jump off."],
-		["Transfer", "Hold the left stick toward the next pipe."],
+		["Transfer", "Hold toward the next pipe before takeoff."],
 	]

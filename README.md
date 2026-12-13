@@ -18,13 +18,13 @@ Choose a hairstyle and a hat independently. Regular puts your left foot forward 
 
 | Input | Action |
 |-------|--------|
-| WASD / arrows / left stick | Steer on the ground. Hold toward a reachable pipe to transfer. Otherwise hold outward through the lip to deck out and spin. Start A/D, ← / → or the left stick sideways in air to spin in place. ↑ / ↓ still changes depth. |
+| WASD / arrows / left stick | Steer on the ground. Hold toward a reachable pipe through takeoff to transfer. Otherwise hold outward through the lip to deck out and spin. Start A/D, ← / → or the left stick sideways in air to spin in place. ↑ / ↓ still changes depth. |
 | Space / Cross (×) | Hold to charge ollie; release to jump |
 | 1–8 / numpad 1–8 | Tap while holding Space to pick a flip, or tap in midair to start or chain flips |
 | F / Square (□) | Tap in the air after an ollie or quarter-pipe launch to kickflip |
 | Right stick | Sideways for kickflip, up for tre flip, down for double kickflip |
 | Up + F / Down + F | Tre flip / double kickflip |
-| P / T / R2 | Spine (rising) / acid drop (falling) |
+| P / T / R2 | Hold before takeoff for a spine (rising) or acid drop (falling) |
 | Q / L1 · E / R1 | Air spin CCW / CW |
 | Hold Space / Cross (×) through landing | Coast in a manual. Transitions add a revert. Release to pop again before the board slows to a stop. |
 | Hold Space / Cross (×) in the air | Catch a rail. Release to ollie off or keep holding to ride to the end. |
@@ -36,7 +36,7 @@ then tap **2** in the air for a kickflip into a heelflip. Tap **1** again instea
 to repeat the kickflip. Skip the number for a plain ollie. Press **Esc** and
 choose **Controls** to see all eight keys.
 
-On touch, drag anywhere on the **left half** to steer or spin. Hold anywhere on the **right half** to charge Ollie. Lift to jump or swipe to flip. Repeat in the air to chain tricks. Hold through landing for a manual or over a rail to grind. Keep the left thumb pushed toward the next pipe to transfer.
+On touch, drag anywhere on the **left half** to steer or spin. Hold anywhere on the **right half** to charge Ollie. Lift to jump or swipe to flip. Repeat in the air to chain tricks. Hold through landing for a manual or over a rail to grind. Hold toward the next pipe **before takeoff** to transfer. A fresh drag in the air spins, even beside a reachable pipe.
 
 | Key | Swipe | Trick | Key | Swipe | Trick |
 |---|---|---|---|---|---|

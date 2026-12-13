@@ -324,6 +324,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	else:
 		air.rotate_left = rotate_left
 		air.rotate_right = rotate_right
+		air.transfer_pending = transfer_hold_eligible > 0.0
 		state.tick_grind_remount_cooldown(delta)
 		if not falling and grind != null:
 			# A fresh hold in flight can catch a rail. The jump release itself cannot.
@@ -707,10 +708,10 @@ func _note_checkpoint() -> void:
 	_push_checkpoint_sample(state.surface_id, state.position, state.facing)
 
 
-## Route a firm sideways hold through the existing transfer action. Once
+## Route a sideways hold carried through takeoff into a transfer. Once
 ## accepted, the same hold carries the crossing without adding a spin.
-func directional_transfer(x: float, depth: float) -> bool:
-	if not state.is_airborne() or state.falling or absf(x) < 0.5 or absf(x) <= absf(depth):
+func directional_transfer(x: float) -> bool:
+	if not state.is_airborne() or state.falling or is_zero_approx(x):
 		return false
 	if state.has_maneuver():
 		return state.maneuver.kind == ManeuverPlan.Kind.TRANSFER and x * state.maneuver.travel_sign > 0.0

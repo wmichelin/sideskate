@@ -231,6 +231,12 @@ func _air_out() -> void:
 		var launched: bool = await host._until(func(): return sim.state.is_hanging(), 120)
 		await host._ticks(2)
 		_action("right", false)
+		await host._ticks(1)
+		_action("right", true)
+		await host._ticks(8)
+		_action("right", false)
+		host._check("keyboard:repress_spins", sim.state.is_hanging() and not sim.state.has_maneuver()
+				and sim.state.spin_yaw < -0.5, host._snapshot())
 		var missed: bool = await host._until(func(): return sim.state.is_grounded(), 100)
 		var scene: Node = host.get_tree().current_scene
 		if not host._check("keyboard:early_release_feedback", launched and missed and "Missed" in scene.get_node("LineGuide/%Title").text

@@ -18,6 +18,8 @@ var _bout_launch_id: String = ""
 ## Rotate hold from PlayerSim this tick.
 var rotate_left: bool = false
 var rotate_right: bool = false
+## A reachable acid needs its hold delay before turning back into the pipe.
+var transfer_pending := false
 
 
 func _init(
@@ -176,7 +178,7 @@ func step(
 func _step_free(state: SimState, wish: Vector2, delta: float) -> void:
 	state.note_air_height(state.position.z)
 	_integrate_air_wish(state, wish, delta)
-	if state.is_hanging():
+	if state.is_hanging() and not transfer_pending:
 		_update_hang_apex_facing(state, delta, wish)
 	var from := state.position
 	if state.is_hanging():

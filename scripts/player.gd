@@ -67,6 +67,10 @@ var _death_busy: bool = false
 var _death_ticks_remaining: int = 0
 var _death_overlay: Node
 var _last_wish: Vector2 = Vector2.ZERO
+## Sample each transfer control separately so a late press can't take over
+## from a released hold. The simulation records the resulting actions.
+var _transfer_direction := 0.0
+var _transfer_shortcut := false
 ## Last grounded pipe/wall lean — kept while airborne so ollie doesn't snap upright.
 var _carry_tilt: float = 0.0
 ## Transfer lean lerp (presentation): start locked on accept, end from plan.tilt_end.
@@ -165,7 +169,16 @@ func _physics_process(_delta: float) -> void:
 	)
 	var stick_x := clampf(wish.x + Input.get_axis("stick_left", "stick_right"), -1.0, 1.0)
 	var airborne := _sim.state.is_airborne()
-	var crossing := _sim.directional_transfer(stick_x, wish.y)
+	var direction := signf(stick_x) if absf(stick_x) >= 0.5 and absf(stick_x) > absf(wish.y) else 0.0
+	var shortcut := Input.is_action_pressed("transfer")
+	if not airborne:
+		_transfer_direction = direction
+		_transfer_shortcut = shortcut
+	else:
+		if direction != _transfer_direction:
+			_transfer_direction = 0.0
+		_transfer_shortcut = _transfer_shortcut and shortcut
+	var crossing := _sim.directional_transfer(_transfer_direction)
 	if crossing:
 		stick_x = 0.0
 	# Carry an uninterrupted climb input over the lip for the fly-out gate.
@@ -174,8 +187,8 @@ func _physics_process(_delta: float) -> void:
 			and absf(_sim.last_wish.x) > 0.15
 	wish.x = stick_x if not airborne or carried else 0.0
 	_last_wish = wish
-	var action_down := crossing or Input.is_action_pressed("transfer")
-	var action_edge := Input.is_action_just_pressed("transfer")
+	var action_down := crossing or _transfer_shortcut
+	var action_edge := not airborne and Input.is_action_just_pressed("transfer")
 	var ollie_down := Input.is_action_pressed("ollie")
 	var ollie_released := Input.is_action_just_released("ollie")
 	if _touch != null and _touch.consume_cancel_release():
