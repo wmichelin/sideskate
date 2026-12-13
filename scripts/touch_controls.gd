@@ -358,7 +358,7 @@ func _clear_all_actions() -> void:
 
 
 func _is_gameplay_key(event: InputEventKey) -> bool:
-	for action: StringName in GAMEPLAY_ACTIONS:
+	for action: StringName in GAMEPLAY_ACTIONS + KeyboardFlips.actions:
 		if event.is_action(action):
 			return true
 	return false

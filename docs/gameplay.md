@@ -123,11 +123,18 @@ flight. Each swipe starts on the same round button. Aim from the initial
 touch and release at least 40 canvas units away. The eight sectors are
 45° wide. A tap in the air leaves the current trick alone.
 
-A swipe plays the flick and catch over at most 0.40 seconds. One early
+On keyboard, hold **Space** and tap a number to select a flip for release.
+The last tap during charge wins. Release without a selection for a plain ollie.
+Tap a number in midair to start, repeat or switch flips. Both the number row
+and numpad use **1/2** for kickflip/heelflip, **3/4** for the doubles,
+**5/6** for tre/laser and **7/8** for 360 hardflip/360 inward heel.
+Each tap enters the same input path as a swipe, independent of steering.
+
+A swipe or number key plays the flick and catch over at most 0.40 seconds. One early
 follow-up waits for the catch. A new airborne flip needs more than 0.16 s
 of estimated flight left. Air-out and fly-out share the chain. After a ramp peak or ride-off, the first swipe estimates remaining flight from the support below. The board
 uses the rider's baked footwork with trick-specific roll and yaw.
-Keyboard and gamepad keep the original full-arc timing. Flick the right
+The F key and gamepad keep the original full-arc timing. Flick the right
 stick sideways or press **F** or **Square** for a kickflip. Up selects a tre
 flip and down selects a double kickflip. A plain pipe launch earns no points.
 

@@ -30,6 +30,7 @@ var _web_fullscreen_done: bool = false
 
 
 func _ready() -> void:
+	KeyboardFlips.register_actions()
 	var testing := "--report" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless"
 	progress = ParkProgress.new("" if testing else "user://park_records.cfg")
 	if OS.has_feature("web"):

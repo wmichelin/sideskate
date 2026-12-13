@@ -95,6 +95,9 @@ func _warm_up() -> bool:
 		await host._ticks(19)
 		if device == "touch":
 			host._touch("TrickButton", false, 1, Vector2.UP * 75)
+		elif device == "keyboard":
+			await _select(next, KEY_1, JOY_BUTTON_X)
+			_action("ollie", false)
 		else:
 			_action("ollie", false)
 			await host._ticks(3)
@@ -106,7 +109,7 @@ func _warm_up() -> bool:
 				await host._ticks(2)
 				host._touch("TrickButton", false, 1, Vector2.DOWN * 75)
 			else:
-				await _select(next, KEY_F, JOY_BUTTON_X)
+				await _select(next, KEY_2, JOY_BUTTON_X)
 		if not host._check(device + ":lesson_flips_" + str(count),
 				await host._until(func(): return sim.tricks.award > 0, 70)
 				and sim.tricks.parts.size() == count and next.visible == (count == 2), host._snapshot()):

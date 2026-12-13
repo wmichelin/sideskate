@@ -16,6 +16,7 @@ imports are handled by the check commands.
 |-------|--------|
 | WASD / arrows / left stick | Steer on the ground. In the air, hold the left stick sideways to spin. |
 | Space / Cross (×) | Hold to charge ollie; release to jump |
+| 1–8 / numpad 1–8 | Tap while holding Space to pick a flip, or tap in midair to start or chain flips |
 | F / Square (□) | Tap in the air after an ollie or quarter-pipe launch to kickflip |
 | Right stick | Sideways for kickflip, up for tre flip, down for double kickflip |
 | Up + F / Down + F | Tre flip / double kickflip |
@@ -25,16 +26,21 @@ imports are handled by the check commands.
 | Esc / Options | Pause (Return to Main Menu from pause) |
 | Y | Fall |
 
+On a keyboard, hold **Space** until the bar fills, tap **1**, release **Space**,
+then tap **2** in the air for a kickflip into a heelflip. Tap **1** again instead
+to repeat the kickflip. Skip the number for a plain ollie. Press **Esc** and
+choose **Controls** to see all eight keys.
+
 On touch, hold **Ollie** and lift straight off for a plain jump. Swipe off it
 to flip on takeoff. Swipe the same button again in midair to repeat or switch
 tricks. An up swipe followed by a down swipe lands a kickflip and a heelflip.
 
-| Swipe | Trick | Swipe | Trick |
-|---|---|---|---|
-| ↑ | Kickflip | ↓ | Heelflip |
-| → | Double kickflip | ← | Double heelflip |
-| ↗ | Tre flip | ↖ | Laser flip |
-| ↘ | 360 hardflip | ↙ | 360 inward heel |
+| Key | Swipe | Trick | Key | Swipe | Trick |
+|---|---|---|---|---|---|
+| 1 | ↑ | Kickflip | 2 | ↓ | Heelflip |
+| 3 | → | Double kickflip | 4 | ← | Double heelflip |
+| 5 | ↗ | Tre flip | 6 | ↖ | Laser flip |
+| 7 | ↘ | 360 hardflip | 8 | ↙ | 360 inward heel |
 
 ## Levels
 
@@ -43,7 +49,7 @@ Choose **Tutorial** to learn at your own pace.
 1. **Ollie.** Hold Ollie until the bar fills, then lift without swiping and land on the flat.
 2. **Flip.** Charge again and swipe up to release into a kickflip.
 3. **Combo.** Swipe up on Ollie, then swipe down on Flip before landing.
-   With a keyboard or gamepad, release Space or Cross and tap F or Square twice in the air.
+   On keyboard, tap 1 while charging and 2 after release. On gamepad, release Cross and tap Square twice in the air.
 4. **Grind the rail.** Hold Ollie to roll and charge. At the gold stripes, release
    Ollie and hold Grind. Center your steering and coast through the green arrows.
    Select **Next · Transfer** with Enter, Square, or a tap.
@@ -76,7 +82,7 @@ around the first spine near the camera or the second along the fence.
 **Sunset Run** has a flat runway between two quarter pipes. Skate right and
 slightly toward the fence to find the gold rail. The starting lane stays clear
 for flips. Hold Space or Cross for a quarter second, release for an ollie, then
-tap F or Square during the rise. Hold left or right on the left stick or touch strip to spin. Center it to stop. Land within 45° of a
+tap 1 or Square during the rise. Hold left or right on the left stick or touch strip to spin. Center it to stop. Land within 45° of a
 half-turn to keep the points.
 
 On a quarter pipe, coast through the lip and swipe up on Flip during the rise to

@@ -9,6 +9,7 @@ var _score := Label.new()
 var _math := Label.new()
 var _charge := ColorRect.new()
 var _card := PanelContainer.new()
+var _keys := FlipKeyGuide.new()
 var _feedback := 0.0
 var _medal_time := 0.0
 var _medal_text := ""
@@ -19,6 +20,7 @@ func _ready() -> void:
 	layer = 23
 	player.medals_earned.connect(_celebrate)
 	process_physics_priority = 12
+	add_child(_keys)
 	add_child(_card)
 	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -74,7 +76,11 @@ func _physics_process(delta: float) -> void:
 		_feedback = 0
 		return
 	var mobile := touch.is_overlay_active()
-	var aimed := touch.aimed_trick() if mobile else TrickRun.NONE
+	if mobile or GameSession.using_gamepad:
+		_keys.hide()
+	else:
+		_keys.show_keys(sim, player.keyboard_flips.selected)
+	var aimed: int = touch.aimed_trick() if mobile else player.keyboard_flips.selected
 	if aimed != TrickRun.NONE:
 		_feedback = 0
 		_caption.text = TrickRun.NAMES[aimed]
@@ -94,7 +100,7 @@ func _physics_process(delta: float) -> void:
 		if sim.ollie_charge > 0.0:
 			_caption.text = "Lift to ollie  ·  Swipe to flip" if mobile else "Release to ollie"
 		elif run.can_swipe(sim.state, sim.query) if mobile else run.can_flip(sim.state.velocity.z):
-			_caption.text = "Swipe up to kickflip" if mobile else ("Square to kickflip" if GameSession.using_gamepad else "F to kickflip")
+			_caption.text = "Swipe up to kickflip" if mobile else ("Square to kickflip" if GameSession.using_gamepad else "1–8 to flip")
 	_caption.visible = not _caption.text.is_empty()
 	_math.visible = not _math.text.is_empty()
 	_math.modulate = UiChrome.MINT if _feedback > 0 else UiChrome.GOLD

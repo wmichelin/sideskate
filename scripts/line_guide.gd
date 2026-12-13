@@ -172,17 +172,18 @@ func _update_steps(step: int) -> void:
 
 func _show_warm_up(sim: PlayerSim, pop: String, touch: bool) -> void:
 	var run := sim.tricks
-	var flip := "Square" if GameSession.using_gamepad else "F"
+	var keyboard := not touch and not GameSession.using_gamepad
 	var airborne := sim.state.is_airborne()
 	_charge.value = sim.ollie_charge
 	if run.award > 0:
 		var kick: String = TrickRun.NAMES[TrickRun.Kind.KICKFLIP]
-		var second: String = TrickRun.NAMES[TrickRun.Kind.HEELFLIP] if touch else kick
+		var heel: String = TrickRun.NAMES[TrickRun.Kind.HEELFLIP]
 		if _warm_step == 0 and _full_charge and run.landed == TrickRun.Kind.OLLIE:
 			_warm_step = 1
 		elif _warm_step == 1 and kick in run.parts:
 			_warm_step = 2
-		elif _warm_step == 2 and run.parts.slice(0, 2) == [kick, second]:
+		elif _warm_step == 2 and (run.parts.slice(0, 2) == [kick, heel] or (
+				not touch and run.parts.slice(0, 2) == [kick, kick])):
 			_warm_step = 3
 		GameSession.warm_up_step = mini(2, _warm_step)
 	if not airborne:
@@ -195,14 +196,24 @@ func _show_warm_up(sim: PlayerSim, pop: String, touch: bool) -> void:
 		_hint.text = "Next, catch the rail."
 	elif _warm_step == 2:
 		_title.text = "Kickflip landed  ·  Link two flips"
-		_hint.text = "Charge, swipe up, then swipe down in air." if touch else "Release %s and tap %s twice in the air." % [pop, flip]
+		_hint.text = "Charge, swipe up, then swipe down in air." if touch else "Release Cross and tap Square twice in the air."
+		if keyboard:
+			_hint.text = "Hold Space, tap 1, release Space, then tap 2 in air."
+			if airborne:
+				_hint.text = "Tap 1 for a kickflip, then 2 for a heelflip."
 		if airborne and run.active > TrickRun.Kind.OLLIE:
 			_title.text = " + ".join(run.combo().names)
 			_hint.text = "Coast to land." if run.chain.size() >= 2 or run.queued != TrickRun.NONE else (
-					"Swipe down on Flip now." if touch else "Tap %s again now." % flip)
+					"Swipe down on Flip now." if touch else ("Tap 2 for a heelflip now." if keyboard else "Tap Square again now."))
 	elif _warm_step == 1:
 		_title.text = "Ollie landed  ·  Try a kickflip"
-		_hint.text = "Charge Ollie, then swipe up to release." if touch else "Release %s, then tap %s in the air." % [pop, flip]
+		_hint.text = "Charge Ollie, then swipe up to release." if touch else "Release Cross, then tap Square in the air."
+		if keyboard:
+			_hint.text = "Hold Space, tap 1, then release Space."
+			if airborne:
+				_hint.text = "Tap 1 to kickflip."
+			elif _player.keyboard_flips.selected == TrickRun.Kind.KICKFLIP:
+				_hint.text = "Kickflip ready  ·  Release Space."
 		if airborne and run.active == TrickRun.Kind.KICKFLIP:
 			_title.text = "Kickflip"
 			_hint.text = "Coast to land."

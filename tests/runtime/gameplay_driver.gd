@@ -526,7 +526,60 @@ func _flip_story() -> void:
 		_check(label + ":clean_landing", landed and sim.tricks.score == score and not sim.state.falling, _snapshot())
 		await _ticks(24)
 
+	await _keyboard_flips_story()
 	await _stick_tricks_story()
+
+
+func _keyboard_flips_story() -> void:
+	if not await _load_level(FIXTURES + "spin_landing.ssk"):
+		return
+	var sim := _sim()
+	var expected := ["Kickflip", "Heelflip", "Double kickflip", "Double heelflip",
+			"Tre flip", "Laser flip", "360 hardflip", "360 inward heel"]
+	for i in expected.size():
+		# Repeated charges accelerate the rider to the end of this runway.
+		if i == 5:
+			if not await _load_level(FIXTURES + "spin_landing.ssk"):
+				return
+			sim = _sim()
+		var key := KEY_1 + i
+		_key(KEY_SPACE, true)
+		await _ticks(6)
+		_key(key, true)
+		await _ticks(2)
+		if i != 0:
+			_key(key, false)
+		await _ticks(10)
+		if i == 0:
+			await _capture("keyboard-ready")
+		_key(KEY_SPACE, false)
+		await _ticks(3)
+		_check("keyboard:takeoff_" + expected[i], sim.tricks.active > TrickRun.Kind.OLLIE
+				and TrickRun.NAMES[sim.tricks.active] == expected[i], _snapshot())
+		if i == 0:
+			await _capture("keyboard-air", func(): return sim.state.is_airborne())
+		var landed := await _until(func(): return sim.state.is_grounded(), 65)
+		_key(key, false)
+		_check("keyboard:one_" + expected[i], landed and sim.tricks.parts == [expected[i]], _snapshot())
+		await _ticks(4)
+
+	for follow in [KEY_1, KEY_KP_2]:
+		_key(KEY_SPACE, true)
+		await _ticks(18)
+		_key(KEY_SPACE, false)
+		await _ticks(3)
+		_check("keyboard:plain_release", sim.tricks.active == TrickRun.Kind.OLLIE, _snapshot())
+		_key(KEY_1, true)
+		await _ticks(2)
+		_key(KEY_1, false)
+		await _ticks(2)
+		_key(follow, true)
+		await _ticks(2)
+		_key(follow, false)
+		var second := "Kickflip" if follow == KEY_1 else "Heelflip"
+		_check("keyboard:chain_" + second, await _until(func(): return sim.state.is_grounded(), 65)
+				and sim.tricks.parts == ["Kickflip", second] and sim.tricks.award == 400, _snapshot())
+		await _ticks(4)
 
 
 func _stick_tricks_story() -> void:

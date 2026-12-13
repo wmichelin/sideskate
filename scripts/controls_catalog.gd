@@ -9,6 +9,13 @@ static func rows() -> Array:
 		["WASD / arrows", "Move (W = farther)"],
 		["Left stick", "Steer on ground, spin ← / → in air"],
 		["Space / Cross (×)", "Hold to charge, release to ollie"],
+		["1–8 while holding Space", "Pick a flip, then release Space"],
+		["1–8 in the air", "Flip again or switch tricks"],
+	]
+	for i in range(0, KeyboardFlips.TRICKS.size(), 2):
+		controls.append(["%d / %d" % [i + 1, i + 2], "%s / %s" % [
+			TrickRun.NAMES[KeyboardFlips.TRICKS[i]], TrickRun.NAMES[KeyboardFlips.TRICKS[i + 1]]]])
+	controls.append_array([
 		["Right stick ← / →", "Kickflip"],
 		["Right stick ↑ / ↓", "Tre flip / double kickflip"],
 		["F / Square (□)", "Kickflip (↑ tre, ↓ double)"],
@@ -17,7 +24,7 @@ static func rows() -> Array:
 		["R / Triangle (△)", "Grind lock (airborne near rail)"],
 		["Esc / Options", "Pause / back"],
 		["Cross (×) / Circle (○)", "Confirm / cancel in menus"],
-	]
+	])
 	if DebugTools.available:
 		controls.append(["Y", "Debug fall"])
 	return controls

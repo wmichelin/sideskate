@@ -35,7 +35,7 @@ func _on_back() -> void:
 func _refresh_controls() -> void:
 	var touch := PlatformCaps.should_show_touch_controls() and not GameSession.using_gamepad
 	var font_size := 24 if touch else 18
-	_rows.add_theme_constant_override("separation", 6 if touch else 12)
+	_rows.add_theme_constant_override("separation", 6 if touch else 5)
 	if touch:
 		UiChrome.apply_menu_button(_back, font_size, Vector2(420, 78))
 	else:

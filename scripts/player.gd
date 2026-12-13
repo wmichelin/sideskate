@@ -57,6 +57,7 @@ var air_abs_height: float = 0.0
 var last_surface: Dictionary = {}
 var _level: RampLevel
 var _sim: PlayerSim
+var keyboard_flips := KeyboardFlips.new()
 @onready var _touch := get_node_or_null("../TouchControls") as TouchControls
 var _pose_prev
 var _pose_curr
@@ -116,6 +117,7 @@ func _boot_sim() -> void:
 		depth.z_min = _level.z_min
 		depth.z_max = _level.z_max
 	_animation_pop_pending = false
+	keyboard_flips.selected = TrickRun.NONE
 	_sim = PlayerSim.new()
 	_sync_tuning_to_sim()
 	if not _sim.setup_from_model(_level.model):
@@ -169,6 +171,10 @@ func _physics_process(_delta: float) -> void:
 	var action_edge := Input.is_action_just_pressed("transfer")
 	var ollie_down := Input.is_action_pressed("ollie")
 	var ollie_released := Input.is_action_just_released("ollie")
+	if _sim.state.falling or swipe != TrickRun.NONE or GameSession.using_gamepad:
+		keyboard_flips.selected = TrickRun.NONE
+	else:
+		swipe = keyboard_flips.sample(airborne, ollie_down, ollie_released)
 	var rot_l := Input.is_action_pressed("rotate_left") or (airborne and stick_x < -0.25)
 	var rot_r := Input.is_action_pressed("rotate_right") or (airborne and stick_x > 0.25)
 	var grind_down := Input.is_action_pressed("grind")
