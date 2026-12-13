@@ -67,15 +67,20 @@ func parallel_lanes() -> bool:
 			_tick(sim, Vector2(0, signi(offset)))
 		_roll_to_stripe(sim)
 		var caught := false
+		var earned := false
 		for tick in 190:
 			_tick(sim, Vector2.ZERO, false, tick == 0, true)
+			if sim.school.events & SchoolMissions.GRIND:
+				if not caught or not sim.state.is_grounded():
+					return false
+				earned = true
 			if sim.state.is_grinding():
 				caught = true
 				if absf(sim.state.position.y - sim.model.spawn_z - offset * 3 * sim.model.cell_h) > 1.0:
 					return false
 			if sim.rail_line.phase == RailLine.Phase.COMPLETE:
 				break
-		if not caught or sim.rail_line.phase != RailLine.Phase.COMPLETE:
+		if not earned or sim.rail_line.phase != RailLine.Phase.COMPLETE:
 			return false
 	return true
 
@@ -124,6 +129,8 @@ func interrupted_line_stays_missed() -> bool:
 	for tick in 150:
 		sim.set_input(Vector2.ZERO, false, false)
 		sim.tick()
+		if sim.school.events & SchoolMissions.GRIND:
+			return false
 	return sim.rail_line.miss_reason == RailLine.MissReason.INTERRUPTED and not sim.state.falling
 
 

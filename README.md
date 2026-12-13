@@ -6,13 +6,13 @@ Gameplay authority is the analytical sim ([`docs/movement_contract.md`](docs/mov
 
 ## Run
 
-Open the project in Godot **4.7** and play. It starts at the level select menu.
+Open the project in Godot **4.7** and play. Choose **Play** to browse the parks.
 For a fresh checkout, the unattended setup below installs the pinned engine and
 imports are handled by the check commands.
 
 ## My skater
 
-Choose a hairstyle and a hat independently. Regular puts your left foot forward and Goofy puts your right foot forward. Use **Close-up** and the turn arrows to check the fit. **Save look** keeps your choices on this device.
+Choose a hairstyle and a hat independently. Regular puts your left foot forward and Goofy puts your right foot forward. Tap the rider at home to edit. Drag to spin and pinch or scroll to zoom on either screen. **Save look** keeps your choices on this device.
 
 ## Controls
 
@@ -38,37 +38,22 @@ choose **Controls** to see all eight keys.
 
 On touch, drag anywhere on the **left half** to steer or spin. Hold anywhere on the **right half** to charge Ollie. Lift to jump or swipe to flip. Repeat in the air to chain tricks. Hold through landing for a manual or over a rail to grind. Hold toward the next pipe **before takeoff** to transfer. A fresh drag in the air spins, even beside a reachable pipe.
 
-| Key | Swipe | Trick | Key | Swipe | Trick |
-|---|---|---|---|---|---|
-| 1 | ↑ | Kickflip | 2 | ↓ | Heelflip |
-| 3 | → | Double kickflip | 4 | ← | Double heelflip |
-| 5 | ↗ | Tre flip | 6 | ↖ | Laser flip |
-| 7 | ↘ | 360 hardflip | 8 | ↙ | 360 inward heel |
+Swipe →, ↓ or ← for a kickflip, heelflip or double heelflip. The lower diagonals ↘ and ↙ give a 360 hardflip or 360 inward heel. Swipe ↖, ↑ or ↗ off flat ground or a rail for a frontside shove-it, impossible or backside shove-it. Hold those directions in the air to grab Melon, Nosegrab or Indy.
 
 ## Levels
 
-Choose **Tutorial** to learn at your own pace.
+Choose **Play** and swipe or press left and right to preview five parks. Start at **Rail School**. You can leave at any time and pick up where you left off.
 
-1. **Ollie.** Hold Ollie until the bar fills, then lift without swiping and land on the flat.
-2. **Flip.** Charge again and swipe up to release into a kickflip.
-3. **Combo.** Swipe up on the right, then swipe down before landing.
-   On keyboard, tap 1 while charging and 2 after release. On gamepad, release Cross and tap Square twice in the air.
-4. **Grind the rail.** Hold Ollie to roll and charge. At the gold stripes, release
-   Ollie, then hold again in the air. Keep holding to ride to
-   the end. Release after the rail ends and coast through the green arrows.
-   Select **Next · Transfer** with Enter, Square, or a tap.
-5. **Air out and transfer.** Hold right through the gold stripes and over the lip.
-   With a reachable pipe ahead, the skater automatically crosses. Let go once
-   the transfer starts and coast down the green pipe.
+1. Roll on the flat and steer the other way to brake.
+2. Change lanes while rolling. Drag up on the left to go farther from the camera or down to come closer. Use W/S or the left stick on other devices.
+3. Hold Ollie, release and land on the flat.
+4. Land any swipe trick. Try holding on the right and swiping right for a kickflip.
 
-Backspace, Back/Select, or **Retry** restarts the current lesson. After landing
-on the green pipe, choose **Sunset Run**. The game holds after the combo, rail and transfer landings.
-Press Enter or Square or tap the mint button to advance. Hold Ollie to keep
-skating in the same park.
+After braking, try lanes and ollies in either order. Finishing either opens the flip mission. All four basics open the other parks together. Pause to pin a mission or check your progress.
 
-All four parks are open for free skating. Pause to see the three medal
-objectives. The park menu shows medals, completion, best session score and
-best combo saved locally on this device.
+For extra practice, release Ollie at the gold stripes and hold again to grind any of the five rails. Try landing a grab, linking two flips in one jump or transferring over the spine in the far lane. On approach, hold toward the opposite pipe through takeoff.
+
+The other four parks each have three medals. Pause to check their objectives. Medals, best scores and combos stay on this device.
 
 **Harbor Yard** starts in line with a long rail. Grind it, drift toward the fence
 for the second rail and cut back toward the camera for the last one. The banks
@@ -87,12 +72,11 @@ slightly toward the fence to find the gold rail. The starting lane stays clear
 for flips. Hold Space or Cross for a quarter second, release for an ollie, then
 tap 1 or Square during the rise. Hold ← or → to spin. Release to stop. Land at any angle. The rider and board pivot together to the nearest half-turn.
 
-On a quarter pipe, coast through the lip and swipe up on Flip during the rise to
+On a quarter pipe, coast through the lip and swipe right during the rise to
 kickflip back into the pipe. For a fly-out, steer outward at the lip and
-swipe up on Flip while rising. Both work without charging an ollie.
+swipe right while rising. Both work without charging an ollie.
 
-The menu lists maps at the top of `levels/`. The warm-up and transfer lessons live in
-`levels/tutorial/`. Layers and Offset Demo remain available as `layered_demo`
+Playable parks live at the top of `levels/`. The retired tutorial maps remain as geometry fixtures in `levels/tutorial/`. Layers and Offset Demo remain available as `layered_demo`
 and `offset_demo` in `debug_levels/` with debug tools enabled.
 Format: [docs/level_format.md](docs/level_format.md).
 
@@ -125,7 +109,7 @@ For focused iteration:
 ./tools/check.sh tests --test test_sim_replay.gd
 ./tools/check.sh tests --test test_sim_replay.gd --sim-soak --no-debug-tools
 ./tools/check.sh gameplay --scenario all
-./tools/check.sh gameplay --scenario tutorial  # menu, lessons, retry and next park with all three input devices
+./tools/check.sh gameplay --scenario tutorial  # menu, missions and park access with all three input devices
 ./tools/check.sh replay       # compare 30/60/120 FPS and replay every recording
 ./tools/check.sh gameplay --level res://levels/sunset.ssk --scenario spawn
 ./tools/check.sh render --level plaza_default

@@ -20,6 +20,7 @@ func _ready() -> void:
 	process_physics_priority = 5
 	_done = GameSession.progress.completed
 	visible = false
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title.add_theme_font_size_override("font_size", 24)
 	_hint.add_theme_font_size_override("font_size", 24)
 	_hint.add_theme_font_override("font", UiChrome.BOLD)
@@ -58,7 +59,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		var list := PackedStringArray()
 		for id in _active:
-			list.append(M.NAMES[id])
+			list.append(("★ " if p.pinned == id else "") + M.NAMES[id])
 		var counter := "%d/4 basics" % M.count(_done & M.BASICS) if not p.parks_open() else "Extra"
 		_title.text = counter + "    /    " + "    ·    ".join(list)
 		_hint.text = _instruction(_active.front(), sim)
@@ -86,7 +87,7 @@ func _instruction(id: int, sim: PlayerSim) -> String:
 			return steer + (" to the left to brake." if sim.school.roll > 0 else " to the right to brake.")
 		M.LANES:
 			if touch:
-				return "Roll, then drag up (far) or down (near) on the left by one lane."
+				return "While rolling, drag up (far) or down (near) on the left."
 			return "While rolling, move the left stick up (far) or down (near)." if pad else "While rolling, use W (far) or S (near) to cross one lane."
 		M.OLLIE:
 			return "Hold %s, then release to jump. Land on the flat." % jump

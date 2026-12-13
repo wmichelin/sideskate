@@ -1861,6 +1861,7 @@ func _lava_exit_story() -> void:
 	await _tap(KEY_ENTER)
 	await _scene_ready(GameSession.MENU_SCENE)
 	await _tap(KEY_ENTER)
+	await _tap(KEY_ENTER)
 	await _scene_ready(GameSession.GAMEPLAY_SCENE)
 	var replacement := _sim()
 	await _ticks(hold_ticks + 12)

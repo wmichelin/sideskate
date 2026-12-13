@@ -19,11 +19,11 @@ Legacy projection helpers support debug/calibration queries.
 
 ## Tutorial and Rail School
 
-The tutorial teaches an ollie, a flip, a two-flip combo, a held grab, depth, a grind and a transfer. Retry keeps completed warm-up and depth lessons.
-In Rail School, move away from the camera to the gold marks, then back to the mint marks and center the controls.
-W/S or ↑/↓, the left stick and vertical drags on the left side control depth. You can change lanes in the air too.
-Release Ollie at the gold stripes and hold again to catch any of the five rails. Ride past the end and roll through the mint arrows.
-Choose **Rail School** directly from the menu for free skating on the same course, with quarter pipes across both ends.
+Play opens a five-park carousel. Rail School is the first playable park for every local profile. `SchoolMissions` observes the fixed tick and reports successful actions independently of saved progress. `ParkProgress` awards only missions available before that tick, stores them as `missions_v1` alongside records and leaves the other parks’ medals intact.
+
+Roll and brake to open lane changes and ollies. Either opens flips. Landing any swipe trick counts. Three basics open grinds and grabs. All four open the other parks, linked flips and the spine transfer. The HUD shows up to three available missions. Pause to pin a mission and resume skating. No mission restricts input or pauses the game.
+
+On the flat, use W/S, the left stick or a vertical drag on the left to move between marked lanes while rolling. Release Ollie at the gold stripes and hold again to catch one of the five rails. The optional spine sits beyond the rails in depth. Hold toward the next pipe through takeoff to transfer.
 
 ## Simulation law
 
@@ -199,10 +199,10 @@ Skating sound follows completed physics ticks. Wheels roll on ground, trucks scr
 
 ### My skater
 
-Open **My skater** beside Controls on the park menu. Select curls, a crop, shag, braids, a ponytail or a bald head. Add a beanie, forward or backward cap, bucket hat or no hat. Hair and hat colors stay saved when their swatches are inactive. Shades are independent. The other swatches set skin, hoodie, pants and shoes.
+Open **My Skater** or tap the rider on the right of the home screen. Both views support drag to spin and pinch or mouse wheel to zoom. Select curls, a crop, shag, braids, a ponytail or a bald head. Add a beanie, forward or backward cap, bucket hat or no hat. Hair and hat colors stay saved when their swatches are inactive. Shades are independent. The other swatches set skin, hoodie, pants and shoes.
 
 Regular leads with the left foot. Goofy leads with the right. The presenter swaps paired bones and reflects the authored pose and board rotation across the deck, preserving wheel contact, movement and spin direction. The two
-arrows rotate the preview and **Close-up** shows the face. **Shuffle** rolls
+arrows rotate the preview and **Zoom** shows the face. **Shuffle** rolls
 a new look and **Reset** restores the original outfit in the preview.
 **Cancel** or Escape discards edits. **Save look** updates the title rider and
 the skater in every park. The one local outfit lives in `user://skater.cfg`,
@@ -258,7 +258,7 @@ Tunable sim values sync into `SimTolerances` / `PlayerSim` each physics tick. Ca
 
 ## Mobile touch controls
 
-On mobile, **Controls** in either menu lists the gestures. The tutorial limits the available moves to each lesson.
+On mobile, **Controls** in either menu lists the gestures.
 
 | Move | Gesture |
 |------|---------|
@@ -273,7 +273,7 @@ On mobile, **Controls** in either menu lists the gestures. The tutorial limits t
 | Manual | Hold on the right through landing to coast in a fixed lane. A transition adds a revert. |
 | Transfer | Hold toward the next pipe before takeoff. Lift once the transfer begins. |
 
-Each thumb marker is centered at first contact and disappears on lift. Crossing the midpoint never hands a gesture to the other side. Pause and lesson buttons retain their normal taps. InputMap holds have separate device ownership. The player reads each swipe once on the next physics tick. Only the simulation decides whether a trick, grind or transfer succeeds.
+Each thumb uses its first contact as its origin. The marker stays inside the safe area and disappears on lift. Crossing the midpoint never hands a gesture to the other side. The pause button retains its normal tap. InputMap holds have separate device ownership. The player reads each swipe once on the next physics tick. Only the simulation decides whether a trick, grind or transfer succeeds.
 
 `PlatformCaps.should_show_touch_controls()` enables the overlay on native mobile and HTML5 phones and tablets. A real screen touch also enables it on desktop web. Joypad input hides it and another screen touch restores it. Pause, hiding, focus loss and scene exit clear touch holds while preserving physical inputs.
 
