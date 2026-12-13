@@ -47,7 +47,7 @@ func _ride() -> void:
 	if device == "touch":
 		var controls: Node = host.get_tree().current_scene.get_node("TouchControls")
 		host._check("touch:lesson_controls", not controls.get_node("%TrickButton").is_visible_in_tree()
-				and not controls.get_node("%TransferButton").is_visible_in_tree())
+				and not controls.get_node("%Steering").is_visible_in_tree())
 	await host._capture(device + "-tutorial-start")
 
 	# A short standing ollie lands before the rail.
@@ -226,12 +226,14 @@ func _air_out() -> void:
 	var sim: PlayerSim = host._sim()
 	host._start_recording()
 	if device == "keyboard":
-		# Holding right through the lip must not count as an air-out.
+		# Letting go before the hold completes keeps the original pipe.
 		_action("right", true)
-		var missed: bool = await host._until(func(): return sim.state.is_airborne() and not sim.state.is_hanging(), 120)
+		var launched: bool = await host._until(func(): return sim.state.is_hanging(), 120)
+		await host._ticks(2)
 		_action("right", false)
+		var missed: bool = await host._until(func(): return sim.state.is_grounded(), 100)
 		var scene: Node = host.get_tree().current_scene
-		if not host._check("keyboard:fly_out_feedback", missed and "Missed" in scene.get_node("LineGuide/%Title").text
+		if not host._check("keyboard:early_release_feedback", launched and missed and "Missed" in scene.get_node("LineGuide/%Title").text
 				and not scene.get_node("LineGuide/%NextPark").visible, host._snapshot()):
 			return
 		host._stop_recording()
@@ -245,28 +247,28 @@ func _air_out() -> void:
 	var guide: CanvasLayer = host.get_tree().current_scene.get_node("LineGuide")
 	var hint := guide.get_node("%Hint") as Label
 	var next := guide.get_node("%NextPark") as Button
-	var transfer: String = {"keyboard": "T", "pad": "R2", "touch": "two fingers on the right"}[device]
-	if not host._check(device + ":air_out_instructions", guide.visible and transfer in hint.text
+	var steer: String = {"keyboard": "Hold D", "pad": "Hold right", "touch": "Drag right"}[device]
+	if not host._check(device + ":air_out_instructions", guide.visible and steer in hint.text
 			and "gold stripes" in hint.text and not next.visible, {"hint": hint.text}):
 		return
 	if device == "touch":
 		var controls: Node = host.get_tree().current_scene.get_node("TouchControls")
-		host._check("touch:transfer_controls", not controls.get_node("%TransferButton").is_visible_in_tree()
+		host._check("touch:transfer_controls", not controls.get_node("%Steering").is_visible_in_tree()
 				and not controls.get_node("%TrickButton").is_visible_in_tree())
 	await host._capture(device + "-air-out-start")
 	_action("right", true)
-	_action("transfer", true)
 	var markings: ParkMarkings = host.get_tree().current_scene.get_node("World3D/ParkMarkings")
 	var stripe: bool = await host._until(func(): return sim.state.position.x >= markings.release_x, 100)
-	_action("right", false)
-	if not host._check(device + ":release_at_gold", stripe and "now" in hint.text and sim.action_held, {"hint": hint.text}):
+	if not host._check(device + ":hold_at_gold", stripe and "holding right" in hint.text
+			and not Input.is_action_pressed("transfer") and not sim.ollie_pressed, {"hint": hint.text}):
 		return
 	var rising: bool = await host._until(func(): return sim.state.is_hanging(), 60)
 	if not host._check(device + ":air_out", rising and sim.state.velocity.z > 0.0 and "green pipe" in hint.text, host._snapshot()):
 		return
 	var crossing: bool = await host._until(func(): return sim.state.has_maneuver(), 60)
-	_action("transfer", false)
-	if not host._check(device + ":held_transfer", crossing and sim.state.maneuver.start_velocity.z > 0.0
+	_action("right", false)
+	if not host._check(device + ":held_transfer", crossing and sim.state.maneuver.kind == ManeuverPlan.Kind.TRANSFER
+			and is_zero_approx(sim.state.spin_yaw) and sim.state.maneuver.start_velocity.z > 0.0
 			and sim.state.maneuver.dest_pipe_id == markings.crossing_target.id and not next.visible, host._snapshot()):
 		return
 	await host._ticks(8)
@@ -299,12 +301,10 @@ func _select(button: Button, key: Key, pad: JoyButton) -> void:
 
 func _action(action: String, down: bool) -> void:
 	if device == "keyboard":
-		host._key({"right": KEY_D, "ollie": KEY_SPACE, "transfer": KEY_T}[action], down)
+		host._key({"right": KEY_D, "ollie": KEY_SPACE}[action], down)
 	elif device == "pad":
 		if action == "right":
 			host._axis(JOY_AXIS_LEFT_X, 1.0 if down else 0.0)
-		elif action == "transfer":
-			host._axis(JOY_AXIS_TRIGGER_RIGHT, 1.0 if down else 0.0)
 		else:
 			host._pad(JOY_BUTTON_A, down)
 	else:
@@ -314,8 +314,6 @@ func _action(action: String, down: bool) -> void:
 				host._drag_to_button("Steering", 0, Vector2.RIGHT * 100)
 		else:
 			host._touch("TrickButton", down, 1)
-			if action == "transfer":
-				host._touch("TransferButton", down, 3)
 
 
 func _finger(control: Control, down: bool, index: int, offset := Vector2.ZERO) -> void:

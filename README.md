@@ -18,7 +18,7 @@ Choose a hairstyle and a hat independently. Regular puts your left foot forward 
 
 | Input | Action |
 |-------|--------|
-| WASD / arrows / left stick | Steer on the ground. Hold outward through the lip to deck out and spin. Start A/D, ← / → or the left stick sideways in air to spin in place. ↑ / ↓ still changes depth. |
+| WASD / arrows / left stick | Steer on the ground. Hold toward a reachable pipe to transfer. Otherwise hold outward through the lip to deck out and spin. Start A/D, ← / → or the left stick sideways in air to spin in place. ↑ / ↓ still changes depth. |
 | Space / Cross (×) | Hold to charge ollie; release to jump |
 | 1–8 / numpad 1–8 | Tap while holding Space to pick a flip, or tap in midair to start or chain flips |
 | F / Square (□) | Tap in the air after an ollie or quarter-pipe launch to kickflip |
@@ -26,7 +26,7 @@ Choose a hairstyle and a hat independently. Regular puts your left foot forward 
 | Up + F / Down + F | Tre flip / double kickflip |
 | P / T / R2 | Spine (rising) / acid drop (falling) |
 | Q / L1 · E / R1 | Air spin CCW / CW |
-| Hold Space / Cross (×) through landing | Manual on flat ground. Revert into a manual on transitions. Release to pop again and land without holding to bank the combo. |
+| Hold Space / Cross (×) through landing | Coast in a manual. Transitions add a revert. Release to pop again before the board slows to a stop. |
 | Hold Space / Cross (×) in the air | Catch a rail. Release to ollie off or keep holding to ride to the end. |
 | Esc / Options | Pause (Return to Main Menu from pause) |
 | Y | Fall |
@@ -36,7 +36,7 @@ then tap **2** in the air for a kickflip into a heelflip. Tap **1** again instea
 to repeat the kickflip. Skip the number for a plain ollie. Press **Esc** and
 choose **Controls** to see all eight keys.
 
-On touch, drag anywhere on the **left half** to steer or spin. Hold anywhere on the **right half** to charge Ollie. Lift to jump or swipe to flip. Repeat in the air to chain tricks. Hold through landing for a manual or over a rail to grind. Hold two fingers on the right to transfer.
+On touch, drag anywhere on the **left half** to steer or spin. Hold anywhere on the **right half** to charge Ollie. Lift to jump or swipe to flip. Repeat in the air to chain tricks. Hold through landing for a manual or over a rail to grind. Keep the left thumb pushed toward the next pipe to transfer.
 
 | Key | Swipe | Trick | Key | Swipe | Trick |
 |---|---|---|---|---|---|
@@ -57,10 +57,9 @@ Choose **Tutorial** to learn at your own pace.
    Ollie, then hold again in the air. Keep holding to ride to
    the end. Release after the rail ends and coast through the green arrows.
    Select **Next · Transfer** with Enter, Square, or a tap.
-5. **Air out and transfer.** Skate right while holding Transfer (T, R2 or two fingers on the right).
-   At the gold stripes, release D or center the stick. The pipe launches you
-   straight up. Keep holding Transfer until you cross to the green pipe.
-   Holding right through the lip causes a fly-out.
+5. **Air out and transfer.** Hold right through the gold stripes and over the lip.
+   With a reachable pipe ahead, the skater automatically crosses. Let go once
+   the transfer starts and coast down the green pipe.
 
 Backspace, Back/Select, or **Retry** restarts the current lesson. After landing
 on the green pipe, choose **Sunset Run**. The game holds after the combo, rail and transfer landings.
@@ -79,8 +78,8 @@ along the edges give you another way across.
 ramp to clear the lava. To go around the gaps, take the near lane, then the
 fence lane, then the near lane again. Watch for the rails on those routes.
 
-**Moonlit Bowls** links three bowls with two spines. Get up to speed, let go of
-steering before the first lip and hold Transfer through both crossings. Skate
+**Moonlit Bowls** links three bowls with two spines. Get up to speed and
+hold toward the next pipe through both crossings. Skate
 around the first spine near the camera or the second along the fence.
 
 **Sunset Run** has a flat runway between two quarter pipes. Skate right and

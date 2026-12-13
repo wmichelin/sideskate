@@ -36,10 +36,21 @@ above the target's effective hang lip. The gap must be within the phase's cast
 range and reachable at the current maximum skating speed before gravity brings
 the skater down to lip contact. A tap accepts immediately; holding transfer
 accepts after `transfer_hold_delay` (default 0.08 seconds) of continuous eligibility.
+A horizontal hold toward a reachable pipe also requests a transfer at half
+stick strength or higher. On a rising air-out, one fixed tick of lookahead
+reserves the direction before a fly-out can consume it. Only a live target
+starts the hold clock. With no target, ordinary fly-out and spin rules apply.
 Both use normal gravity and a time-phased `TRANSFER` plan: X and lean advance from
 0→1, facing stays fixed, and arrival clears `vx` and re-anchors air-out. Depth stays
 free-air. A descending acid can originate from deck ollie/ride-off free air.
 Ordinary deck-to-pipe contact follows the contact rules below.
+
+### Manuals
+
+A held Ollie landing into a manual or revert keeps the lane and coasts without
+steering, braking or charge acceleration. Ground drag increases by 55 logical
+units/s². Gravity remains active. Stopping or rolling back ends the manual and
+banks the line. The same hold preserves charge without adding speed.
 
 ### Fly-out / deck-out activation
 
@@ -110,7 +121,7 @@ A transition occurs only via:
 | Airborne (air-out) | Grounded | Descend through the retained anchor to its source pipe/wall only |
 | Airborne (air-out) | Airborne (free) | **Fly-out** (X-dominant outward stick in `FLY_OUT_ABOVE` window) |
 | Airborne (free) | Grounded | Ordinary descending land; pipes only if same-facing as travel (never opposite); decks only on a descending crossing of the pad top |
-| Airborne / grounded | Airborne+plan | **Fly-out** unlock (`FLY_OUT`) or **transfer** X-lerp (`TRANSFER`) on button + candidate |
+| Airborne / grounded | Airborne+plan | **Fly-out** unlock (`FLY_OUT`) or **transfer** X-lerp (`TRANSFER`) on transfer input + candidate |
 | Airborne (free) | Grinding | Hold Ollie within `RAIL_SNAP_RADIUS`; alive, no fall/plan/hang, and remount cooldown expired |
 | Grinding | Airborne (free) | Charged ollie release or ride past either rail end; preserve signed `grind_along` as world `vx` |
 | Any | Death overlay | Grounded lava only |

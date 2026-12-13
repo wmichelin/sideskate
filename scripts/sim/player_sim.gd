@@ -707,6 +707,18 @@ func _note_checkpoint() -> void:
 	_push_checkpoint_sample(state.surface_id, state.position, state.facing)
 
 
+## Route a firm sideways hold through the existing transfer action. Once
+## accepted, the same hold carries the crossing without adding a spin.
+func directional_transfer(x: float, depth: float) -> bool:
+	if not state.is_airborne() or state.falling or absf(x) < 0.5 or absf(x) <= absf(depth):
+		return false
+	if state.has_maneuver():
+		return state.maneuver.kind == ManeuverPlan.Kind.TRANSFER and x * state.maneuver.travel_sign > 0.0
+	if (x < 0.0) != (state.facing == "l"):
+		return false
+	return not query.transfer_candidates(state, max_speed, true).is_empty()
+
+
 ## Arm hold-to-auto-transfer only while pressed with a live candidate.
 func _update_transfer_hold(delta: float) -> void:
 	if state == null or not state.alive or state.falling or state.has_maneuver():

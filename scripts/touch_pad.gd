@@ -10,7 +10,6 @@ const MINT := UiChrome.MINT
 
 @onready var steering: Control = %Steering
 @onready var trick: Control = %TrickButton
-@onready var transfer_button: Control = %TransferButton
 @onready var pause: Button = %PauseButton
 
 var direction := Vector2.ZERO
@@ -25,7 +24,6 @@ var airborne := false
 func _ready() -> void:
 	steering.draw.connect(_draw_steering)
 	trick.draw.connect(_draw_trick)
-	transfer_button.draw.connect(_draw_transfer)
 	pause.draw.connect(_draw_pause)
 	for state in ["normal", "pressed", "hover", "hover_pressed"]:
 		pause.add_theme_stylebox_override(state, StyleBoxEmpty.new())
@@ -41,7 +39,6 @@ func show_at(control: Control, point: Vector2) -> void:
 func steer(value: Vector2) -> void:
 	if value != direction:
 		direction = value
-		steering.modulate.a = 0.76 if value.is_zero_approx() else 1.0
 		steering.queue_redraw()
 
 
@@ -89,17 +86,17 @@ func _ring(node: Control, center: Vector2, radius: float, tint: Color) -> void:
 
 func _draw_steering() -> void:
 	var c := steering.size * 0.5
-	var point := c + direction.limit_length() * 56.0
+	# A small anchor and a single open arc leave the park visible under the thumb.
+	var offset := direction.limit_length() * 50.0
 	var tint := MINT if airborne else PAPER
-	_ring(steering, c, 64, tint)
-	steering.draw_line(c, point, Color(tint, 0.5), 4, true)
-	steering.draw_circle(point, 15, Color(tint, 0.7), true, -1, true)
-
-
-func _draw_transfer() -> void:
-	var c := transfer_button.size * 0.5
-	_ring(transfer_button, c, 46, MINT)
-	_arrow(transfer_button, c + Vector2.UP * 52, Vector2.UP, 10, MINT)
+	steering.draw_circle(c, 3.0, Color(tint, 0.30), true, -1, true)
+	if offset.length() < 5.0:
+		return
+	var angle := offset.angle()
+	var point := c + offset
+	steering.draw_line(c, point, Color(tint, 0.17), 1.5, true)
+	steering.draw_arc(c, 55, angle - 0.47, angle + 0.47, 20, Color(tint, 0.28), 1.5, true)
+	steering.draw_circle(point, 7, Color(tint, 0.40), false, 2, true)
 
 
 func _draw_trick() -> void:

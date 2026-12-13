@@ -193,7 +193,7 @@ func edge_anchor_sample(edge: TopologyEdge, z: float) -> Dictionary:
 ## Next acid/spine targets: facing half-plane, opposite side, above the hang
 ## lip (wall top / open cope — same height the plan touches), never the lip
 ## you already own. Ranked nearest-first (same order as HUD).
-func transfer_candidates(state: SimState, max_speed: float) -> Array:
+func transfer_candidates(state: SimState, max_speed: float, preview_rise := false) -> Array:
 	var out: Array = []
 	if model == null or state == null:
 		return out
@@ -202,6 +202,14 @@ func transfer_candidates(state: SimState, max_speed: float) -> Array:
 		SimKinds.PipeSide.LEFT if state.facing == "l" else SimKinds.PipeSide.RIGHT
 	)
 	var skip_cope := self_coping_id_for_transfer(state)
+	var height := state.position.z
+	var vertical_speed := state.velocity.z if state.is_airborne() else 0.0
+	# An air-out starts exactly level with the coping. Reserve a clear
+	# crossing for the stick before a fly-out can consume that first tick.
+	# Acceptance still checks the current height, never the preview.
+	if preview_rise and state.is_hanging() and vertical_speed > 0.0:
+		vertical_speed += SimTolerances.GRAVITY * SimTolerances.FIXED_DT
+		height += vertical_speed * SimTolerances.FIXED_DT
 	var cast_cells := SimTolerances.FACING_COPING_CELLS
 	if state.is_airborne() and state.velocity.z < 0.0:
 		cast_cells = SimTolerances.ACID_COPING_CELLS
@@ -216,10 +224,9 @@ func transfer_candidates(state: SimState, max_speed: float) -> Array:
 		# sit ~one story above the pipe radius. Accepting between those heights
 		# builds an unreachable plan that snaps X and never touches.
 		var hang_h := transfer_hang_height(str(c.coping_id), state.position.y)
-		if is_nan(hang_h) or state.position.z <= hang_h + SimTolerances.CONTACT_EPS:
+		if is_nan(hang_h) or height <= hang_h + SimTolerances.CONTACT_EPS:
 			continue
-		var vertical_speed := state.velocity.z if state.is_airborne() else 0.0
-		var land_time := _transfer_land_time(state.position.z - hang_h, vertical_speed)
+		var land_time := _transfer_land_time(height - hang_h, vertical_speed)
 		if land_time <= 0.0 or float(c.distance) > max_speed * land_time:
 			continue
 		var ranked: Dictionary = c.duplicate()

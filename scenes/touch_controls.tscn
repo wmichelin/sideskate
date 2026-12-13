@@ -37,14 +37,6 @@ offset_right = 168.0
 offset_bottom = 168.0
 mouse_filter = 2
 
-[node name="TransferButton" type="Control" parent="Root"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 0
-offset_right = 168.0
-offset_bottom = 168.0
-mouse_filter = 2
-
 [node name="TrickButton" type="Control" parent="Root"]
 unique_name_in_owner = true
 visible = false

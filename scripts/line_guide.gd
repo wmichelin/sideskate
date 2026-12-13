@@ -101,7 +101,6 @@ func _physics_process(_delta: float) -> void:
 	if touch != _touch_layout:
 		_size_controls(touch)
 	var pop := "the right side" if touch else ("Cross" if GameSession.using_gamepad else "Space")
-	var transfer := "two fingers on the right" if touch else ("R2" if GameSession.using_gamepad else "T")
 	_retry.text = "Retry" if touch else ("Retry · Select" if GameSession.using_gamepad else "Retry · Backspace")
 	if _holding_finish or _settle_ticks > 0:
 		# A fresh steering or ollie press returns to practice in this park.
@@ -124,7 +123,7 @@ func _physics_process(_delta: float) -> void:
 		_show_tutorial(sim, pop)
 		_next_park.visible = _level.level_path == GameSession.RAIL_LEVEL and sim.rail_line.phase == RailLine.Phase.COMPLETE
 	else:
-		_show_crossing(sim, transfer, touch)
+		_show_crossing(sim, touch)
 		_next_park.visible = _crossing == Crossing.COMPLETE
 	var step := mini(_warm_step, 2) if warm_up else (3 if practice else 4)
 	if _next_park.visible:
@@ -265,15 +264,13 @@ func _show_rail_miss(reason: RailLine.MissReason, pop: String) -> void:
 			_hint.text = "Retry to line up with the gold stripes again."
 
 
-func _show_crossing(sim: PlayerSim, transfer: String, touch: bool) -> void:
+func _show_crossing(sim: PlayerSim, touch: bool) -> void:
 	var source := _markings.crossing_source
 	var target := _markings.crossing_target
 	var state := sim.state
-	var steer := "Push right" if GameSession.using_gamepad else "Skate right with D"
-	var release := "Center the stick" if GameSession.using_gamepad else "Release D"
+	var steer := "Hold right" if GameSession.using_gamepad else "Hold D"
 	if touch:
 		steer = "Drag right on the left half"
-		release = "Lift your left thumb"
 	# Follow the actual air-out and transfer. Reaching the other side by a
 	# fly-out or a deck ride-off does not demonstrate this lesson.
 	if _crossing == Crossing.COMPLETE:
@@ -291,23 +288,23 @@ func _show_crossing(sim: PlayerSim, transfer: String, touch: bool) -> void:
 	elif _crossing == Crossing.AIR_OUT and state.has_maneuver() and state.maneuver.dest_pipe_id == target.id:
 		_crossing = Crossing.TRANSFER
 		_title.text = "Coast"
-		_hint.text = "Let go of %s and coast down the green pipe." % transfer
+		_hint.text = "Let go and coast down the green pipe."
 	elif state.is_hanging() and sim.model.edges[state.hang_edge_id].from_surface_id == source.id:
 		_crossing = Crossing.AIR_OUT
 		_title.text = "Air-out"
-		_hint.text = "Hold %s to cross to the green pipe." % transfer
+		_hint.text = "Keep holding right to cross to the green pipe."
 	elif _crossing == Crossing.AIR_OUT and state.is_grounded():
-		_miss_crossing("Hold %s as you air out. Stay in the center lane." % transfer)
+		_miss_crossing("Keep holding right as you air out. Stay in the center lane.")
 	elif state.is_airborne() or state.position.x > source.coping_x_at(state.position.y):
-		_miss_crossing("%s at the gold stripes. Let the pipe launch you straight up." % release)
+		_miss_crossing("Hold right through the gold stripes in the center lane.")
 	elif state.tangent_velocity.x < -SimTolerances.FACING_SPEED_EPS:
 		_miss_crossing("Build speed by skating right until you reach the gold stripes.")
 	elif state.position.x >= _markings.release_x:
 		_title.text = "Air out"
-		_hint.text = "%s now. Keep holding %s as the pipe launches you." % [release, transfer]
+		_hint.text = "Keep holding right over the lip to transfer."
 	else:
 		_title.text = "Approach the pipe"
-		_hint.text = "%s and hold %s. %s at the gold stripes." % [steer, transfer, release]
+		_hint.text = "%s and keep holding through the gold stripes." % steer
 
 
 func _miss_crossing(hint: String) -> void:

@@ -6,7 +6,7 @@ const DIAGNOSTICS := preload("res://tests/support/runtime_diagnostics.gd")
 const OBSERVER := preload("res://tests/runtime/physics_observer.gd")
 const TEARDOWN := preload("res://tests/support/gameplay_teardown.gd")
 const STORIES := [
-	"air-out", "fly-out", "spine", "acid", "offset-acid", "deck-transfer", "ramp-peak",
+	"air-out", "fly-out", "spine", "acid", "stick-acid", "offset-acid", "deck-transfer", "ramp-peak",
 	"grind", "fall", "lava", "animation", "flips", "pipe-flips", "spin-landing", "manual", "wall-return", "touch-tricks", "swipes",
 	"ramp-ride", "park-load", "tutorial", "creator",
 ]
@@ -351,7 +351,7 @@ func _story(story: String) -> void:
 	match story:
 		"air-out", "fly-out", "spine":
 			await _pipe_story(story)
-		"acid", "deck-transfer":
+		"acid", "stick-acid", "deck-transfer":
 			await _deck_transfer_story(story)
 		"offset-acid":
 			await _offset_acid_story()
@@ -1013,7 +1013,7 @@ func _deck_transfer_story(story: String) -> void:
 	_key(KEY_D, false)
 	if not rising:
 		var descending := await _until(func(): return sim.state.is_airborne() and sim.state.velocity.z < 0.0, 90)
-		if not _check("acid:descending_approach", descending, _snapshot()):
+		if not _check(story + ":descending_approach", descending, _snapshot()):
 			return
 	await _complete_transfer_story(story, rising)
 
@@ -1041,24 +1041,36 @@ func _offset_acid_story() -> void:
 
 func _complete_transfer_story(story: String, rising: bool) -> void:
 	var sim := _sim()
-	_key(KEY_T, true)
+	# A held stick travels several ticks before acceptance. Check the ramp
+	# and original reach from where the player first asked to cross.
+	var requested_x := sim.state.position.x
+	if story == "stick-acid":
+		_axis(JOY_AXIS_LEFT_X, 1.0)
+	else:
+		_key(KEY_T, true)
 	var reached := await _until(func(): return sim.state.has_maneuver(), 45)
-	_key(KEY_T, false)
+	if story == "stick-acid":
+		_axis(JOY_AXIS_LEFT_X, 0.0)
+	else:
+		_key(KEY_T, false)
 	if not _check(story + ":accepted_transfer", reached, _snapshot()):
 		return
 	var plan: ManeuverPlan = sim.state.maneuver
 	var target := plan.dest_pipe_id
-	var distance_cells := absf(plan.land_x - plan.start_position.x) / sim.model.cell_w
+	var distance_cells := absf(plan.land_x - requested_x) / sim.model.cell_w
 	if not _check(story + ":phase_and_range", sim.model.pipes.has(target)
 			and (plan.start_velocity.z > 0.0 if rising else plan.start_velocity.z < 0.0)
 			and (distance_cells <= SimTolerances.FACING_COPING_CELLS + 0.05 if rising
 				else distance_cells > SimTolerances.FACING_COPING_CELLS and distance_cells <= SimTolerances.ACID_COPING_CELLS + 0.05),
 			{"distance_cells": distance_cells, "vertical_speed": plan.start_velocity.z, "target": target}):
 		return
-	if story == "acid":
+	if story == "stick-acid":
+		_check("stick-acid:coast_until_accept", plan.start_position.x > requested_x
+				and is_zero_approx(sim.state.spin_yaw) and not Input.is_action_pressed("transfer"))
+	if story in ["acid", "stick-acid"]:
 		var ramp: RampSurface = sim.model.ramps[sim.model.all_ramp_ids()[0]]
 		var ramp_x := ramp.coping_x_at(plan.start_position.y)
-		_check("acid:passed_nearer_ramp", plan.start_position.x < ramp_x and ramp_x < plan.land_x)
+		_check(story + ":passed_nearer_ramp", requested_x < ramp_x and ramp_x < plan.land_x)
 	_checkpoint(story + "_accept")
 	reached = await _until(func(): return sim.state.is_hanging(), 120)
 	if not _check(story + ":target_anchor", reached and sim.model.edges[sim.state.hang_edge_id].from_surface_id == target, _snapshot()):
@@ -1237,11 +1249,11 @@ func _swipe_story() -> void:
 		await _ticks(21)
 		_drag_to_button("TrickButton", 1, Vector2.UP * 65)
 		await _ticks(4)
-		# Drag far above the origin without handing off to Transfer.
-		_drag_to_button("TransferButton", 1)
+		# A long drag stays on the same trick contact.
+		_drag_to_button("UpperRight", 1)
 		await _ticks(2)
 		_check(label + ":still_charging", sim.ollie_charge == 1.0 and not sim.grind_held and not sim.action_held)
-		_touch("TransferButton", false, 1)
+		_touch("UpperRight", false, 1)
 		await _ticks(1)
 		_check(label + ":launch", sim.tricks.active == TrickRun.Kind.KICKFLIP, _snapshot())
 		await _ticks(8)
@@ -1390,7 +1402,7 @@ func _touch_tricks_story() -> void:
 
 # Deliberately away from the old fixed controls.
 const CONTACTS := {"Steering": Vector2(374, 365), "TrickButton": Vector2(867, 392),
-		"TransferButton": Vector2(867, 222)}
+		"UpperRight": Vector2(867, 222)}
 
 
 func _drag_to_button(button: String, index: int, offset := Vector2.ZERO) -> void:

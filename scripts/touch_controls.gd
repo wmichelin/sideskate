@@ -29,8 +29,6 @@ var _steering_start := Vector2.ZERO
 var _trick_finger := NO_FINGER
 var _trick_start := Vector2.ZERO
 var _swipe := TrickRun.NONE
-var _transfer_finger := NO_FINGER
-var _transfer_gesture := false
 var _cancel_release := false
 ## Only actions currently held by this overlay.
 var _held_actions: Dictionary[StringName, bool] = {}
@@ -86,8 +84,6 @@ func _physics_process(_delta: float) -> void:
 		return
 	var airborne := sim.state.is_airborne()
 	_root.set_airborne(airborne)
-	if _transfer_finger == NO_FINGER and sim.state.is_grounded():
-		_transfer_gesture = false
 	var held := _trick_finger != NO_FINGER
 	var flip := _root.swipes_enabled and sim.tricks.can_swipe(sim.state, sim.query)
 	_root.set_primary(&"flip" if flip else &"ollie", held, sim.ollie_charge if held else 0.0)
@@ -138,14 +134,12 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 			_root.steering.hide()
 			_steer(Vector2.ZERO)
 		elif index == _trick_finger:
-			if canceled or _transfer_gesture:
+			if canceled:
 				_cancel_release = true
 			else:
 				_aim_swipe(pos)
 				_swipe = aimed_trick()
 			_release_trick()
-		elif index == _transfer_finger:
-			_release_transfer()
 		else:
 			return false
 		return true
@@ -166,16 +160,9 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 	if _trick_finger == NO_FINGER:
 		_trick_finger = index
 		_trick_start = pos
-		_transfer_gesture = false
 		_root.show_at(_root.trick, pos)
 		_root.set_primary(_root.primary, true, 0.0)
 		_set_action(&"ollie", true)
-	elif _transfer_finger == NO_FINGER and _lesson in [Lesson.NONE, Lesson.AIR_OUT]:
-		_transfer_gesture = true
-		_root.set_sector(-1)
-		_root.show_at(_root.transfer_button, pos)
-		_transfer_finger = index
-		_set_action(&"transfer", true)
 	return true
 
 
@@ -185,14 +172,14 @@ func _drag(index: int, pos: Vector2) -> bool:
 		_steer(steering_input(drag.x, drag.y))
 		return true
 	if index != _trick_finger:
-		return index == _transfer_finger
+		return false
 	_aim_swipe(pos)
 	return true
 
 
 func _aim_swipe(pos: Vector2) -> void:
 	var offset := pos - _trick_start
-	if not _transfer_gesture and _root.swipes_enabled and offset.length() >= FLIP_SWIPE:
+	if _root.swipes_enabled and offset.length() >= FLIP_SWIPE:
 		# Retain the last deliberate direction through lift jitter.
 		_root.set_sector(posmod(roundi(Vector2.UP.angle_to(offset) / (TAU / 8.0)), 8))
 
@@ -207,7 +194,7 @@ func consume_swipe() -> int:
 	return result
 
 
-## Releasing a two-finger transfer or losing focus must not pop the stored charge.
+## Canceling a touch or losing focus must not pop the stored charge.
 func consume_cancel_release() -> bool:
 	var result := _cancel_release
 	_cancel_release = false
@@ -222,12 +209,6 @@ func _release_trick() -> void:
 	_root.set_primary(_root.primary, false, 0.0)
 
 
-func _release_transfer() -> void:
-	_transfer_finger = NO_FINGER
-	_set_action(&"transfer", false)
-	_root.transfer_button.hide()
-
-
 func show_lesson(lesson: Lesson) -> void:
 	if _lesson == lesson:
 		return
@@ -235,7 +216,6 @@ func show_lesson(lesson: Lesson) -> void:
 	_swipe = TrickRun.NONE
 	_root.swipes_enabled = lesson in [Lesson.NONE, Lesson.WARM_UP]
 	_release_trick()
-	_release_transfer()
 
 
 func is_overlay_active() -> bool:
@@ -354,8 +334,6 @@ func _clear_all_actions() -> void:
 	if _trick_finger != NO_FINGER:
 		_cancel_release = true
 		_release_trick()
-	if _transfer_finger != NO_FINGER:
-		_release_transfer()
 
 
 func _is_gameplay_key(event: InputEventKey) -> bool:
