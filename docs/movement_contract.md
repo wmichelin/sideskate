@@ -219,7 +219,7 @@ At or below `FACING_SPEED_EPS`, retain the completed turn or existing facing.
 Facing never changes velocity, spin classification or trick credit.
 
 - Grounded X / along: integrate control. Neutral stick coasts (`friction` / `ramp_friction`); stick opposite velocity brakes (`brake`); aligned stick accelerates (`accel`). Default acceleration is 2200 logical units/s² with steering and 260 logical units/s² with Ollie alone. **`max_speed` (default 680 logical units/s) is an absolute `|vx|` / along ceiling** (gravity on pipes/walls included).
-- Grounded / air **depth (Z)**: zero momentum — velocity is stick × `max_speed_z`; release snaps to 0.
+- Grounded / air **depth (Z)**: zero momentum — velocity is stick × `max_speed_z` (default 280 logical units/s). Release snaps to 0.
 - Free-air **X**: ballistic — no friction/coast decay; stick steers toward `wish × max_speed` (or brakes when opposite). Aligned stick must **not** slow existing `|vx|` toward a lower wish fraction, but `|vx|` is hard-clamped to `max_speed`. Release conserves vx within that cap. Height integrates gravity only.
 - Seam crossing: transport world tangent speed onto the destination surface; no dead-stop.
 - Pipe→wall and wall→pipe seams preserve tangent speed and consume the crossing once.

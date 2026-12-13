@@ -63,7 +63,8 @@ func parallel_lanes() -> bool:
 		var sim := _practice()
 		if sim == null or sim.model.rails.size() != 5:
 			return false
-		for i in absi(offset) * 21:
+		var lane_ticks := roundi(3 * sim.model.cell_h / (sim.max_speed_z * SimTolerances.FIXED_DT))
+		for i in absi(offset) * lane_ticks:
 			_tick(sim, Vector2(0, signi(offset)))
 		_roll_to_stripe(sim)
 		var caught := false

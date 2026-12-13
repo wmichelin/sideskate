@@ -55,7 +55,7 @@ Glyphs: `=` / `#` / `x` solid; `.` hole (fall to lower support or invisible void
 Stick → wish. Per axis:
 
 - **X / along:** Neutral → **coast** (`friction` / `ramp_friction`; default 0). Opposite → **brake**. Aligned → **accel** toward max (default accel 2200, max X 680). `max_speed_x` is an absolute `|vx|` / along ceiling (air + pipe gravity included).
-- **Z (depth):** Zero momentum — velocity = stick × max Z (default 400); release stops immediately.
+- **Z (depth):** Zero momentum — velocity = stick × max Z (default 280); release stops immediately.
 
 **Facing** `l`/`r`: follows the direction you roll from touchdown through coasting and reversals. Dropping back into a halfpipe faces you into the bowl. At rest you keep the completed turn or current facing. Spawn uses `spawn_facing`.
 

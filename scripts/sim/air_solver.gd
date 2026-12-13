@@ -12,7 +12,7 @@ var ground: GroundSolver
 var crash: CrashClassifier
 ## Live caps from PlayerSim (absolute |vx| / depth stick scale).
 var _max_speed: float = SimTolerances.DEFAULT_MAX_SPEED
-var _max_speed_z: float = 400.0
+var _max_speed_z: float = SimTolerances.DEFAULT_MAX_SPEED_Z
 ## `air_launch_surface_id` at the start of this air tick (reentry along seeding).
 var _bout_launch_id: String = ""
 ## Rotate hold from PlayerSim this tick.
@@ -155,7 +155,7 @@ func step(
 	wish: Vector2,
 	delta: float,
 	max_speed: float = SimTolerances.DEFAULT_MAX_SPEED,
-	max_speed_z: float = 400.0,
+	max_speed_z: float = SimTolerances.DEFAULT_MAX_SPEED_Z,
 ) -> void:
 	if not state.is_airborne() or not state.alive:
 		return

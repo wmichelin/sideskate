@@ -189,7 +189,7 @@ func _ready() -> void:
 	_bind_float_slider(_ollie_slider, ollie_accel_min, ollie_accel_max, 10.0, _player, "ollie_accel", SimTolerances.DEFAULT_OLLIE_ACCEL, _on_ollie_accel_changed, _refresh_ollie_label)
 	_setup_ollie_jump_sliders()
 	_bind_float_slider(_max_speed_x_slider, max_speed_x_min, max_speed_x_max, 10.0, _player, "max_speed_x", SimTolerances.DEFAULT_MAX_SPEED, _on_max_speed_x_changed, _refresh_max_speed_x_label)
-	_bind_float_slider(_max_speed_z_slider, max_speed_z_min, max_speed_z_max, 5.0, _player, "max_speed_z", 400.0, _on_max_speed_z_changed, _refresh_max_speed_z_label)
+	_bind_float_slider(_max_speed_z_slider, max_speed_z_min, max_speed_z_max, 5.0, _player, "max_speed_z", SimTolerances.DEFAULT_MAX_SPEED_Z, _on_max_speed_z_changed, _refresh_max_speed_z_label)
 	_bind_float_slider(_accel_slider, acceleration_min, acceleration_max, 50.0, _player, "accel", SimTolerances.DEFAULT_ACCEL, _on_accel_changed, _refresh_accel_label)
 	_bind_float_slider(_brake_slider, brake_min, brake_max, 50.0, _player, "brake", 1250.0, _on_brake_changed, _refresh_brake_label)
 	_bind_float_slider(_ramp_friction_slider, ramp_friction_min, ramp_friction_max, 10.0, _player, "ramp_friction", 0.0, _on_ramp_friction_changed, _refresh_ramp_friction_label)

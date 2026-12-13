@@ -22,6 +22,7 @@ const BODY_FEET_TO_CENTER := CAPSULE_RADIUS + CAPSULE_CYLINDER_H * 0.5
 const FIXED_DT := 1.0 / 60.0
 const LOGIC_PER_METER := 100.0
 const DEFAULT_MAX_SPEED := 680.0
+const DEFAULT_MAX_SPEED_Z := 280.0
 const DEFAULT_ACCEL := 2200.0
 const DEFAULT_OLLIE_ACCEL := 260.0
 ## Invisible safety floor under every park — catches fall-through; never die from voids.

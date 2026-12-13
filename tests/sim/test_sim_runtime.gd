@@ -6935,7 +6935,8 @@ func _hang_persists_off_edge_z_span() -> bool:
 	if source == null:
 		push_error("hang off-z: no right pipe at spawn depth")
 		return false
-	_place_at_coping(sim, source, 400.0)
+	# Allow enough airtime to cross the 2.5 cells to the next pipe at 280 units/s.
+	_place_at_coping(sim, source, 500.0)
 	sim.state.set_facing_side("r")
 	SimTolerances.APEX_FACING_DELAY = 0.05
 	sim.set_input(Vector2.ZERO, false, false)

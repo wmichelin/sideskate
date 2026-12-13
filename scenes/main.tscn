@@ -360,14 +360,14 @@ size_flags_horizontal = 3
 min_value = 10.0
 max_value = 800.0
 step = 5.0
-value = 400.0
+value = 280.0
 
 [node name="Value" type="Label" parent="DebugSliders/Panel/VBox/Body/MaxSpeedZRow" unique_id=1770169148]
 custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.93, 0.98, 1)
 theme_override_font_sizes/font_size = 12
-text = "400"
+text = "280"
 horizontal_alignment = 2
 
 [node name="AccelRow" type="HBoxContainer" parent="DebugSliders/Panel/VBox/Body" unique_id=1573961608]

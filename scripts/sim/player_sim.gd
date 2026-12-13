@@ -13,7 +13,7 @@ var crash: CrashClassifier
 var state: SimState
 var accel: float = SimTolerances.DEFAULT_ACCEL
 var max_speed: float = SimTolerances.DEFAULT_MAX_SPEED
-var max_speed_z: float = 400.0
+var max_speed_z: float = SimTolerances.DEFAULT_MAX_SPEED_Z
 var ollie_accel: float = SimTolerances.DEFAULT_OLLIE_ACCEL
 ## Full-charge hold time in milliseconds (0 = instantly full while held).
 var ollie_charge_ms: float = 250.0

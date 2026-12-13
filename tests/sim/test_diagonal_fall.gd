@@ -56,7 +56,7 @@ func wall_slide() -> bool:
 		return false
 	sim.state.position.x = sim.model.width - 2.0
 	sim.state.tangent_velocity = Vector2(200.0, 80.0)
-	sim.set_input(Vector2(1, 0.2), false, false)
+	sim.set_input(Vector2(1, 80.0 / sim.max_speed_z), false, false)
 	sim.tick()
 	if not sim.state.falling or sim.state.tangent_velocity.x != 0.0 or sim.state.tangent_velocity.y < 79.0:
 		push_error("Diagonal wall crash lost tangent speed: %s" % sim.state.tangent_velocity)

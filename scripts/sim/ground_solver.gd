@@ -65,7 +65,7 @@ func step(
 	delta: float,
 	accel: float,
 	max_speed: float,
-	max_speed_z: float = 400.0,
+	max_speed_z: float = SimTolerances.DEFAULT_MAX_SPEED_Z,
 	brake: float = 1250.0,
 	friction: float = 0.0,
 	ramp_friction: float = 0.0,
