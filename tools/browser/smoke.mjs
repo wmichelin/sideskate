@@ -391,7 +391,7 @@ async function phoneTutorial() {
   await tap(640, 341);
   const sheet = await snapshot(page, 'phone-missions');
   check('phone:checklist', difference(paused, sheet) > 0.06);
-  await tap(395, 280);
+  await tap(1030, 185); // Ollie, top right of the mission grid.
   const reset = await snapshot(page, 'phone-pinned');
   check('phone:pin_resumes_skating', difference(sheet, reset) > 0.3 && difference(reset, lanes, card) > 0.01);
   // Keep the frame that actually shows the full bar before releasing Ollie.

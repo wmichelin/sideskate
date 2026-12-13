@@ -4,6 +4,7 @@ extends CanvasLayer
 signal resumed
 signal quit_to_menu
 
+const M = preload("res://scripts/sim/school_missions.gd")
 const CONTROLS_SCENE := preload("res://scenes/controls_panel.tscn")
 
 @onready var _root: Control = %Root
@@ -174,45 +175,82 @@ func _layout() -> void:
 	_sheet.position = _safe.get_center() - _sheet.size / 2
 
 
+func _objective(id: int, run: TrickRun) -> String:
+	match id:
+		M.ROLL: return "Roll, then brake to a stop"
+		M.LANES: return "Cross one lane in depth"
+		M.OLLIE: return "Jump and land on the flat"
+		M.FLIP: return "Land a swipe trick"
+		M.GRIND: return "Grind, exit and land"
+		M.GRAB: return "Hold a grab in the air"
+		M.LINK: return "Land two flips in one jump"
+		M.MANUAL: return "Trick → manual → trick"
+		M.CHANGE: return "Change grind on one rail"
+		M.TRIO: return "Land all three grabs   %d/3" % GameSession.progress.grab_count()
+		M.REVERT: return "Turn into a pipe manual"
+		M.TRANSFER: return "Cross the far spine"
+		M.COMBO: return "Best combo   %d / %d" % [run.best_combo, M.COMBO_TARGET]
+		M.SCORE: return "Session   %d / %d" % [run.score, M.SCORE_TARGET]
+	return ""
+
+
+func _requires(id: int) -> String:
+	match id:
+		M.LANES, M.OLLIE: return "Finish Get Rolling"
+		M.FLIP: return "Change lanes or ollie"
+		M.GRIND, M.GRAB: return "Finish 3 basics"
+		M.CHANGE: return "Finish First Grind"
+		M.TRIO: return "Finish Grab Some Air"
+	return "Finish all 4 basics"
+
+
 func _open_sheet() -> void:
 	_pause_box.hide()
 	for child in _sheet.get_children():
 		child.free()
 	var progress := GameSession.progress
 	var title := Label.new()
-	title.text = "RAIL SCHOOL    /    Choose a mission to pin"
+	title.text = "RAIL SCHOOL    %d / %d     ·     Choose a mission to pin" % [M.count(progress.completed), M.NAMES.size()]
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", UiChrome.BOLD)
 	title.add_theme_font_size_override("font_size", 28)
 	_sheet.add_child(title)
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 12)
 	_sheet.add_child(grid)
-	var opened := SchoolMissions.available(progress.completed)
+	var opened := M.available(progress.completed)
+	var run: TrickRun = $"../Player".get_sim().tricks
 	var height := UiChrome.touch_size(get_viewport())
-	for id in SchoolMissions.NAMES:
+	var size := Vector2(374, maxf(84, height))
+	for id in M.NAMES:
 		var button := Button.new()
-		button.text = SchoolMissions.NAMES[id]
-		var status := "Basic" if id & SchoolMissions.BASICS else "Extra"
+		var label: String = M.NAMES[id]
+		var detail := _objective(id, run)
+		var color := Color("#abbad5")
 		if id & progress.completed:
-			status = "✓ Done"
+			label = "✓  " + label
+			detail = "Complete"
+			color = UiChrome.MINT
 		elif not id & opened:
-			status = "Locked"
+			detail = _requires(id)
 		elif id == progress.pinned:
-			status = "Pinned"
-		button.text += "    ·    " + status
+			label = "★  " + label
+		elif id & M.BASICS:
+			label += "   ·   Basic"
+		button.text = label + "\n" + detail
 		button.disabled = not (id & opened)
-		UiChrome.apply_menu_button(button, 24, Vector2(480, height))
-		button.add_theme_color_override("font_disabled_color", UiChrome.MINT if id & progress.completed else Color("#abbaD5"))
+		UiChrome.apply_menu_button(button, 21, size)
+		button.add_theme_color_override("font_disabled_color", color)
+		button.add_theme_stylebox_override("disabled", UiChrome.button_style(Color("#151e37"), Color("#34415b")))
 		button.pressed.connect(_pin.bind(id))
 		grid.add_child(button)
 	var back := Button.new()
 	back.text = "Back"
-	UiChrome.apply_menu_button(back, 24, Vector2(480, height))
+	UiChrome.apply_menu_button(back, 24, size)
 	back.pressed.connect(_close_sheet)
-	_sheet.add_child(back)
+	grid.add_child(back)
 	_sheet.show()
 	_layout()
 	back.grab_focus()

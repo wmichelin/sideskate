@@ -126,6 +126,7 @@ func _ride() -> void:
 			and not host.get_tree().paused and guide._active.size() == 3, host._snapshot()):
 		return
 	await host._capture(device + "-unlocked")
+	await _extras()
 	host._stop_recording()
 	GameSession.return_to_menu()
 	await host._scene_ready(GameSession.MENU_SCENE)
@@ -135,3 +136,56 @@ func _ride() -> void:
 	await _choose(menu._picker._skate)
 	await host._scene_ready(GameSession.GAMEPLAY_SCENE)
 	host._check(device + ":sunset", GameSession.pending_level_path == GameSession.SUNSET_LEVEL)
+
+
+func _extras() -> void:
+	var progress := GameSession.progress
+	for lesson in [M.GRIND, M.CHANGE]:
+		if not await host._load_level(GameSession.RAIL_LEVEL):
+			return
+		var sim: PlayerSim = host._sim()
+		var guide := host.get_tree().current_scene.get_node("LineGuide") as CanvasLayer
+		var title := guide.get_node("%Title") as Label
+		await host._ticks(3)
+		host._check(device + ":live_targets", "Combo 0/2000" in title.text and "Score 0/5000" in title.text)
+		if device == "touch" and lesson == M.CHANGE:
+			var pause := host.get_tree().current_scene.get_node("PauseMenu") as CanvasLayer
+			await _choose(host.get_tree().current_scene.get_node("TouchControls")._root.pause)
+			await _choose(pause._missions)
+			var grid := pause._sheet.get_child(1) as GridContainer
+			host._check("touch:all_missions_fit", grid.get_child_count() == M.NAMES.size() + 1
+					and UiChrome.safe_area(host.get_viewport()).encloses(pause._sheet.get_global_rect()))
+			await host._capture("extra-missions")
+			await _choose(grid.get_child(M.NAMES.keys().find(M.CHANGE)))
+			host._check("touch:pin_switch", progress.pinned == M.CHANGE and not host.get_tree().paused)
+		_steer(1)
+		_charge(true)
+		var stripe := RailLine.takeoff_x(sim.rail_line.rail, sim.model.cell_w)
+		await host._until(func(): return sim.state.position.x >= stripe, 150)
+		host._check(device + ":rail_cue", guide._active.front() == lesson)
+		_steer(0)
+		_charge(false)
+		await host._ticks(5)
+		_charge(true)
+		var mounted: bool = await host._until(func(): return sim.state.is_grinding(), 65)
+		if not host._check(device + ":mount", mounted and sim.state.grind_kind == SimState.Grind.FIFTY_FIFTY, host._snapshot()):
+			_charge(false)
+			return
+		if lesson == M.CHANGE:
+			if device == "keyboard":
+				host._key(KEY_K, true)
+			else:
+				host._hold_tweak(device == "touch", Vector2.UP)
+			await host._ticks(17)
+			host._check(device + ":switch_pending", sim.school.changed_grind and sim.state.grind_kind == SimState.Grind.NOSEGRIND
+					and not progress.completed & M.CHANGE and "switched" in guide.get_node("%Hint").text, host._snapshot())
+			await host._capture(device + "-switch", func(): return sim.state.is_grinding())
+			if device == "keyboard":
+				host._key(KEY_K, false)
+			elif device == "pad":
+				host._hold_tweak(false, Vector2.ZERO)
+		else:
+			await host._until(func(): return not sim.state.is_grinding(), 70)
+		_charge(false)
+		var landed: bool = await host._until(func(): return sim.state.is_grounded(), 95)
+		host._check(device + ":land_" + M.NAMES[lesson], landed and progress.completed & lesson and progress.pinned == 0, host._snapshot())

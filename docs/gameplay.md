@@ -21,7 +21,11 @@ Legacy projection helpers support debug/calibration queries.
 
 Play opens a five-park carousel. Rail School is the first playable park for every local profile. `SchoolMissions` observes the fixed tick and reports successful actions independently of saved progress. `ParkProgress` awards only missions available before that tick, stores them as `missions_v1` alongside records and leaves the other parks’ medals intact.
 
-Roll and brake to open lane changes and ollies. Either opens flips. Landing any swipe trick counts. Three basics open grinds and grabs. All four open the other parks, linked flips and the spine transfer. The HUD shows up to three available missions. Pause to pin a mission and resume skating. No mission restricts input or pauses the game.
+Roll and brake to open lane changes and ollies. Either opens flips. Landing any swipe trick counts. Three basics open grinds and grabs. All four open the other parks and the remaining optional lessons. The first clean grind opens Switch Grinds. Change to a different held truck on the same rail and land safely. The first landed grab opens Grab Trio. Melon, Nosegrab and Indy each count once, including the first grab. Older profiles retain completed missions and start collecting grab names on the next ride.
+
+Link It Up teaches two flips on one jump. Manual Combo requires a flip, grab or grind on both sides of a manual, then a clean bank. Revert requires holding through the turn into a manual on a transition. Transfer uses the far spine. High Combo and High Score track a banked 2,000-point combo and a 5,000-point session in Rail School. Fallen lines earn no points.
+
+After the basics the coach suggests a move based on the approach, airborne trick or landing stance. Flat-ground suggestions cycle and pinning takes priority. The HUD shows up to three available missions. Pause to pin a mission and resume skating. No mission restricts input or pauses the game.
 
 On the flat, use W/S, the left stick or a vertical drag on the left to move between marked lanes while rolling. Release Ollie at the gold stripes and hold again to catch one of the five rails. The optional spine sits beyond the rails in depth. Hold toward the next pipe through takeoff to transfer.
 
@@ -84,7 +88,7 @@ Hold **Ollie** (Space / Cross) again in the air to catch a nearby rail when no h
 cooldown is active. Retain signed entry `vx`; depth and height stay on the rail.
 Steering does not disturb the grind. Charge begins on rail contact.
 Hold the right stick or a right-thumb drag on approach or during the grind.
-Centering the hold returns to a 50-50. Landing within 20° of perpendicular
+On the rail, keyboard players can hold J, K or L for Crook, Nosegrind or Overcrook. Centering the hold returns to a 50-50. Landing within 20° of perpendicular
 locks a boardslide for that rail, even while holding a tweak. Other approach
 angles without a tweak give a 50-50. Sparks follow the contacting trucks or deck.
 Changing the hold changes the pose and combo label while keeping a single rail multiplier.

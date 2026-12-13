@@ -13,6 +13,14 @@ func parks_open() -> bool:
 	return (completed & SchoolMissions.BASICS) == SchoolMissions.BASICS
 
 
+func grab_count() -> int:
+	var total := 0
+	for i in TrickRun.GRAB_NAMES.size():
+		if grabs & (1 << i):
+			total += 1
+	return total
+
+
 func complete(events: int, landed_grabs := 0) -> int:
 	var open := SchoolMissions.available(completed)
 	var earned := events & open & ~SchoolMissions.TRIO
