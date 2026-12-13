@@ -648,10 +648,10 @@ if STREET:
             ((s*.118, 0, 1.270), .063, .055, {"chest": 1}),
             ((s*.155, 0, 1.272), .081, .069, {"chest": .7, clavicle: .3}),
             ((s*.183, 0, 1.266), .090, .071, {clavicle: .94, upper: .06}),
-            ((s*.211, 0, 1.253), .088, .074, {clavicle: .68, upper: .32}),
-            ((s*.244, 0, 1.235), .084, .076, {clavicle: .30, upper: .70}),
-            (shoulder.lerp(elbow, .39), .082, .078, {upper: 1}),
-            (shoulder.lerp(elbow, .65), .083, .079, {upper: 1}),
+            ((s*.207, 0, 1.267), .085, .075, {clavicle: .71, upper: .29}),
+            ((s*.242, 0, 1.260), .087, .082, {clavicle: .39, upper: .61}),
+            (shoulder.lerp(elbow, .33), .087, .082, {upper: .84, clavicle: .16}),
+            (shoulder.lerp(elbow, .57), .086, .081, {upper: 1}),
             (shoulder.lerp(elbow, .79), .087, .084, {upper: .9, lower: .1}),
             (shoulder.lerp(elbow, .83), .088, .085, {upper: .9, lower: .1}),
         ], M["jacket"], wrist-shoulder)
@@ -1188,6 +1188,33 @@ for name in (*(["street_idle"] if STREET else []), *GRABS, "ride_idle", "ollie_c
     elif name in GRABS:
         for frame, breath in ((1, 0), (11, .012), (21, 0)):
             pose_grab(name, breath)
+            insert_pose(frame)
+    elif name == "grind" and STREET:
+        # Balance from the hips, with a low trailing hand and a soft lead elbow.
+        # A world-space wrist fixed at shoulder height produced a sharp elbow
+        # kink on both sides when the board pitched into a crook.
+        for frame, shift, rise, reach in (
+                (1, .035, .0, .0), (9, .052, -.024, .029),
+                (17, .031, .008, -.017), (25, .021, .014, -.022),
+                (33, .035, .0, .0)):
+            pose_ride(.245 - rise, shift=shift, twist=.065)
+            rotate_world("chest", (0, 0, 1), .175 + reach)
+            orient_world("head", Quaternion((0, 0, 1), .89) @ Quaternion((1, 0, 0), -.22))
+            bpy.context.view_layer.update()
+            for side, sign in (("L", 1), ("R", -1)):
+                shoulder = rig.pose.bones["upper_arm."+side].head.copy()
+                wrist = "CTRL_hand."+side
+                pole = "CTRL_elbow."+side
+                extension = Vector((.394, -.126, -.078 + reach)) if sign > 0 else Vector((-.402, .033, -.148 - reach))
+                target = shoulder + extension
+                offset(wrist, target - bone_specs[wrist][0])
+                offset(pole, shoulder + Vector((sign*.18, .25, -.42)) - bone_specs[pole][0])
+                bpy.context.view_layer.update()
+                forearm = rig.pose.bones["forearm."+side]
+                direction = (forearm.tail - forearm.head).normalized()
+                relaxed = (direction + Vector((0, -.09, -.27))).normalized()
+                rest = (bone_specs[wrist][1] - bone_specs[wrist][0]).normalized()
+                orient_world(wrist, rest.rotation_difference(relaxed))
             insert_pose(frame)
     elif name == "grind":
         for frame, sway in ((1, -.012), (16, .012), (31, -.012)):
