@@ -30,7 +30,11 @@ func _ready() -> void:
 		backdrop.extra_cull_margin = 10.0
 		camera.add_child(backdrop)
 	else:
-		_sky.shader = preload("res://assets/shaders/sunset.gdshader")
+		if GameSession.street:
+			_sky.shader = load("res://assets/street/waterfront.gdshader")
+			_sky.set_shader_parameter("bay", load("res://assets/street/harbor.jpg"))
+		else:
+			_sky.shader = preload("res://assets/shaders/sunset.gdshader")
 		var canvas := ColorRect.new()
 		canvas.material = _sky
 		canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -42,6 +46,15 @@ func _ready() -> void:
 
 
 func _set_palette() -> void:
+	if GameSession.street and not OS.has_feature("android"):
+		var grades := {
+			GameSession.LAVA_LEVEL: Color("#ffac82"),
+			GameSession.BOWLS_LEVEL: Color("#6373a7"),
+			GameSession.HALFPIPE_LEVEL: Color("#ffd5bd"),
+			GameSession.SUNSET_LEVEL: Color("#ffb18a"),
+		}
+		_sky.set_shader_parameter("grade", grades.get(level.level_path, Color.WHITE))
+		return
 	var palette: Array = PALETTES.get(level.level_path, [])
 	var keys := ["low_sky", "mid_sky", "high_sky", "distant"]
 	for i in keys.size():

@@ -94,7 +94,10 @@ func _refresh() -> void:
 	var park: Array = PARKS.get(path, [path.get_file().get_basename(), "Debug park"])
 	_title.text = park[0]
 	_features.text = park[1]
-	_preview.texture = park[2] if path in PARKS else null
+	if GameSession.street and path in PARKS:
+		_preview.texture = load("res://assets/street/" + path.get_file().get_basename() + ".jpg")
+	else:
+		_preview.texture = park[2] if path in PARKS else null
 	var progress := GameSession.progress
 	var stats := progress.record(park[0])
 	var basics := SchoolMissions.count(progress.completed & SchoolMissions.BASICS)

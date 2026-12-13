@@ -35,6 +35,9 @@ var _fall_lock_z: float = 0.0
 
 
 func _ready() -> void:
+	if GameSession.street:
+		pitch_deg = 26.0
+		distance = 2.64
 	_cam = Camera3D.new()
 	_cam.name = "Camera3D"
 	_cam.current = true

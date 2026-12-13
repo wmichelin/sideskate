@@ -42,6 +42,11 @@ func _ready() -> void:
 	_fence.mesh = QuadMesh.new()
 	var finish := ShaderMaterial.new()
 	finish.shader = preload("res://assets/shaders/boundary.gdshader")
+	if GameSession.street:
+		finish.set_shader_parameter("steel", Color("#332e2c"))
+		finish.set_shader_parameter("paint", Color("#524a47"))
+		finish.set_shader_parameter("mint", Color("#be873a"))
+		finish.set_shader_parameter("amber", Color("#a17035"))
 	_fence.material_override = finish
 	_fence.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_fence)
@@ -69,6 +74,7 @@ func rebuild() -> void:
 	(_fence.mesh as QuadMesh).size = Vector2(WorldSpace.logic_to_meters(source_model.width), 0.88)
 	_fence.position = WorldSpace.logical_to_world(source_model.width * 0.5, source_model.depth + 1.0, 41.0)
 	set_meta("sim_model_hash", source_model.model_hash)
+	var first_post := {}
 	var parts: Array = _level.geometry_parts
 	for part in parts:
 		if part == null or not part.has_method("is_empty") or part.is_empty():
@@ -82,10 +88,23 @@ func rebuild() -> void:
 		mi.set_meta("mesh_part_meta", part.meta.duplicate(true))
 		mi.material_override = _material_for(str(part.material_key))
 		# Shadows over a 100m park are pure fill cost; analytical play needs none.
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not GameSession.street or part.material_key not in ["rail", "rail_post", "ramp_wall", "deck_wall"]:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_mesh_root.add_child(mi)
 		mesh_count += 1
 		var ab: AABB = mesh.get_aabb()
+		if GameSession.street and part.material_key == "rail_post":
+			# Extra supports are visual copies between the two compiled end posts.
+			var id: String = part.meta.surface_id
+			if first_post.has(id):
+				var span: Vector3 = first_post[id] - ab.get_center()
+				var bays := ceili(span.length() / 1.55)
+				for i in range(1, bays):
+					var support := mi.duplicate() as MeshInstance3D
+					support.position = span * (float(i) / bays)
+					_mesh_root.add_child(support)
+			else:
+				first_post[id] = ab.get_center()
 		if last_aabb.size == Vector3.ZERO:
 			last_aabb = ab
 		else:
@@ -106,7 +125,17 @@ func _material_for(key: String) -> ShaderMaterial:
 		var mat := ShaderMaterial.new()
 		mat.shader = PARK
 		var finish: Array = FINISHES[key]
-		mat.set_shader_parameter("tint", Color(finish[0]))
+		if GameSession.street:
+			var pigments := {
+				"floor": "#99857b", "pipe_ride": "#887b70", "ramp_ride": "#ad8263",
+				"deck": "#ba9268", "deck_wall": "#403934", "pipe_wall": "#443e37",
+				"ramp_wall": "#4b4141", "rail": "#de942a", "rail_post": "#473f3d",
+			}
+			mat.set_shader_parameter("street", true)
+			mat.set_shader_parameter("paving", load("res://assets/street/concrete.jpg"))
+			mat.set_shader_parameter("tint", Color(pigments.get(key, finish[0])))
+		else:
+			mat.set_shader_parameter("tint", Color(finish[0]))
 		mat.set_shader_parameter("surface", finish[1])
 		_materials[key] = mat
 	return _materials[key]

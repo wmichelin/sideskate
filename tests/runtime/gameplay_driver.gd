@@ -528,6 +528,18 @@ func _style_story() -> void:
 		_check("styles:progress", GameSession.progress == progress)
 		_check("styles:outfit", GameSession.skater_look.choices.Hat == (1 if expected else 0))
 		await _capture("style-" + ("street" if expected else "classic"))
+	await _click_at(Vector2(148, 310))
+	await _ticks(4)
+	var menu := get_tree().current_scene
+	for path: String in GameSession.PARKS:
+		if not _check("styles:picker", menu._picker != null):
+			return
+		var texture: Texture2D = menu._picker._preview.texture
+		_check("styles:preview:" + path, texture != null and texture.resource_path == "res://assets/street/" + path.get_file().get_basename() + ".jpg")
+		if path == GameSession.HARBOR_LEVEL:
+			await _capture("picker-street")
+		await _click_at(Vector2(707, 645))
+	await _click_at(Vector2(1120, 72))
 	await _creator_story()
 
 
@@ -543,22 +555,24 @@ func _street_story() -> void:
 	await _ticks(72)
 	if not await _load_level(GameSession.HARBOR_LEVEL):
 		return
-	await _ticks(10)
+	_axis(JOY_AXIS_LEFT_X, 1.0)
+	_pad(JOY_BUTTON_A, true)
+	await _ticks(20)
 	await _capture("harbor")
 	var sim := _sim()
-	_key(KEY_D, true)
-	_key(KEY_SPACE, true)
-	await _ticks(22)
-	_key(KEY_D, false)
-	_key(KEY_SPACE, false)
+	await _ticks(2)
+	_axis(JOY_AXIS_LEFT_X, 0.0)
+	_pad(JOY_BUTTON_A, false)
 	await _ticks(3)
-	_key(KEY_SPACE, true)
+	_pad(JOY_BUTTON_A, true)
 	var mounted := await _until(func(): return sim.state.is_grinding(), 100)
 	if _check("street:grind", mounted, _snapshot()):
+		_hold_tweak(false, Vector2(-1, -1).normalized())
 		await _ticks(12)
 		await _capture("harbor-grind")
-		await _ticks(45)
-	_key(KEY_SPACE, false)
+		await _ticks(36)
+		_hold_tweak(false, Vector2.ZERO)
+	_pad(JOY_BUTTON_A, false)
 	await _ticks(50)
 
 

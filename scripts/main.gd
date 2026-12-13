@@ -23,6 +23,13 @@ func _setup_environment() -> void:
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = Color("#c2caef")
 		env.ambient_light_energy = 0.68
+		if GameSession.street:
+			env.ambient_light_color = Color("#c3bccc")
+			env.ambient_light_energy = 0.49
+			$World3D/FillLight.light_energy = 0.36
+			$World3D/KeyLight.rotation_degrees = Vector3(-34, -29, 0)
+			$World3D/KeyLight.light_color = Color("#ffe4be")
+			$World3D/KeyLight.light_energy = 1.45
 		we.environment = env
 	# Keep soft key shadows — deck wood vs floor blue-grey needs the contrast.
 	# Cap distance so spine_demo's 100m farm does not cascade the whole park.

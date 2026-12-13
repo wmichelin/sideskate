@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
 
+uniform bool street;
+uniform sampler2D paving : filter_linear_mipmap, repeat_enable;
 uniform vec3 tint : source_color;
 uniform int surface = 0; // concrete, transition, timber, wall, lava, steel
 uniform vec3 rider;
@@ -40,7 +42,44 @@ void fragment() {
 	vec3 col = tint;
 	vec2 p = vec2(world.x + world.y * sign(normal_world.x), world.z);
 	float grain = hash(floor(p * 132.0)) - 0.5;
-	if (surface == 0 || surface == 1 || surface == 2) {
+	if (street && surface != 4) {
+		// Project onto the compiled geometry, including vertical faces.
+		vec2 face = surface == 3 || surface == 5 ? vec2(world.x + world.z, world.y) : p;
+		if (surface == 1) { face = vec2(world.x + world.y, world.z); }
+		float grit = texture(paving, face * 0.38).r;
+		float wash = texture(paving, face.yx * 0.16).g;
+		float abrasion = clamp(grit * 2.2 + wash - 0.64, 0.37, 1.58);
+		col *= abrasion;
+		if (surface <= 2) {
+			vec2 slab = surface == 0 ? vec2(1.65, 1.48) : vec2(0.78, 0.65);
+			if (surface == 2) { slab.x = 0.235; }
+			vec2 edge = abs(fract(p / slab + 0.5) - 0.5) * slab;
+			float seam = min(edge.x, edge.y);
+			col *= 0.92 + hash(floor(p / slab)) * 0.16;
+			col *= 1.0 - (0.58 - 0.26*grit)*stripe(seam, 0.002);
+			col *= 1.0 + 0.19*stripe(abs(seam-0.008), 0.003);
+			if (surface == 0) {
+				vec2 mark = mod(p, vec2(10.9, 5.9)) - vec2(5.45, 2.95);
+				float arc = stripe(abs(abs(length(mark)-1.65)-0.024), 0.009);
+				col *= 1.0 - (0.25 + grain*0.2)*arc;
+				float paint = stripe(abs(abs(abs(mark.y)-2.29)-0.013), 0.006);
+				col = mix(col, vec3(0.81, 0.77, 0.66), paint*smoothstep(0.47, 0.76, grit)*0.4);
+				col *= 1.0 - 0.53 * exp(-dot(rel.xz, rel.xz * vec2(20.0, 65.0))) * exp(-abs(rel.y) * 1.8);
+			} else {
+				col *= 1.0 - 0.51 * stripe(length(edge-vec2(0.035)), 0.006);
+				col *= 1.0 + 0.073 * sin(p.x*250.0 + sin(p.y*7.0));
+			}
+		} else if (surface == 3) {
+			float plank = fract((face.x + face.y * 0.42) / 0.24);
+			col *= 0.63 + 0.37 * step(0.04, plank);
+			float band = step(0.85, plank) * step(0.82, fract(world.y / 0.40));
+			col = mix(col, vec3(0.44, 0.12, 0.042), band * smoothstep(0.37, 0.66, grit));
+		} else {
+			float chip = texture(paving, face * 3.5).g;
+			col = mix(col, vec3(0.13, 0.105, 0.09), smoothstep(0.58, 0.7, chip));
+			col += vec3(0.14) * max(0.0, normal_world.y);
+		}
+	} else if (surface == 0 || surface == 1 || surface == 2) {
 		vec2 tile = surface == 0 ? vec2(1.88, 1.88) : vec2(1.41, 0.94);
 		if (surface == 2) { tile = vec2(0.235, 1.88); }
 		vec2 edge = abs(fract(p / tile + 0.5) - 0.5) * tile;

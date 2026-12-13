@@ -32,9 +32,13 @@ func _ready() -> void:
 		style.set_corner_radius_all(0)
 		style.border_width_bottom = 4
 		style.border_color = Color("#df4022")
-		style.skew = Vector2(-5, 0)
+		style.skew = Vector2(0.16, 0)
+		style.content_margin_top = 3
+		style.content_margin_bottom = 3
 	_card.add_theme_stylebox_override("panel", style)
 	var column := VBoxContainer.new()
+	if GameSession.street:
+		column.add_theme_constant_override("separation", -3)
 	_card.add_child(column)
 	for label: Label in [_score, _caption, _math]:
 		column.add_child(label)
