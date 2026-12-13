@@ -68,13 +68,14 @@ Stick → wish. Per axis:
 **Air spin** uses left/right on the left stick or touch strip while airborne, including during transfers. Center it or lift to stop spinning. Up/down still changes depth. Steering resumes on landing. To fly out with the stick, steer outward on the approach to the lip. Keyboard and shoulder buttons still spin with **Q** / **L1** (CCW) and **E** / **R1** (CW). Does not change `velocity.x`. Release freezes yaw; landing always freezes at contact. Live `facing` flips at odd *N×180°* from bout takeoff. Land within tunable window of nearest *N×180°* (debug **spin land°**, default 45°) or fall. A successful landing faces the rider along the roll immediately. The board finishes the nearest half-turn over **spin settle** (default 0.15s) and keeps that orientation. A 180 still scores a half-turn. Spin rate: debug **spin rate** (default 7.95 rad/s).
 
 **Rail grind:** glyph `-` (along-X), represented by `SimState.Mode.GRINDING`.
-Airborne near a rail + hold **R** mounts when no hang, transfer, fall or remount
+Hold **Ollie** (Space / Cross) again in the air to catch a nearby rail when no hang, transfer, fall or remount
 cooldown is active. Retain signed entry `vx`; depth and height stay on the rail.
 Stick X+Z changes signed balance; neutral returns it toward center. The balance
-HUD is gameplay UI and remains available with debug tools off. Releasing R keeps
-an existing grind. Hold Space and release to ollie off; riding past either end
-also enters free air. Both preserve signed speed and briefly prevent remount.
-Balance failure carries that same speed into fall deceleration. Without R the rail
+HUD is gameplay UI and remains available with debug tools off. Charge begins on rail contact.
+Release to jump off or keep holding to ride past the end. Riding off clears the rail
+charge so lifting just after the end cannot trigger a midair jump. Both exits
+preserve signed speed and briefly prevent remount.
+Balance failure carries that same speed into fall deceleration. Without the hold the rail
 is a solid Reject. Thickness: debug **rail thick** (collision live; remesh on reload).
 
 **Air-out** (and ollie free air) keep pre-takeoff pipe/wall lean. Do not confuse with fly-out.
@@ -230,10 +231,10 @@ On mobile, **Controls** in either menu lists the gestures. The tutorial limits t
 | Ollie | Hold the round button through landing to charge the next ollie. The gold ring shows charge. Lift to jump. |
 | Flip | Swipe off **Ollie** and repeat in the air on **Flip**. ↑ kickflip, ↓ heelflip, → double kickflip, ← double heelflip, ↗ tre flip, ↖ laser flip, ↘ 360 hardflip, ↙ 360 inward heel. |
 | Spin | Hold left or right on the steering strip in the air. Lift or center to stop. |
-| Grind | Lift off **Ollie** and hold **Grind** near a rail. |
+| Grind | Hold the same round button again in the air near a rail, even when it reads **Flip**. Lift on the rail to jump off. |
 | Transfer | Hold **Transfer** on the pipe approach or tap it when a target is available. |
 
-The upper button shows **Transfer** on pipes, walls, air-outs and eligible transfers, or in parks with pipes and no rails. Otherwise it shows **Grind** in parks with rails. A held action stays with its finger until release. InputMap holds have separate device ownership. The player reads each swipe once on the next physics tick. Only the simulation decides whether a trick, grind or transfer succeeds.
+The upper button shows **Transfer** in parks with pipes. The rail lesson uses just the round button and steering strip. A held action stays with its finger until release. InputMap holds have separate device ownership. The player reads each swipe once on the next physics tick. Only the simulation decides whether a trick, grind or transfer succeeds.
 
 `PlatformCaps.should_show_touch_controls()` enables the overlay on native mobile and HTML5 phones and tablets. A real screen touch also enables it on desktop web. Joypad input hides it and another screen touch restores it. Pause, hiding, focus loss and scene exit clear touch holds while preserving physical inputs.
 

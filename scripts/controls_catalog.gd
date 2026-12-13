@@ -21,7 +21,7 @@ static func rows() -> Array:
 		["F / Square (□)", "Kickflip (↑ tre, ↓ double)"],
 		["P / T / R2", "Spine (rising) / acid drop (falling)"],
 		["Q / L1 · E / R1", "Spin left / right"],
-		["R / Triangle (△)", "Grind lock (airborne near rail)"],
+		["Hold Space / Cross in air", "Grind a rail. Release to ollie off."],
 		["Esc / Options", "Pause / back"],
 		["Cross (×) / Circle (○)", "Confirm / cancel in menus"],
 	])
@@ -41,6 +41,6 @@ static func touch_rows() -> Array:
 		["↗  /  ↖", "Tre flip / Laser flip"],
 		["↘  /  ↙", "360 hardflip / 360 inward heel"],
 		["Spin", "Hold ← or → in the air. Lift to stop."],
-		["Grind", "Lift off Ollie, then hold Grind near a rail."],
+		["Grind", "Hold Ollie again in the air. Lift to jump off."],
 		["Transfer", "Hold Transfer as you ride up the pipe."],
 	]

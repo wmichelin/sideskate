@@ -177,7 +177,6 @@ func _physics_process(_delta: float) -> void:
 		swipe = keyboard_flips.sample(airborne, ollie_down, ollie_released)
 	var rot_l := Input.is_action_pressed("rotate_left") or (airborne and stick_x < -0.25)
 	var rot_r := Input.is_action_pressed("rotate_right") or (airborne and stick_x > 0.25)
-	var grind_down := Input.is_action_pressed("grind")
 	var flip_up := Input.is_action_just_pressed("flip_up")
 	var flip_down := Input.is_action_just_pressed("flip_down")
 	var sideways := Input.is_action_just_pressed("flip_left") or Input.is_action_just_pressed("flip_right")
@@ -192,7 +191,7 @@ func _physics_process(_delta: float) -> void:
 	if DebugTools.available and Input.is_action_just_pressed("fall"):
 		_sim.begin_fall()
 	_sim.set_input(
-		wish, action_down, action_edge, ollie_down, ollie_released, rot_l, rot_r, grind_down,
+		wish, action_down, action_edge, ollie_down, ollie_released, rot_l, rot_r, false,
 		flick or Input.is_action_just_pressed("flip"), flip_direction, swipe,
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.

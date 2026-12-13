@@ -14,7 +14,7 @@ func _init(m: ParkModel = null, q: SurfaceQuery = null) -> void:
 	query = q
 
 
-## Airborne + grind held + near a rail → lock on. Returns true if mounted.
+## Airborne + Ollie held + near a rail → lock on. Returns true if mounted.
 func try_mount(state: SimState, grind_held: bool) -> bool:
 	if not grind_held:
 		return false
@@ -25,7 +25,7 @@ func try_mount(state: SimState, grind_held: bool) -> bool:
 	return true
 
 
-## The mount the current physics pose would accept if Grind were held.
+## The mount the current physics pose would accept if Ollie were held.
 func mount_candidate(state: SimState) -> String:
 	if state == null or model == null:
 		return ""
@@ -39,7 +39,7 @@ func mount_candidate(state: SimState) -> String:
 	var best_d := INF
 	for id in model.all_rail_ids():
 		var rail: RailSurface = model.rails[id]
-		# Past either end: do not remount (end-eject + R held used to snap back).
+		# Past either end: do not remount.
 		if not rail.contains_x(state.position.x, SimTolerances.CONTACT_EPS):
 			continue
 		var d := rail.distance_to_pose(state.position)
@@ -115,7 +115,7 @@ func step(state: SimState, wish: Vector2, delta: float) -> void:
 	if state.position.x < rail.x_min - 0.01 or state.position.x > rail.x_max + 0.01:
 		state.position.x = clampf(state.position.x, rail.x_min, rail.x_max)
 		_exit_to_air(state, along, 0.0)
-		# Nudge past the end so we do not remount instantly (even with R held).
+		# Nudge past the end so we do not remount instantly.
 		state.position.x += signf(along) * maxf(SimTolerances.CONTACT_EPS * 2.0, 4.0)
 		state.position.z = rail.top_height + 2.0
 		state.grind_remount_cooldown = 0.25

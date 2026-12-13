@@ -47,8 +47,7 @@ func _ride() -> void:
 	if device == "touch":
 		var controls: Node = host.get_tree().current_scene.get_node("TouchControls")
 		host._check("touch:lesson_controls", controls.get_node("%TrickButton").is_visible_in_tree()
-				and controls.get_node("%CatchButton").is_visible_in_tree()
-				and controls.get_node("%Root").secondary == &"grind")
+				and not controls.get_node("%TransferButton").is_visible_in_tree())
 	await host._capture(device + "-tutorial-start")
 
 	# A short standing ollie lands before the rail.
@@ -151,7 +150,7 @@ func _miss_catch_and_balance() -> bool:
 		return false
 	_action("ollie", false)
 	_action("right", false)
-	if not await _see_miss(sim, RailLine.MissReason.GRIND_NOT_HELD, "Missed the rail catch", "Hold R", "unheld"):
+	if not await _see_miss(sim, RailLine.MissReason.GRIND_NOT_HELD, "Missed the rail catch", "Hold Space", "unheld"):
 		return false
 	if not await _retry(sim):
 		return false
@@ -163,14 +162,15 @@ func _miss_catch_and_balance() -> bool:
 		return false
 	_action("ollie", false)
 	_action("right", false)
-	_action("grind", true)
+	await host._ticks(3)
+	_action("ollie", true)
 	var mounted: bool = await host._until(func(): return sim.state.is_grinding(), 90)
-	_action("grind", false)
 	if not host._check("keyboard:mounted_before_balance_loss", mounted, host._snapshot()):
 		return false
 	_action("right", true)
 	var tipped := await _see_miss(sim, RailLine.MissReason.LOST_BALANCE, "Lost balance", "Release the direction keys", "balance")
 	_action("right", false)
+	_action("ollie", false)
 	return tipped and await _retry(sim)
 
 
@@ -207,13 +207,12 @@ func _clean_line() -> void:
 			and sim.ollie_charge == 1.0 and "Jump now" in title.text):
 		return
 	_action("ollie", false)
-	_action("grind", true)
 	await host._ticks(1)
 	if not host._check(device + ":takeoff", sim.rail_line.phase == RailLine.Phase.POPPED and sim.state.velocity.z > 0
 			and "3/4" in title.text and not meter.visible):
 		return
+	_action("ollie", true)
 	var mounted: bool = await host._until(func(): return sim.state.is_grinding(), 90)
-	_action("grind", false)
 	if not host._check(device + ":target_rail", mounted and sim.state.grind_rail_id == rail.id and "Balance" in title.text, {"title": title.text, "state": host._snapshot()}):
 		return
 	await host._ticks(8)
@@ -222,6 +221,7 @@ func _clean_line() -> void:
 	if not host._check(device + ":controlled_exit", await host._until(func(): return (sim.state.is_airborne()
 			and sim.state.air_launch_surface_id == rail.id and not sim.state.falling), 160) and "4/4" in title.text):
 		return
+	_action("ollie", false)
 	if not host._check(device + ":clean_rollaway", await host._until(func(): return (sim.rail_line.phase == RailLine.Phase.COMPLETE
 			and sim.state.is_grounded() and sim.state.tangent_velocity.x > 0), 90)):
 		return
@@ -270,8 +270,7 @@ func _air_out() -> void:
 		return
 	if device == "touch":
 		var controls: Node = host.get_tree().current_scene.get_node("TouchControls")
-		host._check("touch:transfer_controls", controls.get_node("%CatchButton").is_visible_in_tree()
-				and controls.get_node("%Root").secondary == &"transfer"
+		host._check("touch:transfer_controls", controls.get_node("%TransferButton").is_visible_in_tree()
 				and not controls.get_node("%TrickButton").is_visible_in_tree())
 	await host._capture(device + "-air-out-start")
 	_action("right", true)
@@ -319,19 +318,19 @@ func _select(button: Button, key: Key, pad: JoyButton) -> void:
 
 func _action(action: String, down: bool) -> void:
 	if device == "keyboard":
-		host._key({"right": KEY_D, "ollie": KEY_SPACE, "grind": KEY_R, "transfer": KEY_T}[action], down)
+		host._key({"right": KEY_D, "ollie": KEY_SPACE, "transfer": KEY_T}[action], down)
 	elif device == "pad":
 		if action == "right":
 			host._axis(JOY_AXIS_LEFT_X, 1.0 if down else 0.0)
 		elif action == "transfer":
 			host._axis(JOY_AXIS_TRIGGER_RIGHT, 1.0 if down else 0.0)
 		else:
-			host._pad(JOY_BUTTON_A if action == "ollie" else JOY_BUTTON_Y, down)
+			host._pad(JOY_BUTTON_A, down)
 	else:
 		var controls: Node = host.get_tree().current_scene.get_node("TouchControls")
 		var target: Control = controls.get_node({"right": "%Steering", "ollie": "%TrickButton",
-				"grind": "%CatchButton", "transfer": "%CatchButton"}[action])
-		_finger(target, down, {"right": 0, "ollie": 1, "grind": 2, "transfer": 3}[action],
+				"transfer": "%TransferButton"}[action])
+		_finger(target, down, {"right": 0, "ollie": 1, "transfer": 3}[action],
 				Vector2(target.size.x * 0.48, 0) if action == "right" else Vector2.ZERO)
 
 

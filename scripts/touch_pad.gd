@@ -10,29 +10,29 @@ const MINT := UiChrome.MINT
 
 @onready var steering: Control = %Steering
 @onready var trick: Control = %TrickButton
-@onready var catch_button: Control = %CatchButton
+@onready var transfer_button: Control = %TransferButton
 @onready var pause: Button = %PauseButton
 
 var direction := Vector2.ZERO
 var primary := &"ollie"
-var secondary := &"grind"
+var rail_hint := false
 var charge := 0.0
 var primary_down := false
 var swipes_enabled := true
 var sector := -1
 var airborne := false
-var secondary_down := false
+var transfer_down := false
 var _demo := &""
 var _clock := 0.0
 
 
 func _ready() -> void:
 	set_process(false)
-	for control in [steering, trick, catch_button]:
+	for control in [steering, trick, transfer_button]:
 		control.modulate.a = 0.76
 	steering.draw.connect(_draw_steering)
 	trick.draw.connect(_draw_trick)
-	catch_button.draw.connect(_draw_catch)
+	transfer_button.draw.connect(_draw_transfer)
 	pause.draw.connect(_draw_pause)
 	for state in ["normal", "pressed", "hover", "hover_pressed"]:
 		pause.add_theme_stylebox_override(state, StyleBoxEmpty.new())
@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 
 
 func _redraw_demo() -> void:
-	for node in [steering, trick, catch_button]:
+	for node in [steering, trick, transfer_button]:
 		node.queue_redraw()
 
 
@@ -78,7 +78,11 @@ func steer(value: Vector2) -> void:
 		steering.queue_redraw()
 
 
-func set_airborne(value: bool) -> void:
+func set_airborne(value: bool, has_rails: bool) -> void:
+	var show_rail := value and has_rails
+	if rail_hint != show_rail:
+		rail_hint = show_rail
+		trick.queue_redraw()
 	if airborne != value:
 		airborne = value
 		steering.queue_redraw()
@@ -100,13 +104,12 @@ func set_primary(action: StringName, down: bool, amount: float) -> void:
 	trick.queue_redraw()
 
 
-func set_secondary(action: StringName, down: bool) -> void:
-	if secondary == action and secondary_down == down:
+func set_transfer(down: bool) -> void:
+	if transfer_down == down:
 		return
-	secondary = action
-	secondary_down = down
-	catch_button.modulate.a = 1.0 if down else 0.76
-	catch_button.queue_redraw()
+	transfer_down = down
+	transfer_button.modulate.a = 1.0 if down else 0.76
+	transfer_button.queue_redraw()
 
 
 func _pill(node: Control, rect: Rect2, fill: Color, edge: Color) -> void:
@@ -160,14 +163,13 @@ func _draw_steering() -> void:
 		_finger(steering, c + Vector2(107, 0))
 
 
-func _draw_catch() -> void:
-	_pill(catch_button, Rect2(Vector2.ZERO, catch_button.size), MINT if secondary_down else DARK, EDGE)
-	var label := "Grind" if secondary == &"grind" else "Transfer"
-	var color := INK if secondary_down else PAPER
-	_text(catch_button, label, 52, 29, color)
-	_text(catch_button, "HOLD", 80, 19, color if secondary_down else MINT)
-	if _demo in [&"catch", &"transfer"] and not secondary_down:
-		_finger(catch_button, catch_button.size * 0.5 + Vector2(76, 0))
+func _draw_transfer() -> void:
+	_pill(transfer_button, Rect2(Vector2.ZERO, transfer_button.size), MINT if transfer_down else DARK, EDGE)
+	var color := INK if transfer_down else PAPER
+	_text(transfer_button, "Transfer", 52, 29, color)
+	_text(transfer_button, "HOLD", 80, 19, color if transfer_down else MINT)
+	if _demo in [&"catch", &"transfer"] and not transfer_down:
+		_finger(transfer_button, transfer_button.size * 0.5 + Vector2(76, 0))
 
 
 func _draw_trick() -> void:
@@ -191,7 +193,10 @@ func _draw_trick() -> void:
 			var tint := MINT if selected else Color(color, 0.62)
 			_arrow(trick, c + axis * 81, axis, 13 if selected else 9, tint)
 	_text(trick, title, c.y + 5, 36, color)
-	_text(trick, hint, c.y + 34, 18, color)
+	if rail_hint and swipes_enabled and sector < 0:
+		_text(trick, "HOLD TO GRIND", c.y + 30, 14, color)
+	else:
+		_text(trick, hint, c.y + 34, 18, color)
 	if _demo in [&"up", &"pair", &"down"] and sector < 0:
 		var start := c + Vector2(54, 4)
 		if _demo != &"down":

@@ -99,12 +99,12 @@ func cases() -> PackedStringArray:
 		"_air_spin_land_near_half_pi_falls",
 		"_air_spin_hold_through_land_uses_contact_angle",
 		"_air_spin_exact_180_faces_momentum",
-		"_rail_mount_air_hold_r",
-		"_rail_no_r_rejects",
-		"_rail_grounded_r_no_mount",
+		"_rail_mount_air_hold_ollie",
+		"_rail_no_hold_rejects",
+		"_rail_grounded_ollie_no_mount",
 		"_rail_balance_fail_falls",
 		"_rail_end_eject_no_fall",
-		"_rail_end_eject_r_held_no_remount",
+		"_rail_end_eject_ollie_held_no_remount",
 		"_rail_ollie_release_pops",
 		"_transfer_hold_delay_zero_auto",
 		"_transfer_hold_waits_delay",
@@ -8044,14 +8044,14 @@ func _rail_setup_air_over_rail() -> PlayerSim:
 	return sim
 
 
-func _rail_mount_air_hold_r() -> bool:
+func _rail_mount_air_hold_ollie() -> bool:
 	var sim := _rail_setup_air_over_rail()
 	if sim == null:
 		push_error("rail mount: setup")
 		return false
 	sim.state.set_facing_side("l")
 	for _i in range(30):
-		sim.set_input(Vector2.ZERO, false, false, false, false, false, false, true)
+		sim.set_input(Vector2.ZERO, false, false, true)
 		sim.tick()
 		if sim.state.is_grinding():
 			if sim.state.facing != "r" or sim.state.visual_facing != "r" or sim.state.grind_along != 200.0:
@@ -8065,18 +8065,18 @@ func _rail_mount_air_hold_r() -> bool:
 	return false
 
 
-func _rail_no_r_rejects() -> bool:
+func _rail_no_hold_rejects() -> bool:
 	var sim := _rail_setup_air_over_rail()
 	if sim == null:
 		push_error("rail reject: setup")
 		return false
-	# Dive into the bar without R — expect fall (Reject crash), never grind.
+	# Dive into the bar without Ollie — expect fall (Reject crash), never grind.
 	sim.state.velocity = Vector3(0.0, 0.0, -200.0)
 	for _i in range(45):
 		sim.set_input(Vector2.ZERO, false, false, false, false, false, false, false)
 		sim.tick()
 		if sim.state.is_grinding():
-			push_error("rail reject: mounted without R")
+			push_error("rail reject: mounted without Ollie")
 			return false
 		if sim.state.falling:
 			return true
@@ -8084,7 +8084,7 @@ func _rail_no_r_rejects() -> bool:
 	return false
 
 
-func _rail_grounded_r_no_mount() -> bool:
+func _rail_grounded_ollie_no_mount() -> bool:
 	var sim := PlayerSim.new()
 	if not sim.setup_from_path("res://tests/levels/sim/sim_rail_x.ssk"):
 		push_error("rail grounded: setup")
@@ -8093,7 +8093,7 @@ func _rail_grounded_r_no_mount() -> bool:
 		push_error("rail grounded: spawn not grounded")
 		return false
 	for _i in range(10):
-		sim.set_input(Vector2.ZERO, false, false, false, false, false, false, true)
+		sim.set_input(Vector2.ZERO, false, false, true)
 		sim.tick()
 		if sim.state.is_grinding():
 			push_error("rail grounded: mounted from ground")
@@ -8152,41 +8152,41 @@ func _rail_end_eject_no_fall() -> bool:
 	return false
 
 
-## End-eject with R still held must stay airborne (no magnetic remount past tip).
-func _rail_end_eject_r_held_no_remount() -> bool:
+## End-eject with Ollie still held must stay airborne (no magnetic remount past tip).
+func _rail_end_eject_ollie_held_no_remount() -> bool:
 	var sim := _rail_setup_air_over_rail()
 	if sim == null:
-		push_error("rail end+R: setup")
+		push_error("rail end+Ollie: setup")
 		return false
 	for _i in range(30):
-		sim.set_input(Vector2.ZERO, false, false, false, false, false, false, true)
+		sim.set_input(Vector2.ZERO, false, false, true)
 		sim.tick()
 		if sim.state.is_grinding():
 			break
 	if not sim.state.is_grinding():
-		push_error("rail end+R: never mounted")
+		push_error("rail end+Ollie: never mounted")
 		return false
 	var rail: RailSurface = sim.model.rails[sim.state.grind_rail_id]
 	sim.state.grind_along = 400.0
 	sim.state.position.x = rail.x_max - 1.0
 	var saw_air := false
 	for _i in range(45):
-		sim.set_input(Vector2.ZERO, false, false, false, false, false, false, true)
+		sim.set_input(Vector2.ZERO, false, false, true)
 		sim.tick()
 		if sim.state.is_airborne() and not sim.state.is_grinding():
 			saw_air = true
-			# Hold R past the tip for several ticks — must not snap back on.
+			# Hold Ollie past the tip for several ticks — must not snap back on.
 			for _j in range(20):
-				sim.set_input(Vector2.ZERO, false, false, false, false, false, false, true)
+				sim.set_input(Vector2.ZERO, false, false, true)
 				sim.tick()
 				if sim.state.is_grinding():
-					push_error("rail end+R: remounted while R held")
+					push_error("rail end+Ollie: remounted while Ollie held")
 					return false
 			return true
 		if sim.state.falling and not saw_air:
-			push_error("rail end+R: fell before eject")
+			push_error("rail end+Ollie: fell before eject")
 			return false
-	push_error("rail end+R: never ejected")
+	push_error("rail end+Ollie: never ejected")
 	return false
 
 
@@ -8196,7 +8196,7 @@ func _rail_ollie_release_pops() -> bool:
 		push_error("rail ollie: setup")
 		return false
 	for _i in range(30):
-		sim.set_input(Vector2.ZERO, false, false, false, false, false, false, true)
+		sim.set_input(Vector2.ZERO, false, false, true)
 		sim.tick()
 		if sim.state.is_grinding():
 			break

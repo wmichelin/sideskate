@@ -110,11 +110,11 @@ func unheld_mount_window_replays_through_impact() -> bool:
 		_tick(sim, Vector2.ZERO, false, tick == 0)
 		if sim.grind.mount_candidate(sim.state) == sim.rail_line.rail.id:
 			break
-	# Same pre-mount pose with Grind held must really mount.
+	# Same pre-mount pose with Ollie held must really mount.
 	var target := PlayerSim.new()
 	if not target.setup_from_model(sim.model) or not target.restore_snapshot(sim.gameplay_snapshot()):
 		return false
-	_tick(target, Vector2.ZERO, false, false, true)
+	_tick(target, Vector2.ZERO, true)
 	if target.rail_line.phase != RailLine.Phase.GRIND:
 		return false
 	_tick(sim)

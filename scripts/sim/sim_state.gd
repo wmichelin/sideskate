@@ -95,7 +95,7 @@ var spin_land_momentum_x: float = 0.0
 var grind_rail_id: String = ""
 var grind_along: float = 0.0
 var grind_balance: float = 0.0
-## Seconds before R can remount after end-eject / ollie-out.
+## Seconds before the skater can remount after end-eject / ollie-out.
 var grind_remount_cooldown: float = 0.0
 
 

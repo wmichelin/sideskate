@@ -6,7 +6,7 @@ const _PlatformCaps := preload("res://scripts/platform_caps.gd")
 const Pad := preload("res://scripts/touch_pad.gd")
 const JOYPAD_MOTION_DEADZONE := 0.25
 const GAMEPLAY_ACTIONS := [&"move_left", &"move_right", &"move_up", &"move_down",
-		&"ollie", &"flip", &"grind", &"transfer", &"rotate_left", &"rotate_right"]
+		&"ollie", &"flip", &"transfer", &"rotate_left", &"rotate_right"]
 const FLIP_SWIPE := 40.0
 const NO_FINGER := -1
 const MOUSE := -2
@@ -29,7 +29,7 @@ var _steering_start_y := 0.0
 var _trick_finger := NO_FINGER
 var _trick_start := Vector2.ZERO
 var _swipe := TrickRun.NONE
-var _catch_finger := NO_FINGER
+var _transfer_finger := NO_FINGER
 ## Only actions currently held by this overlay.
 var _held_actions: Dictionary[StringName, bool] = {}
 enum Lesson { NONE, WARM_UP, RAIL, AIR_OUT }
@@ -84,25 +84,12 @@ func _physics_process(_delta: float) -> void:
 	if sim == null:
 		return
 	var airborne := sim.state.is_airborne()
-	_root.set_airborne(airborne)
+	_root.set_airborne(airborne, not sim.model.rails.is_empty())
 	var held := _trick_finger != NO_FINGER
 	var flip := _root.swipes_enabled and sim.tricks.can_swipe(sim.state, sim.query)
 	_root.set_primary(&"flip" if flip else &"ollie", held, sim.ollie_charge if held else 0.0)
-	if _catch_finger == NO_FINGER and _lesson == Lesson.NONE:
-		var action := _catch_action(sim)
-		_root.catch_button.visible = action != &""
-		_root.set_secondary(action, false)
-
-
-static func _catch_action(sim: PlayerSim) -> StringName:
-	var park := sim.model
-	var state := sim.state
-	if not park.pipes.is_empty():
-		var source := state.air_launch_surface_id if state.is_airborne() else state.surface_id
-		if park.rails.is_empty() or state.is_hanging() or park.pipes.has(source) or park.walls.has(source) \
-				or not sim.query.transfer_candidates(state, sim.max_speed).is_empty():
-			return &"transfer"
-	return &"grind" if not park.rails.is_empty() else &""
+	_root.transfer_button.visible = _lesson == Lesson.AIR_OUT or (
+			_lesson == Lesson.NONE and not sim.model.pipes.is_empty())
 
 
 func _input(event: InputEvent) -> void:
@@ -153,8 +140,8 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 				_aim_swipe(pos)
 				_swipe = aimed_trick()
 			_release_trick()
-		elif index == _catch_finger:
-			_release_catch()
+		elif index == _transfer_finger:
+			_release_transfer()
 		else:
 			return false
 		return true
@@ -162,8 +149,8 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 		_steering_finger = index
 		_steering_start_y = pos.y
 		return _drag(index, pos)
-	if _catch_finger == NO_FINGER and _root.catch_button.visible and _root.catch_button.get_global_rect().has_point(pos):
-		_press_catch(index)
+	if _transfer_finger == NO_FINGER and _root.transfer_button.visible and _root.transfer_button.get_global_rect().has_point(pos):
+		_press_transfer(index)
 		return true
 	if _trick_finger == NO_FINGER and _root.trick.visible and _root.trick.get_global_rect().has_point(pos):
 		_trick_finger = index
@@ -181,7 +168,7 @@ func _drag(index: int, pos: Vector2) -> bool:
 		_steer(steering_input(pos.x - center.x, pos.y - _steering_start_y))
 		return true
 	if index != _trick_finger:
-		return index == _catch_finger
+		return index == _transfer_finger
 	_aim_swipe(pos)
 	return true
 
@@ -210,16 +197,16 @@ func _release_trick() -> void:
 	_root.set_primary(_root.primary, false, 0.0)
 
 
-func _press_catch(index: int) -> void:
-	_catch_finger = index
-	_root.set_secondary(_root.secondary, true)
-	_set_action(_root.secondary, true)
+func _press_transfer(index: int) -> void:
+	_transfer_finger = index
+	_root.set_transfer(true)
+	_set_action(&"transfer", true)
 
 
-func _release_catch() -> void:
-	_catch_finger = NO_FINGER
-	_set_action(_root.secondary, false)
-	_root.set_secondary(_root.secondary, false)
+func _release_transfer() -> void:
+	_transfer_finger = NO_FINGER
+	_set_action(&"transfer", false)
+	_root.set_transfer(false)
 
 
 func demonstrate(gesture: StringName) -> void:
@@ -233,10 +220,9 @@ func show_lesson(lesson: Lesson) -> void:
 	_swipe = TrickRun.NONE
 	_root.swipes_enabled = lesson in [Lesson.NONE, Lesson.WARM_UP]
 	_release_trick()
-	_release_catch()
+	_release_transfer()
 	_root.trick.visible = lesson != Lesson.AIR_OUT
-	_root.catch_button.visible = lesson != Lesson.WARM_UP
-	_root.set_secondary(&"transfer" if lesson == Lesson.AIR_OUT else &"grind", false)
+	_root.transfer_button.visible = lesson == Lesson.AIR_OUT
 
 
 func is_overlay_active() -> bool:
@@ -353,8 +339,8 @@ func _clear_all_actions() -> void:
 		_steer(Vector2.ZERO)
 	if _trick_finger != NO_FINGER:
 		_release_trick()
-	if _catch_finger != NO_FINGER:
-		_release_catch()
+	if _transfer_finger != NO_FINGER:
+		_release_transfer()
 
 
 func _is_gameplay_key(event: InputEventKey) -> bool:

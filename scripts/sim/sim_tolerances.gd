@@ -48,7 +48,7 @@ static var SPIN_LAND_SETTLE: float = 0.15
 const RAIL_OFFSET: float = 56.0
 ## Vertical bar thickness (logical); debug slider syncs this.
 static var RAIL_THICKNESS: float = 4.0
-## Airborne + R mount proximity to rail top/centerline.
+## Airborne + Ollie mount proximity to rail top/centerline.
 const RAIL_SNAP_RADIUS: float = 36.0
 ## |grind_balance| >= this → begin_fall while grinding.
 const GRIND_BALANCE_FAIL: float = 1.0

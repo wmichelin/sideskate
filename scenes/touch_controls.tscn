@@ -42,7 +42,7 @@ offset_bottom = -86.0
 grow_vertical = 0
 mouse_filter = 2
 
-[node name="CatchButton" type="Control" parent="Root"]
+[node name="TransferButton" type="Control" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 3

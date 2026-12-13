@@ -110,7 +110,7 @@ A transition occurs only via:
 | Airborne (air-out) | Airborne (free) | **Fly-out** (X-dominant outward stick in `FLY_OUT_ABOVE` window) |
 | Airborne (free) | Grounded | Ordinary descending land; pipes only if same-facing as travel (never opposite); decks only on a descending crossing of the pad top |
 | Airborne / grounded | Airborne+plan | **Fly-out** unlock (`FLY_OUT`) or **transfer** X-lerp (`TRANSFER`) on button + candidate |
-| Airborne (free) | Grinding | Hold grind within `RAIL_SNAP_RADIUS`; alive, no fall/plan/hang, and remount cooldown expired |
+| Airborne (free) | Grinding | Hold Ollie within `RAIL_SNAP_RADIUS`; alive, no fall/plan/hang, and remount cooldown expired |
 | Grinding | Airborne (free) | Charged ollie release or ride past either rail end; preserve signed `grind_along` as world `vx` |
 | Grinding | Airborne + fall bout | Balance reaches `GRIND_BALANCE_FAIL`; preserve signed grind speed into fall deceleration |
 | Any | Death overlay | Grounded lava only |
@@ -214,7 +214,7 @@ Facing never changes velocity, spin classification or trick credit.
 - Ordinary land: require descending support crossing; pipes only same-facing (air-out: also coping-X aligned, any height); never opposite-facing. Free-air land onto pipe/ramp maps along from world velocity projected onto the slope tangent (not a forced downhill seed; not vx-only). Hang remount into the bowl **always** seeds downhill along from stored air-out takeoff `|along|` (`hang_launch_along`) via one helper — every path (HANG_ANCHOR, LIP_COLUMN, support-top, snap, ordinary land), never hang world-vel projection (`vx` is locked to 0). **Transfer** stamps that takeoff into `ManeuverPlan.land_along` before `clear_hang` (which zeros `hang_launch_along`) and restores it on dest hang re-anchor — otherwise dest remount collapses to the 120 floor (spine drag). Free-air acid (deck ollie / skate-off with hang stamp cleared) stamps `|vx|` the same way. Air-out prefers remountable pipes; if none are under the lock, ordinary-land the nearest flat (floor/deck/lava/void) and clear hang.
 - Pipe/ramp lip leave with **no abutting support** (park-edge void): clamp on the lip and kill downhill along — do not free-air eject. Void eject + same-slope remount punch (≥80 downhill) trapped stick-out reverse at border lips (`>>>` against the left wall).
 - Maneuver plans: `FLY_OUT` exits X-lock and seeds outward free air; `TRANSFER` carries accepted spine/acid motion to its fixed target. No mid-plan retargeting.
-- Grinding: retain signed entry `vx` as `grind_along`; stick X+Z adjusts balance, not speed or depth. Neutral input returns balance toward center. Releasing grind does not end an existing lock. End leave and ollie preserve signed speed and start a short remount cooldown. Balance failure preserves that speed into the existing timed fall envelope.
+- Grinding: retain signed entry `vx` as `grind_along`; stick X+Z adjusts balance, not speed or depth. Neutral input returns balance toward center. Holding Ollie on contact charges a rail jump. Riding off the end clears that charge. End leave and ollie preserve signed speed and start a short remount cooldown. Balance failure preserves that speed into the existing timed fall envelope.
 
 ## Input
 
@@ -225,7 +225,7 @@ Facing never changes velocity, spin classification or trick credit.
 | Flip | A plain touch release pops an ollie. Swiping from Ollie selects one of eight tricks on the release tick. Each fresh airborne swipe on the same button can repeat or change the trick. One early follow-up waits for the catch, subject to remaining airtime. Air-out and the following fly-out share the same chain. Right-stick flicks and F / Square retain their original bindings. Transfers cancel the chain. Flip never changes the trajectory, X-lock or landing facing. |
 | Fly-out / deck-out | Same action. X-dominant outward stick (−X left pipe / +X right pipe) while rising in `FLY_OUT_ABOVE` on `OPEN` / `SHARED_SPINE` or while air-out. Cross-story wall tops gate height on the connected upper lip, but outward stick stays with the source pipe that climbed the wall. Clears hang, seeds outward free-air X, and resets presentation lean upright. |
 | Spine / Acid | Tap transfer with a candidate, or hold through `transfer_hold_delay` of continuous eligibility. Target must be in the facing half-plane, opposite-facing, and below the skater at its effective hang lip. Both use `ManeuverPlan.Kind.TRANSFER`; descending transfer is acid. |
-| Grind | Hold grind while airborne near an eligible rail to mount. Stick controls balance. Hold/release ollie to leave; riding past an end also enters free air. |
+| Grind | Hold Ollie while airborne near an eligible rail to mount. Stick controls balance. Release on the rail to ollie off or keep holding to ride off the end. |
 | Fall | `fall` input starts the same soft fall bout as a classified crash; gameplay input stays ignored until checkpoint recovery. |
 
 ## Tie-breaks

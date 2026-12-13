@@ -100,7 +100,6 @@ func _physics_process(_delta: float) -> void:
 	if touch != _touch_layout:
 		_size_controls(touch)
 	var pop := "Ollie" if touch else ("Cross" if GameSession.using_gamepad else "Space")
-	var grind := "Grind" if touch else ("Triangle" if GameSession.using_gamepad else "R")
 	var transfer := "Transfer" if touch else ("R2" if GameSession.using_gamepad else "T")
 	_retry.text = "Retry" if touch else ("Retry · Select" if GameSession.using_gamepad else "Retry · Backspace")
 	if _holding_finish or _settle_ticks > 0:
@@ -121,7 +120,7 @@ func _physics_process(_delta: float) -> void:
 		_show_warm_up(sim, pop, touch)
 		_next_park.visible = _warm_step == 3
 	elif practice:
-		_show_tutorial(sim, pop, grind, touch)
+		_show_tutorial(sim, pop, touch)
 		_next_park.visible = _level.level_path == GameSession.RAIL_LEVEL and sim.rail_line.phase == RailLine.Phase.COMPLETE
 	else:
 		_show_crossing(sim, transfer, touch)
@@ -149,10 +148,8 @@ func _physics_process(_delta: float) -> void:
 				elif _warm_step == 2 and sim.tricks.chain == [TrickRun.Kind.KICKFLIP]:
 					demo = &"down"
 			elif practice:
-				if sim.rail_line.phase == RailLine.Phase.APPROACH:
+				if sim.rail_line.phase in [RailLine.Phase.APPROACH, RailLine.Phase.POPPED]:
 					demo = &"hold"
-				elif sim.rail_line.phase == RailLine.Phase.POPPED:
-					demo = &"catch"
 			elif _crossing in [Crossing.APPROACH, Crossing.AIR_OUT]:
 				demo = &"transfer" if sim.state.position.x < _markings.release_x else &"catch"
 		_touch.demonstrate(demo)
@@ -229,47 +226,44 @@ func _show_warm_up(sim: PlayerSim, pop: String, touch: bool) -> void:
 		_hint.text = "Hold %s to roll and fill the gold bar." % pop
 
 
-func _show_tutorial(sim: PlayerSim, pop: String, grind: String, touch: bool) -> void:
+func _show_tutorial(sim: PlayerSim, pop: String, touch: bool) -> void:
 	match sim.rail_line.phase:
 		RailLine.Phase.APPROACH:
 			_charge.value = sim.ollie_charge
 			if sim.ollie_charge < 1.0:
 				_title.text = "1/4 · Charge an ollie"
-				_hint.text = "Hold Ollie. Lift at the gold stripes and hold Grind." if touch else (
-						"Hold %s. At the gold stripes, release it and hold %s." % [pop, grind])
+				_hint.text = "Hold %s to roll toward the gold stripes." % pop
 			else:
 				_title.text = "2/4 · Jump at the stripes"
-				_hint.text = "At the gold stripes, lift off Ollie and hold Grind." if touch else (
-						"At the gold stripes, release %s and hold %s." % [pop, grind])
+				_hint.text = "Release %s at the stripes, then hold it again." % pop
 				var to_stripe := RailLine.takeoff_x(sim.rail_line.rail, sim.model.cell_w) - sim.state.position.x
 				if absf(to_stripe) <= sim.model.cell_w:
 					_title.text = "2/4 · Jump now"
-					_hint.text = "Lift off Ollie now and hold Grind." if touch else (
-							"Release %s and hold %s to catch the rail." % [pop, grind])
+					_hint.text = "Release %s now, then hold it again." % pop
 		RailLine.Phase.POPPED:
 			_title.text = "3/4 · Catch the rail"
-			_hint.text = "Hold %s. Let go of steering." % grind
+			_hint.text = "Hold %s again. Let go of steering." % pop
 		RailLine.Phase.GRIND:
 			_title.text = "3/4 · Balance"
-			_hint.text = "Keep steering centered and coast off the end of the rail."
+			_hint.text = "Keep holding %s. Center your steering." % pop
 		RailLine.Phase.RUNOUT:
 			_title.text = "4/4 · Roll away"
-			_hint.text = "Coast through the green arrows."
+			_hint.text = "Release %s and coast through the green arrows." % pop
 		RailLine.Phase.MISSED:
-			_show_rail_miss(sim.rail_line.miss_reason, pop, grind, touch)
+			_show_rail_miss(sim.rail_line.miss_reason, pop, touch)
 		RailLine.Phase.COMPLETE:
 			_title.text = "Rail complete"
 			_hint.text = "Next, air out over a pipe and transfer to the other side."
 
 
-func _show_rail_miss(reason: RailLine.MissReason, pop: String, grind: String, touch: bool) -> void:
+func _show_rail_miss(reason: RailLine.MissReason, pop: String, touch: bool) -> void:
 	match reason:
 		RailLine.MissReason.LANDED_SHORT:
 			_title.text = "Landed short"
 			_hint.text = "Keep %s held until your board reaches the gold stripes." % pop
 		RailLine.MissReason.GRIND_NOT_HELD:
 			_title.text = "Missed the rail catch"
-			_hint.text = "Hold %s while your board is in the air over the rail." % grind
+			_hint.text = "Hold %s again in the air to catch the rail." % pop
 		RailLine.MissReason.LOST_BALANCE:
 			_title.text = "Lost balance"
 			_hint.text = "Let go of steering as soon as you catch the rail." if touch else (

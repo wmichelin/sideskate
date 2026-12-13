@@ -989,19 +989,20 @@ func _grind_story() -> void:
 		await _ticks(18)
 		_key(KEY_D, false)
 		_key(KEY_SPACE, false)
-		_key(KEY_R, true)
 		_key(KEY_W, true)
+		await _ticks(3)
+		_key(KEY_SPACE, true)
 		# Sunset Run's rail is two rows behind the spawn lane.
-		await _ticks(7 if balance_fall else 14)
+		await _ticks(4 if balance_fall else 11)
 		_key(KEY_W, false)
 		var reached := await _until(func(): return sim.state.is_grinding(), 100)
 		if not _check("grind:input_mount", reached, _snapshot()):
 			return
-		_key(KEY_R, false)
 		if balance_fall:
 			_key(KEY_W, true)
 			reached = await _until(func(): return sim.state.falling, 120)
 			_key(KEY_W, false)
+			_key(KEY_SPACE, false)
 			_checkpoint("grind_fall")
 			_check("grind:balance_fall", reached, _snapshot())
 			await _capture("grind-fall", func(): return sim.state.falling)
@@ -1023,6 +1024,9 @@ func _grind_story() -> void:
 		if not _check("grind:clean_end_exit", reached and sim.state.is_airborne() and not sim.state.falling
 				and sim.state.position.x > rail.x_max and is_equal_approx(sim.state.velocity.x, along), _snapshot()):
 			return
+		_key(KEY_SPACE, false)
+		await _ticks(1)
+		_check("grind:release_after_end", sim.ollie_charge == 0.0 and sim.state.velocity.z <= 0.0, _snapshot())
 		_checkpoint("grind_exit")
 		await _capture("grind-exit", func(): return sim.state.is_airborne() and not sim.state.falling)
 		reached = await _until(func(): return sim.state.is_grounded(), 90)
@@ -1042,11 +1046,11 @@ func _swipe_story() -> void:
 		await _ticks(21)
 		_drag_to_button("TrickButton", 1, Vector2.UP * 65)
 		await _ticks(4)
-		# Cross the upper button without handing off to Grind or Transfer.
-		_drag_to_button("CatchButton", 1)
+		# Cross the upper button without handing off to Transfer.
+		_drag_to_button("TransferButton", 1)
 		await _ticks(2)
 		_check(label + ":still_charging", sim.ollie_charge == 1.0 and not sim.grind_held and not sim.action_held)
-		_touch("CatchButton", false, 1)
+		_touch("TransferButton", false, 1)
 		await _ticks(1)
 		_check(label + ":launch", sim.tricks.active == TrickRun.Kind.KICKFLIP, _snapshot())
 		await _ticks(8)
@@ -1118,20 +1122,20 @@ func _touch_tricks_story() -> void:
 	await _ticks(18)
 	_check("touch:charged", sim.ollie_charge > 0.99, _snapshot())
 	_touch("TrickButton", false, 1)
-	_touch("CatchButton", true, 1)
 	_touch("Steering", true, 0)
 	_drag_to_button("Steering", 0, Vector2(0, -110))
-	await _ticks(7)
-	_touch("Steering", false, 0)
+	await _ticks(3)
+	_touch("TrickButton", true, 1)
 	var reached := await _until(func(): return sim.state.is_grinding(), 90)
+	_touch("Steering", false, 0)
 	if not _check("touch:rail_mount", reached, _snapshot()):
 		return
-	_touch("CatchButton", false, 1)
+	_check("touch:charge_on_mount", is_equal_approx(sim.ollie_charge,
+			SimTolerances.FIXED_DT * 1000.0 / sim.ollie_charge_ms), {"charge": sim.ollie_charge})
 	await _ticks(20)
 	_checkpoint("touch_grind")
-	await _capture("touch-grind")
-	_touch("TrickButton", true, 1)
-	await _ticks(18)
+	await _capture("touch-grind", func(): return sim.state.is_grinding() and sim.ollie_charge == 1.0)
+	await _ticks(1)
 	_touch("TrickButton", false, 1)
 	await _ticks(1)
 	_check("touch:ollie_off_rail", sim.state.is_airborne() and sim.state.velocity.z > 0.0, _snapshot())

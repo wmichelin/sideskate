@@ -41,7 +41,7 @@ var ollie_just_released: bool = false
 ## Air spin hold (Q/E). Ignored while falling; grounded no-ops in AirSolver.
 var rotate_left: bool = false
 var rotate_right: bool = false
-## Grind lock hold (R). Required to mount; not required to stay locked.
+## Retained for recordings made with the former separate grind input.
 var grind_held: bool = false
 var tricks := TrickRun.new()
 var goals: ParkGoals
@@ -283,6 +283,11 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	if state.is_grinding():
 		if grind != null:
 			grind.step(state, wish, delta)
+			# Riding off the end spends the rail charge. Lifting just after the
+			# end should not launch another jump from empty air.
+			if not state.is_grinding():
+				ollie_charge = 0.0
+				ollie_charge_peak_height = 0.0
 			var rail: RailSurface = model.rails.get(previous_surface_id)
 			if rail != null:
 				# Exclude the exit nudge and any travel after popping off.
@@ -307,8 +312,10 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		air.rotate_right = rotate_right
 		state.tick_grind_remount_cooldown(delta)
 		if not falling and grind != null:
-			if grind_held:
-				grind.try_mount(state, grind_held)
+			# A fresh hold in flight can catch a rail. The jump release itself cannot.
+			var catch_rail := grind_held or (ollie_pressed and not ollie_just_released)
+			if catch_rail:
+				grind.try_mount(state, catch_rail)
 			elif rail_line != null and rail_line.phase == RailLine.Phase.POPPED and state.velocity.x > 0.0:
 				rail_line.note_unheld_mount(grind.mount_candidate(state))
 		if not state.is_grinding():

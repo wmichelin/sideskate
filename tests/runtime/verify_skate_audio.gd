@@ -101,9 +101,10 @@ func _rail_story() -> void:
 	_key(KEY_SPACE, true)
 	await _ticks(18)
 	_key(KEY_SPACE, false)
-	_key(KEY_R, true)
 	_key(KEY_W, true)
-	await _ticks(7)
+	await _ticks(2)
+	_key(KEY_SPACE, true)
+	await _ticks(5)
 	_key(KEY_W, false)
 	await _ticks(16)
 	var contact := current_scene.get_node("SkateAudio/Contact") as AudioStreamPlayer
@@ -114,7 +115,7 @@ func _rail_story() -> void:
 	_key(KEY_W, true)
 	await _ticks(100)
 	_key(KEY_W, false)
-	_key(KEY_R, false)
+	_key(KEY_SPACE, false)
 	_check("one_rail_wipeout", _heard.get("fall", 0) == 1)
 
 

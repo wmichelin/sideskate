@@ -168,7 +168,7 @@ func teardown_releases_owned_actions() -> bool:
 	_key(true)
 	_finger("Steering", true, 0, Vector2(100, 0))
 	_touch.show_lesson(TouchControls.Lesson.AIR_OUT)
-	_finger("CatchButton", true, 1)
+	_finger("TransferButton", true, 1)
 	var held := Input.is_action_pressed("transfer")
 	_host.remove_child(_touch)
 	_touch.free()
@@ -180,15 +180,15 @@ func teardown_releases_owned_actions() -> bool:
 func trick_buttons_accept_independent_holds() -> bool:
 	_setup()
 	_finger("Steering", true, 0, Vector2(100, 0))
-	_finger("CatchButton", true, 1)
+	_finger("TransferButton", true, 1)
 	_finger("TrickButton", true, 2)
 	var ok := _check(Input.get_axis("stick_left", "stick_right") > 0.5
-		and Input.is_action_pressed("grind") and Input.is_action_pressed("ollie"),
-		"Independent fingers must steer, charge an ollie and hold grind")
+		and Input.is_action_pressed("transfer") and Input.is_action_pressed("ollie"),
+		"Independent fingers must steer, charge an ollie and hold transfer")
 	_finger("TrickButton", false, 2)
-	ok = _check(Input.is_action_pressed("grind") and not Input.is_action_pressed("ollie"),
-		"Releasing ollie must keep the grind hold") and ok
-	_finger("CatchButton", false, 1)
+	ok = _check(Input.is_action_pressed("transfer") and not Input.is_action_pressed("ollie"),
+		"Releasing ollie must keep the transfer hold") and ok
+	_finger("TransferButton", false, 1)
 	for pair in [[-90, "rotate_left"], [90, "rotate_right"]]:
 		_finger("TrickButton", true, 1)
 		_drag("TrickButton", 1, Vector2(pair[0], 0))
@@ -205,18 +205,18 @@ func trick_input_cancels_on_focus_loss() -> bool:
 	_setup()
 	_finger("TrickButton", true, 0)
 	_drag("TrickButton", 0, Vector2(90, 0))
-	_finger("CatchButton", true, 1)
-	var ok := _check(Input.is_action_pressed("ollie") and Input.is_action_pressed("grind"),
+	_finger("TransferButton", true, 1)
+	var ok := _check(Input.is_action_pressed("ollie") and Input.is_action_pressed("transfer"),
 		"Both trick buttons must engage before focus loss")
 	_touch.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
-	ok = _check(not Input.is_action_pressed("ollie") and not Input.is_action_pressed("grind"),
+	ok = _check(not Input.is_action_pressed("ollie") and not Input.is_action_pressed("transfer"),
 		"Focus loss must clear all touch-owned trick holds") and ok
 	_finger("TrickButton", false, 0)
-	_finger("CatchButton", false, 1)
+	_finger("TransferButton", false, 1)
 	_touch.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
-	_finger("CatchButton", true, 1)
-	ok = _check(Input.is_action_pressed("grind"), "A fresh grind touch must work after focus returns") and ok
-	_finger("CatchButton", false, 1)
+	_finger("TransferButton", true, 1)
+	ok = _check(Input.is_action_pressed("transfer"), "A fresh transfer touch must work after focus returns") and ok
+	_finger("TransferButton", false, 1)
 	_teardown()
 	return ok
 
@@ -226,13 +226,13 @@ func swipe_from_ollie() -> bool:
 	_finger("Steering", true, 0, Vector2(100, 0))
 	_finger("TrickButton", true, 1)
 	_drag("TrickButton", 1, Vector2(45, 10))
-	_drag("CatchButton", 1, Vector2(0, 50))
-	var ok := _check(Input.is_action_pressed("ollie") and not Input.is_action_pressed("grind"),
+	_drag("TransferButton", 1, Vector2(0, 50))
+	var ok := _check(Input.is_action_pressed("ollie") and not Input.is_action_pressed("transfer"),
 			"Grazing the rim must preserve the charge")
-	_drag("CatchButton", 1)
-	ok = _check(Input.is_action_pressed("ollie") and not Input.is_action_pressed("grind")
-			and Input.is_action_pressed("stick_right"), "Crossing Grind keeps the Ollie touch") and ok
-	_finger("CatchButton", false, 1)
+	_drag("TransferButton", 1)
+	ok = _check(Input.is_action_pressed("ollie") and not Input.is_action_pressed("transfer")
+			and Input.is_action_pressed("stick_right"), "Crossing Transfer keeps the Ollie touch") and ok
+	_finger("TransferButton", false, 1)
 	ok = _check(not Input.is_action_pressed("ollie") and _touch.consume_swipe() == TrickRun.Kind.KICKFLIP
 			and _touch.consume_swipe() == TrickRun.NONE, "Lift emits a single upward swipe") and ok
 	_finger("TrickButton", true, 1)
@@ -256,12 +256,13 @@ func slide_respects_lesson_and_other_fingers() -> bool:
 	_drag("TrickButton", 1, Vector2(-90, 0))
 	var ok := _check(Input.is_action_pressed("ollie") and not Input.is_action_pressed("rotate_left"),
 			"The rail lesson must not spin")
-	_finger("CatchButton", true, 2)
-	_drag("CatchButton", 1)
-	_finger("CatchButton", false, 1)
-	ok = _check(Input.is_action_pressed("grind") and not Input.is_action_pressed("ollie"),
-			"Another finger still owns grind") and ok
-	_finger("CatchButton", false, 2)
+	_finger("TransferButton", true, 2)
+	_drag("TransferButton", 1)
+	_finger("TransferButton", false, 1)
+	ok = _check(not Input.is_action_pressed("transfer") and not Input.is_action_pressed("ollie")
+			and not _touch.get_node("%TransferButton").visible and _touch.consume_swipe() == TrickRun.NONE,
+			"Only the round button is active in the rail lesson") and ok
+	_finger("TransferButton", false, 2)
 	_teardown()
 	return ok
 
