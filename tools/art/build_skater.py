@@ -12,6 +12,7 @@ import math
 import sys
 from pathlib import Path
 
+import bmesh
 import bpy
 from mathutils import Quaternion, Vector
 
@@ -571,9 +572,10 @@ if STREET:
             parts.remove(obj)
             bpy.data.objects.remove(obj, do_unlink=True)
     # A dropped hem and low rise, with folds following the animated joints.
+    segments = 40
+
     def garment(name, rows, mat, axis=None):
         jeans = mat == M["pants"]
-        segments = 40
         obj = rings(name, rows, mat, segments, axis)
         mesh = obj.data
         coords = mesh.uv_layers.new(name="UVMap")
@@ -602,7 +604,7 @@ if STREET:
                 coords.data[loop].uv = (.025 + .95 * col / segments, .02 + .96*row/(len(rows)-1))
         return obj
 
-    garment("Oversized tee", [
+    tee = garment("Oversized tee", [
         ((0, 0, .789), .236, .176, pelvis),
         ((0, 0, .799), .237, .177, pelvis),
         ((0, 0, .843), .236, .177, pelvis),
@@ -647,17 +649,69 @@ if STREET:
         upper, lower, clavicle = (n + "." + side for n in ("upper_arm", "forearm", "clavicle"))
         shoulder, elbow = bone_specs[upper][:2]
         wrist = bone_specs[lower][1]
-        garment("Sleeve", [
-            ((s*.118, 0, 1.270), .063, .055, {"chest": 1}),
-            ((s*.155, 0, 1.272), .081, .069, {"chest": .7, clavicle: .3}),
-            ((s*.183, 0, 1.266), .090, .071, {clavicle: .94, upper: .06}),
-            ((s*.207, 0, 1.267), .085, .075, {clavicle: .71, upper: .29}),
-            ((s*.242, 0, 1.260), .087, .082, {clavicle: .39, upper: .61}),
-            (shoulder.lerp(elbow, .33), .087, .082, {upper: .84, clavicle: .16}),
-            (shoulder.lerp(elbow, .57), .086, .081, {upper: 1}),
-            (shoulder.lerp(elbow, .79), .087, .084, {upper: .9, lower: .1}),
-            (shoulder.lerp(elbow, .83), .088, .085, {upper: .9, lower: .1}),
-        ], M["jacket"], wrist-shoulder)
+        # Knit the sleeves directly into the tee. The top edge follows the
+        # clavicle while the underarm yields to the upper arm as it rises.
+        cloth = bmesh.new()
+        cloth.from_mesh(tee.data)
+        cloth.verts.ensure_lookup_table()
+        uv = cloth.loops.layers.uv.active
+        deform = cloth.verts.layers.deform.verify()
+        groups = {name: (tee.vertex_groups.get(name) or tee.vertex_groups.new(name=name)).index
+                  for name in ("chest", clavicle, upper, lower)}
+
+        def stitch(row, col):
+            return cloth.verts[row * segments + ((0 if s > 0 else segments//2) + col) % segments]
+
+        # Walk around the armhole from the lower corner. Preserve the
+        # original vertex indices on the other side until both sleeves fit.
+        edge = [stitch(8, j) for j in range(-4, 5)]
+        edge += [stitch(i, 4) for i in (9, 10)]
+        edge += [stitch(11, j) for j in range(4, -5, -1)]
+        edge += [stitch(i, -4) for i in (10, 9)]
+        inside = [stitch(i, j) for i in (9, 10) for j in range(-3, 4)]
+        for v in inside:
+            for face in list(v.link_faces):
+                cloth.faces.remove(face)
+        n = len(edge)
+        # Center, radius front-to-back, radius in the shoulder plane,
+        # tilt, and weights (chest, clavicle, upper arm, forearm).
+        sections = [
+            ((s*.205, 0, 1.248), .098, .087,  5, (.47, .42, .11, 0)),
+            ((s*.237, .002, 1.246), .093, .083, 20, (.15, .55, .30, 0)),
+            ((s*.266, .005, 1.238), .088, .081, 36, (0, .40, .60, 0)),
+            (shoulder.lerp(elbow, .42), .086, .081, 44, (0, .11, .89, 0)),
+            (shoulder.lerp(elbow, .62), .084, .081, 44, (0, 0, 1, 0)),
+            (shoulder.lerp(elbow, .79), .086, .083, 44, (0, 0, .92, .08)),
+            (shoulder.lerp(elbow, .83), .087, .084, 44, (0, 0, .91, .09)),
+        ]
+        for k, (center, a, b, tilt, weights) in enumerate(sections):
+            radial = Vector((s*math.sin(math.radians(tilt)), 0, math.cos(math.radians(tilt))))
+            band = []
+            for j in range(n):
+                angle = (j-4)*math.tau/n - math.pi/2
+                fold = 1 + .027*math.cos(6*angle + k*.5)
+                pos = Vector(center) + fold*(Vector((0, s*a*math.cos(angle), 0))
+                                             + radial*b*math.sin(angle))
+                vert = cloth.verts.new(pos)
+                for group, weight in zip(groups.values(), weights):
+                    if weight:
+                        vert[deform][group] = weight
+                band.append(vert)
+            for j in range(n):
+                nxt = (j+1) % n
+                face = cloth.faces.new((edge[j], edge[nxt], band[nxt], band[j]))
+                face.smooth = True
+                for loop, u, v in zip(face.loops, (j, j+1, j+1, j), (k, k, k+1, k+1)):
+                    loop[uv].uv = (u/n, v/len(sections))
+            edge = band
+        cloth.faces.new(edge)
+        if s < 0:
+            for v in list(cloth.verts):
+                if not v.link_faces:
+                    cloth.verts.remove(v)
+            assert all(e.is_manifold for e in cloth.edges), "Open seam in Street tee"
+        cloth.to_mesh(tee.data)
+        cloth.free()
         rings("Arm", [
             (shoulder.lerp(elbow, .51), .064, .058, {upper: 1}),
             (elbow, .051, .050, {upper: .5, lower: .5}),
