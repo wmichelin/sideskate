@@ -38,7 +38,7 @@ choose **Controls** to see all eight keys.
 
 On touch, drag anywhere on the **left half** to steer or spin. Hold anywhere on the **right half** to charge Ollie. Lift to jump or swipe to flip. Repeat in the air to chain tricks. Hold through landing for a manual or over a rail to grind. Hold toward the next pipe **before takeoff** to transfer. A fresh drag in the air spins, even beside a reachable pipe.
 
-Swipe →, ↓ or ← for a kickflip, heelflip or double heelflip. The lower diagonals ↘ and ↙ give a 360 hardflip or 360 inward heel. Swipe ↖, ↑ or ↗ off flat ground or a rail for a frontside shove-it, impossible or backside shove-it. Hold those directions in the air to grab Melon, Nosegrab or Indy.
+Swipe →, ↓ or ← for a kickflip, heelflip or double heelflip. The lower diagonals ↘ and ↙ give a 360 hardflip or 360 inward heel. Quickly swipe ↖, ↑ or ↗ at takeoff, off a rail or in the air for a frontside shove-it, impossible or backside shove-it. Hold those directions in the air to grab Melon, Nosegrab or Indy.
 
 ## Levels
 

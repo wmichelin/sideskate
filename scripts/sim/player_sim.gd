@@ -512,6 +512,10 @@ func _try_ollie_jump() -> void:
 	if not ollie_just_released:
 		return
 	var frac := ollie_charge
+	# A flick can start and finish between ticks. Give it enough airtime
+	# for the catch, without boosting ordinary ollies or airborne releases.
+	if swipe_kind != TrickRun.NONE and (state.is_grounded() or state.is_grinding()):
+		frac = maxf(frac, 0.20)
 	var peak := ollie_charge_peak_height
 	ollie_charge = 0.0
 	ollie_charge_peak_height = 0.0
@@ -665,10 +669,6 @@ func manual_landing_distance() -> float:
 	if below.is_empty() or not _is_checkpoint_surface(below.surface_id):
 		return INF
 	return maxf(0.0, p.z - float(below.height))
-
-
-func on_flat_ground() -> bool:
-	return state != null and state.is_grounded() and _is_checkpoint_surface(state.surface_id)
 
 
 func _is_checkpoint_surface(surface_id: String) -> bool:

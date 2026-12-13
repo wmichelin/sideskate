@@ -7,7 +7,8 @@ const Pad := preload("res://scripts/touch_pad.gd")
 const JOYPAD_MOTION_DEADZONE := 0.25
 const GAMEPLAY_ACTIONS := [&"stick_left", &"stick_right", &"move_left", &"move_right", &"move_up", &"move_down",
 		&"ollie", &"flip", &"transfer", &"rotate_left", &"rotate_right"]
-const FLIP_SWIPE := 40.0
+const FLIP_SWIPE := 34.0
+const GRAB_HOLD_TICKS := 5
 const RAIL_SWIPE_TICKS := 12
 const NO_FINGER := -1
 const MOUSE := -2
@@ -32,7 +33,8 @@ var _trick_start := Vector2.ZERO
 var _swipe := TrickRun.NONE
 var grind_tweak := Vector2.ZERO
 var _rail_hold := false
-var _flat_charge := false
+var _upper_ticks := 0
+var _grab_started := false
 var _trick_position := Vector2.ZERO
 var _rail_positions: Array[Vector2] = []
 var _cancel_release := false
@@ -91,8 +93,13 @@ func _physics_process(_delta: float) -> void:
 	var airborne := sim.state.is_airborne()
 	_root.set_airborne(airborne)
 	var held := _trick_finger != NO_FINGER
-	if held and not sim.on_flat_ground():
-		_flat_charge = false
+	# A quick upward flick selects a trick. A sustained upper direction
+	# commits this contact to a grab, even if it continues into a manual.
+	if held and airborne and not _rail_hold:
+		if sim.tricks.grab != TrickRun.NONE:
+			_grab_started = true
+		elif not grab_ready():
+			_upper_ticks = _upper_ticks + 1 if TrickRun.grab_direction(grind_tweak) != TrickRun.NONE else 0
 	if held and sim.state.is_grinding():
 		_rail_hold = true
 		# A sustained tweak becomes the new swipe origin. Motion before
@@ -174,8 +181,6 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 		_trick_finger = index
 		_trick_start = pos
 		_trick_position = pos
-		var sim: PlayerSim = _player.get_sim() if _player != null else null
-		_flat_charge = sim == null or sim.on_flat_ground()
 		_root.show_at(_root.trick, pos)
 		_root.set_primary(_root.primary, true, 0.0)
 		_set_action(&"ollie", true)
@@ -215,6 +220,10 @@ static func _sector(offset: Vector2) -> int:
 	return posmod(roundi(Vector2.UP.angle_to(offset) / (TAU / 8.0)), 8)
 
 
+func grab_ready() -> bool:
+	return _upper_ticks >= GRAB_HOLD_TICKS
+
+
 func aimed_trick() -> int:
 	var sector := _root.sector
 	if sector < 0:
@@ -222,7 +231,7 @@ func aimed_trick() -> int:
 	if _rail_hold:
 		if not _player.is_grinding():
 			return TrickRun.NONE
-	elif sector in [7, 0, 1] and not _flat_charge:
+	elif _grab_started and sector in [7, 0, 1]:
 		return TrickRun.NONE
 	return TrickRun.TOUCH_FLIPS[sector]
 
@@ -244,7 +253,8 @@ func _release_trick() -> void:
 	grind_tweak = Vector2.ZERO
 	_rail_hold = false
 	_rail_positions.clear()
-	_flat_charge = false
+	_upper_ticks = 0
+	_grab_started = false
 	_root.trick.hide()
 	_trick_finger = NO_FINGER
 	_root.set_sector(-1)

@@ -41,7 +41,7 @@ static func touch_rows() -> Array:
 		["Left half", "Drag to steer or spin. Lift to coast."],
 		["Change lanes", "Drag up or down on the left."],
 		["Right half", "Hold to charge Ollie. Lift or swipe to pop."],
-		["Flat or rail   ↖ ↑ ↗", "FS shove-it / Impossible / BS shove-it"],
+		["Swipe ↖ ↑ ↗", "FS shove-it / Impossible / BS shove-it"],
 		["Hold ↖ ↑ ↗ in air", "Melon / Nosegrab / Indy"],
 		["Swipe → ↓ ←", "Kickflip / Heelflip / Double heelflip"],
 		["↘  /  ↙", "360 hardflip / 360 inward heel"],

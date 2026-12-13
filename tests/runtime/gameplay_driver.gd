@@ -1316,7 +1316,7 @@ func _grabs_story() -> void:
 			_touch("TrickButton", true, 1)
 		_hold_tweak(touch, axis)
 		await _ticks(18)
-		_check(label + ":hold", sim.tricks.grab == kind and sim.tricks.grab_ticks == 18
+		_check(label + ":hold", sim.tricks.grab == kind and sim.tricks.grab_ticks == 18 - (TouchControls.GRAB_HOLD_TICKS if touch else 0)
 				and sim.tricks.active == TrickRun.Kind.OLLIE, _snapshot())
 		_skater_pose(label, SkaterAnimationController.GRABS[kind])
 		await _capture(label, func(): return sim.tricks.grab == kind and sim.state.is_airborne())
@@ -1480,6 +1480,13 @@ func _swipe_story() -> void:
 		return
 	var sim := _sim()
 	await _ticks(12)
+	# Both touch edges can arrive between two physics ticks.
+	_touch("TrickButton", true, 1)
+	_touch("TrickButton", false, 1, Vector2.UP * 36)
+	await _ticks(1)
+	_check("swipe:instant_up", sim.state.is_airborne() and sim.tricks.active == TrickRun.Kind.IMPOSSIBLE, _snapshot())
+	await _until(func(): return sim.state.is_grounded(), 65)
+	_check("swipe:instant_caught", sim.tricks.landed == TrickRun.Kind.IMPOSSIBLE)
 	for sector in [7, 0, 1]:
 		var kind: int = TrickRun.TOUCH_FLIPS[sector]
 		var axis := Vector2.UP.rotated(sector * TAU / 8)
@@ -1526,6 +1533,21 @@ func _swipe_story() -> void:
 		_check(label + ":score", landed and sim.tricks.landed == second and sim.tricks.score == before + 400, _snapshot())
 		await _ticks(28)
 
+	for axis in [Vector2.UP, Vector2.DOWN]:
+		_touch("TrickButton", true, 1)
+		await _ticks(18)
+		_touch("TrickButton", false, 1)
+		await _ticks(7 if axis == Vector2.UP else 36)
+		_touch("TrickButton", true, 1)
+		_drag_to_button("TrickButton", 1, axis * 60)
+		await _ticks(TouchControls.GRAB_HOLD_TICKS if axis == Vector2.UP else 2)
+		_touch("TrickButton", false, 1, axis * 60)
+		await _ticks(1)
+		var kind := TrickRun.Kind.IMPOSSIBLE if axis == Vector2.UP else TrickRun.Kind.HEELFLIP
+		_check("swipe:air_flick_" + TrickRun.NAMES[kind], sim.tricks.active == kind
+				and sim.tricks.last_grab == TrickRun.NONE, _snapshot())
+		await _until(func(): return sim.state.is_grounded(), 65)
+		_check("swipe:air_catch_" + TrickRun.NAMES[kind], sim.tricks.landed == kind)
 	# Upper airborne holds remain grabs. Releasing one must not queue a flip.
 	_touch("TrickButton", true, 1)
 	await _ticks(24)

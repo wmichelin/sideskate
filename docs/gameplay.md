@@ -144,9 +144,9 @@ low-poly skater (`assets/characters/ssk_skater.glb`) on a red **nose** / blue
 charge crouch, successful ollie pop, airborne, landing and grind clips. The fall clip serves as a fallback for rigs without the crash joints.
 Holding Ollie lowers the rider into a crouch. A hold started in midair begins charging on the landing tick, including when mounting a rail. Release after landing for the next ollie.
 On touch, swipe anywhere on the right side, starting from a fresh
-contact each time. Aim from the initial touch and release at least 40 canvas units away. The eight sectors are
+contact each time. Aim from the initial touch and release at least 34 canvas units away. The eight sectors are
 45° wide. A tap in the air leaves the current trick alone.
-On flat ground, a deck or a grind, swipe ↖ for a frontside shove-it (150),
+On takeoff, on a grind or with a quick flick in the air, swipe ↖ for a frontside shove-it (150),
 ↑ for an impossible (300) or ↗ for a backside shove-it (150).
 The shove-its turn the board 180° in opposite directions. The impossible
 wraps it around the back foot. On rails, swipe from the held thumb position
@@ -161,8 +161,8 @@ and numpad use **1/2** for kickflip/heelflip, **3/4** for the doubles,
 Each tap enters the same input path as a swipe, independent of steering.
 
 A swipe or number key plays the flick and catch over at most 0.40 seconds. One early
-follow-up waits for the catch. A new airborne flip needs more than 0.16 s
-of estimated flight left. Air-out and fly-out share the chain. After a ramp peak or ride-off, the first swipe estimates remaining flight from the support below. The board
+follow-up waits for the catch. A new airborne flip needs more than 0.10 s
+of estimated flight left. A swipe off support gets at least 20% jump charge, even when the entire gesture fits between physics ticks. Air-out and fly-out share the chain. After a ramp peak or ride-off, the first swipe estimates remaining flight from the support below. The board
 uses the rider's baked footwork with trick-specific roll and yaw.
 The F key and gamepad keep the original full-arc timing. Flick the right
 stick sideways or press **F** or **Square** for a kickflip. A downward flick gives a double kickflip. Use up with F or Square for a tre flip.
@@ -265,7 +265,7 @@ On mobile, **Controls** in either menu lists the gestures.
 | Steer | Drag horizontally anywhere on the left. Lift or return to the starting point to coast. |
 | Change depth | Drag up for farther or down for nearer on the left. |
 | Ollie | Hold anywhere on the right to charge. Lift to jump. |
-| Flat or grind exit | Swipe ↖ for frontside shove-it, ↑ for impossible or ↗ for backside shove-it. |
+| Quick swipe | Swipe ↖ for frontside shove-it, ↑ for impossible or ↗ for backside shove-it. |
 | Flip | Swipe on the right at takeoff or in the air. → kickflip, ↓ heelflip, ← double heelflip, ↘ 360 hardflip, ↙ 360 inward heel. |
 | Grab | In the air, hold a right-thumb drag ↖ for Melon, ↑ for Nosegrab or ↗ for Indy. |
 | Spin | Drag horizontally on the left in the air. Lift or center to stop. |

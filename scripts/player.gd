@@ -202,10 +202,11 @@ func _physics_process(_delta: float) -> void:
 	var flip_down := Input.is_action_just_pressed("flip_down")
 	var sideways := Input.is_action_just_pressed("flip_left") or Input.is_action_just_pressed("flip_right")
 	var axis := Input.get_vector("flip_left", "flip_right", "flip_up", "flip_down", 0.0)
+	var grab := TrickRun.grab_direction(axis)
 	if _touch != null and _touch.grind_tweak != Vector2.ZERO:
 		axis = _touch.grind_tweak
+		grab = TrickRun.grab_direction(axis) if _touch.grab_ready() else TrickRun.NONE
 	var tweak := axis if ollie_down and (airborne or is_grinding()) else Vector2.ZERO
-	var grab := TrickRun.grab_direction(axis)
 	for i in KeyboardFlips.GRABS.size():
 		if Input.is_action_pressed(KeyboardFlips.GRABS[i]):
 			grab = i

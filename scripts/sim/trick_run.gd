@@ -15,11 +15,11 @@ const POINTS := [50, 100, 250, 300, 100, 300, 250, 250, 250, 150, 300, 150]
 const SWIPES := [Kind.KICKFLIP, Kind.TRE_FLIP, Kind.DOUBLE_KICKFLIP, Kind.HARD_FLIP_360,
 	Kind.HEELFLIP, Kind.INWARD_HEEL_360, Kind.DOUBLE_HEELFLIP, Kind.LASER_FLIP,
 	Kind.FS_SHOVE, Kind.IMPOSSIBLE, Kind.BS_SHOVE]
-# Clockwise from up. Only flat and rail takeoffs use the upper sectors.
+# Clockwise from up. Sustained upper directions in flight are grabs.
 const TOUCH_FLIPS := [Kind.IMPOSSIBLE, Kind.BS_SHOVE, Kind.KICKFLIP, Kind.HARD_FLIP_360,
 	Kind.HEELFLIP, Kind.INWARD_HEEL_360, Kind.DOUBLE_HEELFLIP, Kind.FS_SHOVE]
 const SWIPE_DURATION := 0.40
-const MIN_SWIPE_AIR := 0.16
+const MIN_SWIPE_AIR := 0.10
 const NONE := -1
 const MIN_SNAP_SPEED := 280.0
 const MIN_FLIP_TIME := 0.29
