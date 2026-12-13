@@ -65,7 +65,7 @@ Stick → wish. Per axis:
 
 **Fly-out / deck-out:** same unlock — clear X-lock, keep rising height, seed outward free-air X from climb/air speed, and **reset surface lean upright**. Stick must be outward to accept; after unlock X is ballistic. Cross-story walls gate the height window on the connected upper lip; outward stick stays with the source-pipe climb direction.
 
-**Air spin** uses the left/right arrows, left stick or touch strip while airborne, including during transfers. Center it or lift to stop spinning. Up/down still changes depth. Steering resumes on landing. To fly out with the stick, steer outward on the approach to the lip. Keyboard and shoulder buttons still spin with **Q** / **L1** (CCW) and **E** / **R1** (CW). Does not change `velocity.x`. Release freezes yaw; landing always freezes at contact. Live `facing` flips at odd *N×180°* from bout takeoff. Land within tunable window of nearest *N×180°* (debug **spin land°**, default 45°) or fall. A successful landing faces the rider along the roll immediately. The board finishes the nearest half-turn over **spin settle** (default 0.15s) and keeps that orientation. A 180 still scores a half-turn. Spin rate: debug **spin rate** (default 7.95 rad/s).
+**Air spin** uses the left/right arrows, left stick or touch strip while airborne, including during transfers. Center it or lift to stop spinning. Up/down still changes depth. Steering resumes on landing. To fly out with the stick, steer outward on the approach to the lip. Keyboard and shoulder buttons still spin with **Q** / **L1** (CCW) and **E** / **R1** (CW). Spin leaves `velocity.x` unchanged. Release freezes airborne yaw. On valid contact, every angle lands and the nearest half-turn scores. The rider and board pivot together to that angle, keeping a switch stance after an odd half-turn on flat ground. Gameplay facing follows the roll. The pivot carries rotation toward the target and eases to a stop. A 90° correction takes 0.32 seconds by default, with smaller corrections finishing sooner. A quick ollie carries any unfinished turn visually without adding to the new spin score.
 
 **Rail grind:** glyph `-` (along-X), represented by `SimState.Mode.GRINDING`.
 Hold **Ollie** (Space / Cross) again in the air to catch a nearby rail when no hang, transfer, fall or remount
@@ -180,7 +180,7 @@ Gated by autoload `DebugTools` (`OS.is_debug_build()` or export feature `debug_t
 |-------|------|
 | Head arrows | INPUT / MOMENTUM / ACTUAL |
 | Overlay | Zone / surface / next coping candidate |
-| TUNING sliders | Gravity, fly-out window, apex turn duration, depth-turn angle, spin rate, spin land°, spin settle, rail thick, spine/acid cast cells, ollie accel / charge ms / height / lip %, ollie charge bar, speeds, accel, brake, friction, cell size, camera |
+| TUNING sliders | Gravity, fly-out window, apex turn duration, depth-turn angle, spin rate, spin settle, rail thick, spine/acid cast cells, ollie accel / charge ms / height / lip %, ollie charge bar, speeds, accel, brake, friction, cell size, camera |
 | Cell / facing cast / edge lattice | Presentation-only highlight |
 
 Tunable sim values sync into `SimTolerances` / `PlayerSim` each physics tick. Cast-cell highlight distance is debug draw only (not a separate gameplay path).

@@ -83,8 +83,7 @@ around the first spine near the camera or the second along the fence.
 **Sunset Run** has a flat runway between two quarter pipes. Skate right and
 slightly toward the fence to find the gold rail. The starting lane stays clear
 for flips. Hold Space or Cross for a quarter second, release for an ollie, then
-tap 1 or Square during the rise. Hold ← or → to spin. Release to stop. Land within 45° of a
-half-turn to keep the points.
+tap 1 or Square during the rise. Hold ← or → to spin. Release to stop. Land at any angle. The rider and board pivot together to the nearest half-turn.
 
 On a quarter pipe, coast through the lip and swipe up on Flip during the rise to
 kickflip back into the pipe. For a fly-out, steer outward at the lip and

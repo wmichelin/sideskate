@@ -95,8 +95,8 @@ func cases() -> PackedStringArray:
 		"_transfer_acid_from_deck_air_preserves_along",
 		"_air_spin_hold_advances_yaw_keeps_vx",
 		"_air_spin_live_facing_flips_at_pi",
-		"_air_spin_land_near_pi_snaps_no_fall",
-		"_air_spin_land_near_half_pi_falls",
+		"_air_spin_land_near_pi_no_fall",
+		"_air_spin_all_angles_land",
 		"_air_spin_hold_through_land_uses_contact_angle",
 		"_air_spin_exact_180_faces_momentum",
 		"_rail_mount_air_hold_ollie",
@@ -7909,7 +7909,7 @@ func _air_spin_live_facing_flips_at_pi() -> bool:
 	return false
 
 
-func _air_spin_land_near_pi_snaps_no_fall() -> bool:
+func _air_spin_land_near_pi_no_fall() -> bool:
 	var sim := _air_spin_floor_setup()
 	if sim == null:
 		push_error("air spin land pi: setup")
@@ -7948,50 +7948,63 @@ func _air_spin_land_near_pi_snaps_no_fall() -> bool:
 	return false
 
 
-func _air_spin_land_near_half_pi_falls() -> bool:
-	var sim := _air_spin_floor_setup()
-	if sim == null:
-		push_error("air spin land 90: setup")
-		return false
-	var floor: SupportPatch = sim.model.patches[sim.state.air_launch_surface_id]
-	sim.state.spin_yaw = PI * 0.5
-	sim.state.velocity = Vector3(200.0, 0.0, -80.0)
-	sim.state.position.z = floor.height + 5.0
-	for _i in range(60):
+func _air_spin_all_angles_land() -> bool:
+	for degrees in [-539, -450, -360, -270, -180, -90, -20, 1, 45, 89, 90, 91, 179, 225, 270, 315, 359, 450, 620]:
+		var sim := _air_spin_floor_setup()
+		if sim == null:
+			return false
+		var floor: SupportPatch = sim.model.patches[sim.state.air_launch_surface_id]
+		var angle := deg_to_rad(float(degrees))
+		var target := roundf(angle / PI) * PI
+		sim.state.spin_yaw = angle
+		sim.state.velocity = Vector3(200.0, 0.0, -80.0)
+		sim.state.position.z = floor.height + 1.0
 		sim.set_input(Vector2.ZERO, false, false)
 		sim.tick()
-		if sim.state.falling:
-			return true
-	push_error(
-		"air spin land 90: expected fall mode=%s yaw=%.3f"
-		% [sim.state.mode, sim.state.spin_yaw]
-	)
-	return false
+		if not sim.state.is_grounded() or sim.state.falling or not is_equal_approx(sim.state.spin_yaw, angle):
+			push_error("Spin %d° must show the actual contact angle" % degrees)
+			return false
+		var remaining := absf(target - angle)
+		for tick in 40:
+			sim.tick()
+			if sim.state.falling or not is_equal_approx(sim.state.tangent_velocity.x, 200.0):
+				push_error("Spin %d° disturbed the roll" % degrees)
+				return false
+			if not sim.state.spin_settling and not sim.state.spin_pending_rebase:
+				break
+			var distance := absf(target - sim.state.spin_yaw)
+			if distance > remaining + 0.0001 or remaining - distance > 0.15:
+				push_error("Spin %d° reversed or jumped during the pivot" % degrees)
+				return false
+			remaining = distance
+		if remaining > 0.0001 or not is_zero_approx(sim.state.spin_yaw) or sim.state.spin_settling:
+			push_error("Spin %d° failed to settle" % degrees)
+			return false
+	return true
 
 
 func _air_spin_hold_through_land_uses_contact_angle() -> bool:
 	var sim := _air_spin_floor_setup()
 	if sim == null:
-		push_error("air spin hold land: setup")
 		return false
 	var floor: SupportPatch = sim.model.patches[sim.state.air_launch_surface_id]
-	# Start near a bad angle; hold through contact so classify uses contact yaw.
 	sim.state.spin_yaw = PI * 0.5 - deg_to_rad(5.0)
 	sim.state.velocity = Vector3(150.0, 0.0, -100.0)
-	sim.state.position.z = floor.height + 4.0
-	for _i in range(60):
-		sim.set_input(Vector2.ZERO, false, false, false, false, true, false)
+	sim.state.position.z = floor.height + 1.0
+	sim.set_input(Vector2.ZERO, false, false, false, false, true, false)
+	sim.tick()
+	if not sim.state.is_grounded() or sim.state.falling or not is_equal_approx(sim.state.spin_settle_to, PI):
+		push_error("Held spin must include the final airborne tick when choosing the pivot")
+		return false
+	var contact := sim.state.spin_yaw
+	sim.tick()
+	var step := sim.state.spin_yaw - contact
+	if absf(step - SimTolerances.SPIN_RATE * SimTolerances.FIXED_DT) > 0.015:
+		push_error("Held rotation lost its angular speed at touchdown")
+		return false
+	for tick in 30:
 		sim.tick()
-		if sim.state.falling:
-			return true
-		if sim.state.is_grounded() and not sim.state.falling:
-			push_error(
-				"air spin hold land: grounded without fall at yaw=%.3f"
-				% sim.state.spin_yaw
-			)
-			return false
-	push_error("air spin hold land: never fell")
-	return false
+	return not sim.state.falling and not sim.state.spin_settling and is_zero_approx(sim.state.spin_yaw)
 
 
 func _air_spin_exact_180_faces_momentum() -> bool:
@@ -8000,7 +8013,7 @@ func _air_spin_exact_180_faces_momentum() -> bool:
 		push_error("air spin back: setup")
 		return false
 	var floor: SupportPatch = sim.model.patches[sim.state.air_launch_surface_id]
-	# An exact 180 can rebase on the contact tick, without a settle interval.
+	# An exact 180 displays the full turn on contact and rebases on the next tick.
 	sim.state.spin_yaw = PI
 	sim.state.facing = "l"
 	sim.state.velocity = Vector3(300.0, 0.0, -80.0)
@@ -8009,7 +8022,7 @@ func _air_spin_exact_180_faces_momentum() -> bool:
 		sim.set_input(Vector2.ZERO, false, false)
 		sim.tick()
 		if sim.state.is_grounded():
-			if sim.state.falling or sim.state.facing != "r" or sim.state.visual_facing != "r" \
+			if sim.state.falling or sim.state.facing != "r" or not is_equal_approx(sim.state.spin_yaw, PI) \
 					or not is_equal_approx(sim.state.tangent_velocity.x, 300.0):
 				push_error("Exact 180 must face +X at touchdown and keep the roll speed")
 				return false

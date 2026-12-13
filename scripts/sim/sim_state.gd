@@ -82,11 +82,12 @@ var spin_takeoff_facing: String = "r"
 var spin_handoff: bool = false
 ## Legacy explicit board-snap latch retained in version-1 snapshots; landing leaves it off.
 var board_align_to_facing: bool = false
-## After spun land: lerp contact yaw → nearest N×π (board co-rotates).
+## Ease the contact angle to the scored half-turn.
 var spin_settling: bool = false
 var spin_settle_from: float = 0.0
 var spin_settle_to: float = 0.0
 var spin_settle_elapsed: float = 0.0
+var spin_settle_speed: float = 0.0
 ## After settle hits N×π: hold one tick so board sees it, then handoff-clear.
 var spin_pending_rebase: bool = false
 ## Signed roll speed at spin contact, before any subsequent ground steering.
@@ -206,13 +207,14 @@ func cancel_spin_land_settle() -> void:
 	_clear_spin_land_settle()
 
 
-## After successful land classify: lerp contact → nearest N×π (co-rotate board).
+## Preserve the signed contact angle, including full rotations.
 ## Without roll momentum, keep the completed turn.
-func begin_spin_land_settle(nearest: float, momentum_x: float) -> void:
+func begin_spin_land_settle(nearest: float, momentum_x: float, rate := 0.0) -> void:
 	spin_settle_from = spin_yaw
 	spin_settle_to = nearest
 	spin_settle_elapsed = 0.0
 	spin_land_momentum_x = momentum_x
+	spin_settle_speed = rate if (nearest - spin_yaw) * rate > 0.0 else 0.0
 	facing = facing_after_half_turns(spin_takeoff_facing, roundi(nearest / PI))
 	visual_facing = spin_takeoff_facing
 	facing_yaw = 0.0
@@ -226,13 +228,19 @@ func begin_spin_land_settle(nearest: float, momentum_x: float) -> void:
 ## Advance land settle / deferred rebase. Call every physics tick while alive.
 func step_spin_land_settle(delta: float) -> void:
 	if spin_settling:
-		var dur := maxf(SimTolerances.SPIN_LAND_SETTLE, 0.0)
+		var arc := spin_settle_to - spin_settle_from
+		# Give larger pivots more time. Small corrections stay quick and soft.
+		var dur := SimTolerances.SPIN_LAND_SETTLE * lerpf(0.32, 1.0, absf(arc) / (0.5 * PI))
 		spin_settle_elapsed += maxf(delta, 0.0)
 		if dur <= 0.0001:
 			spin_yaw = spin_settle_to
 		else:
 			var t := clampf(spin_settle_elapsed / dur, 0.0, 1.0)
-			spin_yaw = lerpf(spin_settle_from, spin_settle_to, t)
+			# Cubic Hermite with zero exit velocity. Cap the entry tangent
+			# for tiny corrections to avoid overshooting the target.
+			var slope := clampf(spin_settle_speed * dur / arc, 0.0, 2.0)
+			var weight := smoothstep(0.0, 1.0, t) + slope * t * (1.0 - t) * (1.0 - t)
+			spin_yaw = lerpf(spin_settle_from, spin_settle_to, weight)
 			if t < 1.0 - 0.0001:
 				return
 			spin_yaw = spin_settle_to
@@ -242,6 +250,7 @@ func step_spin_land_settle(delta: float) -> void:
 		return
 	if spin_pending_rebase:
 		spin_pending_rebase = false
+		spin_settle_speed = 0.0
 		commit_spin_land_snap()
 
 
@@ -264,6 +273,7 @@ func _clear_spin_land_settle() -> void:
 	spin_settle_elapsed = 0.0
 	spin_pending_rebase = false
 	spin_land_momentum_x = 0.0
+	spin_settle_speed = 0.0
 
 
 ## Facing after `n` half-turns (π) from takeoff. Odd n flips l↔r.
@@ -364,6 +374,7 @@ const SNAPSHOT_FIELDS := [
 	"spin_settle_from",
 	"spin_settle_to",
 	"spin_settle_elapsed",
+	"spin_settle_speed",
 	"spin_pending_rebase",
 	"spin_land_momentum_x",
 	"grind_rail_id",

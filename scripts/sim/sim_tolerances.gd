@@ -39,11 +39,10 @@ static var GRAVITY: float = -1900.0
 static var APEX_FACING_DELAY: float = 0.05
 ## Air spin yaw rate while rotate left/right held (rad/s).
 static var SPIN_RATE: float = 7.95
-## Half-width around nearest N×π for a successful spin land (radians).
+## Legacy recording field. Spin angle no longer rejects a landing.
 static var LAND_SPIN_WINDOW: float = deg_to_rad(45.0)
-## After a successful spun land, lerp contact yaw → nearest N×π (0 = snap).
-## Board co-rotates; then one-frame rebase clears spin without unwinding.
-static var SPIN_LAND_SETTLE: float = 0.15
+## Seconds to settle a 90° ground pivot. Smaller corrections finish sooner.
+static var SPIN_LAND_SETTLE: float = 0.32
 ## Rail top above layer.height (fixed; thickness is the tunable).
 const RAIL_OFFSET: float = 56.0
 ## Vertical bar thickness (logical); debug slider syncs this.

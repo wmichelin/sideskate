@@ -36,10 +36,8 @@ const BODY_CYLINDER_H_M := 0.22
 @export var acid_coping_cells: int = SimTolerances.DEFAULT_ACID_COPING_CELLS
 ## Air spin yaw rate while Q/E held (rad/s).
 @export_range(0.1, 12.0, 0.05) var spin_rate: float = 7.95
-## Half-width around N×180° for a successful spin land (degrees).
-@export_range(1.0, 90.0, 0.5) var land_spin_window_deg: float = 45.0
-## After a spun land, seconds to lerp contact yaw → nearest N×180° (0 = snap).
-@export_range(0.0, 1.0, 0.01) var spin_land_settle: float = 0.15
+## Seconds for the largest (90°) landing pivot.
+@export_range(0.0, 1.0, 0.01) var spin_land_settle: float = 0.32
 ## Vertical thickness of grind rails (logical units).
 @export_range(1.0, 24.0, 0.5) var rail_thickness: float = 4.0
 @export_range(0.0, 5.0, 0.01) var fall_anim_duration: float = 0.15
@@ -82,6 +80,7 @@ var _upright_tilt_elapsed: float = 0.0
 var _board_yaw := BoardYawTracker.new()
 var _was_falling_board: bool = false
 var _board_force_snap: bool = false
+var _riding_switch := false
 
 
 func _ready() -> void:
@@ -234,7 +233,6 @@ func _sync_tuning_to_sim() -> void:
 	SimTolerances.FACING_COPING_CELLS = facing_coping_cells
 	SimTolerances.ACID_COPING_CELLS = acid_coping_cells
 	SimTolerances.SPIN_RATE = spin_rate
-	SimTolerances.LAND_SPIN_WINDOW = deg_to_rad(land_spin_window_deg)
 	SimTolerances.SPIN_LAND_SETTLE = spin_land_settle
 	SimTolerances.RAIL_THICKNESS = rail_thickness
 
@@ -418,6 +416,17 @@ func _capture_pose_snapshots() -> void:
 			force_snap = true
 			yaw_rebase = true
 			_sim.state.board_align_to_facing = false
+	# Gameplay facing follows momentum. Keep the rider on the same side of
+	# the board across the pivot, even when a 180 lands riding switch.
+	if force_snap or not _pose_snap_ready:
+		_riding_switch = false
+	elif spin_handoff:
+		_riding_switch = _pose_curr.facing_h * cos(_pose_curr.facing_yaw) * facing < 0.0
+	if _riding_switch:
+		facing = -facing
+	if _pose_snap_ready and not force_snap and _sim != null and _sim.state != null \
+			and (_sim.state.spin_settling or _sim.state.spin_pending_rebase):
+		facing = _pose_curr.facing_h
 	_was_falling_board = falling
 	var next = _LogicalPose.new()
 	next.copy_from_depth(depth, facing, 0)
@@ -427,6 +436,8 @@ func _capture_pose_snapshots() -> void:
 	next.board_yaw = _board_yaw.tick(
 		facing, facing_yaw - spin_yaw, force_snap or not _pose_snap_ready, spin_handoff, spin_yaw
 	)
+	next.board_yaw += _board_yaw.pivot_offset
+	next.facing_yaw += _board_yaw.pivot_offset
 	next.yaw_rebase = yaw_rebase
 	_board_force_snap = false
 	if _pose_curr == null:

@@ -16,8 +16,6 @@ extends CanvasLayer
 @export var apex_facing_delay_max: float = 0.5
 @export var spin_rate_min: float = 0.5
 @export var spin_rate_max: float = 12.0
-@export var land_spin_window_min: float = 1.0
-@export var land_spin_window_max: float = 90.0
 @export var spin_land_settle_min: float = 0.0
 @export var spin_land_settle_max: float = 1.0
 @export var rail_thickness_min: float = 1.0
@@ -135,7 +133,6 @@ var _apex_facing_value: Label
 var _transfer_hold_value: Label
 var _depth_turn_value: Label
 var _spin_rate_value: Label
-var _land_spin_window_value: Label
 var _spin_land_settle_value: Label
 var _rail_thickness_value: Label
 
@@ -187,7 +184,6 @@ func _ready() -> void:
 	_setup_transfer_hold_delay_slider()
 	_setup_depth_turn_slider()
 	_setup_spin_rate_slider()
-	_setup_land_spin_window_slider()
 	_setup_spin_land_settle_slider()
 	_setup_rail_thickness_slider()
 	_bind_float_slider(_ollie_slider, ollie_accel_min, ollie_accel_max, 10.0, _player, "ollie_accel", 650.0, _on_ollie_accel_changed, _refresh_ollie_label)
@@ -566,40 +562,15 @@ func _setup_spin_rate_slider() -> void:
 	row["slider"].focus_mode = Control.FOCUS_NONE
 
 
-func _setup_land_spin_window_slider() -> void:
-	if _body == null:
-		return
-	if _body.get_node_or_null("LandSpinWindowRow") != null:
-		return
-	var insert_at := 0
-	var spin_row := _body.get_node_or_null("SpinRateRow")
-	if spin_row != null:
-		insert_at = spin_row.get_index() + 1
-	var row := _make_slider_row("LandSpinWindowRow", "spin land°", insert_at)
-	_land_spin_window_value = row["value"]
-	_bind_float_slider(
-		row["slider"],
-		land_spin_window_min,
-		land_spin_window_max,
-		0.5,
-		_player,
-		"land_spin_window_deg",
-		45.0,
-		_on_land_spin_window_changed,
-		_refresh_land_spin_window_label
-	)
-	row["slider"].focus_mode = Control.FOCUS_NONE
-
-
 func _setup_spin_land_settle_slider() -> void:
 	if _body == null:
 		return
 	if _body.get_node_or_null("SpinLandSettleRow") != null:
 		return
 	var insert_at := 0
-	var win_row := _body.get_node_or_null("LandSpinWindowRow")
-	if win_row != null:
-		insert_at = win_row.get_index() + 1
+	var spin_row := _body.get_node_or_null("SpinRateRow")
+	if spin_row != null:
+		insert_at = spin_row.get_index() + 1
 	var row := _make_slider_row("SpinLandSettleRow", "spin settle", insert_at)
 	_spin_land_settle_value = row["value"]
 	_bind_float_slider(
@@ -609,7 +580,7 @@ func _setup_spin_land_settle_slider() -> void:
 		0.01,
 		_player,
 		"spin_land_settle",
-		0.15,
+		0.32,
 		_on_spin_land_settle_changed,
 		_refresh_spin_land_settle_label
 	)
@@ -962,17 +933,6 @@ func _on_spin_rate_changed(v: float) -> void:
 func _refresh_spin_rate_label(v: float) -> void:
 	if _spin_rate_value != null:
 		_spin_rate_value.text = "%.2f rad/s" % v
-
-
-func _on_land_spin_window_changed(v: float) -> void:
-	if _player != null:
-		_player.set("land_spin_window_deg", v)
-	_refresh_land_spin_window_label(v)
-
-
-func _refresh_land_spin_window_label(v: float) -> void:
-	if _land_spin_window_value != null:
-		_land_spin_window_value.text = "%.0f°" % v
 
 
 func _on_spin_land_settle_changed(v: float) -> void:

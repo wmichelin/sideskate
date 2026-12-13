@@ -252,6 +252,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	var previous_surface_id := state.surface_id
 	var previous_x := state.position.x
 	var previous_yaw := state.spin_yaw
+	var pivot_started := state.spin_settling or state.spin_pending_rebase
 	var rail_distance := 0.0
 	var started_supported := state.is_grounded() or state.is_grinding()
 	var pop_from_support := false
@@ -321,7 +322,8 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		if not state.is_grinding():
 			air.step(state, wish, delta, max_speed, max_speed_z)
 	var contact_yaw := previous_yaw if state.is_grinding() else state.spin_yaw
-	if not falling and not state.falling:
+	# Show the true contact angle for one tick before advancing the pivot.
+	if pivot_started and not falling and not state.falling:
 		state.step_spin_land_settle(delta)
 	if state.request_fall:
 		state.request_fall = false
@@ -783,7 +785,7 @@ const FINITE_STATE_FIELDS := [
 	"fall_elapsed", "fall_start_vx", "fall_start_vy", "fall_lean_sign",
 	"fall_support_point", "fall_support_normal", "fall_impact_point", "fall_impact_normal",
 	"spin_yaw", "facing_yaw", "spin_settle_from", "spin_settle_to",
-	"spin_settle_elapsed", "spin_land_momentum_x", "grind_along", "grind_balance",
+	"spin_settle_elapsed", "spin_settle_speed", "spin_land_momentum_x", "grind_along", "grind_balance",
 	"grind_remount_cooldown",
 ]
 
@@ -1058,6 +1060,8 @@ static func snapshot_hash(snapshot: Dictionary) -> String:
 	for key in SimState.PRESENTATION_LATCHES:
 		identity.state.erase(key)
 	identity.state.erase("last_reject")
+	if identity.state.get("spin_settle_speed") == 0.0:
+		identity.state.erase("spin_settle_speed")
 	identity.sim.erase("ollie_just_popped")
 	# Preserve v2 hashes when the flip direction is implied by movement.
 	var input: Dictionary = identity.input
@@ -1087,6 +1091,7 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	var checked := snapshot.duplicate(true)
 	if not checked.get("state") is Dictionary:
 		return false
+	checked.state.get_or_add("spin_settle_speed", 0.0)
 	var plan: Variant = checked.state.get("maneuver")
 	if plan != null and (not plan is Dictionary \
 			or not SimSnapshot.same_shape(plan, ManeuverPlan.new().to_dict()) \

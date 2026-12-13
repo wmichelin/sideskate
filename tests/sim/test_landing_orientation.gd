@@ -4,12 +4,12 @@ const PLAYER := preload("res://scripts/player.gd")
 
 
 func cases() -> Array:
-	return ["momentum_coast", "pipe_return", "stationary_spin", "ground_roll_reversal", "spun_landing_continuity"]
+	return ["momentum_coast", "pipe_return", "stationary_spin", "ground_roll_reversal", "quick_relaunch", "spun_landing_continuity"]
 
 
 func run() -> bool:
 	return (momentum_coast() and pipe_return() and stationary_spin()
-			and ground_roll_reversal() and spun_landing_continuity())
+			and ground_roll_reversal() and quick_relaunch() and spun_landing_continuity())
 
 
 func _check(ok: bool, reason: String) -> bool:
@@ -150,10 +150,32 @@ func ground_roll_reversal() -> bool:
 	return true
 
 
+func quick_relaunch() -> bool:
+	var player = _fixture("r")
+	var sim: PlayerSim = player._sim
+	sim.state.position.z = 2.0
+	sim.state.velocity = Vector3(300, 0, -150)
+	sim.state.spin_yaw = deg_to_rad(112.0)
+	var before := _capture(player)
+	for tick in 40:
+		sim.set_input(Vector2.ZERO, false, false, tick < 4, tick == 4)
+		sim.tick()
+		var after := _capture(player)
+		if not _check((tick != 4 or sim.state.is_airborne())
+				and absf(angle_difference(before.x, after.x)) < 0.16
+				and absf(angle_difference(after.x + PI, after.y)) < 0.001,
+				"Immediate ollie must carry the unfinished pivot without separating the board"):
+			_dispose(player)
+			return false
+		before = after
+	_dispose(player)
+	return _check(absf(angle_difference(before.x, PI)) < 0.001, "Quick ollie must finish the pivot")
+
+
 func spun_landing_continuity() -> bool:
 	for side in ["l", "r"]:
 		for turns in [-2, -1, 1, 2]:
-			for residual in [-0.15, 0.15]:
+			for residual in [-1.35, -0.15, 0.15, 1.35]:
 				var player = _fixture(side)
 				var sim: PlayerSim = player._sim
 				var speed := 300.0 if side == "r" else -300.0
@@ -181,15 +203,16 @@ func spun_landing_continuity() -> bool:
 					var current := _capture(player)
 					if not _check(sim.state.is_grounded() and not sim.state.falling
 							and sim.state.facing == side
-							and absf(angle_difference(start.x, current.x)) < 0.3
+							and absf(angle_difference(previous.x, current.x)) < 0.15
+							and absf(angle_difference(current.x - start.x, current.y - start.y)) < 0.001
 							and absf(angle_difference(previous.y, current.y)) < 0.15,
-							"Rider must face momentum while board settles continuously: %s turns %s tick %s" % [side, turns, tick]):
+							"Rider and board must complete the pivot together: %s turns %s tick %s" % [side, turns, tick]):
 						_dispose(player)
 						return false
 					previous = current
-				if not _check(absf(angle_difference(start.x, previous.x)) < 0.01
+				if not _check(absf(angle_difference(start.x + turns * PI, previous.x)) < 0.01
 						and absf(angle_difference(board_target, previous.y)) < 0.01,
-						"Rider must face the roll and board must keep the completed spin"):
+						"Rider and board must keep the completed spin"):
 					_dispose(player)
 					return false
 				_dispose(player)

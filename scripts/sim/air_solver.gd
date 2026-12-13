@@ -57,24 +57,17 @@ func _step_air_spin(state: SimState, delta: float) -> void:
 		# until rebase, otherwise crossing PI rotates the rider a second time.
 
 
-## Land / seat spin gate. Returns false if fall requested (caller should stop mount work).
-## Use the mounted roll speed, or zero at an airborne transfer destination.
-func resolve_land_spin(state: SimState, momentum_x: float) -> bool:
+## Valid contact always lands. Carry angular speed only toward the scored
+## half-turn, so overshooting it does not start another rotation.
+func resolve_land_spin(state: SimState, momentum_x: float) -> void:
 	if state == null or not state.alive:
-		return false
-	# A transfer can already be settling when its destination pipe mounts.
+		return
 	if absf(state.spin_yaw) < 0.0001 or state.spin_settling or state.spin_pending_rebase:
 		state.face_momentum(momentum_x)
-		return true
-	var nearest := roundf(state.spin_yaw / PI) * PI
-	var err := absf(state.spin_yaw - nearest)
-	# Wrap: treat angles near ±π equivalent distance (already nearest Nπ).
-	if err > SimTolerances.LAND_SPIN_WINDOW:
-		state.request_fall = true
-		return false
-	# Lerp contact → exact N×π (board co-rotates); deferred handoff rebase keeps the 180.
-	state.begin_spin_land_settle(nearest, momentum_x)
-	return true
+		return
+	var target := roundf(state.spin_yaw / PI) * PI
+	var rate := (int(rotate_left) - int(rotate_right)) * SimTolerances.SPIN_RATE
+	state.begin_spin_land_settle(target, momentum_x, rate)
 
 
 func _slope_along_from_world_vx(surf, world_vx: float) -> float:
@@ -2199,7 +2192,7 @@ func _anchor_transfer_dest_hang(state: SimState, plan: ManeuverPlan) -> bool:
 		if state.facing == into:
 			state.hang_apex_facing_done = true
 	state.note_air_height(state.position.z)
-	# Transfer dest seat: same spin land gate (still airborne hang).
+	# Start the same pivot at the transfer destination.
 	resolve_land_spin(state, 0.0)
 	return true
 

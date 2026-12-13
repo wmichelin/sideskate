@@ -6,10 +6,16 @@ var yaw: float = 0.0
 var _prev_apex_yaw: float = 0.0
 var _prev_spin_yaw: float = 0.0
 var _inited: bool = false
+# A new jump can start before the previous ground pivot finishes.
+var _carry := 0.0
+var _carry_time := 0.0
+var pivot_offset := 0.0
 
 
 func snap_to_facing(facing_h: float) -> void:
 	yaw = PI if facing_h >= 0.0 else 0.0
+	_carry = 0.0
+	pivot_offset = 0.0
 	_inited = true
 
 
@@ -25,8 +31,21 @@ func tick(
 		var apex_handoff := absf(absf(_prev_apex_yaw) - PI) < 0.01 and absf(apex_yaw) < 0.01
 		if not apex_handoff:
 			yaw += angle_difference(_prev_apex_yaw, apex_yaw)
-		if not spin_handoff:
+		if spin_handoff:
+			# Rebase at the exact half-turn. Ease any unfinished angle out
+			# on both meshes without crediting it toward the new jump.
+			var residual := _prev_spin_yaw - roundf(_prev_spin_yaw / PI) * PI
+			yaw += spin_yaw - residual
+			_carry = pivot_offset + residual
+			_carry_time = 0.0
+		else:
 			yaw += angle_difference(_prev_spin_yaw, spin_yaw)
+		if not is_zero_approx(_carry):
+			_carry_time += SimTolerances.FIXED_DT
+			pivot_offset = _carry * (1.0 - smoothstep(0.0, 0.30, _carry_time))
+			if is_zero_approx(pivot_offset):
+				_carry = 0.0
+				pivot_offset = 0.0
 	_prev_apex_yaw = apex_yaw
 	_prev_spin_yaw = spin_yaw
 	return yaw
