@@ -603,16 +603,16 @@ if STREET:
         return obj
 
     garment("Oversized tee", [
-        ((0, 0, .807), .240, .179, pelvis),
-        ((0, 0, .817), .241, .180, pelvis),
+        ((0, 0, .789), .236, .176, pelvis),
+        ((0, 0, .799), .237, .177, pelvis),
         ((0, 0, .843), .236, .177, pelvis),
         ((0, 0, .876), .227, .167, pelvis),
         ((0, 0, .914), .222, .159, {"pelvis": .72, "spine": .28}),
         ((0, 0, .959), .212, .149, {"pelvis": .4, "spine": .6}),
         ((0, 0, .999), .218, .154, spine),
         ((0, 0, 1.076), .209, .143, spine),
-        ((0, 0, 1.150), .225, .146, {"spine": .35, "chest": .65}),
-        ((0, 0, 1.240), .224, .136, chest),
+        ((0, 0, 1.150), .234, .146, {"spine": .35, "chest": .65}),
+        ((0, 0, 1.240), .233, .136, chest),
         ((0, 0, 1.297), .217, .119, chest),
         ((0, 0, 1.339), .171, .094, chest),
         ((0, 0, 1.365), .094, .081, chest),
@@ -635,7 +635,10 @@ if STREET:
                 blend = min(1, (z-.69)/.095)
                 weights = {thigh: 1-blend, "pelvis": blend} if blend < 1 else pelvis
             center = (sign*(.144-.049*z), -.033*math.sin(3.9*(z-.1)), z)
-            rows.append((center, width, width*1.12, weights))
+            # Preserve the folds at the cuff while keeping daylight between
+            # the legs. The thigh meets the seat at its original width.
+            width *= .797 + .16 * max(0, min(1, (z-.52)/.25))
+            rows.append((center, width, width*1.08, weights))
         garment("Jeans", rows, M["pants"])
     rings("Nose bridge", [((0, -.128, 1.468), .020, .019, head),
                           ((0, -.138, 1.484), .018, .020, head),
@@ -926,18 +929,30 @@ def street_stance(depth, sway, pitch, swing, twist, shift, arms, slide):
         # The lead arm opens first. Let the rear arm trail the shoulders,
         # then follow through as the knees compress on impact.
         reach = min(1, lift*1.58)
+        pop = rig.animation_data.action.name == "ollie_pop"
+        snap = min(1, pitch / .69) if pop else 0
         lateral = (.092 if lead else .16) + (.29 if lead else .225)*reach
         forward = (-.102 if lead else -.029) + sway*sign + .115*loaded - .075*swing
         down = -.405 + .39*reach + (.042 if lead else -.044)*swing
+        # During a pop the leading elbow rises first. Delay wrist extension
+        # until the board has pitched, then let the rear arm sweep past.
+        if pop:
+            lateral -= snap * (.047 if lead else .064)
+            upstroke = max(0, swing)
+            forward += snap * ((.13 - .24 * upstroke) if lead else (.22*upstroke - .09))
+            down += snap * ((.225*upstroke - .071) if lead else (.12*upstroke - .083))
         delta = Vector((sign*lateral, forward, down))
         delta *= min(1, .444/delta.length)
         wrist = "CTRL_hand." + side
         offset(wrist, shoulder + delta - bone_specs[wrist][0])
         pole = "CTRL_elbow." + side
         hint = Vector((sign * .20, .38 - reach*.20, -.17 - reach*.28))
+        if pop:
+            hint.z += snap * (.38 if lead else .25)
+            hint.y += snap * .12
         offset(pole, shoulder + hint - bone_specs[pole][0])
         bpy.context.view_layer.update()
-        relax_wrist(side, .21 + .11*reach)
+        relax_wrist(side, .21 + .11*reach + snap*(.22 if lead else .32))
 
 
 def insert_pose(frame):
@@ -1233,6 +1248,9 @@ for name in (*(["street_idle"] if STREET else []), *GRABS, "ride_idle", "ollie_c
                 (9,  .42,  (.49, .39), .35,  .57,  .085,  .054, .092),
                 (11, .43,  (.42, .25), .17,  .40,  .065,  .060, .049),
                 (13, .42,  (.46, .22), 0,    .35,  .050,  .045, 0)):
+            if STREET:
+                arms = {2: (.055, .01), 3: (.23, .05), 4: (.51, .12),
+                        5: (.69, .27), 7: (.68, .54), 9: (.55, .53), 11: (.46, .31)}.get(frame, arms)
             pose_ride(depth, pitch=pitch, swing=swing, twist=twist, shift=shift, arm_lift=arms,
                       front_slide=slide)
             insert_pose(frame)
