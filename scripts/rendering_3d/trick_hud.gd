@@ -53,7 +53,7 @@ func _physics_process(delta: float) -> void:
 		return
 	visible = true
 	var mobile := touch.is_overlay_active()
-	var can_flip := run.can_swipe(sim.state.velocity.z) if mobile else run.can_flip(sim.state.velocity.z)
+	var can_flip := run.can_swipe(sim.state, sim.query) if mobile else run.can_flip(sim.state.velocity.z)
 	if sim.ollie_charge > 0.0 or can_flip or (active and run.progress == 0.0):
 		_feedback = 0.0
 	if mobile and touch.aimed_trick() != TrickRun.NONE:
@@ -67,13 +67,13 @@ func _physics_process(delta: float) -> void:
 		_feedback = 0.45
 	elif _feedback <= 0.0 or (active and run.active != TrickRun.Kind.OLLIE):
 		var flip := "Swipe up" if mobile else ("Square" if GameSession.using_gamepad else "F")
-		if active or run.launch_speed > 0.0:
+		if active or run.launch_speed > 0.0 or can_flip:
 			var hint := "   ·   %s to kickflip" % flip if can_flip else ""
 			if mobile and active and run.active > TrickRun.Kind.OLLIE:
 				hint = "   ·   Swipe again" if can_flip else ""
 				if run.chain.size() > 1:
 					hint = "   ·   %d tricks" % run.chain.size()
-			var launch := "Air-out" if sim.state.is_hanging() else "Fly-out"
+			var launch := "Air-out" if sim.state.is_hanging() else "Air"
 			_show((TrickRun.NAMES[run.active] if active else launch) + hint, UiChrome.GOLD)
 		elif mobile:
 			if sim.state.is_airborne():

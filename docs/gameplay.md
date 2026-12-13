@@ -125,7 +125,7 @@ touch and release at least 40 canvas units away. The eight sectors are
 
 A swipe plays the flick and catch over at most 0.40 seconds. One early
 follow-up waits for the catch. A new airborne flip needs more than 0.16 s
-of estimated flight left. Air-out and fly-out share the chain. The board
+of estimated flight left. Air-out and fly-out share the chain. After a ramp peak or ride-off, the first swipe estimates remaining flight from the support below. The board
 uses the rider's baked footwork with trick-specific roll and yaw.
 Keyboard and gamepad keep the original full-arc timing. Flick the right
 stick sideways or press **F** or **Square** for a kickflip. Up selects a tre

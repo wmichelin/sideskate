@@ -86,7 +86,7 @@ func _physics_process(_delta: float) -> void:
 	var airborne := sim.state.is_airborne()
 	_root.set_airborne(airborne)
 	var held := _trick_finger != NO_FINGER
-	var flip := _lesson in [Lesson.NONE, Lesson.WARM_UP] and airborne and sim.tricks.can_swipe(sim.state.velocity.z)
+	var flip := _root.swipes_enabled and sim.tricks.can_swipe(sim.state, sim.query)
 	_root.set_primary(&"flip" if flip else &"ollie", held, sim.ollie_charge if held else 0.0)
 	if _catch_finger == NO_FINGER and _lesson == Lesson.NONE:
 		var action := _catch_action(sim)

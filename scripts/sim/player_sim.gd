@@ -322,7 +322,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	# Refresh charge peak after surface changes this tick (floor→pipe mount).
 	_refresh_ollie_charge_peak()
 	_apply_lava_kill()
-	tricks.observe(state, pop_from_support, contact_yaw, flip_just, flip_direction, plan, swipe_kind)
+	tricks.observe(state, pop_from_support, contact_yaw, flip_just, flip_direction, plan, swipe_kind, query)
 	flip_just = false
 	flip_direction = 0.0
 	swipe_kind = TrickRun.NONE

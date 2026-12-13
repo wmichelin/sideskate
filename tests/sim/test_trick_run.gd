@@ -4,7 +4,7 @@ const FLAT := "res://tests/levels/runtime/flat.ssk"
 
 
 func cases() -> Array:
-	return ["swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
+	return ["ramp_swipe", "swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
 		"pipe_kickflip", "pipe_fly_out", "pipe_ollie", "charged_pipe_flip", "pipe_no_flip", "pipe_transfer"]
 
 
@@ -72,6 +72,26 @@ func airborne_input_and_replay() -> bool:
 func _swipe(sim: PlayerSim, kind: int, pop := false) -> void:
 	sim.set_input(Vector2.ZERO, false, false, false, pop, false, false, false, false, NAN, kind)
 	sim.tick()
+
+
+func ramp_swipe() -> bool:
+	var sim := PlayerSim.new()
+	sim.setup_from_text(FileAccess.get_file_as_string("res://tests/levels/runtime/ramp.ssk"))
+	for i in 180:
+		sim.set_input(Vector2.RIGHT, false, false)
+		sim.tick()
+		if sim.state.is_airborne():
+			break
+	if not sim.tricks.can_swipe(sim.state, sim.query) or sim.tricks.active != TrickRun.NONE:
+		return false
+	var plain := PlayerSim.new()
+	plain.setup_from_model(sim.model)
+	if not plain.restore_snapshot(sim.gameplay_snapshot()):
+		return false
+	_swipe(sim, TrickRun.Kind.LASER_FLIP)
+	plain.set_input(Vector2.ZERO, false, false)
+	plain.tick()
+	return sim.tricks.active == TrickRun.Kind.LASER_FLIP and sim.state.state_hash() == plain.state.state_hash()
 
 
 func swipe_chains() -> bool:
