@@ -24,6 +24,10 @@ static func rows() -> Array:
 		["Q / L1 · E / R1", "Spin left / right"],
 		["Hold Space / Cross on landing", "Coast in manual. Slopes add a revert."],
 		["Hold Space / Cross in air", "Grind a rail. Release to ollie off."],
+		["Hold right stick ↑ / ↓", "Nosegrind / 5-0"],
+		["Hold ↖ / ↗", "Crook / Overcrook"],
+		["Hold ↙ / ↘", "Smith / Feeble"],
+		["Land sideways on rail", "Boardslide"],
 		["Esc / Options", "Pause / back"],
 		["Cross (×) / Circle (○)", "Confirm / cancel in menus"],
 	])
@@ -45,5 +49,9 @@ static func touch_rows() -> Array:
 		["Deck out", "Hold out with no pipe to cross to."],
 		["Manual", "Hold Ollie on landing to coast in a manual."],
 		["Grind", "Hold Ollie again in the air. Lift to jump off."],
+		["Hold right drag ↑ / ↓", "Nosegrind / 5-0"],
+		["Hold ↖ / ↗", "Crook / Overcrook"],
+		["Hold ↙ / ↘", "Smith / Feeble"],
+		["Land sideways on rail", "Boardslide"],
 		["Transfer", "Hold toward the next pipe before takeoff."],
 	]

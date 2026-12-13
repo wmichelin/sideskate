@@ -4,7 +4,7 @@ const FLAT := "res://tests/levels/runtime/flat.ssk"
 
 
 func cases() -> Array:
-	return ["manual_chain", "manual_coast", "revert_manual", "rail_combo", "transfer_bonus", "ramp_swipe", "swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
+	return ["manual_chain", "manual_coast", "revert_manual", "rail_combo", "rail_angles", "rail_tweaks", "transfer_bonus", "ramp_swipe", "swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
 		"pipe_kickflip", "pipe_fly_out", "pipe_ollie", "charged_pipe_flip", "pipe_no_flip", "pipe_transfer"]
 
 
@@ -314,6 +314,60 @@ func pipe_transfer() -> bool:
 			_finish(sim)
 			return sim.tricks.active == TrickRun.NONE and sim.tricks.score == 700
 	return false
+
+func _rail_approach(sim: PlayerSim, angle: float) -> void:
+	var rail: RailSurface = sim.model.rails.values()[0]
+	var state := sim.state
+	state.mode = SimState.Mode.AIRBORNE
+	state.surface_id = ""
+	state.position = Vector3((rail.x_min + rail.x_max) * 0.5, rail.z, rail.top_height + 1.0)
+	state.velocity = Vector3(-230, 0, -75)
+	state.spin_yaw = deg_to_rad(angle)
+
+
+func rail_angles() -> bool:
+	var sim := PlayerSim.new()
+	sim.setup_from_path("res://tests/levels/runtime/rail.ssk")
+	for angle in [-285, -90, -71, 72, 90, 109, 270]:
+		_rail_approach(sim, angle)
+		if not sim.grind.try_mount(sim.state, true, Vector2.UP):
+			return false
+		sim.grind.step(sim.state, SimTolerances.FIXED_DT, Vector2.DOWN)
+		if sim.state.grind_kind != SimState.Grind.BOARDSLIDE or sim.state.grind_along != -230:
+			return false
+	for angle in [-180, -69, -40, 0, 39, 69, 111, 225]:
+		_rail_approach(sim, angle)
+		if not sim.grind.try_mount(sim.state, true) or sim.state.grind_kind != SimState.Grind.FIFTY_FIFTY:
+			return false
+	return true
+
+
+func rail_tweaks() -> bool:
+	const Grind := SimState.Grind
+	var sim := PlayerSim.new()
+	sim.setup_from_path("res://tests/levels/runtime/rail.ssk")
+	var expected := [Grind.NOSEGRIND, Grind.OVERCROOK, Grind.FIFTY_FIFTY, Grind.FEEBLE,
+			Grind.FIVE_O, Grind.SMITH, Grind.FIFTY_FIFTY, Grind.CROOK]
+	for i in 8:
+		_rail_approach(sim, 48.0)
+		var axis := Vector2.UP.rotated(i * PI / 4.0) * 0.8
+		if not sim.grind.try_mount(sim.state, true, axis) or sim.state.grind_kind != expected[i]:
+			return false
+		sim.grind.step(sim.state, SimTolerances.FIXED_DT, axis * 0.25)
+		if sim.state.grind_kind != Grind.FIFTY_FIFTY:
+			return false
+	sim.set_input(Vector2.ZERO, false, false, true, false, false, false, false, false, 0.0, TrickRun.NONE, Vector2.UP)
+	sim.tick()
+	var saved := sim.gameplay_snapshot()
+	var expected_hash := sim.gameplay_hash()
+	sim.grind.ollie_out(sim.state, 400.0)
+	if sim.state.grind_kind != Grind.FIFTY_FIFTY or not sim.restore_snapshot(saved):
+		return false
+	if sim.gameplay_hash() != expected_hash or sim.state.grind_kind != Grind.NOSEGRIND:
+		return false
+	saved.state.grind_kind = 99
+	return not sim.restore_snapshot(saved)
+
 
 func rail_combo() -> bool:
 	var sim := _session()

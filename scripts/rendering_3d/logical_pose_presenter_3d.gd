@@ -29,6 +29,10 @@ const _SKATER_BASE_DISPLAY_HEIGHT_M := 0.55
 var _body: MeshInstance3D
 var _facing_mark: MeshInstance3D
 var _board: Node3D
+var _grind_pose := Transform3D.IDENTITY
+var _previous_grind_pose := Transform3D.IDENTITY
+var _was_grinding := false
+var _slide_side := 1.0
 var _skater: Node3D
 var _skater_anim: AnimationPlayer
 var _skater_animator: SkaterAnimationController
@@ -365,6 +369,30 @@ func apply_pose(pose: LogicalPose) -> void:
 			_board.transform = lift * _board.transform
 			var rider := _skater if _skater != null else _body
 			rider.transform = lift * rider.transform
+		if not _skater_on_fall and (_grind_pose != Transform3D.IDENTITY or _previous_grind_pose != Transform3D.IDENTITY):
+			var lock := _previous_grind_pose.interpolate_with(_grind_pose, Engine.get_physics_interpolation_fraction())
+			_board.transform = lock * _board.transform
+			var rider := _skater if _skater != null else _body
+			rider.transform = lock * rider.transform
+
+
+func _tick_grind_pose(state: SimState) -> void:
+	_previous_grind_pose = _grind_pose
+	var target := Transform3D.IDENTITY
+	if state.is_grinding():
+		var face := 1.0 if state.facing == "r" else -1.0
+		target = Skateboard.grind_pose(state.grind_kind, face, _slide_side, board_size, board_clearance)
+	else:
+		_slide_side = -1.0 if sin(state.spin_yaw) < 0.0 else 1.0
+	# The board tracker rebases on mount. Match that frame, then ease truck changes.
+	if state.is_grinding() and not _was_grinding:
+		_previous_grind_pose = target
+		_grind_pose = target
+	elif state.falling or _grind_pose.is_equal_approx(target):
+		_grind_pose = target
+	else:
+		_grind_pose = _grind_pose.interpolate_with(target, 0.38)
+	_was_grinding = state.is_grinding()
 
 
 func _set_pose_meshes_visible(is_visible: bool) -> void:
@@ -551,6 +579,8 @@ func _physics_process(delta: float) -> void:
 	var falling := (
 		_player != null and _player.has_method("is_falling") and bool(_player.call("is_falling"))
 	)
+	if _player != null and _player.has_method("get_sim") and _player.get_sim() != null:
+		_tick_grind_pose(_player.get_sim().state)
 	if falling:
 		if not _was_falling:
 			var pose := _interpolated_pose()

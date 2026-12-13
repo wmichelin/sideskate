@@ -3,6 +3,8 @@ extends RefCounted
 ## Single authoritative simulation state.
 
 
+enum Grind { FIFTY_FIFTY, NOSEGRIND, FIVE_O, CROOK, OVERCROOK, SMITH, FEEBLE, BOARDSLIDE }
+
 enum Mode {
 	GROUNDED = 0,
 	AIRBORNE = 1,
@@ -93,6 +95,7 @@ var spin_pending_rebase: bool = false
 ## Signed roll speed at spin contact, before any subsequent ground steering.
 var spin_land_momentum_x: float = 0.0
 ## Grind lock: along-X rail ride.
+var grind_kind := Grind.FIFTY_FIFTY
 var grind_rail_id: String = ""
 var grind_along: float = 0.0
 ## Legacy snapshot field. Steering no longer affects rail travel.
@@ -123,6 +126,7 @@ func is_grinding() -> bool:
 
 
 func clear_grind() -> void:
+	grind_kind = Grind.FIFTY_FIFTY
 	grind_rail_id = ""
 	grind_along = 0.0
 	grind_balance = 0.0
@@ -395,6 +399,7 @@ const SNAPSHOT_FIELDS := [
 	"spin_settle_speed",
 	"spin_pending_rebase",
 	"spin_land_momentum_x",
+	"grind_kind",
 	"grind_rail_id",
 	"grind_along",
 	"grind_balance",

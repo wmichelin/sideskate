@@ -83,7 +83,7 @@ func _draw() -> void:
 		_draw_speed(cam)
 	# On the mount tick the interpolated board is still approaching the rail.
 	if _grind_time > SimTolerances.FIXED_DT:
-		_draw_grind(cam, player.get_sim().state.grind_along)
+		_draw_grind(cam, player.get_sim().state)
 	for side: float in [-1.0, 1.0]:
 		var tint := UiChrome.GOLD if side > 0.0 else UiChrome.MINT
 		var point := Vector3(0.49 * side, 0.68, 0.34)
@@ -139,14 +139,16 @@ func _draw_speed(cam: Camera3D) -> void:
 		draw_polyline(mark, UiChrome.GOLD if i == 0 else UiChrome.MINT, 4.0, true)
 
 
-func _draw_grind(cam: Camera3D, along: float) -> void:
+func _draw_grind(cam: Camera3D, state: SimState) -> void:
+	var along := state.grind_along
 	# The board follows the rail. Spray away from travel, strongest at the rear truck.
 	var back := Vector3.RIGHT * signf(along)
 	var speed := WorldSpace.logic_to_meters(absf(along))
 	var time := _grind_time + Engine.get_physics_interpolation_fraction() * SimTolerances.FIXED_DT
-	for side: float in [-1.0, 1.0]:
+	var contacts := [-1.0, 1.0] if state.grind_kind == SimState.Grind.FIFTY_FIFTY else [-Skateboard.locked_truck(state.grind_kind)]
+	for side: float in contacts:
 		var truck := rider.global_position + back * side * rider.board_size.x * Skateboard.AXLE_OFFSET
-		var rear := side > 0.0
+		var rear := side > 0.0 or contacts.size() == 1
 		var origin := cam.unproject_position(truck)
 		draw_circle(origin, 8.0 if rear else 5.0, Color(1.0, 0.25, 0.02, 0.65))
 		draw_circle(origin, 4.0 if rear else 3.0, Color.WHITE)

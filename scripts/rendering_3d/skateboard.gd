@@ -12,6 +12,36 @@ const CREAM := Color("#fff6cc")
 const STEEL := Color("#889bba")
 
 
+## Positive for nose, negative for tail, zero for both trucks or deck.
+static func locked_truck(kind: int) -> float:
+	match kind:
+		SimState.Grind.NOSEGRIND, SimState.Grind.CROOK, SimState.Grind.OVERCROOK:
+			return 1.0
+		SimState.Grind.FIVE_O, SimState.Grind.SMITH, SimState.Grind.FEEBLE:
+			return -1.0
+	return 0.0
+
+
+static func grind_pose(kind: int, face: float, slide_side: float, size: Vector3, clearance: float) -> Transform3D:
+	if kind == SimState.Grind.BOARDSLIDE:
+		return Transform3D(Basis(Vector3.UP, slide_side * PI / 2.0), Vector3.DOWN * (clearance + size.y * 0.76))
+	var yaw := 0.0
+	match kind:
+		SimState.Grind.CROOK, SimState.Grind.OVERCROOK:
+			yaw = deg_to_rad(38.0 if kind == SimState.Grind.CROOK else -38.0)
+		SimState.Grind.SMITH, SimState.Grind.FEEBLE:
+			yaw = deg_to_rad(-46.0 if kind == SimState.Grind.SMITH else 46.0)
+	var truck := locked_truck(kind)
+	# A Smith or feeble dips the nose past the rail. A 5-0 lifts it.
+	var pitch := deg_to_rad(-14.0 if kind == SimState.Grind.FIVE_O else 14.0)
+	if truck == 0.0:
+		pitch = 0.0
+	var axle := Vector3(-face * truck * size.x * AXLE_OFFSET, clearance + size.y * 0.34, 0)
+	var turn := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, pitch * face)
+	# Sink to the underside of the hanger, keeping the locked axle on the rail.
+	return Transform3D(turn, axle - turn * axle - Vector3.UP * (clearance + size.y * 0.18))
+
+
 static func build(size: Vector3) -> ArrayMesh:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)

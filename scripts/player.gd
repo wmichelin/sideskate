@@ -202,7 +202,12 @@ func _physics_process(_delta: float) -> void:
 	var flip_up := Input.is_action_just_pressed("flip_up")
 	var flip_down := Input.is_action_just_pressed("flip_down")
 	var sideways := Input.is_action_just_pressed("flip_left") or Input.is_action_just_pressed("flip_right")
-	var flick := flip_up or flip_down or sideways
+	var tweak := Vector2.ZERO
+	if ollie_down and (airborne or is_grinding()):
+		tweak = Input.get_vector("flip_left", "flip_right", "flip_up", "flip_down", 0.0)
+		if _touch != null and _touch.grind_tweak != Vector2.ZERO:
+			tweak = _touch.grind_tweak
+	var flick := (flip_up or flip_down or sideways) and not (ollie_down and airborne)
 	var flip_direction := float(int(flip_up) - int(flip_down)) if flick else wish.y
 	# A second button press uses the same catch queue as a second swipe.
 	if swipe == TrickRun.NONE and _sim.tricks.active > TrickRun.Kind.OLLIE and Input.is_action_just_pressed("flip"):
@@ -214,7 +219,7 @@ func _physics_process(_delta: float) -> void:
 		_sim.begin_fall()
 	_sim.set_input(
 		wish, action_down, action_edge, ollie_down, ollie_released, rot_l, rot_r, false,
-		flick or Input.is_action_just_pressed("flip"), flip_direction, swipe,
+		flick or Input.is_action_just_pressed("flip"), flip_direction, swipe, tweak,
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.
 	_sim.tick(SimTolerances.FIXED_DT)

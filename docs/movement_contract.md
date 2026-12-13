@@ -102,7 +102,7 @@ Exactly one of:
 
 1. **Grounded** — `{ surface_id, u, v, tangent_velocity (Vector2 in surface UV speed), facing }`
 2. **Airborne** — `{ position (Vector3: x,z,height), velocity (Vector3), maneuver: ManeuverPlan|null, hang_edge_id: String }`
-3. **Grinding** — `{ grind_rail_id, grind_along, position }`, with depth and height locked to the rail and signed speed along world X.
+3. **Grinding** — `{ grind_rail_id, grind_along, grind_kind, position }`, with depth and height locked to the rail and signed speed along world X.
 
 `hang_edge_id` empty ⇒ free air (XZ control). Non-empty ⇒ **air-out**: X is locked to that edge’s anchor at current Z (depth stick still applies; height ballistic). Hang clears on fly-out, land, or remount. Leaving the launch edge’s Z span **retargets** onto a colinear same-side OPEN edge when available, otherwise keeps a synthetic X-lock across the gap (does not clear).
 
@@ -240,6 +240,7 @@ Facing never changes velocity, spin classification or trick credit.
 | Flip | A plain touch release pops an ollie. Swiping on the right half selects one of eight tricks on the release tick. Each fresh airborne swipe on the right can repeat or change the trick. One early follow-up waits for the catch, subject to remaining airtime. Air-out and the following fly-out share the same chain. Right-stick flicks and F / Square retain their original bindings. Transfers cancel the chain. Flip never changes the trajectory, X-lock or landing facing. |
 | Fly-out / deck-out | Same action. X-dominant outward stick (−X left pipe / +X right pipe) while rising in `FLY_OUT_ABOVE` on `OPEN` / `SHARED_SPINE` or while air-out. Cross-story wall tops gate height on the connected upper lip, but outward stick stays with the source pipe that climbed the wall. Clears hang, seeds outward free-air X, and resets presentation lean upright. |
 | Spine / Acid | Tap transfer on support with a candidate, or hold from support through `transfer_hold_delay` of continuous eligibility. Target must be in the facing half-plane, opposite-facing, and below the skater at its effective hang lip. Both use `ManeuverPlan.Kind.TRANSFER`; descending transfer is acid. |
+| Rail pose | Sample signed spin before alignment. Within 20° of either perpendicular, lock a boardslide until exit. Otherwise sample the held tweak at mount and each rail tick. Center and horizontal select 50-50. |
 | Grind | Hold Ollie while airborne near an eligible rail to mount. Release on the rail to ollie off or keep holding to ride off the end. |
 | Fall | `fall` input starts the same soft fall bout as a classified crash; gameplay input stays ignored until checkpoint recovery. |
 

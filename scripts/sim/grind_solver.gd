@@ -3,6 +3,11 @@ extends RefCounted
 ## Along-X rail grind: mount, coast, ollie/end leave.
 
 
+const Grind := SimState.Grind
+# Clockwise from up, in screen coordinates. Perpendicular landings alone slide.
+const TWEAKS := [Grind.NOSEGRIND, Grind.OVERCROOK, Grind.FIFTY_FIFTY, Grind.FEEBLE,
+	Grind.FIVE_O, Grind.SMITH, Grind.FIFTY_FIFTY, Grind.CROOK]
+
 var model: ParkModel
 var query: SurfaceQuery
 
@@ -12,13 +17,24 @@ func _init(m: ParkModel = null, q: SurfaceQuery = null) -> void:
 	query = q
 
 
+static func held_grind(tweak: Vector2) -> int:
+	if tweak.length_squared() < 0.55 * 0.55:
+		return Grind.FIFTY_FIFTY
+	return TWEAKS[posmod(roundi(Vector2.UP.angle_to(tweak) / (TAU / 8.0)), 8)]
+
+
 ## Airborne + Ollie held + near a rail → lock on. Returns true if mounted.
-func try_mount(state: SimState, grind_held: bool) -> bool:
+func try_mount(state: SimState, grind_held: bool, tweak := Vector2.ZERO) -> bool:
 	if not grind_held:
 		return false
 	var candidate := mount_candidate(state)
 	if candidate.is_empty():
 		return false
+	# Sample the board before aligning to the rail. Either end can lead.
+	if absf(cos(state.spin_yaw)) <= sin(SimTolerances.BOARDSLIDE_WINDOW):
+		state.grind_kind = Grind.BOARDSLIDE
+	else:
+		state.grind_kind = held_grind(tweak)
 	_enter_grind(state, candidate)
 	return true
 
@@ -76,7 +92,7 @@ func _enter_grind(state: SimState, rail_id: String) -> void:
 
 
 ## Physics tick while grinding.
-func step(state: SimState, delta: float) -> void:
+func step(state: SimState, delta: float, tweak := Vector2.ZERO) -> void:
 	if state == null or model == null or not state.is_grinding():
 		return
 	if not model.rails.has(state.grind_rail_id):
@@ -84,7 +100,8 @@ func step(state: SimState, delta: float) -> void:
 		return
 	var rail: RailSurface = model.rails[state.grind_rail_id]
 	# Stay locked at entry speed until an ollie or the rail end.
-	var dt := maxf(delta, 0.0)
+	if state.grind_kind != Grind.BOARDSLIDE:
+		state.grind_kind = held_grind(tweak)
 	var along := state.grind_along
 	state.position.x += along * delta
 	state.position.y = rail.z

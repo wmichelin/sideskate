@@ -18,6 +18,7 @@ const MIN_SNAP_SPEED := 280.0
 const MIN_FLIP_TIME := 0.29
 const MIN_COMPOUND_TIME := 0.42
 const CATCH := 0.70 # Rear shoe reaches the bolts at frame 42 of 60.
+const GRIND_NAMES := ["Grind", "Nosegrind", "5-0", "Crook", "Overcrook", "Smith", "Feeble", "Boardslide"]
 const GRIND_PER_METRE := 100
 const SPINE_POINTS := 250
 const ACID_POINTS := 200
@@ -91,6 +92,9 @@ func observe(state: SimState, popped: bool, contact_yaw: float, flip: bool, flip
 		if grind_distance == 0.0:
 			parts.append("Grind")
 			rails.append(rail_id)
+		# One rail contributes one move even when changing trucks.
+		if state.is_grinding():
+			parts[-1] = GRIND_NAMES[state.grind_kind]
 		# Round cumulative travel, never individual physics steps.
 		var before := floori(grind_distance * GRIND_PER_METRE / 100.0)
 		grind_distance += distance
@@ -231,6 +235,9 @@ func _land(state: SimState, contact_yaw: float) -> void:
 	if active != NONE and progress < CATCH:
 		_reset_air()
 		contact_yaw = 0.0
+	if state.grind_kind == SimState.Grind.BOARDSLIDE:
+		# The last quarter-turn positions the board and earns no extra 180.
+		contact_yaw = floorf(absf(contact_yaw) / PI) * PI
 	var line := combo(contact_yaw)
 	parts = line.names
 	base = line.points

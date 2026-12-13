@@ -52,3 +52,4 @@ const RAIL_OFFSET: float = 56.0
 static var RAIL_THICKNESS: float = 4.0
 ## Airborne + Ollie mount proximity to rail top/centerline.
 const RAIL_SNAP_RADIUS: float = 36.0
+const BOARDSLIDE_WINDOW := deg_to_rad(20.0)

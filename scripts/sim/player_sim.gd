@@ -51,6 +51,7 @@ var goals: ParkGoals
 var flip_just := false
 var flip_direction := 0.0
 var swipe_kind := TrickRun.NONE
+var grind_tweak := Vector2.ZERO
 var rail_line: RailLine
 ## Presentation latch: set when an ollie impulse actually fires; consume via player.
 var ollie_just_popped: bool = false
@@ -120,6 +121,7 @@ func _finish_setup() -> bool:
 	flip_just = false
 	flip_direction = 0.0
 	swipe_kind = TrickRun.NONE
+	grind_tweak = Vector2.ZERO
 	state = ground.spawn_state()
 	_seed_checkpoint_from_state()
 	ollie_available = state != null and state.is_grounded()
@@ -144,6 +146,7 @@ func set_input(
 	flip_edge: bool = false,
 	flip_axis: float = NAN,
 	swipe: int = TrickRun.NONE,
+	tweak := Vector2.ZERO,
 ) -> void:
 	last_wish = wish
 	action_held = action_down
@@ -154,6 +157,7 @@ func set_input(
 	rotate_right = rotate_right_down
 	grind_held = grind_down
 	swipe_kind = swipe
+	grind_tweak = tweak
 	flip_just = flip_edge
 	flip_direction = (wish.y if is_nan(flip_axis) else flip_axis) if flip_edge else 0.0
 	if not action_held:
@@ -191,6 +195,7 @@ func _begin_fall() -> void:
 	rotate_left = false
 	rotate_right = false
 	grind_held = false
+	grind_tweak = Vector2.ZERO
 	transfer_hold_eligible = 0.0
 	last_wish = Vector2.ZERO
 	state.falling = true
@@ -296,7 +301,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		crash.set_ollie_lip_frac(ollie_lip_frac)
 	if state.is_grinding():
 		if grind != null:
-			grind.step(state, delta)
+			grind.step(state, delta, grind_tweak)
 			# Riding off the end spends the rail charge. Lifting just after the
 			# end should not launch another jump from empty air.
 			if not state.is_grinding():
@@ -330,7 +335,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 			# A fresh hold in flight can catch a rail. The jump release itself cannot.
 			var catch_rail := grind_held or (ollie_pressed and not ollie_just_released)
 			if catch_rail:
-				grind.try_mount(state, catch_rail)
+				grind.try_mount(state, catch_rail, grind_tweak)
 			elif rail_line != null and rail_line.phase == RailLine.Phase.POPPED and state.velocity.x > 0.0:
 				rail_line.note_unheld_mount(grind.mount_candidate(state))
 		if not state.is_grinding():
@@ -1007,6 +1012,7 @@ const INPUT_FIELDS := [
 	"flip_just",
 	"flip_direction",
 	"swipe_kind",
+	"grind_tweak",
 ]
 
 
@@ -1058,6 +1064,7 @@ func restore_input(data: Dictionary) -> void:
 		data.ollie_pressed, data.ollie_just_released,
 		data.rotate_left, data.rotate_right, data.grind_held, data.flip_just,
 		data.get("flip_direction", data.last_wish.y), data.get("swipe_kind", TrickRun.NONE),
+		data.get("grind_tweak", Vector2.ZERO),
 	)
 
 
@@ -1119,6 +1126,10 @@ static func snapshot_hash(snapshot: Dictionary) -> String:
 	identity.state.erase("last_reject")
 	if identity.state.get("spin_settle_speed") == 0.0:
 		identity.state.erase("spin_settle_speed")
+	if identity.state.get("grind_kind") == SimState.Grind.FIFTY_FIFTY:
+		identity.state.erase("grind_kind")
+	if identity.input.get("grind_tweak") == Vector2.ZERO:
+		identity.input.erase("grind_tweak")
 	identity.sim.erase("ollie_just_popped")
 	if not identity.sim.get("manual_stopped", false):
 		identity.sim.erase("manual_stopped")
@@ -1151,6 +1162,8 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	if not checked.get("state") is Dictionary:
 		return false
 	checked.state.get_or_add("spin_settle_speed", 0.0)
+	if checked.state.get_or_add("grind_kind", SimState.Grind.FIFTY_FIFTY) not in SimState.Grind.values():
+		return false
 	if checked.get("sim") is Dictionary:
 		checked.sim.get_or_add("manual_stopped", false)
 	var plan: Variant = checked.state.get("maneuver")
@@ -1165,6 +1178,7 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	if checked.get("input") is Dictionary and not checked.input.has("flip_direction"):
 		expected.input.erase("flip_direction")
 	if checked.get("input") is Dictionary:
+		checked.input.get_or_add("grind_tweak", Vector2.ZERO)
 		checked.input.get_or_add("swipe_kind", TrickRun.NONE)
 		if checked.input.swipe_kind != TrickRun.NONE and checked.input.swipe_kind not in TrickRun.SWIPES:
 			return false

@@ -90,6 +90,10 @@ func _physics_process(delta: float) -> void:
 		var line := run.combo(sim.state.spin_yaw if sim.state.is_airborne() else 0.0)
 		# Manuals can link arbitrarily long lines. Keep the newest moves in view.
 		var names: Array = line.names
+		# Keep the original recorded combo name for replay compatibility.
+		for i in names.size():
+			if names[i] == "Grind":
+				names[i] = "50-50 Grind"
 		_caption.text = " + ".join(names) if names.size() <= 4 else "… + " + " + ".join(names.slice(-3))
 		_math.text = ""
 		if line.points > 0:

@@ -7,7 +7,7 @@ const OBSERVER := preload("res://tests/runtime/physics_observer.gd")
 const TEARDOWN := preload("res://tests/support/gameplay_teardown.gd")
 const STORIES := [
 	"air-out", "fly-out", "spine", "acid", "stick-acid", "late-shortcut", "offset-acid", "deck-transfer", "ramp-peak",
-	"grind", "fall", "lava", "animation", "flips", "pipe-flips", "spin-landing", "manual", "wall-return", "touch-tricks", "swipes",
+	"grind", "grinds", "fall", "lava", "animation", "flips", "pipe-flips", "spin-landing", "manual", "wall-return", "touch-tricks", "swipes",
 	"ramp-ride", "park-load", "tutorial", "creator", "speed",
 ]
 const SCENARIOS := ["spawn", "gameplay", "all", "practice"] + STORIES
@@ -363,6 +363,9 @@ func _story(story: String) -> void:
 			await _ramp_ride_story()
 		"park-load":
 			await _park_load_story()
+		"grinds":
+			await _grinds_story()
+			PlatformCaps.clear_overrides()
 		"grind":
 			await _grind_story()
 		"fall":
@@ -1229,6 +1232,82 @@ func _ramp_ride_story() -> void:
 			and (sim.state.tangent_velocity.x > 0.0 if pass_name == "uphill" else sim.state.tangent_velocity.x < 0.0)))
 	reached = await _until(func(): return sim.state.is_grounded() and sim.model.patches.has(sim.state.surface_id), 120)
 	_check("ramp_ride:roll_away", reached and not sim.state.falling, _snapshot())
+
+
+func _hold_tweak(touch: bool, axis: Vector2) -> void:
+	if touch:
+		_drag_to_button("TrickButton", 1, axis * 85.0)
+	else:
+		_axis(JOY_AXIS_RIGHT_X, axis.x)
+		_axis(JOY_AXIS_RIGHT_Y, axis.y)
+
+
+func _grinds_story() -> void:
+	const Grind := SimState.Grind
+	var directions := [Vector2.ZERO, Vector2.UP, Vector2.DOWN, Vector2(-1, -1),
+			Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]
+	for mode: String in ["pad", "touch", "slide"]:
+		PlatformCaps.mobile_os_override = mode == "touch"
+		if not await _load_level(FIXTURES + "rail.ssk"):
+			return
+		var sim := _sim()
+		var touch := mode == "touch"
+		var slide := mode == "slide"
+		var sequence := [Grind.NOSEGRIND, Grind.CROOK, Grind.OVERCROOK, Grind.FIFTY_FIFTY]
+		if touch:
+			sequence = [Grind.FIVE_O, Grind.SMITH, Grind.FEEBLE, Grind.FIFTY_FIFTY]
+		elif slide:
+			sequence = [Grind.BOARDSLIDE]
+		if touch:
+			_touch("Steering", true, 0)
+			_drag_to_button("Steering", 0, Vector2.RIGHT * 85)
+			_touch("TrickButton", true, 1)
+		else:
+			_axis(JOY_AXIS_LEFT_X, 1.0)
+			_pad(JOY_BUTTON_A, true)
+		await _ticks(18)
+		if touch:
+			_touch("TrickButton", false, 1)
+			_drag_to_button("Steering", 0, Vector2.UP * 85)
+		else:
+			_pad(JOY_BUTTON_A, false)
+			if slide:
+				await _ticks(12)
+			_axis(JOY_AXIS_LEFT_X, 0.0)
+			_axis(JOY_AXIS_LEFT_Y, -1.0)
+		await _ticks(3)
+		if touch:
+			_touch("TrickButton", true, 1)
+		else:
+			_pad(JOY_BUTTON_A, true)
+		_hold_tweak(touch, Vector2.UP if slide else directions[sequence[0]])
+		await _ticks(4)
+		if touch:
+			_touch("Steering", false, 0)
+		else:
+			_axis(JOY_AXIS_LEFT_Y, 0.0)
+		var reached := await _until(func(): return sim.state.is_grinding(), 100)
+		if not _check(mode + ":held_on_mount", reached and sim.state.grind_kind == sequence[0], _snapshot()):
+			return
+		for kind: int in sequence:
+			var label := mode + "-" + str(SimState.Grind.keys()[kind]).to_lower()
+			var axis: Vector2 = Vector2.DOWN if slide else directions[kind]
+			_hold_tweak(touch, axis.normalized())
+			await _ticks(26)
+			_check(label + ":locked", sim.state.is_grinding() and sim.state.grind_kind == kind
+					and sim.tricks.parts == (["Ollie", "Boardslide"] if slide else [TrickRun.GRIND_NAMES[kind]])
+					and sim.tricks.combo().multiplier == 1, {"parts": sim.tricks.parts, "kind": sim.state.grind_kind})
+			_skater_pose(label, SkaterAnimationController.GRIND)
+			await _capture(label, func(): return sim.state.is_grinding())
+			await _ticks(12)
+		if touch:
+			_touch("TrickButton", false, 1, Vector2.DOWN * 80)
+		else:
+			_pad(JOY_BUTTON_A, false)
+			_hold_tweak(false, Vector2.ZERO)
+		await _ticks(8)
+		_check(mode + ":clean_pop", sim.state.is_airborne() and sim.tricks.active == TrickRun.Kind.OLLIE, _snapshot())
+		await _ticks(26)
 
 
 func _grind_story() -> void:

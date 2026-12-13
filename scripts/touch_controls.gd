@@ -29,6 +29,8 @@ var _steering_start := Vector2.ZERO
 var _trick_finger := NO_FINGER
 var _trick_start := Vector2.ZERO
 var _swipe := TrickRun.NONE
+var grind_tweak := Vector2.ZERO
+var _rail_hold := false
 var _cancel_release := false
 ## Only actions currently held by this overlay.
 var _held_actions: Dictionary[StringName, bool] = {}
@@ -85,7 +87,11 @@ func _physics_process(_delta: float) -> void:
 	var airborne := sim.state.is_airborne()
 	_root.set_airborne(airborne)
 	var held := _trick_finger != NO_FINGER
-	var flip := _root.swipes_enabled and sim.tricks.can_swipe(sim.state, sim.query)
+	if held and sim.state.is_grinding():
+		_rail_hold = true
+		if grind_tweak == Vector2.ZERO:
+			_root.set_sector(-1)
+	var flip := not _rail_hold and _root.swipes_enabled and sim.tricks.can_swipe(sim.state, sim.query)
 	_root.set_primary(&"flip" if flip else &"ollie", held, sim.ollie_charge if held else 0.0)
 
 
@@ -179,12 +185,16 @@ func _drag(index: int, pos: Vector2) -> bool:
 
 func _aim_swipe(pos: Vector2) -> void:
 	var offset := pos - _trick_start
+	grind_tweak = Vector2.ZERO
 	if _root.swipes_enabled and offset.length() >= FLIP_SWIPE:
+		grind_tweak = offset.normalized()
 		# Retain the last deliberate direction through lift jitter.
 		_root.set_sector(posmod(roundi(Vector2.UP.angle_to(offset) / (TAU / 8.0)), 8))
 
 
 func aimed_trick() -> int:
+	if _rail_hold or (_player != null and _player.is_grinding()):
+		return TrickRun.NONE
 	return TrickRun.SWIPES[_root.sector] if _root.sector >= 0 else TrickRun.NONE
 
 
@@ -202,6 +212,8 @@ func consume_cancel_release() -> bool:
 
 
 func _release_trick() -> void:
+	grind_tweak = Vector2.ZERO
+	_rail_hold = false
 	_root.trick.hide()
 	_trick_finger = NO_FINGER
 	_root.set_sector(-1)

@@ -75,8 +75,19 @@ The jump charges **while grounded or grinding**. Release pops up to charge% × `
 Hold **Ollie** (Space / Cross) again in the air to catch a nearby rail when no hang, transfer, fall or remount
 cooldown is active. Retain signed entry `vx`; depth and height stay on the rail.
 Steering does not disturb the grind. Charge begins on rail contact.
-The rider balances with arms out while charging. Sparks trail from the trucks
-as the board slides along the rail and stop when the board leaves it.
+Hold the right stick or a right-thumb drag on approach or during the grind.
+Centering the hold returns to a 50-50. Landing within 20° of perpendicular
+locks a boardslide for that rail, even while holding a tweak. Other approach
+angles without a tweak give a 50-50. Sparks follow the contacting trucks or deck.
+Changing the hold changes the pose and combo label while keeping a single rail multiplier.
+
+| Held direction | Grind |
+| --- | --- |
+| ↑ / ↓ | Nosegrind / 5-0 |
+| ↖ / ↗ | Crook / Overcrook |
+| ↙ / ↘ | Smith / Feeble |
+| Center / horizontal | 50-50 |
+
 Release to jump off or keep holding to ride past the end. Riding off clears the rail
 charge so lifting just after the end cannot trigger a midair jump. Both exits
 preserve signed speed and briefly prevent remount.
@@ -235,7 +246,7 @@ On mobile, **Controls** in either menu lists the gestures. The tutorial limits t
 | Ollie | Hold anywhere on the right to charge. Lift to jump. |
 | Flip | Swipe on the right at takeoff or in the air. ↑ kickflip, ↓ heelflip, → double kickflip, ← double heelflip, ↗ tre flip, ↖ laser flip, ↘ 360 hardflip, ↙ 360 inward heel. |
 | Spin | Drag horizontally on the left in the air. Lift or center to stop. |
-| Grind | Hold the right side in the air near a rail. Lift on the rail to jump off. |
+| Grind | Hold the right side in the air near a rail. Drag and hold to choose a grind. Lift to jump off. |
 | Manual | Hold on the right through landing to coast in a fixed lane. A transition adds a revert. |
 | Transfer | Hold toward the next pipe before takeoff. Lift once the transfer begins. |
 
