@@ -50,10 +50,9 @@ func _draw() -> void:
 
 func _street() -> void:
 	var view := (get_global_transform().affine_inverse() * get_viewport_rect()).grow(2)
-	var end := 656 if editing else 590
-	draw_rect(Rect2(view.position, Vector2(end - view.position.x, view.size.y)),
-			Color(0.06, 0.05, 0.045, 0.87 if editing else 0.26))
 	if editing:
+		draw_rect(Rect2(view.position, Vector2(656 - view.position.x, view.size.y)),
+				Color(0.06, 0.05, 0.045, 0.87))
 		return
 	draw_colored_polygon(PackedVector2Array([Vector2(980, 681), Vector2(767, 661),
 			Vector2(325, 717), Vector2(350, 737)]), Color(0.045, 0.027, 0.018, 0.47))

@@ -590,7 +590,7 @@ if STREET:
             else:
                 fold = (.055*math.cos(7*angle+3*t) + .045*math.sin(12*angle-4*t))*(1-t)
                 if axis is None:
-                    vertex.co.z += (.054*math.cos(angle) + .016*math.sin(angle*4 + 5*t))*(1-t)
+                    vertex.co.z += (.019*math.cos(angle) + .011*math.sin(angle*4 + 5*t))*(1-t)
             vertex.co += radial * fold
         for poly in mesh.polygons:
             poly.use_smooth = len(poly.vertices) == 4
@@ -603,24 +603,25 @@ if STREET:
         return obj
 
     garment("Oversized tee", [
-        ((0, 0, .778), .257, .19, pelvis),
-        ((0, 0, .789), .259, .197, pelvis),
-        ((0, 0, .83), .252, .186, pelvis),
-        ((0, 0, .864), .247, .178, pelvis),
-        ((0, 0, .914), .235, .159, {"pelvis": .72, "spine": .28}),
+        ((0, 0, .807), .240, .179, pelvis),
+        ((0, 0, .817), .241, .180, pelvis),
+        ((0, 0, .843), .236, .177, pelvis),
+        ((0, 0, .876), .227, .167, pelvis),
+        ((0, 0, .914), .222, .159, {"pelvis": .72, "spine": .28}),
         ((0, 0, .959), .212, .149, {"pelvis": .4, "spine": .6}),
         ((0, 0, .999), .218, .154, spine),
         ((0, 0, 1.076), .209, .143, spine),
         ((0, 0, 1.150), .225, .146, {"spine": .35, "chest": .65}),
-        ((0, 0, 1.240), .244, .136, chest),
-        ((0, 0, 1.297), .243, .123, chest),
-        ((0, 0, 1.339), .199, .102, chest),
+        ((0, 0, 1.240), .224, .136, chest),
+        ((0, 0, 1.297), .217, .119, chest),
+        ((0, 0, 1.339), .171, .094, chest),
         ((0, 0, 1.365), .094, .081, chest),
         ((0, 0, 1.370), .083, .076, chest),
     ], M["jacket"])
-    rings("Waist", [((0, 0, .695), .160, .102, pelvis),
-                    ((0, 0, .78), .190, .130, pelvis),
-                    ((0, 0, .87), .178, .113, pelvis)], M["pants"], 24)
+    garment("Waist", [((0, 0, .721), .086, .084, pelvis),
+                      ((0, 0, .753), .161, .111, pelvis),
+                      ((0, 0, .790), .194, .132, pelvis),
+                      ((0, 0, .864), .181, .104, pelvis)], M["pants"])
     for side, sign in (("L", 1), ("R", -1)):
         shin, thigh = "shin."+side, "thigh."+side
         rows = []
@@ -644,11 +645,15 @@ if STREET:
         shoulder, elbow = bone_specs[upper][:2]
         wrist = bone_specs[lower][1]
         garment("Sleeve", [
-            (shoulder.lerp(elbow, -.22), .018, .025, {clavicle: 1}),
-            (shoulder, .068, .070, {upper: .4, clavicle: .6}),
-            (shoulder.lerp(elbow, .28), .085, .089, {upper: 1}),
-            (shoulder.lerp(elbow, .78), .090, .091, {upper: .9, lower: .1}),
-            (shoulder.lerp(elbow, .86), .097, .098, {upper: .85, lower: .15}),
+            ((s*.118, 0, 1.270), .063, .055, {"chest": 1}),
+            ((s*.155, 0, 1.272), .081, .069, {"chest": .7, clavicle: .3}),
+            ((s*.183, 0, 1.266), .090, .071, {clavicle: .94, upper: .06}),
+            ((s*.211, 0, 1.253), .088, .074, {clavicle: .68, upper: .32}),
+            ((s*.244, 0, 1.235), .084, .076, {clavicle: .30, upper: .70}),
+            (shoulder.lerp(elbow, .39), .082, .078, {upper: 1}),
+            (shoulder.lerp(elbow, .65), .083, .079, {upper: 1}),
+            (shoulder.lerp(elbow, .79), .087, .084, {upper: .9, lower: .1}),
+            (shoulder.lerp(elbow, .83), .088, .085, {upper: .9, lower: .1}),
         ], M["jacket"], wrist-shoulder)
         rings("Arm", [
             (shoulder.lerp(elbow, .51), .064, .058, {upper: 1}),
@@ -672,9 +677,9 @@ if STREET:
     for obj in parts + [obj for pieces in options.values() for obj in pieces]:
         if "head" in obj.vertex_groups:
             for v in obj.data.vertices:
-                v.co.x *= .675
+                v.co.x *= .706
                 v.co.y *= .80
-                v.co.z = 1.43 + .79 * (v.co.z - 1.43)
+                v.co.z = 1.43 + .805 * (v.co.z - 1.43)
         if obj.name.startswith("Face"):
             for v in obj.data.vertices:
                 if v.co.z < 1.48:
@@ -1107,18 +1112,20 @@ for name in (*(["street_idle"] if STREET else []), *GRABS, "ride_idle", "ollie_c
     action.use_fake_user = True
     if name == "street_idle":
         for frame, sway in ((1, 0), (46, .008), (91, 0), (136, -.008), (181, 0)):
-            pose_ride(.018 + sway*.35, shift=.03+sway)
+            pose_ride(.014 + sway*.3, shift=.016+sway)
             orient_world("head", Quaternion((0, 0, 1), .83 + 8*sway) @ Quaternion((1, 0, 0), -.16))
             rotate_world("chest", (0, 1, 0), -.066)
             for side, sign in (("L", 1), ("R", -1)):
                 for bone_name, target in (
-                        ("foot", (sign*.130, -.063*sign, .13)),
+                        ("foot", (sign*.151, -.044*sign, .13)),
                         ("knee", (sign*.23, -.6, .48)),
-                        ("hand", (.183+sway, -.172, .965) if sign > 0 else (-.390, -.131, .92))):
+                        ("hand", (.334+sway, -.050, .875) if sign > 0 else (-.390, -.131, .92))):
                     control = "CTRL_" + bone_name + "." + side
                     offset(control, Vector(target) - bone_specs[control][0])
                 rotate_world("CTRL_foot." + side, (0, 0, 1), .52 if sign > 0 else -.19)
-                rotate_world("CTRL_hand." + side, (0, 1, 0), .82 if sign > 0 else -.46)
+                rotate_world("CTRL_hand." + side, (0, 1, 0), .51 if sign > 0 else -.41)
+                for finger in ("index", "middle", "ring", "pinky"):
+                    rotate_world(f"{finger}_02.{side}", (sign * .8, 0, .6), .65)
             insert_pose(frame)
     elif name == "ride_idle":
         for frame, depth, sway in ((1, .085, 0), (16, .09, .008), (31, .095, 0), (46, .09, -.008), (61, .085, 0)):

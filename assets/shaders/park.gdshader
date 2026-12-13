@@ -49,7 +49,7 @@ void fragment() {
 		float grit = texture(paving, face * 0.38).r;
 		float wash = texture(paving, face.yx * 0.16).g;
 		float abrasion = clamp(grit * 2.2 + wash - 0.64, 0.37, 1.58);
-		col *= abrasion;
+		col *= mix(1.0, abrasion, 0.68);
 		if (surface <= 2) {
 			vec2 slab = surface == 0 ? vec2(1.65, 1.48) : vec2(0.78, 0.65);
 			if (surface == 2) { slab.x = 0.235; }

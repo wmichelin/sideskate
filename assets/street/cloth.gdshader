@@ -10,7 +10,7 @@ void fragment() {
 	vec3 threads = texture(weave, uv).rgb;
 	float value = dot(threads, vec3(0.27, 0.60, 0.13));
 	float relief = value / (denim ? 0.31 : 0.151);
-	float wash = clamp(relief * relief, 0.17, 3.0);
+	float wash = mix(1.0, clamp(relief * relief, 0.17, 3.0), 0.72);
 	float seam = abs(abs(UV.x - 0.5) - 0.475);
 	float wear = denim ? (1.0 - smoothstep(0.0, 0.014, seam)) * 0.42 : 0.0;
 	vec3 color = pigment * (wash + wear);

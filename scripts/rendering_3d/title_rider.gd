@@ -17,7 +17,7 @@ var _start_pose: Array[Transform3D] = []
 var _start_rotation: Vector3
 var _start_height: float
 var _enter_yaw := 150.0
-var _rider: Node3D = (load("res://assets/street/street_skater.glb") if GameSession.street else SKATER).instantiate()
+@onready var _rider: Node3D = (load("res://assets/street/street_skater.glb") if GameSession.street else SKATER).instantiate()
 @onready var _camera: Camera3D = $"../Camera"
 @onready var _wide_size := _camera.size
 @onready var _wide_position := _camera.position
