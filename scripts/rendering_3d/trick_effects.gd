@@ -4,6 +4,20 @@ extends Node2D
 
 const TRAIL_TIME := 0.095
 const IMPACT_TIME := 0.22
+const SPARK_GRAVITY := 14.0
+
+class Spark:
+	var origin: Vector3
+	var velocity: Vector3
+	var travel: float
+	var life: float
+	var age: float
+	var size: float
+
+
+var _sparks: Array[Spark] = []
+var _spark_rng := RandomNumberGenerator.new()
+var _last_grind := -1
 
 @onready var player: Node = $"../Player"
 @onready var rider: LogicalPosePresenter3D = $"../World3D/PlayerVisual"
@@ -20,6 +34,7 @@ var _speed_time := 0.0
 
 
 func _ready() -> void:
+	_spark_rng.seed = 3817
 	process_priority = 20
 	process_physics_priority = 12
 
@@ -35,11 +50,7 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 	if direction != 0.0:
 		_speed_time += delta
-	if sim.state.is_grinding() and not sim.state.falling and not is_zero_approx(sim.state.grind_along):
-		_grind_time += delta
-	elif _grind_time > 0.0:
-		_grind_time = 0.0
-		queue_redraw()
+	_tick_sparks(sim.state, delta)
 	if sim.tricks.award > 0:
 		var p := sim.state.position
 		_impact = WorldSpace.logical_to_world(p.x, p.y, p.z)
@@ -57,7 +68,7 @@ func _process(delta: float) -> void:
 	var flick := run.active not in [TrickRun.NONE, TrickRun.Kind.OLLIE] and run.progress < TrickRun.CATCH
 	var revert := run.stance == TrickRun.Stance.REVERT
 	if not flick and not revert and _poses.is_empty() and _remaining <= 0.0 \
-			and _grind_time <= 0.0 and _speed_direction == 0.0:
+			and _sparks.is_empty() and _grind_time <= 0.0 and _speed_direction == 0.0:
 		return
 	for i in _ages.size():
 		_ages[i] += delta
@@ -81,9 +92,8 @@ func _draw() -> void:
 		return
 	if _speed_direction != 0.0:
 		_draw_speed(cam)
-	# On the mount tick the interpolated board is still approaching the rail.
-	if _grind_time > SimTolerances.FIXED_DT:
-		_draw_grind(cam, player.get_sim().state)
+	if not _sparks.is_empty():
+		_draw_grind(cam)
 	for side: float in [-1.0, 1.0]:
 		var tint := UiChrome.GOLD if side > 0.0 else UiChrome.MINT
 		var point := Vector3(0.49 * side, 0.68, 0.34)
@@ -131,33 +141,85 @@ func _draw_speed(cam: Camera3D) -> void:
 		draw_line(head, tail, Color(tint, 0.82 * sin(t * PI)), 2.2, true)
 
 
-func _draw_grind(cam: Camera3D, state: SimState) -> void:
-	var along := state.grind_along
-	# The board follows the rail. Spray away from travel, strongest at the rear truck.
-	var back := Vector3.RIGHT * signf(along)
-	var speed := WorldSpace.logic_to_meters(absf(along))
-	var time := _grind_time + Engine.get_physics_interpolation_fraction() * SimTolerances.FIXED_DT
-	var contacts := [-1.0, 1.0] if state.grind_kind == SimState.Grind.FIFTY_FIFTY else [-Skateboard.locked_truck(state.grind_kind)]
-	for side: float in contacts:
-		var truck := rider.global_position + back * side * rider.board_size.x * Skateboard.AXLE_OFFSET
-		var rear := side > 0.0 or contacts.size() == 1
-		var origin := cam.unproject_position(truck)
-		draw_circle(origin, 8.0 if rear else 5.0, Color(1.0, 0.25, 0.02, 0.65))
-		draw_circle(origin, 4.0 if rear else 3.0, Color.WHITE)
-		for i in (11 if rear else 4):
-			# Stagger short arcs with different periods so they don't pulse together.
-			var life := (0.075 + 0.009 * (i % 5)) * (1.0 if rear else 0.62)
-			var age := fmod(time + i * 0.031, life)
-			var fade := 1.0 - smoothstep(0.3 * life, life, age)
-			var velocity := back * (1.2 + speed * (0.32 + 0.05 * (i % 4)))
-			velocity.y = 0.7 + 3.0 * sin(i * 2.4)
-			var tip := truck + velocity * age + Vector3.DOWN * 7.0 * age * age
-			var tail := tip - (velocity + Vector3.DOWN * 14.0 * age) * minf(age, 0.022)
-			var a := cam.unproject_position(tail)
-			var b := cam.unproject_position(tip)
-			draw_line(a, b, Color(1.0, 0.25, 0.02, fade), 4.5, true)
-			draw_line(a, b, Color(Color.WHITE.lerp(UiChrome.GOLD, 1.0 - fade), fade), 2.0, true)
-			draw_circle(b, 2.2, Color(Skateboard.CREAM, fade))
+## Birth positions stay on the rail. Changing trucks and popping off never
+## drag the previous spray along with the deck.
+func _tick_sparks(state: SimState, delta: float) -> void:
+	for i in range(_sparks.size() - 1, -1, -1):
+		var spark := _sparks[i]
+		spark.age += delta
+		if spark.age >= spark.life:
+			_sparks.remove_at(i)
+			queue_redraw()
+	if not state.is_grinding() or state.falling or is_zero_approx(state.grind_along):
+		_grind_time = 0.0
+		_last_grind = -1
+		return
+	_grind_time += delta
+	var p := state.position
+	var center := WorldSpace.logical_to_world(p.x, p.y, p.z)
+	var travel := -WorldSpace.logic_to_meters(state.grind_along)
+	var axle := Vector3.RIGHT * signf(travel) * rider.board_size.x * Skateboard.AXLE_OFFSET
+	var burst := state.grind_kind != _last_grind
+	_last_grind = state.grind_kind
+	var count := 3 if absf(travel) > 4.0 else 2
+	if state.grind_kind == SimState.Grind.FIFTY_FIFTY:
+		_emit_sparks(center + axle, travel, 3 if burst else 1, 0.55)
+		_emit_sparks(center - axle, travel, count + (6 if burst else 0), 1.0)
+	else:
+		_emit_sparks(center + axle * Skateboard.locked_truck(state.grind_kind),
+				travel, count + (7 if burst else 0), 1.0)
+
+
+func _emit_sparks(at: Vector3, travel: float, count: int, strength: float) -> void:
+	for i in count:
+		var spark := Spark.new()
+		spark.origin = at
+		spark.travel = travel
+		spark.size = strength * _spark_rng.randf_range(0.55, 1.15)
+		# Most filings skim the rail. A few kick up or drop below the edge.
+		var lift := _spark_rng.randf_range(-1.0, 1.0)
+		spark.velocity = Vector3(-travel * _spark_rng.randf_range(-0.55, 0.32),
+				0.75 + lift * absf(lift) * 3.5, _spark_rng.randf_range(-0.55, 0.55))
+		spark.life = strength * _spark_rng.randf_range(0.06, 0.14)
+		spark.age = -SimTolerances.FIXED_DT
+		_sparks.append(spark)
+
+
+func _draw_grind(cam: Camera3D) -> void:
+	var elapsed := Engine.get_physics_interpolation_fraction() * SimTolerances.FIXED_DT
+	if _grind_time > SimTolerances.FIXED_DT:
+		var back := Vector3.RIGHT * signf(player.get_sim().state.grind_along)
+		var axle := back * rider.board_size.x * Skateboard.AXLE_OFFSET
+		if _last_grind == SimState.Grind.FIFTY_FIFTY:
+			_glint(cam, rider.global_position - axle, back, 0.55)
+			_glint(cam, rider.global_position + axle, back, 1.0)
+		else:
+			_glint(cam, rider.global_position - axle * Skateboard.locked_truck(_last_grind), back, 1.0)
+	for spark in _sparks:
+		var t := spark.age + elapsed
+		if t <= 0.0 or t >= spark.life:
+			continue
+		var heat := 1.0 - t / spark.life
+		var tip := spark.origin + spark.velocity * t + Vector3.DOWN * (0.5 * SPARK_GRAVITY * t * t)
+		var relative := spark.velocity - Vector3.RIGHT * spark.travel + Vector3.DOWN * SPARK_GRAVITY * t
+		var a := cam.unproject_position(tip)
+		var b := cam.unproject_position(tip - relative * minf(t, 0.021 * spark.size * heat))
+		var width := spark.size * (0.9 + heat * 1.6)
+		var tint := Color("#ff7126").lerp(Color("#fff6ad"), heat)
+		# A soft amber sheath around a hotter, shorter filament.
+		draw_line(b, a, Color(1.0, 0.30, 0.02, 0.38 * heat), width * 2.6, true)
+		draw_line(b.lerp(a, 0.18), a, Color(tint, smoothstep(0.0, 0.48, heat)), width, true)
+		if heat > 0.55:
+			draw_line(b.lerp(a, 0.6), a, Color(1.0, 1.0, 0.9, heat), width * 0.65, true)
+
+
+func _glint(cam: Camera3D, point: Vector3, back: Vector3, strength: float) -> void:
+	var a := cam.unproject_position(point)
+	var length := strength * (0.067 + 0.017 * sin(113.0 * _grind_time))
+	var b := cam.unproject_position(point + back * length)
+	draw_line(a, b, Color(1.0, 0.27, 0.02, 0.45), 7.0 * strength, true)
+	draw_line(a, b, Color(1.0, 0.84, 0.33), 4.0 * strength, true)
+	draw_line(a, b.lerp(a, 0.35), Color.WHITE, 2.4 * strength, true)
 
 
 func _draw_impact(origin: Vector2, side: float, tint: Color) -> void:
