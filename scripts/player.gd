@@ -481,7 +481,7 @@ func _capture_pose_snapshots() -> void:
 		next.depth_turn_yaw = deg_to_rad(depth_turn_degrees) * _last_wish.y * roll_sign
 		if _sim != null and _sim.state.is_grounded() and max_speed_z > 0.0:
 			var steer := clampf(_sim.state.tangent_velocity.y / max_speed_z, -1.0, 1.0)
-			var bank := deg_to_rad(7.0)
+			var bank := deg_to_rad(8.5)
 			var previous: float = _pose_curr.depth_roll if _pose_snap_ready and not force_snap else 0.0
 			next.depth_roll = move_toward(previous, steer * bank, bank * SimTolerances.FIXED_DT / 0.10)
 	next.board_yaw = _board_yaw.tick(

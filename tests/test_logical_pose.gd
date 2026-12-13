@@ -180,7 +180,7 @@ func _centered_y_turn_presentation() -> bool:
 	for yaw: float in [0.0, PI]:
 		for side: float in [-1.0, 1.0]:
 			pose.board_yaw = yaw
-			pose.depth_roll = side * deg_to_rad(7.0)
+			pose.depth_roll = side * deg_to_rad(8.5)
 			presenter.apply_pose(pose)
 			if board.basis.y.z * side < 0.1 or body.basis.y.z * side < 0.1:
 				presenter.free()
