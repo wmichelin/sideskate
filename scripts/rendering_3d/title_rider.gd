@@ -17,6 +17,7 @@ var _deck := MeshInstance3D.new()
 func _ready() -> void:
 	var rider := SKATER.instantiate()
 	add_child(rider)
+	GameSession.skater_look.apply(rider)
 	_player = rider.find_children("*", "AnimationPlayer", true, false)[0]
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_skeleton = rider.find_children("*", "Skeleton3D", true, false)[0]

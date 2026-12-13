@@ -42,12 +42,16 @@ def material(name, color, roughness=0.8):
 
 
 M = {
-    "jacket": material("01 • Burnt orange / windbreaker", (0.75, 0.185, 0.035)),
-    "trim": material("02 • Deep rust / cuffs", (0.32, 0.057, 0.025)),
-    "pants": material("03 • Midnight / trousers", (0.028, 0.045, 0.062)),
-    "seam": material("04 • Slate / pockets", (0.062, 0.09, 0.115)),
-    "teal": material("05 • Petrol / beanie", (0.025, 0.22, 0.22)),
-    "skin": material("06 • Warm clay / skin", (0.53, 0.29, 0.16)),
+    "hair": material("Hair", (.046, .020, .017)),
+    "freckle": material("Freckle", (.203, .053, .023)),
+    "gold": material("Brass", (.98, .51, .035)),
+    "shoe": material("Shoes", (.028, .044, .071)),
+    "jacket": material("Hoodie", (.96, .149, .033)),
+    "trim": material("Ribbing", (0.32, 0.057, 0.025)),
+    "pants": material("Cargo", (0.028, 0.045, 0.062)),
+    "seam": material("Pocket", (0.062, 0.09, 0.115)),
+    "teal": material("Headwear", (.009, .37, .33)),
+    "skin": material("Skin", (.67, .303, .148)),
     "cream": material("07 • Chalk / canvas and trim", (0.87, 0.83, 0.69)),
     "rubber": material("08 • Gum / soles", (0.26, 0.155, 0.078)),
     "ink": material("09 • Ink / eyes and brows", (0.009, 0.015, 0.024)),
@@ -147,55 +151,161 @@ bone("chest", (0, 0, 1.17), (0, 0, 1.34), "spine")
 bone("neck", (0, 0, 1.34), (0, 0, 1.43), "chest")
 bone("head", (0, 0, 1.43), (0, 0, 1.70), "neck")
 
-rings("Windbreaker / fitted hem to shoulders", [
-    ((0, 0, 0.91), .163, .097, {"pelvis": 1}),
-    ((0, 0, 0.97), .173, .108, {"pelvis": .6, "spine": .4}),
-    ((0, 0, 1.06), .180, .113, {"spine": 1}),
-    ((0, 0, 1.18), .203, .121, {"spine": .3, "chest": .7}),
-    ((0, 0, 1.28), .223, .112, {"chest": 1}),
-    ((0, 0, 1.325), .177, .093, {"chest": 1}),
-    ((0, 0, 1.355), .072, .064, {"chest": .8, "neck": .2}),
-], M["jacket"], 16)
-rings("Ribbed hem", [((0, 0, .90), .163, .099, {"pelvis": 1}),
-                    ((0, 0, .934), .169, .104, {"pelvis": 1})], M["trim"], 16)
-rings("Trouser seat", [((0, 0, .79), .157, .09, {"pelvis": 1}),
-                       ((0, 0, .88), .167, .098, {"pelvis": 1}),
-                       ((0, 0, .93), .153, .095, {"pelvis": 1})], M["pants"], 12)
-between("Neck", (0, 0, 1.33), (0, 0, 1.46), .055, M["skin"], "neck")
-rings("Stand collar", [((0, 0, 1.335), .080, .071, {"chest": 1}),
-                       ((0, 0, 1.375), .074, .067, {"neck": .5, "chest": .5})], M["trim"], 12)
+# Broad, gathered streetwear silhouette. The panels share ring coordinates and
+# weights so the bands stay flush when the rider twists into a trick.
+def banded_loft(name, rows, fabrics, segments=16, axis=None):
+    obj = rings(name, rows, M[fabrics[0]], segments, axis)
+    for i, fabric in enumerate(fabrics):
+        mat = M[fabric]
+        if mat.name not in obj.data.materials:
+            obj.data.materials.append(mat)
+        for j in range(segments):
+            obj.data.polygons[i * segments + j].material_index = obj.data.materials.find(mat.name)
+    obj.data.polygons[len(obj.data.polygons) - 1].material_index = obj.data.materials.find(M[fabrics[-1]].name)
+    return obj
 
-# Narrow segmented zipper follows torso deformation rather than bridging joints.
-for i in range(9):
-    z = .96 + i * .041
-    y = -.114 if z < 1.13 else (-.123 if z < 1.28 else -.099)
-    group = "pelvis" if z < 1 else ("spine" if z < 1.15 else "chest")
-    block(f"Zipper {i:02}", (0, y, z), (.009, .009, .042), M["cream"], group, .001)
-block("Zipper pull", (0, -.111, 1.285), (.017, .011, .031), M["ink"], "chest", .004)
-block("Chest badge", (.098, -.119, 1.235), (.055, .008, .034), M["cream"], "chest", .004)
-block("Badge stripe", (.098, -.125, 1.235), (.034, .006, .008), M["teal"], "chest", .002)
 
-# The face is geometry, so the export has no missing texture dependencies.
-ellipsoid("Head", (0, -.004, 1.535), (.123, .109, .158), M["skin"], "head")
-ellipsoid("Jaw", (0, -.028, 1.461), (.089, .083, .073), M["skin"], "head", 12, 6)
-ellipsoid("Nose", (0, -.112, 1.523), (.022, .030, .030), M["skin"], "head", 8, 4)
-block("Mouth", (0, -.108, 1.471), (.037, .007, .006), M["trim"], "head", .002)
-for side, sign in (("L", 1), ("R", -1)):
-    ellipsoid(f"Ear.{side}", (sign * .119, 0, 1.527), (.024, .030, .041), M["skin"], "head", 10, 6)
-    ellipsoid(f"Eye.{side}", (sign * .043, -.101, 1.557), (.025, .012, .017), M["eye"], "head", 12, 6)
-    ellipsoid(f"Pupil.{side}", (sign * .043, -.113, 1.557), (.010, .005, .012), M["ink"], "head", 10, 6)
-    block(f"Brow.{side}", (sign * .043, -.104, 1.584), (.044, .011, .009), M["ink"], "head", .003)
+pelvis = {"pelvis": 1}
+spine = {"spine": 1}
+chest = {"chest": 1}
+head = {"head": 1}
+banded_loft("Pullover", [
+    ((0, 0, .855), .191, .130, pelvis),
+    ((0, 0, .899), .201, .136, pelvis),
+    ((0, 0, .923), .227, .156, pelvis),
+    ((0, 0, .955), .226, .158, {"pelvis": .7, "spine": .3}),
+    ((0, 0, 1.045), .210, .148, spine),
+    ((0, 0, 1.154), .220, .151, {"spine": .35, "chest": .65}),
+    ((0, 0, 1.270), .248, .141, chest),
+    ((0, 0, 1.324), .218, .117, chest),
+    ((0, 0, 1.356), .106, .096, chest),
+], ["trim"] + ["jacket"] * 7, 20)
+rings("Trouser seat", [((0, 0, .758), .172, .112, pelvis),
+                       ((0, 0, .85), .195, .128, pelvis),
+                       ((0, 0, .92), .156, .104, pelvis)], M["pants"], 16)
+between("Neck", (0, 0, 1.33), (0, 0, 1.465), .065, M["skin"], "neck")
+# Folded hood, lining and drawcords.
+ellipsoid("Hood", (0, .112, 1.282), (.188, .107, .142), M["jacket"], "chest")
+rings("Hood opening", [
+    ((0, .025, 1.310), .132, .116, chest),
+    ((0, .035, 1.355), .167, .141, chest),
+    ((0, .036, 1.398), .143, .119, chest),
+    ((0, .036, 1.401), .097, .090, chest),
+], M["trim"], 20)
+for s in (-1, 1):
+    between("Rolled neckline", (s*.127, .036, 1.372), (s*.014, -.119, 1.304),
+            .052, M["jacket"], "chest", .033)
+    end = (s*.077, -.147, 1.224 + s*.013)
+    between("Hood cord", (s*.064, -.127, 1.325), end, .005, M["cream"], "chest")
+    between("Cord tip", end, Vector(end) - Vector((0, 0, .018)), .006, M["ink"], "chest")
 
-rings("Beanie / crown", [
-    ((0, .003, 1.603), .126, .111, {"head": 1}),
-    ((0, .005, 1.651), .122, .108, {"head": 1}),
-    ((0, .009, 1.697), .098, .088, {"head": 1}),
-    ((0, .010, 1.727), .060, .056, {"head": 1}),
-    ((0, .010, 1.738), .012, .012, {"head": 1}),
-], M["teal"], 16)
-rings("Beanie / folded brim", [((0, .003, 1.601), .129, .114, {"head": 1}),
-                              ((0, .003, 1.639), .130, .115, {"head": 1})], M["teal"], 16)
-block("Beanie label", (.053, -.105, 1.620), (.029, .008, .026), M["cream"], "head", .003)
+
+def flash(name, origin, scale, fabric, bone, rear=False):
+    # Skewed S, cut from one continuous lightning bolt.
+    outline = [(-5, -5), (0, -1), (-5, -1), (-1, 5), (6, 5),
+               (0, 1), (5, 1), (1, -5)]
+    sign = -1 if rear else 1
+    verts = [Vector(origin) + Vector((x*scale*sign, depth, z*scale))
+             for depth in (0, .024*sign if scale > .007 else .009*sign) for x, z in outline]
+    faces = [tuple(range(8)), tuple(reversed(range(8, 16)))]
+    faces += [(i, i+8, (i+1)%8+8, (i+1)%8) for i in range(8)]
+    mesh_part(name, verts, faces, M[fabric], bone)
+
+
+flash("Chest print", (0, -.154, 1.211), .010, "cream", "chest")
+flash("Back print", (0, .156, 1.109), .016, "cream", "spine")
+
+# A continuous cheek-to-jaw contour, with graphic eyes and a crooked smile.
+rings("Face", [
+    ((0, -.042, 1.395), .049, .054, head),
+    ((0, -.029, 1.413), .081, .085, head),
+    ((0, -.013, 1.461), .117, .109, head),
+    ((0, -.005, 1.515), .134, .119, head),
+    ((0, 0, 1.581), .139, .123, head),
+    ((0, 0, 1.634), .124, .110, head),
+    ((0, 0, 1.673), .072, .071, head),
+], M["skin"], 20)
+ellipsoid("Nose", (0, -.121, 1.484), (.019, .020, .016), M["skin"], "head", 10, 6)
+between("Smile", (-.023, -.118, 1.449), (.015, -.122, 1.446), .0035, M["ink"], "head")
+between("Smile corner", (.015, -.122, 1.446), (.034, -.117, 1.455), .0035, M["ink"], "head", .002)
+for s in (-1, 1):
+    ellipsoid("Ear", (s*.132, -.010, 1.493), (.029, .028, .039), M["skin"], "head", 12, 6)
+    ellipsoid("Stud", (s*.152, -.026, 1.473), (.009, .009, .009), M["gold"], "head", 8, 4)
+    ellipsoid("Eye", (s*.054, -.113, 1.521), (.014, .009, .022), M["ink"], "head", 12, 6)
+    ellipsoid("Catchlight", (s*.054+.003, -.121, 1.529), (.004, .003, .005), M["eye"], "head", 8, 4)
+    between("Brow", (s*.029, -.121, 1.556), (s*.072, -.105, 1.567), .007, M["ink"], "head", .008)
+    between("Brow tip", (s*.072, -.105, 1.567), (s*.088, -.092, 1.562), .008, M["ink"], "head", .003)
+    for x, z in ((.066, 1.484), (.083, 1.491), (.089, 1.478)):
+        y = -.010 - .113 * math.sqrt(1 - (x/.126)**2)
+        ellipsoid("Freckle", (s*x, y, z), (.0037, .004, .0037), M["freckle"], "head", 8, 4)
+
+ellipsoid("Hair", (0, .040, 1.574), (.147, .119, .127), M["hair"], "head")
+for i in range(13):
+    a = math.radians(-115 + i * 230 / 12)
+    z = 1.516 - .040*math.cos(a) + .014*(i%2)
+    ellipsoid("Curl", (.112*math.sin(a), .104*math.cos(a)+.015, z),
+              (.042, .041, .063), M["hair"], "head", 10, 6)
+for x, z in ((-.088, 1.604), (-.044, 1.617), (.003, 1.628), (.092, 1.614)):
+    ellipsoid("Fringe", (x, -.110+x*x*3.2, z), (.032, .023, .036), M["hair"], "head", 10, 6)
+
+options = {}
+base_count = len(parts)
+
+
+def finish_option(name):
+    options[name] = parts[base_count:]
+    del parts[base_count:]
+
+
+rings("Beanie", [
+    ((0, .011, 1.598), .158, .146, head),
+    ((0, .014, 1.666), .155, .144, head),
+    ((0, .021, 1.709), .124, .112, head),
+    ((0, .027, 1.732), .075, .071, head),
+    ((0, .031, 1.738), .027, .023, head),
+], M["teal"], 20)
+rings("Folded brim", [
+    ((0, .007, 1.589), .154, .140, head),
+    ((0, .007, 1.598), .169, .154, head),
+    ((0, .007, 1.651), .169, .154, head),
+    ((0, .007, 1.662), .156, .143, head),
+], M["teal"], 24)
+block("Woven label", (0, -.147, 1.625), (.059, .009, .050), M["cream"], "head", .004)
+flash("Label logo", (0, -.153, 1.625), .0036, "ink", "head")
+
+finish_option("Beanie")
+
+rings("Five panel", [
+    ((0, .008, 1.586), .165, .149, head),
+    ((0, .008, 1.613), .167, .151, head),
+    ((0, .015, 1.680), .154, .142, head),
+    ((0, .029, 1.718), .102, .103, head),
+    ((0, .030, 1.730), .046, .047, head),
+], M["teal"], 20)
+ellipsoid("Button", (0, .030, 1.730), (.017, .017, .008), M["cream"], "head", 10, 4)
+ellipsoid("Bill", (0, -.142, 1.593), (.147, .104, .012), M["teal"], "head", 20, 6)
+flash("Cap logo", (0, -.144, 1.646), .006, "cream", "head")
+finish_option("Cap")
+
+ellipsoid("Volume", (0, .019, 1.644), (.155, .147, .091), M["hair"], "head")
+for i in range(15):
+    a = i * math.tau / 15
+    ellipsoid("Ringlet", (.129*math.sin(a), .124*math.cos(a)+.011, 1.621+.009*(i%3)),
+              (.056, .058, .053), M["hair"], "head", 10, 6)
+for i in range(8):
+    a = i * math.tau / 8
+    ellipsoid("Crown", (.077*math.sin(a), .075*math.cos(a)+.011, 1.682),
+              (.066, .064, .056), M["hair"], "head", 10, 6)
+finish_option("Curls")
+
+for s in (-1, 1):
+    block("Frame", (s*.064, -.131, 1.520), (.109, .023, .067), M["ink"], "head", .011)
+    block("Lens", (s*.064, -.143, 1.520), (.087, .006, .048), M["shoe"], "head", .003)
+    between("Glint", (s*.064, -.147, 1.538), (s*.064-.024, -.147, 1.510),
+            .004, M["eye"], "head")
+    between("Temple", (s*.107, -.129, 1.542), (s*.143, 0, 1.530), .009, M["ink"], "head")
+block("Bridge", (0, -.135, 1.534), (.031, .014, .014), M["ink"], "head", .003)
+finish_option("Shades")
 
 for side, s in (("L", 1), ("R", -1)):
     suffix = "." + side
@@ -208,24 +318,37 @@ for side, s in (("L", 1), ("R", -1)):
     bone(shin, knee, ankle, thigh)
     bone(foot, ankle, toe, shin)
     bone("toe" + suffix, toe, (s * .14, -.216, .060), foot)
-    rings("Trouser leg" + suffix, [
-        (ankle + Vector((0, 0, .015)), .058, .062, {shin: 1}),
-        (ankle.lerp(knee, .22), .066, .072, {shin: 1}),
-        (ankle.lerp(knee, .75), .076, .080, {shin: .9, thigh: .1}),
-        (knee, .081, .088, {shin: .5, thigh: .5}),
-        (knee.lerp(hip, .20), .084, .092, {shin: .1, thigh: .9}),
-        (knee.lerp(hip, .75), .095, .104, {thigh: 1}),
-        (hip, .097, .10, {thigh: .75, "pelvis": .25}),
-    ], M["pants"], 12)
-    rings("Trouser cuff" + suffix, [(ankle, .060, .064, {shin: 1}),
-                                    (ankle + Vector((0, 0, .042)), .061, .065, {shin: 1})], M["seam"], 12)
-    block("Utility pocket" + suffix, (s * .162, -.084, .745), (.068, .023, .115), M["seam"], thigh, .013)
-    block("Pocket flap" + suffix, (s * .162, -.100, .782), (.071, .016, .030), M["pants"], thigh, .005)
-    block("Sneaker sole" + suffix, (s * .14, -.069, .023), (.141, .295, .046), M["rubber"], foot, .018)
-    block("Sneaker canvas" + suffix, (s * .14, -.065, .078), (.132, .279, .108), M["cream"], foot, .036)
-    block("Sneaker heel" + suffix, (s * .14, .064, .084), (.101, .014, .066), M["teal"], foot, .005)
+    rings("Cargo leg" + suffix, [
+        (ankle + Vector((0, 0, -.005)), .078, .089, {shin: 1}),
+        (ankle.lerp(knee, .105), .096, .108, {shin: 1}),
+        (ankle.lerp(knee, .17), .081, .094, {shin: 1}),
+        (ankle.lerp(knee, .23), .090, .102, {shin: 1}),
+        (ankle.lerp(knee, .75), .092, .106, {shin: .9, thigh: .1}),
+        (knee, .097, .112, {shin: .5, thigh: .5}),
+        (knee.lerp(hip, .20), .098, .113, {shin: .1, thigh: .9}),
+        (knee.lerp(hip, .75), .114, .130, {thigh: 1}),
+        (hip, .109, .110, {thigh: .75, "pelvis": .25}),
+    ], M["pants"], 14)
+    block("Cargo pocket", (s*.211, -.021, .694), (.047, .150, .151), M["seam"], thigh, .016)
+    block("Pocket flap", (s*.230, -.021, .748), (.021, .156, .042), M["pants"], thigh, .008)
+    block("Pocket tab", (s*.243, -.060, .729), (.007, .024, .044), M["gold"], thigh, .003)
+
+    def shoe(y, z, width, length):
+        return ((s*.14, y, z), width, length, {foot: 1})
+
+    banded_loft("Skate shoe", [
+        shoe(-.069, 0, .072, .141), shoe(-.069, .010, .081, .150),
+        shoe(-.069, .020, .081, .150), shoe(-.069, .046, .080, .150),
+        shoe(-.069, .052, .078, .148), shoe(-.068, .079, .077, .143),
+        shoe(-.054, .098, .073, .124), shoe(-.012, .135, .068, .085),
+        shoe(-.004, .154, .067, .073),
+    ], ["rubber", "rubber", "cream", "ink", "shoe", "shoe", "shoe", "shoe"], 16)
+    for j in (-1, 1):
+        between("Shoe stripe", (s*.14+j*.064, .023, .102), (s*.14+j*.077, -.081, .068),
+                .012, M["cream"], foot)
     for i in range(3):
-        block(f"Lace {i}" + suffix, (s * .14, -.04 - i * .035, .132), (.076, .009, .008), M["ink"], foot, .003)
+        between("Lace", (s*.14-.039, -.092-i*.025, .134-i*.012),
+                (s*.14+.039, -.092-i*.025, .134-i*.012), .006, M["cream"], foot)
 
     shoulder = Vector((s * .219, 0, 1.303))
     # In Blender +Y is heel-side. The elbow sits behind the shoulder–wrist
@@ -239,18 +362,21 @@ for side, s in (("L", 1), ("R", -1)):
     bone(lower, elbow, wrist, upper)
     bone(hand, wrist, hand_end, lower)
     arm_axis = wrist - shoulder
-    ellipsoid("Shoulder seam" + suffix, (s * .210, 0, 1.29),
-              (.097, .098, .098), M["jacket"], clavicle, 12, 6)
-    rings("Sleeve" + suffix, [
-        (shoulder, .084, .083, {upper: .8, "chest": .2}),
-        (shoulder.lerp(elbow, .28), .080, .080, {upper: 1}),
-        (shoulder.lerp(elbow, .80), .072, .073, {upper: .9, lower: .1}),
-        (elbow, .069, .070, {upper: .5, lower: .5}),
-        (elbow.lerp(wrist, .22), .065, .066, {upper: .1, lower: .9}),
-        (elbow.lerp(wrist, .75), .054, .055, {lower: 1}),
-        (elbow.lerp(wrist, .91), .047, .047, {lower: 1}),
-    ], M["jacket"], 12, arm_axis)
-    between("Wrist cuff" + suffix, elbow.lerp(wrist, .86), wrist, .049, M["trim"], lower, .044)
+    banded_loft("Dropped shoulder" + suffix, [
+        (shoulder.lerp(elbow, -.27), .049, .046, {clavicle: 1}),
+        (shoulder, .105, .098, {upper: .45, clavicle: .55}),
+        (shoulder.lerp(elbow, .26), .111, .106, {upper: 1}),
+        (shoulder.lerp(elbow, .40), .103, .100, {upper: 1}),
+        (shoulder.lerp(elbow, .54), .098, .095, {upper: 1}),
+        (shoulder.lerp(elbow, .62), .096, .093, {upper: 1}),
+        (shoulder.lerp(elbow, .79), .090, .087, {upper: .9, lower: .1}),
+        (elbow, .084, .083, {upper: .5, lower: .5}),
+        (elbow.lerp(wrist, .29), .088, .081, {lower: 1}),
+        (elbow.lerp(wrist, .69), .073, .068, {lower: 1}),
+        (elbow.lerp(wrist, .80), .064, .062, {lower: 1}),
+        (elbow.lerp(wrist, .84), .047, .046, {lower: 1}),
+        (wrist, .043, .042, {lower: 1}),
+    ], ["jacket"]*3 + ["cream", "jacket", "trim"] + ["jacket"]*5 + ["trim"], 14, arm_axis)
     between("Wrist" + suffix, wrist, wrist.lerp(hand_end, .32), .029, M["skin"], hand)
     palm = ellipsoid("Palm" + suffix, wrist.lerp(hand_end, .67), (.041, .028, .047), M["skin"], hand, 12, 6)
     # Four fingers and a thumb, each with two deform bones for useful grip posing.
@@ -283,19 +409,26 @@ for side, s in (("L", 1), ("R", -1)):
     bone("CTRL_hand" + suffix, wrist, hand_end, "root", False)
     bone("CTRL_elbow" + suffix, elbow + Vector((0, .4, 0)), elbow + Vector((0, .4, .09)), "root", False)
 
-# One skinned mesh with deliberately assigned weights, no automatic heat binding.
-bpy.ops.object.select_all(action="DESELECT")
-for obj in parts:
-    obj.select_set(True)
-bpy.context.view_layer.objects.active = parts[0]
-bpy.ops.object.join()
-body = bpy.context.object
-body.name = "Skater_Mesh"
-bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-bpy.ops.object.mode_set(mode="EDIT")
-bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.mesh.normals_make_consistent(inside=False) if hasattr(bpy.ops.mesh, "normals_make_consistent") else None
-bpy.ops.object.mode_set(mode="OBJECT")
+# Keep interchangeable silhouettes on the same skeleton as the body.
+def join_parts(name, pieces):
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in pieces:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = pieces[0]
+    bpy.ops.object.join()
+    obj = bpy.context.object
+    obj.name = name
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return obj
+
+
+accessories = [join_parts(name, pieces) for name, pieces in options.items()]
+body = join_parts("Skater_Mesh", parts)
+meshes = [body, *accessories]
 
 armature = bpy.data.armatures.new("Skater_Skeleton")
 rig = bpy.data.objects.new("Skater_Rig", armature)
@@ -313,10 +446,11 @@ for name, (head, tail, parent, deform) in bone_specs.items():
 bpy.ops.object.mode_set(mode="OBJECT")
 rig.show_in_front = True
 rig.display_type = "WIRE"
-body.parent = rig
-modifier = body.modifiers.new("Weighted humanoid deformation", "ARMATURE")
-modifier.object = rig
-modifier.use_deform_preserve_volume = False  # Match glTF/Godot linear skinning.
+for obj in meshes:
+    obj.parent = rig
+    modifier = obj.modifiers.new("Weighted humanoid deformation", "ARMATURE")
+    modifier.object = rig
+    modifier.use_deform_preserve_volume = False  # Match glTF/Godot linear skinning.
 
 deform_collection = armature.collections.new("Deform skeleton")
 control_collection = armature.collections.new("IK controls • move hands and feet")
@@ -687,14 +821,15 @@ def check(name, ok, **details):
 
 
 deform_names = {b.name for b in armature.bones if b.use_deform}
-check("all_vertices_weighted", all(v.groups for v in body.data.vertices), vertices=len(body.data.vertices))
-check("normalized_weights", all(abs(sum(g.weight for g in v.groups) - 1) < 1e-5 for v in body.data.vertices))
-check("only_deform_bone_weights", all(g.name in deform_names for g in body.vertex_groups))
-check("maximum_four_influences", max(len(v.groups) for v in body.data.vertices) <= 4)
+vertices = [v for obj in meshes for v in obj.data.vertices]
+check("all_vertices_weighted", all(v.groups for v in vertices), vertices=len(vertices))
+check("normalized_weights", all(abs(sum(g.weight for g in v.groups) - 1) < 1e-5 for v in vertices))
+check("only_deform_bone_weights", all(g.name in deform_names for obj in meshes for g in obj.vertex_groups))
+check("maximum_four_influences", max(len(v.groups) for v in vertices) <= 4)
 check("humanoid_bones", all(n in deform_names for n in ("pelvis", "head", "hand.L", "hand.R", "foot.L", "foot.R")))
-check("feet_at_ground", abs(min(v.co.z for v in body.data.vertices)) < .001)
+check("feet_at_ground", abs(min(v.co.z for v in vertices)) < .001)
 check("identity_mesh_transform", all(abs(v - 1) < 1e-6 for v in body.scale) and body.location.length < 1e-6)
-height = max(v.co.z for v in body.data.vertices)
+height = max(v.co.z for v in vertices)
 
 def evaluated_positions():
     bpy.context.view_layer.update()
@@ -788,7 +923,8 @@ check("kickflip:both_soles_stay_over_bolts", all(
 rig.animation_data.action = bpy.data.actions["ride_idle"]
 scene.frame_set(1)
 bpy.ops.object.select_all(action="DESELECT")
-body.select_set(True)
+for obj in meshes:
+    obj.select_set(True)
 rig.select_set(True)
 bpy.context.view_layer.objects.active = rig
 bpy.ops.export_scene.gltf(filepath=str(EXPORT), export_format="GLB", use_selection=True,
@@ -796,6 +932,10 @@ bpy.ops.export_scene.gltf(filepath=str(EXPORT), export_format="GLB", use_selecti
                           export_force_sampling=True, export_def_bones=True,
                           export_skins=True, export_influence_nb=4, export_leaf_bone=False,
                           export_rest_position_armature=True, export_cameras=False, export_lights=False)
+
+for obj in accessories:
+    obj.hide_render = obj.name != "Beanie"
+    obj.hide_set(obj.hide_render)
 
 # A separate studio collection provides a useful, editable presentation scene.
 studio = bpy.data.collections.new("Studio (not exported)")
@@ -899,11 +1039,12 @@ for label, action_name, frame in (("preview", "ride_idle", 1), ("crouch", "crouc
     scene.render.filepath = str(SOURCE / f"ssk_skater_{label}.png")
     bpy.ops.render.render(write_still=True)
 
-body.data.calc_loop_triangles()
+for obj in meshes:
+    obj.data.calc_loop_triangles()
 report = {"completed": True, "blender": bpy.app.version_string,
           "blend": str((SOURCE / "ssk_skater.blend").relative_to(ROOT)), "glb": str(EXPORT.relative_to(ROOT)),
-          "vertices": len(body.data.vertices), "triangles": len(body.data.loop_triangles),
-          "materials": len(body.data.materials), "deform_bones": len(deform_names),
+          "vertices": len(vertices), "triangles": sum(len(obj.data.loop_triangles) for obj in meshes),
+          "materials": len(M), "deform_bones": len(deform_names),
           "control_bones": len(armature.bones) - len(deform_names), "height_m": height,
           "actions": [a.name for a in bpy.data.actions], "checks": checks,
           "failed": sum(not c["ok"] for c in checks)}

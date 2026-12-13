@@ -1,7 +1,7 @@
 # SideSkate skater
 
-An original low-poly humanoid: orange windbreaker, teal beanie, cargo trousers,
-canvas sneakers and a simple geometric face. `scenes/main.tscn` uses this character
+An original low-poly skater with a striped hoodie, folded beanie, cargo trousers,
+skate shoes and a sculpted face. The cap, curls and shades share the body rig. `scenes/main.tscn` uses this character
 on the existing board, with gameplay-driven skeletal animation.
 
 ## Open and pose
@@ -72,7 +72,8 @@ The face has static geometry, without facial controls or expressions.
 | [validation.json](validation.json) | Blender geometry, weights and sampled rig checks |
 | [godot_validation.json](godot_validation.json) | Actual Godot import, skin and animation checks |
 
-The authored model has 3,738 vertices, 7,180 triangles, 10 flat-color materials,
+The authored model has 6,472 vertices and 12,416 triangles including all options,
+14 flat-color materials,
 42 character deform bones, one exported `board_pose` marker and 8 authoring controls.
 Blender height is **1.738 m**, with
 feet on Z=0, +Z up and -Y forward. The GLB converts to +Y up / +Z forward.
@@ -101,7 +102,7 @@ GODOT="$(python3 tools/godot.py)" # Or set your Godot 4.7 executable path.
 ```
 
 The build checks every vertex's bone membership and normalized weights, verifies
-mesh deformation, and samples all eleven actions for finite geometry and IK target
+mesh deformation, and samples all fifteen actions for finite geometry and IK target
 tracking. Godot checks the imported skin, absence of authoring control bones,
 clip availability and bone movement when playing the exported animation.
 

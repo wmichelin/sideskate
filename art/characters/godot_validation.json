@@ -28,8 +28,6 @@
 					"pelvis",
 					"spine",
 					"chest",
-					"neck",
-					"head",
 					"clavicle.L",
 					"upper_arm.L",
 					"forearm.L",
@@ -38,10 +36,10 @@
 					"index_02.L",
 					"middle_01.L",
 					"middle_02.L",
-					"ring_01.L",
-					"ring_02.L",
 					"pinky_01.L",
 					"pinky_02.L",
+					"ring_01.L",
+					"ring_02.L",
 					"thumb_01.L",
 					"thumb_02.L",
 					"clavicle.R",
@@ -52,12 +50,14 @@
 					"index_02.R",
 					"middle_01.R",
 					"middle_02.R",
-					"ring_01.R",
-					"ring_02.R",
 					"pinky_01.R",
 					"pinky_02.R",
+					"ring_01.R",
+					"ring_02.R",
 					"thumb_01.R",
 					"thumb_02.R",
+					"neck",
+					"head",
 					"thigh.L",
 					"shin.L",
 					"foot.L",
@@ -87,19 +87,63 @@
 			"ok": true
 		},
 		{
+			"details": {},
+			"name": "mesh_has_skin:Shades",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_geometry:Shades",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_skin:Curls",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_geometry:Curls",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_skin:Cap",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_geometry:Cap",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_skin:Beanie",
+			"ok": true
+		},
+		{
+			"details": {},
+			"name": "mesh_has_geometry:Beanie",
+			"ok": true
+		},
+		{
 			"details": {
 				"animations": [
 					"airborne",
 					"crouch_preview",
 					"fall",
 					"grind",
+					"heavy_landing",
+					"heelflip",
 					"kickflip",
 					"landing",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
-					"rig_check"
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
 				]
 			},
 			"name": "clip:ride_idle",
@@ -112,13 +156,17 @@
 					"crouch_preview",
 					"fall",
 					"grind",
+					"heavy_landing",
+					"heelflip",
 					"kickflip",
 					"landing",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
-					"rig_check"
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
 				]
 			},
 			"name": "clip:ollie_charge",
@@ -131,13 +179,17 @@
 					"crouch_preview",
 					"fall",
 					"grind",
+					"heavy_landing",
+					"heelflip",
 					"kickflip",
 					"landing",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
-					"rig_check"
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
 				]
 			},
 			"name": "clip:ollie_charge_hold",
@@ -150,13 +202,17 @@
 					"crouch_preview",
 					"fall",
 					"grind",
+					"heavy_landing",
+					"heelflip",
 					"kickflip",
 					"landing",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
-					"rig_check"
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
 				]
 			},
 			"name": "clip:ollie_pop",
@@ -169,13 +225,17 @@
 					"crouch_preview",
 					"fall",
 					"grind",
+					"heavy_landing",
+					"heelflip",
 					"kickflip",
 					"landing",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
-					"rig_check"
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
 				]
 			},
 			"name": "clip:kickflip",
@@ -188,13 +248,86 @@
 					"crouch_preview",
 					"fall",
 					"grind",
+					"heavy_landing",
+					"heelflip",
 					"kickflip",
 					"landing",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
-					"rig_check"
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
+				]
+			},
+			"name": "clip:heelflip",
+			"ok": true
+		},
+		{
+			"details": {
+				"animations": [
+					"airborne",
+					"crouch_preview",
+					"fall",
+					"grind",
+					"heavy_landing",
+					"heelflip",
+					"kickflip",
+					"landing",
+					"ollie_charge",
+					"ollie_charge_hold",
+					"ollie_pop",
+					"ride_idle",
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
+				]
+			},
+			"name": "clip:scoop_flip",
+			"ok": true
+		},
+		{
+			"details": {
+				"animations": [
+					"airborne",
+					"crouch_preview",
+					"fall",
+					"grind",
+					"heavy_landing",
+					"heelflip",
+					"kickflip",
+					"landing",
+					"ollie_charge",
+					"ollie_charge_hold",
+					"ollie_pop",
+					"ride_idle",
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
+				]
+			},
+			"name": "clip:scoop_heel",
+			"ok": true
+		},
+		{
+			"details": {
+				"animations": [
+					"airborne",
+					"crouch_preview",
+					"fall",
+					"grind",
+					"heavy_landing",
+					"heelflip",
+					"kickflip",
+					"landing",
+					"ollie_charge",
+					"ollie_charge_hold",
+					"ollie_pop",
+					"ride_idle",
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
 				]
 			},
 			"name": "clip:airborne",
@@ -207,13 +340,17 @@
 					"crouch_preview",
 					"fall",
 					"grind",
+					"heavy_landing",
+					"heelflip",
 					"kickflip",
 					"landing",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
-					"rig_check"
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
 				]
 			},
 			"name": "clip:landing",
@@ -226,13 +363,40 @@
 					"crouch_preview",
 					"fall",
 					"grind",
+					"heavy_landing",
+					"heelflip",
 					"kickflip",
 					"landing",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
-					"rig_check"
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
+				]
+			},
+			"name": "clip:heavy_landing",
+			"ok": true
+		},
+		{
+			"details": {
+				"animations": [
+					"airborne",
+					"crouch_preview",
+					"fall",
+					"grind",
+					"heavy_landing",
+					"heelflip",
+					"kickflip",
+					"landing",
+					"ollie_charge",
+					"ollie_charge_hold",
+					"ollie_pop",
+					"ride_idle",
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
 				]
 			},
 			"name": "clip:grind",
@@ -245,13 +409,17 @@
 					"crouch_preview",
 					"fall",
 					"grind",
+					"heavy_landing",
+					"heelflip",
 					"kickflip",
 					"landing",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
-					"rig_check"
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
 				]
 			},
 			"name": "clip:fall",
@@ -264,13 +432,17 @@
 					"crouch_preview",
 					"fall",
 					"grind",
+					"heavy_landing",
+					"heelflip",
 					"kickflip",
 					"landing",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
-					"rig_check"
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
 				]
 			},
 			"name": "clip:crouch_preview",
@@ -283,13 +455,17 @@
 					"crouch_preview",
 					"fall",
 					"grind",
+					"heavy_landing",
+					"heelflip",
 					"kickflip",
 					"landing",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
 					"ride_idle",
-					"rig_check"
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel"
 				]
 			},
 			"name": "clip:rig_check",

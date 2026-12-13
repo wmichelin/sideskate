@@ -24,6 +24,7 @@ const _WEB_FULLSCREEN_JS := """
 
 var warm_up_step := 0
 var progress: ParkProgress
+var skater_look := SkaterLook.new()
 var pending_level_path: String = ""
 var using_gamepad: bool = false
 var _web_fullscreen_done: bool = false

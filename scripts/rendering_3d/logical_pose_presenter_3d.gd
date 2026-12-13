@@ -154,6 +154,7 @@ func _mount_skater_mesh() -> void:
 		_board_pose_bone = _skater_skeleton.find_bone("board_pose")
 	_supports_ragdoll = SkaterRagdoll.supports(_skater_skeleton)
 	_polish_skater_meshes(_skater)
+	GameSession.skater_look.apply(_skater)
 
 
 func _skater_uniform_scale() -> float:
