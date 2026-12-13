@@ -5,6 +5,7 @@ extends RefCounted
 var _records := ConfigFile.new()
 var _path: String
 var completed := 0
+var grabs := 0
 var pinned := 0
 
 
@@ -12,10 +13,17 @@ func parks_open() -> bool:
 	return (completed & SchoolMissions.BASICS) == SchoolMissions.BASICS
 
 
-func complete(events: int) -> int:
-	var earned := events & SchoolMissions.available(completed)
-	if earned:
+func complete(events: int, landed_grabs := 0) -> int:
+	var open := SchoolMissions.available(completed)
+	var earned := events & open & ~SchoolMissions.TRIO
+	var previous := grabs
+	if events & SchoolMissions.GRAB and open & (SchoolMissions.GRAB | SchoolMissions.TRIO):
+		grabs |= landed_grabs & SchoolMissions.ALL_GRABS
+		if grabs == SchoolMissions.ALL_GRABS and open & SchoolMissions.TRIO:
+			earned |= SchoolMissions.TRIO
+	if earned or previous != grabs:
 		completed |= earned
+		_records.set_value(SchoolMissions.PARK, "grabs", grabs)
 		if earned & pinned:
 			pinned = 0
 		_records.set_value(SchoolMissions.PARK, "missions_v1", completed)
@@ -28,7 +36,10 @@ func _init(path: String) -> void:
 	if not path.is_empty() and FileAccess.file_exists(path) and _records.load(path) != OK:
 		push_warning("Could not load park records. Leaving the existing file untouched.")
 		_path = ""
-	completed = int(_records.get_value(SchoolMissions.PARK, "missions_v1", 0)) & 255
+	var saved := int(_records.get_value(SchoolMissions.PARK, "missions_v1", 0))
+	for id in SchoolMissions.NAMES:
+		completed |= saved & id
+	grabs = int(_records.get_value(SchoolMissions.PARK, "grabs", 0)) & SchoolMissions.ALL_GRABS
 
 
 func record(park: String) -> Dictionary:

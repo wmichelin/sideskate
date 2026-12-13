@@ -99,7 +99,7 @@ func _refresh() -> void:
 	var basics := SchoolMissions.count(progress.completed & SchoolMissions.BASICS)
 	_record.text = "BEST  %d     COMBO  %d" % [stats.score, stats.combo]
 	if path == GameSession.RAIL_LEVEL:
-		_record.text += "\n%d / 8 missions" % SchoolMissions.count(progress.completed)
+		_record.text += "\n%d / %d missions" % [SchoolMissions.count(progress.completed), SchoolMissions.NAMES.size()]
 		_status.text = "All parks open" if progress.parks_open() else "%d / 4 basics to open all parks" % basics
 	elif path in PARKS:
 		var medals := PackedStringArray()

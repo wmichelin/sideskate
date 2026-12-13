@@ -210,6 +210,8 @@ func _physics_process(_delta: float) -> void:
 	for i in KeyboardFlips.GRABS.size():
 		if Input.is_action_pressed(KeyboardFlips.GRABS[i]):
 			grab = i
+			if is_grinding() and ollie_down:
+				tweak = Vector2(i - 1, -1).normalized()
 			break
 	var flick := (flip_down or sideways) and not (ollie_down and airborne) \
 			and grab == TrickRun.NONE and _sim.grab_held == TrickRun.NONE
@@ -230,7 +232,7 @@ func _physics_process(_delta: float) -> void:
 	_sim.tick(SimTolerances.FIXED_DT)
 	if _sim.school != null:
 		if _sim.school.events:
-			GameSession.progress.complete(_sim.school.events)
+			GameSession.progress.complete(_sim.school.events, _sim.school.grabs)
 		if _sim.tricks.award > 0:
 			GameSession.progress.update(_sim.model.name, null, _sim.tricks)
 	if _sim.goals != null and (_sim.tricks.award > 0 or _sim.goals.medals != _last_medals):

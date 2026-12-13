@@ -3,13 +3,19 @@ extends RefCounted
 ## Actions demonstrated this tick. Profile eligibility never affects the replay.
 
 const PARK := "Rail School"
-enum { ROLL = 1, LANES = 2, OLLIE = 4, FLIP = 8, GRIND = 16, GRAB = 32, LINK = 64, TRANSFER = 128 }
+enum { ROLL = 1, LANES = 2, OLLIE = 4, FLIP = 8, GRIND = 16, GRAB = 32, LINK = 64, TRANSFER = 128,
+	CHANGE = 256, TRIO = 512, MANUAL = 1024, REVERT = 2048 }
+const ALL_GRABS := 0b111
 const BASICS := ROLL | LANES | OLLIE | FLIP
 const NAMES := {
 	ROLL: "Get Rolling", LANES: "Change Lanes", OLLIE: "Ollie", FLIP: "First Flip",
-	GRIND: "First Grind", GRAB: "Grab Some Air", LINK: "Link It Up", TRANSFER: "Transfer",
+	GRIND: "First Grind", GRAB: "Grab Some Air", LINK: "Link It Up", MANUAL: "Manual Combo",
+	CHANGE: "Switch Grinds", TRIO: "Grab Trio", REVERT: "Revert", TRANSFER: "Transfer",
 }
-const FIELDS := ["events", "roll", "near_z", "far_z", "ground_pop", "landed_parts"]
+const FIELDS := ["events", "roll", "near_z", "far_z", "ground_pop", "landed_parts",
+	"changed_grind", "grabs"]
+var changed_grind := false
+var grabs := 0
 var events := 0
 var roll := 0.0
 var near_z := 0.0
@@ -35,19 +41,48 @@ static func available(done: int) -> int:
 		open |= FLIP
 	if basics >= 3:
 		open |= GRIND | GRAB
+		if done & GRIND:
+			open |= CHANGE
+		if done & GRAB:
+			open |= TRIO
 	if basics == 4:
-		open |= LINK | TRANSFER
+		open |= LINK | TRANSFER | MANUAL | REVERT
 	return open & ~done
 
 
+## An ollie alone does not add a multiplier. Require a trick on each side.
+static func manual_combo(parts: Array) -> bool:
+	var trick := false
+	var linked := false
+	for part in parts:
+		if part == "Manual" and trick:
+			linked = true
+		elif part in TrickRun.GRAB_NAMES or part in TrickRun.GRIND_NAMES or TrickRun.NAMES.find(part) in TrickRun.SWIPES:
+			if linked:
+				return true
+			trick = true
+	return false
+
+
 func observe(model: ParkModel, state: SimState, run: TrickRun, previous: Vector3,
-		wish: Vector2, flat_pop: bool, landed: bool) -> void:
+		wish: Vector2, flat_pop: bool, landed: bool, switched: bool, reverted: bool) -> void:
 	events = 0
+	grabs = 0
 	if state.falling or not state.alive:
+		changed_grind = false
 		ground_pop = false
 		landed_parts = 0
 		roll = 0.0
 		return
+	if switched:
+		changed_grind = true
+	if reverted:
+		events |= REVERT
+	if run.award > 0:
+		if manual_combo(run.parts):
+			events |= MANUAL
+		if not landed:
+			landed_parts = 0
 	if flat_pop:
 		ground_pop = true
 	if state.is_grounded() and model.patches.has(state.surface_id) and run.stance == TrickRun.Stance.RIDE:
@@ -81,10 +116,14 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous: Vector3
 			events |= FLIP
 		elif part in TrickRun.GRAB_NAMES:
 			events |= GRAB
+			grabs |= 1 << TrickRun.GRAB_NAMES.find(part)
 		elif part in TrickRun.GRIND_NAMES:
 			events |= GRIND
+			if changed_grind:
+				events |= CHANGE
 		elif part == "Spine":
 			events |= TRANSFER
+	changed_grind = false
 	if flips >= 2:
 		events |= LINK
 	ground_pop = false

@@ -266,6 +266,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 			trace.record(self, event)
 		return
 	_inside_tick = true
+	var previous_grind := state.grind_kind if state.is_grinding() else -1
 	var previous_surface_id := state.surface_id
 	var previous_position := state.position
 	var previous_x := state.position.x
@@ -389,14 +390,19 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		if landing_stance == TrickRun.Stance.MANUAL and previous_roll * ground.roll_momentum_x(state) <= 0.0:
 			manual_stopped = true
 			landing_stance = TrickRun.Stance.RIDE
+	var reverting := tricks.stance == TrickRun.Stance.REVERT
 	tricks.observe(state, pop_from_support, contact_yaw, flip_just, flip_direction, plan, swipe_kind, query,
 			previous_surface_id, rail_distance, landing_stance)
 	if state.is_airborne() and not state.falling and state.alive:
 		tricks.hold_grab(grab_held)
 	if school != null:
+		# A tweak on approach selects the initial grind. Only a change on the rail counts.
+		var switched := previous_grind >= 0 and state.is_grinding() and previous_grind != state.grind_kind \
+				and state.grind_kind != SimState.Grind.FIFTY_FIFTY
 		school.observe(model, state, tricks, previous_position, wish,
 				pop_from_support and model.patches.has(previous_surface_id),
-				not started_supported and state.is_grounded())
+				not started_supported and state.is_grounded(), switched,
+				reverting and tricks.stance == TrickRun.Stance.MANUAL)
 	if goals != null:
 		goals.observe(model, state, tricks, previous_x, started_supported and state.is_airborne(), held_landing)
 	flip_just = false
@@ -1151,6 +1157,11 @@ static func snapshot_hash(snapshot: Dictionary) -> String:
 	for key in SimState.PRESENTATION_LATCHES:
 		identity.state.erase(key)
 	identity.state.erase("last_reject")
+	if identity.has("school"):
+		if not identity.school.changed_grind:
+			identity.school.erase("changed_grind")
+		if not identity.school.grabs:
+			identity.school.erase("grabs")
 	if identity.state.get("spin_settle_speed") == 0.0:
 		identity.state.erase("spin_settle_speed")
 	if identity.state.get("grind_kind") == SimState.Grind.FIFTY_FIFTY:
@@ -1202,6 +1213,9 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		return false
 	checked.state["maneuver"] = null
 	expected.state["maneuver"] = null
+	if school != null and checked.get("school") is Dictionary:
+		checked.school.get_or_add("changed_grind", false)
+		checked.school.get_or_add("grabs", 0)
 	if rail_line != null and checked.get("rail_line") is Dictionary:
 		checked.rail_line = RailLine.upgrade_snapshot(checked.rail_line)
 	if checked.get("input") is Dictionary and not checked.input.has("flip_direction"):

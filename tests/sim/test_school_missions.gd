@@ -4,11 +4,14 @@ const M = preload("res://scripts/sim/school_missions.gd")
 
 
 func cases() -> Array:
-	return ["profile", "rolling", "landings", "transfer"]
+	return ["profile", "rolling", "landings", "transfer", "grab_collection", "manual_combo", "revert", "switch_grinds"]
 
 
 func run() -> bool:
-	return profile() and rolling() and landings() and transfer()
+	for method in cases():
+		if not call(method):
+			return false
+	return true
 
 
 func profile() -> bool:
@@ -27,7 +30,7 @@ func profile() -> bool:
 	ok = ok and not p.parks_open() and p.complete(M.LANES) == M.LANES
 	p = ParkProgress.new(path)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	return ok and p.parks_open() and M.available(p.completed) == (M.GRIND | M.LINK | M.TRANSFER) \
+	return ok and p.parks_open() and M.available(p.completed) == (M.GRIND | M.LINK | M.TRANSFER | M.MANUAL | M.REVERT | M.TRIO) \
 			and p.record(ParkGoals.SUNSET) == {"medals": 7, "score": 3460, "combo": 1680}
 
 
@@ -74,6 +77,8 @@ func landings() -> bool:
 			sim.set_input(Vector2.ZERO, false, false, false, i == 0, false, false, false, false, 0, swipe, Vector2.ZERO, grab)
 			sim.tick()
 			events |= sim.school.events
+			if sim.school.events & M.GRAB and sim.school.grabs != 1 << TrickRun.Grab.INDY:
+				return false
 		if events != expected:
 			return false
 	return true
@@ -83,3 +88,86 @@ func transfer() -> bool:
 	var sim := _park()
 	_steer(sim, Vector2.DOWN, 130)
 	return _steer(sim, Vector2.RIGHT, 200) & M.TRANSFER != 0
+
+
+func grab_collection() -> bool:
+	var path := "user://grabs_test_%d.cfg" % OS.get_process_id()
+	var p := ParkProgress.new(path)
+	p.completed = M.BASICS
+	var ok := p.complete(M.GRAB, 1) == M.GRAB and p.complete(M.GRAB, 1) == 0
+	p.pinned = M.TRIO
+	ok = ok and p.complete(M.GRAB, 4) == 0 and p.pinned == M.TRIO
+	p = ParkProgress.new(path)
+	ok = ok and p.grabs == 5 and p.complete(M.GRAB, 2) == M.TRIO
+	p = ParkProgress.new(path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	return ok and p.completed == (M.BASICS | M.GRAB | M.TRIO) and p.parks_open()
+
+
+func manual_combo() -> bool:
+	if M.manual_combo(["Ollie", "Manual", "Kickflip"]) or M.manual_combo(["Indy", "Manual", "Ollie"]):
+		return false
+	var sim := _park()
+	for i in 18:
+		sim.set_input(Vector2.ZERO, false, false, true)
+		sim.tick()
+	for jump in 2:
+		for i in 85:
+			var trick := TrickRun.Kind.KICKFLIP if i == 0 else TrickRun.NONE
+			sim.set_input(Vector2.ZERO, false, false, jump == 0 and i > 1, i == 0,
+					false, false, false, false, 0, trick)
+			sim.tick()
+			if sim.school.events & M.MANUAL:
+				return jump == 1 and sim.tricks.award > 0 and sim.tricks.parts == ["Kickflip", "Manual", "Kickflip"]
+	return false
+
+
+func revert() -> bool:
+	var sim := _park()
+	for i in 150:
+		_steer(sim, Vector2.LEFT, 1)
+		if sim.state.is_hanging():
+			break
+	var pivot := false
+	for i in 100:
+		sim.set_input(Vector2.ZERO, false, false, true)
+		sim.tick()
+		if sim.school.events & M.REVERT:
+			return pivot and sim.tricks.stance == TrickRun.Stance.MANUAL
+		pivot = pivot or sim.tricks.stance == TrickRun.Stance.REVERT
+	return false
+
+
+func switch_grinds() -> bool:
+	for mode in ["entry", "change", "fall"]:
+		var sim := _park()
+		var stripe := RailLine.takeoff_x(sim.rail_line.rail, sim.model.cell_w)
+		for i in 150:
+			sim.set_input(Vector2.RIGHT, false, false, true)
+			sim.tick()
+			if sim.state.position.x >= stripe:
+				break
+		var earned := 0
+		var mounted := false
+		var restored := false
+		for i in 165:
+			var axis := Vector2.DOWN if mounted and mode != "entry" else Vector2.UP
+			sim.set_input(Vector2.ZERO, false, false, i > 0, i == 0, false, false, false, false, 0, TrickRun.NONE, axis)
+			sim.tick()
+			mounted = mounted or sim.state.is_grinding()
+			if sim.school.changed_grind and not restored:
+				var snapshot := sim.gameplay_snapshot()
+				sim = _park()
+				if not sim.restore_snapshot(snapshot):
+					return false
+				restored = true
+			if sim.school.changed_grind and mode == "fall":
+				sim.begin_fall()
+			if sim.school.events & M.CHANGE and not sim.state.is_grounded():
+				return false
+			earned |= sim.school.events
+		if not mounted or restored != (mode != "entry"):
+			return false
+		if bool(earned & M.CHANGE) != (mode == "change") or bool(earned & M.GRIND) != (mode != "fall"):
+			return false
+	return true

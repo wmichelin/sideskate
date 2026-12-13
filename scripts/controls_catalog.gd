@@ -24,6 +24,7 @@ static func rows() -> Array:
 		["Q / L1 · E / R1", "Spin left / right"],
 		["Hold Space / Cross on landing", "Coast in manual. Slopes add a revert."],
 		["Hold Space / Cross in air", "Grind a rail. Release to ollie off."],
+		["J / K / L on a rail", "Crook / Nosegrind / Overcrook"],
 		["Hold right stick ↑ / ↓", "Nosegrind / 5-0"],
 		["Hold ↖ / ↗", "Crook / Overcrook"],
 		["Hold ↙ / ↘", "Smith / Feeble"],
