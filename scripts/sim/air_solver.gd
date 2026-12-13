@@ -2097,7 +2097,8 @@ func _step_maneuver(state: SimState, wish: Vector2, delta: float) -> void:
 	state.clear_hang()
 	state.free_air_upright = true
 	state.note_air_height(state.position.z)
-	_step_free(state, wish, delta)
+	# The outward hold selected the launch. It must not accelerate it again.
+	_step_free(state, Vector2(0.0, wish.y), delta)
 
 
 ## Transfer: time-phased progress 0→1 — never from lateral X.

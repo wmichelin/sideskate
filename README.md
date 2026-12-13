@@ -14,7 +14,7 @@ imports are handled by the check commands.
 
 | Input | Action |
 |-------|--------|
-| WASD / arrows / left stick | Steer on the ground. In the air, hold ← / → or the left stick sideways to spin. ↑ / ↓ still changes depth. |
+| WASD / arrows / left stick | Steer on the ground. Hold outward through the lip to deck out and spin. Start A/D, ← / → or the left stick sideways in air to spin in place. ↑ / ↓ still changes depth. |
 | Space / Cross (×) | Hold to charge ollie; release to jump |
 | 1–8 / numpad 1–8 | Tap while holding Space to pick a flip, or tap in midair to start or chain flips |
 | F / Square (□) | Tap in the air after an ollie or quarter-pipe launch to kickflip |

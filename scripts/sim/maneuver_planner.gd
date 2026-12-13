@@ -188,8 +188,18 @@ func try_fly_out(state: SimState, input_x: float, input_z: float) -> Dictionary:
 	# momentum into free air (stick still required to accept the unlock).
 	var depth_v := state.velocity.y if state.is_airborne() else state.tangent_velocity.y
 	var speed := maxf(absf(state.tangent_velocity.x), absf(state.velocity.length()))
+	# On a short rear deck, leave room to roll and brake after touchdown.
+	# Spin input cannot brake a ballistic X launch against the park boundary.
+	var outward_speed := maxf(speed, 120.0)
+	var deck := query.top_support(pos.x + out * model.cell_w * 0.5, pos.y, cope_h + SimTolerances.CONTACT_EPS)
+	var gravity := absf(SimTolerances.GRAVITY)
+	if deck.get("kind") == SimKinds.SurfaceKind.DECK and gravity > 0.0:
+		var runway := pos.x if out < 0.0 else model.width - pos.x
+		var drop := maxf(0.0, pos.z - float(deck.height))
+		var airtime := (vel_h + sqrt(vel_h * vel_h + 2.0 * gravity * drop)) / gravity
+		outward_speed = minf(outward_speed, runway * 0.60 / maxf(airtime, SimTolerances.FIXED_DT))
 	plan.start_velocity = Vector3(
-		out * maxf(speed, 120.0),
+		out * outward_speed,
 		depth_v,
 		maxf(vel_h, state.velocity.z)
 	)

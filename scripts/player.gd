@@ -162,10 +162,13 @@ func _physics_process(_delta: float) -> void:
 		Input.get_axis("move_left", "move_right"),
 		Input.get_axis("move_down", "move_up")
 	)
-	var stick_x := Input.get_axis("stick_left", "stick_right")
+	var stick_x := clampf(wish.x + Input.get_axis("stick_left", "stick_right"), -1.0, 1.0)
 	var airborne := _sim.state.is_airborne()
-	if not airborne:
-		wish.x = clampf(wish.x + stick_x, -1.0, 1.0)
+	# Carry an uninterrupted climb input over the lip for the fly-out gate.
+	# Once centered or airborne without that hold, horizontal input only spins.
+	var carried := _sim.state.is_hanging() and signf(_sim.last_wish.x) == signf(stick_x) \
+			and absf(_sim.last_wish.x) > 0.15
+	wish.x = stick_x if not airborne or carried else 0.0
 	_last_wish = wish
 	var action_down := Input.is_action_pressed("transfer")
 	var action_edge := Input.is_action_just_pressed("transfer")

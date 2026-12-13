@@ -6,8 +6,9 @@ extends RefCounted
 static func rows() -> Array:
 	## Each entry: [input_label, action_label]
 	var controls := [
-		["WASD / ↑ ↓", "Move (W or ↑ = farther)"],
-		["← → / Left stick", "Steer on ground, spin in air"],
+		["W / S · ↑ / ↓", "Change depth (W or ↑ = farther)"],
+		["A / D · ← → · Left stick", "Steer on ground, spin in air"],
+		["Hold out over the lip", "Deck out and spin. Start in air to spin in place."],
 		["Space / Cross (×)", "Hold to charge, release to ollie"],
 		["1–8 while holding Space", "Pick a flip, then release Space"],
 		["1–8 in the air", "Flip again or switch tricks"],
@@ -41,7 +42,7 @@ static func touch_rows() -> Array:
 		["→  /  ←", "Double kickflip / Double heelflip"],
 		["↗  /  ↖", "Tre flip / Laser flip"],
 		["↘  /  ↙", "360 hardflip / 360 inward heel"],
-		["Spin", "Drag left or right on the left half."],
+		["Deck out", "Keep dragging outward over the lip."],
 		["Manual", "Hold Ollie on landing. Slopes add a revert."],
 		["Grind", "Hold Ollie again in the air. Lift to jump off."],
 		["Transfer", "Hold two fingers on the right."],

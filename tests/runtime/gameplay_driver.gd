@@ -503,11 +503,11 @@ func _manual_story() -> void:
 
 
 func _arrow_spin_story() -> void:
-	for key in [KEY_LEFT, KEY_RIGHT]:
+	for key in [KEY_LEFT, KEY_RIGHT, KEY_A, KEY_D]:
 		if not await _load_level(FIXTURES + "spin_landing.ssk"):
 			return
 		var sim := _sim()
-		var side := -1.0 if key == KEY_LEFT else 1.0
+		var side := -1.0 if key in [KEY_LEFT, KEY_A] else 1.0
 		var label := "arrow:" + OS.get_keycode_string(key)
 		_key(key, true)
 		_key(KEY_SPACE, true)
@@ -719,24 +719,30 @@ func _pipe_flip_story() -> void:
 			return
 		var sim := _sim()
 		var label := "fly-out-kickflip" if fly_out else "air-out-kickflip"
-		# Coast up the transition earlier for the short rear deck.
-		var climb_u := 0.08 if fly_out else 0.70
+		var climb_u := 0.70
 		_key(KEY_A, true)
 		var reached := await _until(func(): return (sim.model.pipes.has(sim.state.surface_id)
 				and sim.state.u > climb_u), 120)
-		_key(KEY_A, false)
+		if not fly_out:
+			_key(KEY_A, false)
 		if not _check(label + ":climb", reached, _snapshot()):
 			return
 		var pipe_id := sim.state.surface_id
-		reached = await _until(func(): return sim.state.is_hanging(), 45)
+		reached = await _until(func(): return sim.state.is_airborne() and sim.state.free_air_upright if fly_out else sim.state.is_hanging(), 45)
 		if not _check(label + ":launch", reached and sim.tricks.active == TrickRun.NONE
 				and sim.tricks.can_flip(sim.state.velocity.z), _snapshot()):
 			return
 		if fly_out:
-			_key(KEY_A, true)
-			await _ticks(1)
+			await _ticks(4)
+			_check("fly-out:held_spin", sim.state.spin_yaw > 0.1 and sim.state.velocity.x < 0.0, _snapshot())
 			_key(KEY_A, false)
-			_key(KEY_D, true)
+		else:
+			# Repress immediately after the lip while still in the fly-out window.
+			_key(KEY_A, true)
+			await _ticks(4)
+			_key(KEY_A, false)
+			_check("air-out:late_spin", sim.state.is_hanging() and sim.state.spin_yaw > 0.1
+					and sim.state.velocity.x == 0.0, _snapshot())
 		await _ticks(4)
 		_key(KEY_F, true)
 		await _ticks(1)
@@ -748,7 +754,6 @@ func _pipe_flip_story() -> void:
 		await _capture(label, func(): return (sim.state.is_airborne()
 				and sim.tricks.active == TrickRun.Kind.KICKFLIP))
 		reached = await _until(func(): return sim.state.is_grounded(), 70)
-		_key(KEY_D, false)
 		var patch: SupportPatch = sim.model.patches.get(sim.state.surface_id)
 		var deck := patch != null and patch.kind == SimKinds.SurfaceKind.DECK
 		_check(label + ":land", reached and not sim.state.falling and sim.tricks.score == 100
@@ -849,9 +854,19 @@ func _pipe_story(story: String) -> void:
 	_key(KEY_D, true)
 	var climb_u := 0.89 if story == "pipe-spin" else 0.65
 	var reached := await _until(func(): return sim.state.is_grounded() and sim.model.pipes.has(sim.state.surface_id) and sim.state.u > climb_u, 180)
-	_key(KEY_D, false)
+	if story != "fly-out":
+		_key(KEY_D, false)
 	_check(story + ":climbed_pipe", reached, _snapshot())
 	if not reached:
+		return
+	if story == "fly-out":
+		reached = await _until(func(): return sim.state.free_air_upright, 90)
+		await _ticks(6)
+		_key(KEY_D, false)
+		_checkpoint("fly_out")
+		_check("fly_out:outward_free_air", reached and sim.state.is_airborne() and not sim.state.is_hanging()
+				and sim.state.velocity.x > 0 and sim.state.spin_yaw < -0.5, _snapshot())
+		await _capture("fly-out")
 		return
 	reached = await _until(func(): return sim.state.is_hanging(), 90)
 	_check(story + ":air_out", reached, _snapshot())
@@ -879,12 +894,6 @@ func _pipe_story(story: String) -> void:
 		_check("pipe-spin:roll_away", reached and sim.state.tangent_velocity.x < 0.0
 			and absf(angle_difference(_landing_yaws().x, takeoff.x)) < 0.01 and not sim.state.falling, _snapshot())
 		await _ticks(14)
-	elif story == "fly-out":
-		_key(KEY_D, true)
-		await _ticks(1)
-		_key(KEY_D, false)
-		_checkpoint("fly_out")
-		_check("fly_out:outward_free_air", sim.state.is_airborne() and not sim.state.is_hanging() and sim.state.velocity.x > 0 and sim.state.free_air_upright, _snapshot())
 	elif story == "spine":
 		_key(KEY_T, true)
 		reached = await _until(func(): return sim.state.has_maneuver(), 45)
@@ -1172,6 +1181,24 @@ func _swipe_story() -> void:
 
 
 func _touch_tricks_story() -> void:
+	for carry in [true, false]:
+		if not await _load_level(GameSession.SUNSET_LEVEL):
+			return
+		var pipe_sim := _sim()
+		_touch("Steering", true, 0)
+		_drag_to_button("Steering", 0, Vector2.LEFT * 84)
+		var climbed := await _until(func(): return (pipe_sim.model.pipes.has(pipe_sim.state.surface_id)
+				and pipe_sim.state.u >= 0.68), 110)
+		if not carry:
+			_drag_to_button("Steering", 0)
+		var rising := await _until(func(): return pipe_sim.state.is_airborne(), 50)
+		if not carry:
+			_drag_to_button("Steering", 0, Vector2.LEFT * 84)
+		await _ticks(8)
+		_touch("Steering", false, 0)
+		_check("touch:deck_out" if carry else "touch:vertical_spin", climbed and rising
+				and pipe_sim.state.spin_yaw > 0.5 and pipe_sim.state.free_air_upright == carry
+				and pipe_sim.state.is_hanging() != carry, _snapshot())
 	if not await _load_level(GameSession.SUNSET_LEVEL):
 		return
 	var sim := _sim()

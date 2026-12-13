@@ -45,6 +45,7 @@ Ordinary deck-to-pipe contact follows the contact rules below.
 
 While air-out (hang) or perched on an `OPEN` / `SHARED_SPINE` coping, and height above coping is within `FLY_OUT_ABOVE`:
 
+- A/D, arrows, left stick and left thumb must carry the outward input through takeoff. A fresh airborne press spins in place. Holding through a fly-out also rotates the rider. On a rear deck, launch speed is capped to leave 40% of the distance to the park boundary for rollout.
 - Stick must be **X-dominant** and **outward** (into the lip / toward leaving the pipe): −X on left pipes, +X on right pipes.
 - Accepting fly-out clears hang, seeds outward free-air velocity from climb/air speed, ends X-lock, and stands the skater upright (`free_air_upright` — no carried pipe/wall lean).
 
