@@ -630,6 +630,18 @@ func _apply_lava_kill() -> void:
 	state.alive = false
 
 
+## Visual lead-in only. Actual contact still decides between rail, revert and manual.
+func manual_landing_distance() -> float:
+	if not ollie_pressed or not state.is_airborne() or state.velocity.z >= 0.0 \
+			or state.is_hanging() or state.has_maneuver() or state.falling or not state.alive:
+		return INF
+	var p := state.position
+	var below := query.top_support(p.x, p.y, p.z)
+	if below.is_empty() or not _is_checkpoint_surface(below.surface_id):
+		return INF
+	return maxf(0.0, p.z - float(below.height))
+
+
 func _is_checkpoint_surface(surface_id: String) -> bool:
 	if surface_id.is_empty() or surface_id == "__void_floor__":
 		return false

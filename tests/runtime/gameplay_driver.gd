@@ -524,14 +524,23 @@ func _manual_story() -> void:
 	_check("manual:flat", reached and sim.tricks.parts == ["Kickflip", "Manual"]
 			and sim.tricks.award == 0 and sim.tricks.stance == TrickRun.Stance.MANUAL, _snapshot())
 	_check("manual:no_scuff", not get_tree().current_scene.get_node("SkateAudio/Scuff").playing)
+	var player := get_tree().current_scene.get_node("Player")
+	_check("manual:two_wheel_contact", player._pose_prev.airborne
+			and player._pose_prev.manual_pitch < deg_to_rad(-8.0)
+			and player._pose_curr.manual_pitch < deg_to_rad(-13.0))
 	await _ticks(28)
 	await _capture("manual", func(): return sim.tricks.stance == TrickRun.Stance.MANUAL)
 	_key(KEY_SPACE, false)
 	await _ticks(3)
 	_check("manual:release", sim.state.is_airborne() and sim.tricks.stance == TrickRun.Stance.RIDE, _snapshot())
+	_key(KEY_SPACE, true)
+	reached = await _until(func(): return sim.state.velocity.z < 0.0 and player._pose_curr.manual_pitch < deg_to_rad(-8.0), 60)
+	_check("manual:prepare_again", reached)
+	_key(KEY_SPACE, false)
 	reached = await _until(func(): return sim.state.is_grounded(), 90)
 	_check("manual:bank", reached and sim.tricks.parts == ["Kickflip", "Manual", "Ollie"]
 			and sim.tricks.award == 300, _snapshot())
+	_check("manual:unheld_lands_level", is_zero_approx(player._pose_curr.manual_pitch))
 	await _ticks(20)
 
 	if not await _load_level(GameSession.SUNSET_LEVEL):
@@ -554,6 +563,7 @@ func _manual_story() -> void:
 	if not _check("revert:contact", reached and sim.tricks.parts == ["Kickflip", "Revert"]
 			and sim.tricks.stance == TrickRun.Stance.REVERT and sim.tricks.half_turns == 0, _snapshot()):
 		return
+	_check("revert:level_pivot", is_zero_approx(get_tree().current_scene.get_node("Player")._pose_curr.manual_pitch))
 	var audio := get_tree().current_scene.get_node("SkateAudio") as SkateAudio
 	var scuff := audio.get_node("Scuff") as AudioStreamPlayer
 	var impact := audio.get_node("Impact") as AudioStreamPlayer

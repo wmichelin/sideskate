@@ -355,7 +355,9 @@ func apply_pose(pose: LogicalPose) -> void:
 			# Pivot at the board top, where the character's authored soles sit.
 			_board.position = skater_pos - board_tilt * Vector3(0, board_size.y * 0.5, 0)
 		if pose.manual_pitch != 0.0 and not _skater_on_fall:
-			var turn := Basis(Vector3.UP, pose.depth_turn_yaw)
+			# Follow the trailing axle through a landing pivot, including switch.
+			var pivot := pose.board_yaw - roundf(pose.board_yaw / PI) * PI
+			var turn := Basis(Vector3.UP, pose.depth_turn_yaw + pivot)
 			var pitch := turn * Basis(Vector3.BACK, pose.manual_pitch) * turn.inverse()
 			var axle := turn * Vector3(-signf(pose.manual_pitch) * board_size.x * Skateboard.AXLE_OFFSET,
 					board_clearance + board_size.y * 0.34, 0)

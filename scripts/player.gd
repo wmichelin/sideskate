@@ -476,14 +476,10 @@ func _capture_pose_snapshots() -> void:
 		switch_look = 0.0
 	else:
 		switch_look = move_toward(switch_look, 1.0 if look_switch else 0.0, SimTolerances.FIXED_DT / 0.30)
-	# Lift only after the pivot. Keep the trailing wheels planted even in switch.
 	if force_snap or falling:
 		_manual_lift = 0.0
 	elif _sim != null:
-		var manual := _sim.tricks.stance == TrickRun.Stance.MANUAL and not _sim.state.spin_settling
-		var roll := -1.0 if facing_h == "r" else 1.0
-		_manual_lift = move_toward(_manual_lift, roll if manual else 0.0,
-				SimTolerances.FIXED_DT / (0.15 if manual else 0.08))
+		_update_manual_lift()
 	next.manual_pitch = signf(_manual_lift) * deg_to_rad(14.0) * smoothstep(0.0, 1.0, absf(_manual_lift))
 	next.yaw_rebase = yaw_rebase
 	_board_force_snap = false
@@ -494,6 +490,28 @@ func _capture_pose_snapshots() -> void:
 		_pose_prev = _pose_curr
 		_pose_curr = next
 	_pose_snap_ready = true
+
+
+func _update_manual_lift() -> void:
+	var st := _sim.state
+	var roll := -1.0 if facing_h == "r" else 1.0
+	var manual := _sim.tricks.stance == TrickRun.Stance.MANUAL
+	# Respect even a last-tick hold or release. Reverts lift after the ground pivot.
+	if st.is_grounded() and _pose_curr != null and _pose_curr.airborne:
+		_manual_lift = roll if manual else 0.0
+		return
+	if manual:
+		_manual_lift = move_toward(_manual_lift, roll, SimTolerances.FIXED_DT / 0.15)
+		return
+	_manual_lift = move_toward(_manual_lift, 0.0, SimTolerances.FIXED_DT / 0.08)
+	# Raise the leading wheels over the final tenth of a second, after the catch.
+	if _sim.tricks.active > TrickRun.Kind.OLLIE and _sim.tricks.progress < TrickRun.CATCH:
+		return
+	var drop := _sim.manual_landing_distance()
+	if is_finite(drop):
+		var reach := -st.velocity.z * 0.10
+		var direction := -signf(st.velocity.x) if absf(st.velocity.x) > SimTolerances.FACING_SPEED_EPS else roll
+		_manual_lift = direction * maxf(0.0, 1.0 - drop / reach) * absf(cos(st.spin_yaw))
 
 
 func _begin_death() -> void:
