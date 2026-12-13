@@ -82,6 +82,7 @@ var _board_yaw := BoardYawTracker.new()
 var _was_falling_board: bool = false
 var _board_force_snap: bool = false
 var _riding_switch := false
+var switch_look := 0.0
 
 
 func _ready() -> void:
@@ -448,6 +449,16 @@ func _capture_pose_snapshots() -> void:
 	)
 	next.board_yaw += _board_yaw.pivot_offset
 	next.facing_yaw += _board_yaw.pivot_offset
+	# Look over the new leading shoulder as the pivot completes. In the air
+	# keep the takeoff shoulder instead of swapping on every half-turn.
+	var look_switch := _riding_switch
+	if _sim != null and (_sim.state.spin_settling or _sim.state.spin_pending_rebase):
+		var exit_side := facing * cos(_sim.state.spin_settle_to)
+		look_switch = exit_side * (1.0 if facing_h == "r" else -1.0) < 0.0
+	if force_snap or falling:
+		switch_look = 0.0
+	else:
+		switch_look = move_toward(switch_look, 1.0 if look_switch else 0.0, SimTolerances.FIXED_DT / 0.30)
 	# Lift only after the pivot. Keep the trailing wheels planted even in switch.
 	if force_snap or falling:
 		_manual_lift = 0.0

@@ -438,6 +438,18 @@ func _landing_yaws() -> Vector2:
 	return Vector2(pose.facing_yaw + (PI if pose.facing_h < 0 else 0.0), pose.board_yaw)
 
 
+func _check_roll_away_gaze(label: String) -> void:
+	var presenter := get_tree().current_scene.get_node("World3D/PlayerVisual") as LogicalPosePresenter3D
+	var rig := presenter._skater_skeleton
+	# The face points down +Z in the bind pose. Check the rendered head,
+	# including mirrored stance, against actual roll on these flat exits.
+	var head := Skateboard.marker_rotation(rig, rig.find_bone("head"))
+	var gaze := (rig.global_basis * head * Vector3.BACK).normalized()
+	var speed := _sim().state.tangent_velocity.x
+	var travel := WorldSpace.logical_velocity_to_world(speed, 0.0, 0.0).normalized()
+	_check(label + ":gaze", gaze.dot(travel) > 0.55, {"gaze": str(gaze), "travel": str(travel)})
+
+
 func _click_at(point: Vector2) -> void:
 	for down in [true, false]:
 		var event := InputEventMouseButton.new()
@@ -561,6 +573,7 @@ func _manual_story() -> void:
 			and sim.tricks.parts == ["Kickflip", "Revert", "Manual"] and sim.ollie_charge == 1.0, _snapshot())
 	_check("revert:scuff_finished", not scuff.playing)
 	await _capture("revert-manual", func(): return sim.tricks.stance == TrickRun.Stance.MANUAL)
+	_check_roll_away_gaze("revert")
 	await _ticks(14)
 	_key(KEY_SPACE, false)
 	await _ticks(5)
@@ -644,6 +657,7 @@ func _spin_landing_story() -> void:
 			{"max_rider_step": max_step.x, "max_board_step": max_step.y})
 		_checkpoint("spin_landing_" + side)
 		await _capture("spin-landing-" + side)
+		_check_roll_away_gaze("spin-landing-" + side)
 	await _pipe_story("pipe-spin")
 
 

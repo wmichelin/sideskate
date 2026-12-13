@@ -35,6 +35,7 @@ var _skater_animator: SkaterAnimationController
 var _skater_skeleton: Skeleton3D
 var _stance: SkaterStance
 var _board_pose_bone: int = -1
+var _head_bone := -1
 var _supports_ragdoll := false
 var _ragdoll: SkaterRagdoll
 var _skater_on_fall: bool = false
@@ -153,6 +154,7 @@ func _mount_skater_mesh() -> void:
 	if not skeletons.is_empty():
 		_skater_skeleton = skeletons[0] as Skeleton3D
 		_board_pose_bone = _skater_skeleton.find_bone("board_pose")
+		_head_bone = _skater_skeleton.find_bone("head")
 	_supports_ragdoll = SkaterRagdoll.supports(_skater_skeleton)
 	if GameSession.skater_look.goofy and _supports_ragdoll:
 		_stance = SkaterStance.new(_skater_skeleton)
@@ -568,6 +570,13 @@ func _physics_process(delta: float) -> void:
 				_stance.restore()
 			_skater_animator.tick(delta, sim.state.is_airborne(), falling, sim.ollie_charge,
 				popped, sim.state.is_grinding(), sim.state.velocity.z, sim.tricks)
+			if _head_bone >= 0 and not _skater_on_fall and _player.switch_look > 0.0:
+				# Reflect the sampled neck-relative turn before the goofy
+				# stance pass. Keep the clip's nod and the rest of the rig.
+				var head := _skater_skeleton.get_bone_pose_rotation(_head_bone)
+				var opposite := Quaternion(head.x, -head.y, -head.z, head.w)
+				_skater_skeleton.set_bone_pose_rotation(_head_bone,
+						head.slerp(opposite, smoothstep(0.0, 1.0, _player.switch_look)))
 			if _stance != null and not _skater_on_fall:
 				_stance.mirror()
 
