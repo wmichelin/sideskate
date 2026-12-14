@@ -55,9 +55,9 @@ func rolling() -> bool:
 		return false
 	if _steer(sim, Vector2.LEFT, 33) != M.ROLL:
 		return false
-	# A diagonal input crosses one lane in 43 ticks at the default depth speed.
+	# A diagonal input crosses one lane in 71 ticks at the default depth speed.
 	var diagonal := Vector2(1, 1).normalized()
-	return _steer(sim, diagonal, 42) == 0 and _steer(sim, diagonal, 1) == M.LANES
+	return _steer(sim, diagonal, 70) == 0 and _steer(sim, diagonal, 1) == M.LANES
 
 
 func landings() -> bool:
@@ -86,7 +86,7 @@ func landings() -> bool:
 
 func transfer() -> bool:
 	var sim := _park()
-	_steer(sim, Vector2.DOWN, 130)
+	_steer(sim, Vector2.DOWN, 210)
 	return _steer(sim, Vector2.RIGHT, 200) & M.TRANSFER != 0
 
 

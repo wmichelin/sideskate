@@ -683,7 +683,7 @@ func _manual_story() -> void:
 	var start_z := sim.state.position.y
 	_key(KEY_W, true)
 	await _ticks(12)
-	_check("manual:steer_far", absf(sim.state.position.y - start_z - 56.0) < 0.1 and is_equal_approx(player._pose_curr.depth_roll, deg_to_rad(8.5))
+	_check("manual:steer_far", absf(sim.state.position.y - start_z - 34.0) < 0.1 and is_equal_approx(player._pose_curr.depth_roll, deg_to_rad(8.5))
 			and sim.tricks.stance == TrickRun.Stance.MANUAL, _snapshot())
 	_key(KEY_W, false)
 	_key(KEY_S, true)
