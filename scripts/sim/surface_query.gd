@@ -727,14 +727,18 @@ func _slope_feature_wall(surf, surface_id: String, x: float, z: float, h: float,
 		and x >= x_lo - 0.001
 		and x <= x_hi + 0.001
 	):
-		if z < float(surf.z_min) and z >= float(surf.z_min) - thick:
-			return _feature_wall_hit(
-				surface_id, "z", -1.0, Vector3(0, -1, 0), "slope near endcap"
-			)
-		if z > float(surf.z_max) and z <= float(surf.z_max) + thick:
-			return _feature_wall_hit(
-				surface_id, "z", 1.0, Vector3(0, 1, 0), "slope far endcap"
-			)
+		var near := z < float(surf.z_min)
+		var depth := float(surf.z_min) if near else float(surf.z_max)
+		if (near or z > depth) and absf(z - depth) <= thick:
+			var normal := -1.0 if near else 1.0
+			var hit := _feature_wall_hit(surface_id, "z", normal, Vector3(0, normal, 0),
+					"slope near endcap" if near else "slope far endcap")
+			var cope_edge := model.get_coping(coping_id)
+			var span := cope_edge.span_at_z(depth) if cope_edge != null else null
+			if span != null and not span.outward_deck_id.is_empty():
+				hit.wall_depth = depth
+				hit.wall_deck_id = span.outward_deck_id
+			return hit
 	return {}
 
 

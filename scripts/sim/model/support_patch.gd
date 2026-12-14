@@ -15,6 +15,8 @@ var x_max: float = 0.0
 var z_min: float = 0.0
 var z_max: float = 0.0
 var lethal: bool = false
+## Derived from the coping spans. Each matching endcap extends one exposed side.
+var wallride_ends: Array = []
 
 
 func contains_xz(x: float, z: float) -> bool:
@@ -37,6 +39,23 @@ func contains_xz(x: float, z: float) -> bool:
 	if absf(ix - x) < 0.0001 and absf(iz - z) < 0.0001:
 		return false
 	return _point_in_poly(ix, iz)
+
+
+func has_side(x: float, depth: float, side: float) -> bool:
+	return contains_xz(x, depth + side) and not contains_xz(x, depth - side)
+
+
+## Top of this continuous vertical face, including the taper under a connected slope.
+func wallride_top(x: float, depth: float, side: float) -> float:
+	if has_side(x, depth, side):
+		return height
+	for cap in wallride_ends:
+		if cap.side != side or absf(cap.depth - depth) > 0.001:
+			continue
+		var theta: float = cap.slope.theta_from_xz(x, depth)
+		if not is_nan(theta):
+			return cap.slope.height_at_theta(depth, theta)
+	return NAN
 
 
 func height_at(_x: float, _z: float) -> float:

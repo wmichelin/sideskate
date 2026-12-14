@@ -13,11 +13,11 @@ height 0
 
 
 func cases() -> Array:
-	return ["slappy", "wall_arc", "wall_pop", "wall_guards"]
+	return ["slappy", "wall_arc", "wall_pop", "wall_guards", "connected_sides", "endcap_guards"]
 
 
 func run() -> bool:
-	return slappy() and wall_arc() and wall_pop() and wall_guards()
+	return slappy() and wall_arc() and wall_pop() and wall_guards() and connected_sides() and endcap_guards()
 
 
 func slappy() -> bool:
@@ -155,3 +155,81 @@ func wall_guards() -> bool:
 	var sim := _wall_sim(1, 300, 0)
 	sim.begin_fall()
 	return sim.state.falling and sim.state.is_airborne() and sim.tricks.parts.is_empty()
+
+
+const CONNECTED := """ssk 2
+name Connected
+---
+layer 0
+height 0
+============
+============
+==)))##(((==
+==)))##(((==
+====@=======
+============
+"""
+
+
+func _side_entry(layout: String, side: float, offset: float, speed: float, height: float) -> PlayerSim:
+	var sim := PlayerSim.new()
+	if not sim.setup_from_text(layout, "connected"):
+		return null
+	var deck: SupportPatch = sim.model.patches.deck_0_L0
+	var seam := deck.x_min if speed > 0.0 else deck.x_max
+	var depth := deck.z_min if side > 0.0 else deck.z_max
+	sim.state.position = Vector3(seam - signf(speed) * offset, depth - side * 11.0, height)
+	if height > 0.0:
+		sim.state.mode = SimState.Mode.AIRBORNE
+		sim.state.surface_id = ""
+		sim.state.velocity.x = speed
+	else:
+		sim.state.tangent_velocity.x = speed
+	sim.set_input(Vector2(0, side), false, false)
+	sim.tick()
+	return sim
+
+
+func connected_sides() -> bool:
+	for layout in [CONNECTED, CONNECTED.replace(")))", ">>>").replace("(((", "<<<")]:
+		for side in [-1.0, 1.0]:
+			for speed in [-450.0, 450.0]:
+				var sim := _side_entry(layout, side, 55, speed, 15 if side < 0 else 0)
+				if sim == null or not sim.state.is_wallriding():
+					return false
+				var deck: SupportPatch = sim.model.patches[sim.state.surface_id]
+				var far_seam := deck.x_max if speed > 0 else deck.x_min
+				var crossed := false
+				for i in 48:
+					var before := sim.state.position
+					sim.tick()
+					if sim.state.falling:
+						return false
+					if sim.state.is_wallriding():
+						var p := sim.state.position
+						if sim.tricks.parts != ["Wallride"] or before.z - p.z > absf(p.x - before.x):
+							return false
+						if (p.x - far_seam) * signf(speed) > 20:
+							crossed = true
+				if not crossed or not sim.state.is_grounded() or sim.tricks.score != 150:
+					return false
+	return true
+
+
+func endcap_guards() -> bool:
+	# Air above the actual curve and sides with a height mismatch cannot attach.
+	if _side_entry(CONNECTED, 1, 60, 360, 70).state.is_wallriding():
+		return false
+	var offset := CONNECTED.replace("---", "deck_height 180\n---")
+	if _side_entry(offset, 1, 50, 360, 0).state.is_wallriding():
+		return false
+	# Contact precisely at the join should allow a jump without a second lock.
+	var sim := _side_entry(CONNECTED, 1, 7, 360, 0)
+	if not sim.state.is_wallriding():
+		return false
+	sim.set_input(Vector2.ZERO, false, false, true)
+	for i in 5:
+		sim.tick()
+	sim.set_input(Vector2.ZERO, false, false, false, true)
+	sim.tick()
+	return sim.state.is_airborne() and sim.state.velocity.z > 0 and sim.state.velocity.y < 0

@@ -128,7 +128,7 @@ A transition occurs only via:
 | Airborne (air-out) | Airborne (free) | **Fly-out** (X-dominant outward stick in `FLY_OUT_ABOVE` window) |
 | Airborne (free) | Grounded | Ordinary descending land; pipes only if same-facing as travel (never opposite); decks only on a descending crossing of the pad top |
 | Airborne / grounded | Airborne+plan | **Fly-out** unlock (`FLY_OUT`) or **transfer** X-lerp (`TRANSFER`) on transfer input + candidate |
-| Flat or free air | Wallriding | Steer toward an exposed deck side with at least 160 units/s along X and 36 units of face ahead. Minimum rise is 60. Preserve signed speed and cap the arc below the top. |
+| Flat or free air | Wallriding | Steer toward an exposed deck side with at least 160 units/s along X and 36 units of face ahead. Minimum deck rise is 60. A flush quarterpipe or ramp endcap shares the deck owner when its base, top and exposed edge match. Preserve signed speed, time and one award across the seam. Limit height to the local profile and start descending before the vertical part of an outgoing quarterpipe. |
 | Wallriding | Free air | After 0.78 s, the end of the face or an early Ollie/flip, push away for 0.15 s. A continuous hold cannot mount the same face again. |
 | Grounded (flat) | Grinding | Cross into a curb footprint at its base with at least 30 units/s along X. Both directions and side entries auto-lock without a button. |
 | Airborne (free) | Grinding | Hold Ollie within `RAIL_SNAP_RADIUS`; alive, no fall/plan/hang, and remount cooldown expired |

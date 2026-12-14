@@ -53,6 +53,7 @@ static func compile_spec(spec: LevelSpec) -> ParkModel:
 	_classify_copings(spec, model)
 	_link_shared_spines(model)
 	_merge_equivalent_coping_spans(model)
+	_link_wallride_ends(model)
 	_build_topology_edges(model)
 	_add_void_floor(model)
 	model.model_hash = _hash_model(model)
@@ -387,6 +388,25 @@ static func _classify_copings(spec: LevelSpec, model: ParkModel) -> void:
 				cope.coping_class = span.coping_class
 			_assign_span_contact_owners(cope, span)
 			cope.spans.append(span)
+
+
+## The deck owns a single wallride across the seam. Only join a flush,
+## exposed end at the same layer and height as the deck it backs onto.
+static func _link_wallride_ends(model: ParkModel) -> void:
+	for cope: CopingEdge in model.copings.values():
+		var slope = model.pipes.get(cope.pipe_id, model.ramps.get(cope.pipe_id))
+		for side in [1.0, -1.0]:
+			var depth := cope.z_min if side > 0 else cope.z_max
+			var span := cope.span_at_z(depth)
+			if span == null or span.outward_deck_id.is_empty():
+				continue
+			var deck := model.get_patch(span.outward_deck_id)
+			var sample: Dictionary = slope.sample_at_z(depth)
+			if not is_equal_approx(sample.base_height, deck.base_height) \
+					or not is_equal_approx(slope.height_at_theta(depth, PI * 0.5), deck.height):
+				continue
+			if deck.has_side(slope.coping_x_at(depth) + cope.outward_sign, depth, side):
+				deck.wallride_ends.append({"slope": slope, "depth": depth, "side": side})
 
 
 ## IDL support outlines are axis-aligned. A horizontal boundary crossing the

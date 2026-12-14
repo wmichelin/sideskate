@@ -87,7 +87,7 @@ On flat ground, sweep a quick half-circle with the left stick, left thumb or mov
 
 **Slappies** — Roll onto a low yellow curb in Sunset Run from either end or steer onto it from the side. The trucks lock automatically. Use the same grind changes and exits as a high rail.
 
-**Wallrides** — Steer in depth toward a tall side face while rolling at speed or in free air. Try the first raised bank in Harbor Yard or the long freestanding wall in Sunset Run. The board climbs and returns automatically. Release a charged Ollie or flick a flip to leave early. Each ride adds 150 points to the line. Center the stick before catching the same wall again.
+**Wallrides** — Steer in depth toward a tall side face while rolling at speed or in free air. Try the first raised bank in Harbor Yard or the long freestanding wall in Sunset Run. The sides of quarterpipes and banks that meet the deck flush are part of the same wallride. Try crossing both curved ends of the first deck in Moonlit Bowls. The board climbs and returns automatically. Release a charged Ollie or flick a flip to leave early. Each ride adds 150 points to the line. Center the stick before catching the same wall again.
 
 **Rail grind:** glyph `-` (along-X), represented by `SimState.Mode.GRINDING`.
 Hold **Ollie** (Space / Cross) again in the air to catch a nearby rail when no hang, transfer, fall or remount

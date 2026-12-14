@@ -1,7 +1,6 @@
 class_name WallrideSolver
 extends RefCounted
-## Ride the exposed depth-facing edge of a solid deck. Pipe walls and
-## transverse ends keep their own collision and transition rules.
+## Ride a deck side and its flush quarterpipe or bank endcaps as one face.
 
 const MIN_SPEED := 160.0
 const DURATION := 0.78
@@ -18,13 +17,14 @@ static func try_mount(model: ParkModel, state: SimState, hit: Dictionary, next: 
 	var speed := state.velocity.x if state.is_airborne() else state.tangent_velocity.x
 	if absf(speed) < MIN_SPEED:
 		return false
-	var deck: SupportPatch = model.patches[hit.surface_id]
-	if deck.height - deck.base_height < 60.0 or next.z > deck.height - 12.0 or next.z < deck.base_height - 1.0:
+	var deck := model.get_patch(hit.get("wall_deck_id", hit.surface_id))
+	if deck == null or deck.height - deck.base_height < 60.0 or next.z < deck.base_height - 1.0:
 		return false
 	var side := signf(steer)
 	# A corner alone is not enough. Require a short stretch ahead on the same face.
-	if not _on_face(deck, next.x, hit.wall_depth, side) \
-			or not _on_face(deck, next.x + signf(speed) * 36.0, hit.wall_depth, side):
+	var top := _ride_ceiling(deck, next.x, hit.wall_depth, side, speed)
+	var ahead := deck.wallride_top(next.x + signf(speed) * 36.0, hit.wall_depth, side)
+	if is_nan(top) or next.z > top - 12.0 or is_nan(ahead) or ahead < deck.base_height + 4.0:
 		return false
 	state.wall_side = side
 	state.wall_time = 0.0
@@ -42,15 +42,32 @@ static func try_mount(model: ParkModel, state: SimState, hit: Dictionary, next: 
 	return true
 
 
-static func _on_face(deck: SupportPatch, x: float, depth: float, side: float) -> bool:
-	return deck.contains_xz(x, depth + side) and not deck.contains_xz(x, depth - side)
+## A quarterpipe is vertical at the coping. Start descending on the deck
+## along the tangent at 45 degrees, then follow the shallower lower curve.
+static func _ride_ceiling(deck: SupportPatch, x: float, depth: float, side: float, speed: float) -> float:
+	var top := deck.wallride_top(x, depth, side)
+	if is_nan(top):
+		return NAN
+	for cap in deck.wallride_ends:
+		if cap.side != side or absf(cap.depth - depth) > 0.001 or not cap.slope is PipeSurface:
+			continue
+		var pipe: PipeSurface = cap.slope
+		if pipe.outward_sign() * speed >= 0.0:
+			continue
+		var distance := (x - pipe.x_at_theta(depth, PI * 0.25)) * pipe.outward_sign()
+		if distance > 0.0:
+			var sample := pipe.sample_at_z(depth)
+			var gradient := (deck.height - deck.base_height) / float(sample.radius)
+			top = minf(top, pipe.height_at_theta(depth, PI * 0.25) + gradient * distance)
+	return top
 
 
 static func step(model: ParkModel, state: SimState, delta: float) -> void:
 	var deck: SupportPatch = model.patches[state.surface_id]
 	var x := state.position.x + state.tangent_velocity.x * delta
 	var depth := state.position.y + state.wall_side * CLEARANCE
-	if not _on_face(deck, x, depth, state.wall_side):
+	var top := _ride_ceiling(deck, x, depth, state.wall_side, state.tangent_velocity.x)
+	if is_nan(top) or top <= deck.base_height + 4.0:
 		leave(state)
 		return
 	state.wall_time += delta
@@ -60,7 +77,8 @@ static func step(model: ParkModel, state: SimState, delta: float) -> void:
 	var peak := minf(deck.height - 10.0, maxf(state.wall_entry + 20.0,
 			deck.base_height + absf(state.tangent_velocity.x) * 0.22))
 	var low := state.wall_entry if t < 0.5 else deck.base_height + 4.0
-	state.position.z = lerpf(low, peak, 4.0 * t * (1.0 - t))
+	var arc := lerpf(low, peak, 4.0 * t * (1.0 - t))
+	state.position.z = minf(top - 4.0, arc)
 	if t >= 1.0:
 		leave(state)
 
@@ -91,9 +109,19 @@ static func exit_steer(model: ParkModel, state: SimState, wish: Vector2, delta: 
 	else:
 		var deck: SupportPatch = model.patches.get(state.wall_exit_id)
 		if wish.y * state.wall_side < 0.15 or deck == null or state.position.z > deck.height \
-				or not deck.contains_xz(state.position.x, state.position.y + state.wall_side * 32.0):
+				or not _beside_face(deck, state):
 			state.wall_side = 0.0
 			state.wall_exit_id = ""
 		else:
 			wish.y = 0.0
 	return wish
+
+
+static func _beside_face(deck: SupportPatch, state: SimState) -> bool:
+	var probe := state.position.y + state.wall_side * 32.0
+	if deck.contains_xz(state.position.x, probe):
+		return true
+	for cap in deck.wallride_ends:
+		if cap.side == state.wall_side and cap.slope.contains_xz(state.position.x, probe):
+			return true
+	return false
