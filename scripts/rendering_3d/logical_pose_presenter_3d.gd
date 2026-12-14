@@ -402,7 +402,15 @@ func apply_pose(pose: LogicalPose) -> void:
 func _tick_grind_pose(state: SimState) -> void:
 	_previous_grind_pose = _grind_pose
 	var target := Transform3D.IDENTITY
-	if state.is_grinding():
+	if state.is_wallriding():
+		# Bank around the bottom of the wheels. The wall normal is independent of stance.
+		var t := state.wall_time / WallrideSolver.DURATION
+		var roll := -state.wall_side * deg_to_rad(48.0) * (1.0 - smoothstep(0.76, 1.0, t))
+		var incline := -signf(state.tangent_velocity.x) * (1.0 - 2.0 * t) * deg_to_rad(20.0)
+		var bank := Basis(Vector3.BACK, incline) * Basis(Vector3.RIGHT, roll)
+		var pivot := Vector3(0, 0, state.wall_side * board_size.z * Skateboard.WHEEL_OFFSET)
+		target = Transform3D(bank, pivot - bank * pivot)
+	elif state.is_grinding():
 		var face := 1.0 if state.facing == "r" else -1.0
 		target = Skateboard.grind_pose(state.grind_kind, face, _slide_side, board_size, board_clearance)
 	else:
@@ -624,7 +632,7 @@ func _physics_process(delta: float) -> void:
 			if _stance != null and not _skater_on_fall:
 				_stance.restore()
 			_skater_animator.tick(delta, sim.state.is_airborne(), falling, sim.ollie_charge,
-				popped, sim.state.is_grinding(), sim.state.velocity.z, sim.tricks,
+				popped, sim.state.is_grinding() or sim.state.is_wallriding(), sim.state.velocity.z, sim.tricks,
 				sim.tricks.grab != TrickRun.NONE and sim.manual_landing_distance() <= -sim.state.velocity.z * 0.10)
 			if _head_bone >= 0 and not _skater_on_fall and _player.switch_look > 0.0:
 				# Reflect the sampled neck-relative turn before the goofy

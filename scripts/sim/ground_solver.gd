@@ -147,7 +147,7 @@ func _step_patch(
 	)
 	next.z = patch.height
 	# World/space: axis-slide. Deck/pipe/wall: remount onto ride surface — never pin.
-	var contained := _contain_ground_xz(state, next)
+	var contained := _contain_ground_xz(state, next, wish.y)
 	if bool(contained.get("remounted", false)):
 		return
 	if not bool(contained.get("ok", false)):
@@ -1191,7 +1191,7 @@ func _wall_hit_is_own_pipe(state: SimState, hit: Dictionary) -> bool:
 ## Keep grounded XZ inside world + playable cells. Axis-slide on borders/space.
 ## Deck / pipe / wall contact remounts onto the covering ride surface — never pin.
 ## Returns {ok:bool, pos:Vector3, remounted?:bool}.
-func _contain_ground_xz(state: SimState, proposed: Vector3) -> Dictionary:
+func _contain_ground_xz(state: SimState, proposed: Vector3, steer: float) -> Dictionary:
 	var trials: Array = [
 		proposed,
 		Vector3(proposed.x, state.position.y, proposed.z),
@@ -1226,6 +1226,8 @@ func _contain_ground_xz(state: SimState, proposed: Vector3) -> Dictionary:
 				state.request_fall = true
 			return {"ok": true, "pos": c}
 		var kind := str(hit.get("kind", ""))
+		if c == proposed and WallrideSolver.try_mount(model, state, hit, c, steer):
+			return {"ok": true, "remounted": true, "pos": state.position}
 		if kind == "bounds" or kind == "feature_wall":
 			# World border / unplayable space / feature endcaps & open sides —
 			# try other axis slide (never remount onto the wall face).

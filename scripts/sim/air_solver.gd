@@ -253,6 +253,8 @@ func _step_free(state: SimState, wish: Vector2, delta: float) -> void:
 				continue
 			disp = SimKinds.ContactDisposition.REJECT
 		if disp == SimKinds.ContactDisposition.REJECT:
+			if WallrideSolver.try_mount(model, state, contact, at, wish.y):
+				return
 			_reject_air_contact(state, contact, from)
 			_assert_air_invariants(state)
 			state.position.y = clampf(

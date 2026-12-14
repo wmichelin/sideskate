@@ -5,8 +5,8 @@ signal closed
 
 const PARKS := {
 	GameSession.RAIL_LEVEL: [SchoolMissions.PARK, "Practice flat   /   Five rails   /   Spine", preload("res://assets/street/first_line.jpg")],
-	GameSession.SUNSET_LEVEL: [ParkGoals.SUNSET, "Open plaza   /   Long lines", preload("res://assets/street/sunset.jpg")],
-	GameSession.HARBOR_LEVEL: [ParkGoals.HARBOR, "Street rails   /   Banks", preload("res://assets/street/harbor_yard.jpg")],
+	GameSession.SUNSET_LEVEL: [ParkGoals.SUNSET, "Slappy curbs   /   Long wall", preload("res://assets/street/sunset.jpg")],
+	GameSession.HARBOR_LEVEL: [ParkGoals.HARBOR, "Street rails   /   Wallrides", preload("res://assets/street/harbor_yard.jpg")],
 	GameSession.LAVA_LEVEL: [ParkGoals.LAVA, "Lava gaps   /   Ramp jumps", preload("res://assets/street/lava_loop.jpg")],
 	GameSession.BOWLS_LEVEL: [ParkGoals.BOWLS, "Twin spines   /   Transfers", preload("res://assets/street/moonlit_bowls.jpg")],
 	GameSession.HALFPIPE_LEVEL: [ParkGoals.HALFPIPE, "Wall to wall   /   Big airs", preload("res://assets/street/dawn_halfpipe.jpg")],

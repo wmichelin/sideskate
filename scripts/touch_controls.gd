@@ -93,7 +93,7 @@ func _physics_process(_delta: float) -> void:
 	var held := _trick_finger != NO_FINGER
 	# An air contact can become a manual or grind. Its old drag must
 	# never fire a second trick unless the thumb flicks again on support.
-	if held and (sim.state.is_grinding() or sim.tricks.stance != TrickRun.Stance.RIDE):
+	if held and (sim.state.is_grinding() or sim.state.is_wallriding() or sim.tricks.stance != TrickRun.Stance.RIDE):
 		_exit_hold = true
 		# A sustained tweak becomes the new swipe origin. Motion before
 		# rail contact cannot count toward the exit flick.

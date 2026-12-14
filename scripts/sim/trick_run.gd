@@ -210,6 +210,11 @@ func observe(state: SimState, popped: bool, contact_yaw: float, flip: bool, flip
 			stance = Stance.MANUAL
 			parts.append(manual_name())
 		return
+	if state.is_wallriding() and state.wall_time == 0.0:
+		_land(state, contact_yaw)
+		parts.append("Wallride")
+		base += 150
+		return
 	if not state.is_airborne():
 		if launch_speed > 0.0 or last_grab != NONE or (state.is_grounded() and not parts.is_empty()):
 			# A cancelled hold on the ground banks the existing line once.

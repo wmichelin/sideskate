@@ -99,6 +99,7 @@ height 120
 | `.` | Hole (nil) on this layer — fall through | — |
 | `#` | Deck (spine / coping flat) | `layer.height + pipe/ramp rise` |
 | `@` | Spawn + floor | `layer.height` |
+| `w` | Freestanding wall | Solid deck four steps tall with a landable top. Run along X with open floor alongside for wallrides. No adjoining ramp required. |
 | `c` | Slappy curb (along-X run over floor) | 10 high, 13 wide. Roll onto either end or steer in from the side for an automatic grind. |
 | `-` | Grind rail (along-X run) | top = `layer.height + RAIL_OFFSET`; thickness tunable |
 | `(` | Left-facing pipe (lip on **right** edge of run) | `base + rise·(1−cosθ)` |

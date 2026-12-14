@@ -9,6 +9,7 @@ enum Mode {
 	GROUNDED = 0,
 	AIRBORNE = 1,
 	GRINDING = 2,
+	WALLRIDE = 3,
 }
 
 var mode: int = Mode.GROUNDED
@@ -96,6 +97,14 @@ var spin_settle_speed: float = 0.0
 var spin_pending_rebase: bool = false
 ## Signed roll speed at spin contact, before any subsequent ground steering.
 var spin_land_momentum_x: float = 0.0
+## Signed depth toward the contacted face. Remains latched through push-off.
+var wall_side := 0.0
+var wall_time := 0.0
+var wall_entry := 0.0
+var wall_push := 0.0
+var wall_exit_id := ""
+const WALL_FIELDS := ["wall_side", "wall_time", "wall_entry", "wall_push"]
+
 ## Grind lock: along-X rail ride.
 var grind_kind := Grind.FIFTY_FIFTY
 var grind_rail_id: String = ""
@@ -125,6 +134,14 @@ func is_airborne() -> bool:
 
 func is_grinding() -> bool:
 	return mode == Mode.GRINDING
+
+
+func is_wallriding() -> bool:
+	return mode == Mode.WALLRIDE
+
+
+func has_support() -> bool:
+	return is_grounded() or is_grinding() or is_wallriding()
 
 
 func clear_grind() -> void:
@@ -411,7 +428,8 @@ const SNAPSHOT_FIELDS := [
 	"grind_along",
 	"grind_balance",
 	"grind_remount_cooldown",
-]
+	"wall_exit_id",
+] + WALL_FIELDS
 const PRESENTATION_LATCHES := ["spin_handoff", "board_align_to_facing"]
 
 

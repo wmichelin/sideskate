@@ -103,6 +103,7 @@ Exactly one of:
 1. **Grounded** — `{ surface_id, u, v, tangent_velocity (Vector2 in surface UV speed), facing }`
 2. **Airborne** — `{ position (Vector3: x,z,height), velocity (Vector3), maneuver: ManeuverPlan|null, hang_edge_id: String }`
 3. **Grinding** — `{ grind_rail_id, grind_along, grind_kind, position }`, with depth and height locked to the rail and signed speed along world X.
+4. **Wallriding** — `surface_id` owns the contacted deck, `tangent_velocity.x` preserves travel, and `wall_side`, `wall_time` and `wall_entry` describe the depth-facing arc.
 
 `hang_edge_id` empty ⇒ free air (XZ control). Non-empty ⇒ **air-out**: X is locked to that edge’s anchor at current Z (depth stick still applies; height ballistic). Hang clears on fly-out, land, or remount. Leaving the launch edge’s Z span **retargets** onto a colinear same-side OPEN edge when available, otherwise keeps a synthetic X-lock across the gap (does not clear).
 
@@ -115,7 +116,8 @@ A transition occurs only via:
 - a compiled topology edge (seam / explicit wall / open anchor), or
 - an accepted immutable `ManeuverPlan`, or
 - the earliest swept blocker/hazard along a proposed free-air segment, or
-- a grind mount/exit accepted by `GrindSolver`.
+- a grind mount/exit accepted by `GrindSolver`, or
+- an exposed side contact or exit accepted by `WallrideSolver`.
 
 | From | To | Gate |
 |------|----|------|
@@ -126,12 +128,14 @@ A transition occurs only via:
 | Airborne (air-out) | Airborne (free) | **Fly-out** (X-dominant outward stick in `FLY_OUT_ABOVE` window) |
 | Airborne (free) | Grounded | Ordinary descending land; pipes only if same-facing as travel (never opposite); decks only on a descending crossing of the pad top |
 | Airborne / grounded | Airborne+plan | **Fly-out** unlock (`FLY_OUT`) or **transfer** X-lerp (`TRANSFER`) on transfer input + candidate |
+| Flat or free air | Wallriding | Steer toward an exposed deck side with at least 160 units/s along X and 36 units of face ahead. Minimum rise is 60. Preserve signed speed and cap the arc below the top. |
+| Wallriding | Free air | After 0.78 s, the end of the face or an early Ollie/flip, push away for 0.15 s. A continuous hold cannot mount the same face again. |
 | Grounded (flat) | Grinding | Cross into a curb footprint at its base with at least 30 units/s along X. Both directions and side entries auto-lock without a button. |
 | Airborne (free) | Grinding | Hold Ollie within `RAIL_SNAP_RADIUS`; alive, no fall/plan/hang, and remount cooldown expired |
 | Grinding | Airborne (free) | Charged ollie release or ride past either rail end; preserve signed `grind_along` as world `vx` |
 | Any | Death overlay | Grounded lava only |
 
-Invisible world-border walls sit on the park AABB faces (X and Z) so you cannot leave the support footprint and fall out. Edge pipe copings on `x=0` / `x=width` remain rideable. Unplayable `space`, one-sided pipe interiors, **deck volumes** (below the ride top), and compiled wall/backing volumes are solid containment. An invisible `__void_floor__` patch at `VOID_FLOOR` catches fall-through when no other support remains. `#` decks are ride-on-top only. Map-edge decks/floors are walls.
+Invisible world-border walls sit on the park AABB faces (X and Z) so you cannot leave the support footprint and fall out. Edge pipe copings on `x=0` / `x=width` remain rideable. Unplayable `space`, one-sided pipe interiors, **deck volumes** (below the ride top), and compiled wall/backing volumes are solid containment. An invisible `__void_floor__` patch at `VOID_FLOOR` catches fall-through when no other support remains. Tall `#` and `w` decks also support wallrides on exposed depth-facing sides. Map-edge decks/floors are walls.
 
 **Contact ownership (single stream):** each airborne physics tick builds one
 ordered contact stream — solid-face sweep, support-top crossings, and hang-anchor

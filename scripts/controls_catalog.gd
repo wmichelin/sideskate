@@ -39,7 +39,7 @@ static func rows(mirrored := false) -> Array:
 		["Pivot in a manual", "Half-circle on the left stick or WASD."],
 		["Balance", "The same wheels stay down as you turn."],
 		["Flat revert", "Same arc on four wheels, even crouched."],
-		["Repeat", "Center the stick between half-turns."],
+		["Wallride", "Steer into a tall side wall at speed."],
 		["Slappy", "Roll onto a low curb to grind."],
 		["Engine credits", "godotengine.org/license"],
 	]
@@ -69,7 +69,7 @@ static func touch_rows(mirrored := false) -> Array:
 		["Pivot in a manual", "Trace a half-circle with your left thumb."],
 		["Balance", "The same wheels stay down as you turn."],
 		["Flat revert", "Same arc on four wheels, even crouched."],
-		["Repeat", "Lift your left thumb between turns."],
+		["Wallride", "Steer into a tall side wall at speed."],
 		["Slappy", "Roll onto a low curb to grind."],
 		["Engine credits", "godotengine.org/license"],
 	]

@@ -187,6 +187,8 @@ func _begin_fall() -> void:
 		return
 	tricks.cancel()
 	state.clear_hang()
+	if state.is_wallriding():
+		WallrideSolver.leave(state)
 	if state.is_grinding():
 		# Start a forced fall clear of the rail top, with the signed roll speed.
 		state.position.z += 1.0
@@ -278,7 +280,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	var previous_yaw := state.spin_yaw
 	var pivot_started := state.spin_settling or state.spin_pending_rebase
 	var rail_distance := 0.0
-	var started_supported := state.is_grounded() or state.is_grinding()
+	var started_supported := state.has_support()
 	var pop_from_support := false
 	state.tick += 1
 	var falling := state.falling
@@ -288,7 +290,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	var coasting := state.is_grounded() and not falling and keep_manual and not ollie_just_released \
 			and (tricks.stance != TrickRun.Stance.RIDE or manual_stopped)
 	var previous_roll := ground.roll_momentum_x(state) if coasting else 0.0
-	var wish := Vector2.ZERO if falling else last_wish
+	var wish := Vector2.ZERO if falling else WallrideSolver.exit_steer(model, state, last_wish, delta)
 	if coasting:
 		wish.x = 0.0
 		if manual_stopped:
@@ -318,7 +320,12 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	var plan: ManeuverPlan = state.maneuver
 	if crash != null:
 		crash.set_ollie_lip_frac(ollie_lip_frac)
-	if state.is_grinding():
+	if state.is_wallriding():
+		WallrideSolver.step(model, state, delta)
+		if not state.is_wallriding():
+			ollie_charge = 0.0
+			ollie_charge_peak_height = 0.0
+	elif state.is_grinding():
 		if grind != null:
 			grind.step(state, delta, grind_tweak)
 			# Riding off the end spends the rail charge. Lifting just after the
@@ -359,9 +366,11 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 				grind.try_mount(state, catch_rail, grind_tweak)
 			elif rail_line != null and rail_line.phase == RailLine.Phase.POPPED and state.velocity.x > 0.0:
 				rail_line.note_unheld_mount(grind.mount_candidate(state))
-		if not state.is_grinding():
+		if state.is_airborne():
+			if state.wall_push > 0.0:
+				wish.y = -state.wall_side * 0.60
 			air.step(state, wish, delta, max_speed, max_speed_z)
-	var contact_yaw := previous_yaw if state.is_grinding() else state.spin_yaw
+	var contact_yaw := previous_yaw if state.is_grinding() or state.is_wallriding() else state.spin_yaw
 	# Show the true contact angle for one tick before advancing the pivot.
 	if pivot_started and not falling and not state.falling:
 		state.step_spin_land_settle(delta)
@@ -372,7 +381,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		_apply_fall_planar()
 	if falling or state.falling:
 		_tick_fall(delta)
-	if state.alive and (state.is_grounded() or state.is_grinding()):
+	if state.alive and state.has_support():
 		ollie_available = true
 		# Count contact once, even if the hold began before touchdown.
 		if not started_supported and not falling and ollie_pressed:
@@ -520,10 +529,10 @@ func _update_ollie_charge(delta: float) -> void:
 		ollie_charge = 0.0
 		ollie_charge_peak_height = 0.0
 		return
-	# Hold meter builds while grounded or grinding — not free air / hang.
-	if state == null or (not state.is_grounded() and not state.is_grinding()):
+	# Charge on all rideable supports.
+	if state == null or not state.has_support():
 		return
-	if state.is_grinding():
+	if state.is_grinding() or state.is_wallriding():
 		ollie_charge_peak_height = ollie_height_flat
 	else:
 		ollie_charge_peak_height = _ollie_peak_height_for_surface()
@@ -539,12 +548,17 @@ func _try_ollie_jump() -> void:
 	var frac := ollie_charge
 	# A flick can start and finish between ticks. Give it enough airtime
 	# for the catch, without boosting ordinary ollies or airborne releases.
-	if swipe_kind != TrickRun.NONE and (state.is_grounded() or state.is_grinding()):
+	if swipe_kind != TrickRun.NONE and state.has_support():
 		frac = maxf(frac, 0.20)
 	var peak := ollie_charge_peak_height
 	ollie_charge = 0.0
 	ollie_charge_peak_height = 0.0
 	if not ollie_available:
+		return
+	if state.is_wallriding():
+		WallrideSolver.leave(state, _up_speed_for_height(frac * ollie_height_flat))
+		ollie_available = false
+		ollie_just_popped = true
 		return
 	# Grind ollie-out: pop off the rail into free air.
 	if state != null and state.is_grinding() and grind != null:
@@ -903,7 +917,7 @@ const FINITE_STATE_FIELDS := [
 	"spin_yaw", "facing_yaw", "spin_settle_from", "spin_settle_to",
 	"spin_settle_elapsed", "spin_settle_speed", "spin_land_momentum_x", "grind_along", "grind_balance",
 	"grind_remount_cooldown",
-]
+] + SimState.WALL_FIELDS
 
 
 func _assert_finite() -> bool:
@@ -936,6 +950,10 @@ func _nonfinite(field: String) -> bool:
 
 func _assert_invariants(previous_surface_id: String, planned_surface_change: bool) -> void:
 	if not state.alive:
+		return
+	if state.is_wallriding():
+		if not model.patches.has(state.surface_id) or absf(state.wall_side) != 1.0:
+			push_error("PlayerSim wallride owner invariant at tick %d" % state.tick)
 		return
 	if state.is_grinding():
 		if not model.rails.has(state.grind_rail_id) or state.surface_id != state.grind_rail_id:
@@ -1190,6 +1208,11 @@ static func snapshot_hash(snapshot: Dictionary) -> String:
 			identity.school.erase("grabs")
 	if identity.state.get("spin_settle_speed") == 0.0:
 		identity.state.erase("spin_settle_speed")
+	for field in SimState.WALL_FIELDS:
+		if identity.state.get(field) == 0.0:
+			identity.state.erase(field)
+	if identity.state.get("wall_exit_id") == "":
+		identity.state.erase("wall_exit_id")
 	if identity.state.get("grind_kind") == SimState.Grind.FIFTY_FIFTY:
 		identity.state.erase("grind_kind")
 	if identity.input.get("turn_just", 0) == 0:
@@ -1229,6 +1252,9 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	var checked := snapshot.duplicate(true)
 	if not checked.get("state") is Dictionary:
 		return false
+	for field in SimState.WALL_FIELDS:
+		checked.state.get_or_add(field, 0.0)
+	checked.state.get_or_add("wall_exit_id", "")
 	checked.state.get_or_add("spin_settle_speed", 0.0)
 	if checked.state.get_or_add("grind_kind", SimState.Grind.FIFTY_FIFTY) not in SimState.Grind.values():
 		return false

@@ -837,6 +837,8 @@ func _deck_feature_wall(patch: SupportPatch, x: float, z: float, h: float, thick
 				Vector3(nrm.x, nrm.y, 0.0),
 				"deck open side"
 			)
+			if axis == "z" and absf(edge.y) < 0.001:
+				best.wall_depth = closest.y
 	return best
 
 

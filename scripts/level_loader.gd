@@ -211,7 +211,7 @@ static func _is_map_row(stripped: String) -> bool:
 		return false
 	# Must contain at least one map glyph (not only spaces)
 	for glyph in stripped:
-		if glyph in ["(", ")", "<", ">", "=", ".", "#", "@", "x", "X", "-", "c", " "]:
+		if glyph in ["(", ")", "<", ">", "=", ".", "#", "@", "x", "X", "-", "c", "w", " "]:
 			continue
 		return false
 	for glyph2 in stripped:
@@ -364,6 +364,7 @@ static func _append_layer_geometry(
 	var deck_cells: Array = []
 	var rail_cells: Array = []
 	var curb_cells: Array = []
+	var wall_cells: Array = []
 	var story_mask := PackedByteArray()
 	story_mask.resize(W * H)
 	story_mask.fill(0)
@@ -392,6 +393,8 @@ static func _append_layer_geometry(
 					spawn.r = r
 					spawn.height = base_height
 					spawn.layer = layer_index
+				"w":
+					wall_cells.append(Vector2i(c, r))
 				"#":
 					deck_cells.append(Vector2i(c, r))
 				"-", "c":
@@ -440,6 +443,11 @@ static func _append_layer_geometry(
 			"height": base_height,
 			"layer": layer_index,
 		})
+
+	# Freestanding walls share solid sides and a landable top with raised decks.
+	for comp in _components(wall_cells):
+		_append_deck_dict(spec, comp, [], base_height + 4.0 * _effective_step_height(spec),
+				base_height, layer_index, cw, ch, H)
 
 	var deck_comps := _components(deck_cells)
 	for comp in deck_comps:

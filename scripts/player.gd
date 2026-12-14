@@ -250,7 +250,7 @@ func _physics_process(_delta: float) -> void:
 		if Input.is_action_just_pressed("flip"):
 			swipe = TrickRun.Kind.KICKFLIP
 		elif sector != TrickRun.NONE and ((fresh and not ollie_down) or
-				(ollie_released and (not is_grinding() or _stick_age < 10))):
+				(ollie_released and (not (is_grinding() or _sim.state.is_wallriding()) or _stick_age < 10))):
 			swipe = TrickRun.TOUCH_FLIPS[sector]
 			_stick_launched = true
 		if swipe != TrickRun.NONE:
@@ -408,6 +408,8 @@ func _sync_from_sim() -> void:
 				support_anchor = _sim.query.edge_anchor_sample(launch_edge, z_ref)
 		if not support_anchor.is_empty():
 			support_h = float(support_anchor.height)
+	elif st.is_wallriding():
+		support_h = _sim.model.patches[st.surface_id].base_height
 	elif st.is_airborne():
 		# Pin shadow / underfoot reference to the launch floor/deck (not feet in air).
 		var launch_id := st.air_launch_surface_id
@@ -453,6 +455,8 @@ func _step_upright_tilt() -> float:
 func _zone_from_state(st: SimState) -> String:
 	if not st.alive:
 		return "dead"
+	if st.is_wallriding():
+		return "wallride"
 	if st.is_airborne():
 		return "air"
 	if _sim.model.pipes.has(st.surface_id):
@@ -511,7 +515,7 @@ func _capture_pose_snapshots() -> void:
 	next.copy_from_depth(depth, facing, 0)
 	next.facing_yaw = facing_yaw
 	# The leading truck follows travel even when a 180 leaves the rider switch.
-	if not falling and (_sim == null or (not _sim.manual_stopped and not is_grinding())):
+	if not falling and (_sim == null or (not _sim.manual_stopped and not is_grinding() and not _sim.state.is_wallriding())):
 		var roll_sign := 1.0 if facing_h == "r" else -1.0
 		next.depth_turn_yaw = deg_to_rad(depth_turn_degrees) * _last_wish.y * roll_sign
 		if _sim != null and _sim.state.is_grounded() and max_speed_z > 0.0:
