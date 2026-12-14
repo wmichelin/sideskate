@@ -1,4 +1,12 @@
-# Agent guidelines — SideSkate
+# Agent guidelines — slashFM skateboarding
+
+## Game name
+
+Use **slashFM skateboarding** with this exact capitalization in player-facing
+copy, release notes and project updates. SideSkate and SlashFM Arcade
+Skateboarding are earlier names. Keep existing identifiers such as the
+`wmichelin/sideskate` repository, `com.wmichelin.sideskate` bundle ID, save paths
+and TestFlight group names when working with those systems.
 
 ## Read first
 

@@ -1,4 +1,4 @@
-# SlashFM Arcade Skateboarding
+# slashFM skateboarding
 
 Godot 4.7 3D skate prototype with an analytical simulation in logical X/Z + height.
 
