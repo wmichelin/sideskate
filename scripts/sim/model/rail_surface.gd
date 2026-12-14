@@ -2,8 +2,9 @@ class_name RailSurface
 extends RefCounted
 ## Along-X grind rail compiled from `-` (raised bar) or `c` (ride-on curb).
 
-const CURB_HEIGHT := 15.0
-const CURB_HALF_WIDTH := 14.0
+const CURB_HEIGHT := 10.0
+const CURB_HALF_WIDTH := 6.5
+const CURB_CATCH := 14.0 # Include the width of the trucks.
 
 var curb := false
 

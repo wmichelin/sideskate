@@ -19,8 +19,9 @@ static func build_parts(spec: LevelSpec) -> Array:
 		var x1 := float(rail.get("x_max", 0.0))
 		var z := float(rail.get("z", 0.0))
 		var base := float(rail.get("base_height", 0.0))
-		var top := base + SimTolerances.RAIL_OFFSET
-		var bottom := top - thickness
+		var curb: bool = rail.get("curb", false)
+		var top := base + (RailSurface.CURB_HEIGHT if curb else SimTolerances.RAIL_OFFSET)
+		var bottom := base if curb else top - thickness
 		var layer := int(rail.get("layer", 0))
 		var bar = _MeshPart.make(
 			"rail",
@@ -33,6 +34,10 @@ static func build_parts(spec: LevelSpec) -> Array:
 				"base_height": bottom,
 			},
 		)
+		if curb:
+			append_curb(bar, x0, x1, z, base)
+			out.append(bar)
+			continue
 		_append_box(bar, x0, x1, z - half_z, z + half_z, bottom, top)
 		if not bar.is_empty():
 			out.append(bar)
@@ -62,6 +67,25 @@ static func build_parts(spec: LevelSpec) -> Array:
 				if not post.is_empty():
 					out.append(post)
 	return out
+
+
+## Extrude the chamfered profile of a painted concrete parking stop.
+static func append_curb(part: MeshPart, x0: float, x1: float, z: float, base: float) -> void:
+	const W := RailSurface.CURB_HALF_WIDTH
+	const H := RailSurface.CURB_HEIGHT
+	const PROFILE := [Vector2(-W, 0), Vector2(-W, H - 4), Vector2(3 - W, H),
+			Vector2(W - 3, H), Vector2(W, H - 4), Vector2(W, 0)]
+	var left := PackedVector3Array()
+	var right := PackedVector3Array()
+	for point in PROFILE:
+		left.append(_WorldSpace.logical_to_world(x0, z + point.x, base + point.y))
+		right.append(_WorldSpace.logical_to_world(x1, z + point.x, base + point.y))
+	for i in PROFILE.size():
+		var j := (i + 1) % PROFILE.size()
+		part.append_quad(left[i], left[j], right[j], right[i])
+		if i > 0 and j != 0:
+			part.append_tri(left[0], left[j], left[i])
+			part.append_tri(right[0], right[i], right[j])
 
 
 static func _append_box(

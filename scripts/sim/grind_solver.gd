@@ -34,9 +34,9 @@ func try_slappy(state: SimState, previous: Vector3, tweak: Vector2) -> void:
 			continue
 		if absf(state.position.z - rail.base_height) > SimTolerances.CONTACT_EPS:
 			continue
-		if absf(state.position.y - rail.z) > RailSurface.CURB_HALF_WIDTH:
+		if absf(state.position.y - rail.z) > RailSurface.CURB_CATCH:
 			continue
-		if rail.contains_x(previous.x) and absf(previous.y - rail.z) <= RailSurface.CURB_HALF_WIDTH:
+		if rail.contains_x(previous.x) and absf(previous.y - rail.z) <= RailSurface.CURB_CATCH:
 			continue
 		state.grind_kind = held_grind(tweak)
 		_enter_grind(state, id, speed)
@@ -76,7 +76,7 @@ func mount_candidate(state: SimState) -> String:
 		# Past either end: do not remount.
 		if not rail.contains_x(state.position.x, SimTolerances.CONTACT_EPS):
 			continue
-		if rail.curb and (state.velocity.z > 0.0 or absf(state.position.y - rail.z) > RailSurface.CURB_HALF_WIDTH):
+		if rail.curb and (state.velocity.z > 0.0 or absf(state.position.y - rail.z) > RailSurface.CURB_CATCH):
 			continue
 		var d := rail.distance_to_pose(state.position)
 		if d < best_d:

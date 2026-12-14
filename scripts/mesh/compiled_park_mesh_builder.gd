@@ -205,13 +205,8 @@ static func _patch_cell_visible(query: SurfaceQuery, patch: SupportPatch, x: flo
 static func _rail_parts(model: ParkModel, rail: RailSurface) -> Array:
 	var bar := _part(model, rail.id, "rail", "rail", "rail")
 	if rail.curb:
-		var body := _part(model, rail.id, "deck_wall", "wall", "rail")
-		var near := rail.z - RailSurface.CURB_HALF_WIDTH
-		var far := rail.z + RailSurface.CURB_HALF_WIDTH
-		var lip := rail.top_height - 3.0
-		_RailMeshBuilder._append_box(body, rail.x_min, rail.x_max, near, far, rail.base_height, lip)
-		_RailMeshBuilder._append_box(bar, rail.x_min, rail.x_max, near, far, lip, rail.top_height)
-		return [body, bar]
+		_RailMeshBuilder.append_curb(bar, rail.x_min, rail.x_max, rail.z, rail.base_height)
+		return [bar]
 	var bottom := rail.bottom_height()
 	var thickness := rail.top_height - bottom
 	var half_z := maxf(thickness * 0.5, 2.0)
