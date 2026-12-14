@@ -73,6 +73,8 @@ func rebuild() -> void:
 	source_model = _level.model
 	(_fence.mesh as QuadMesh).size = Vector2(WorldSpace.logic_to_meters(source_model.width), 0.88)
 	_fence.position = WorldSpace.logical_to_world(source_model.width * 0.5, source_model.depth + 1.0, 41.0)
+	if GameSession.street:
+		_build_quay()
 	set_meta("sim_model_hash", source_model.model_hash)
 	var first_post := {}
 	var parts: Array = _level.geometry_parts
@@ -109,6 +111,22 @@ func rebuild() -> void:
 			last_aabb = ab
 		else:
 			last_aabb = last_aabb.merge(ab)
+
+
+# High airs reveal the sides of the park. Give the slab a solid edge
+# below the riding surface, without adding any collision or playable area.
+func _build_quay() -> void:
+	var width := WorldSpace.logic_to_meters(source_model.width)
+	var depth := WorldSpace.logic_to_meters(source_model.depth)
+	var base := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(width, 1.25, depth)
+	base.name = "Quay"
+	base.mesh = box
+	base.position = Vector3(-width * 0.5, -0.627, depth * 0.5)
+	base.material_override = _material_for("deck_wall")
+	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mesh_root.add_child(base)
 
 
 func _clear_meshes() -> void:
