@@ -134,7 +134,10 @@ def upload(archive: Path, team: str) -> None:
                "-exportOptionsPlist", str(options), "-exportPath", str(archive.parent / "export"),
                "-allowProvisioningUpdates"]
     log = archive.parent / "upload.log"
-    if check.run(command, log, 1800, godot.engine_env()):
+    # Apple's rsync launches its peer through PATH. Homebrew rsync rejects
+    # the extended-attributes option after cloud signing, during IPA creation.
+    env = {**godot.engine_env(), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"}
+    if check.run(command, log, 1800, env):
         raise RuntimeError(f"Xcode upload failed. See {log}")
     print("Upload complete. Check processing status in App Store Connect → TestFlight.")
 

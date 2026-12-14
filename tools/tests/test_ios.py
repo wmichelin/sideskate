@@ -33,7 +33,9 @@ class IosRelease(unittest.TestCase):
             args.extend(["--team", self.team, "--build", "7"])
         calls = []
 
-        def xcode(command, *_):
+        def xcode(command, log, timeout, env):
+            if "-exportArchive" in command:
+                self.assertEqual(env["PATH"], "/usr/bin:/bin:/usr/sbin:/sbin")
             calls.append(command)
             if command[-1] == "archive":
                 archive = Path(command[command.index("-archivePath") + 1])
