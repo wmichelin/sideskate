@@ -4,7 +4,7 @@ extends Control
 
 signal closed
 
-var _look := SkaterLook.new(GameSession.street)
+var _look := SkaterLook.new()
 var _rider: TitleRider
 var _tabs: Array[Button] = []
 var _style: Array[Control] = []
@@ -113,7 +113,7 @@ func _highlight(button: Button, selected: bool) -> void:
 func _add_palette(part: String, y: int) -> void:
 	var label := Label.new()
 	_labels[part] = label
-	label.text = {"Cargo": "Pants", "Hoodie": "T-shirt" if GameSession.street else "Hoodie"}.get(part, part)
+	label.text = {"Cargo": "Pants", "Hoodie": "T-shirt"}.get(part, part)
 	label.position = Vector2(38, y - 26)
 	label.size = Vector2(300, 26)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -138,7 +138,7 @@ func _add_palette(part: String, y: int) -> void:
 
 func _draw_swatch(button: Button, part: String, index: int) -> void:
 	var center := button.size * 0.5
-	var color := Color(_look.palette[part][index])
+	var color := Color(SkaterLook.PALETTES[part][index])
 	var selected: bool = index == _look.choices[part]
 	var outline := Color("#4a5774")
 	if selected:
@@ -194,7 +194,7 @@ func _shuffle() -> void:
 
 func _reset() -> void:
 	_rider.show_outfit()
-	_look = SkaterLook.new(GameSession.street)
+	_look = SkaterLook.new()
 	_refresh()
 
 

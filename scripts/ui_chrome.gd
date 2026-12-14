@@ -2,23 +2,11 @@ class_name UiChrome
 extends RefCounted
 ## Shared flat button / panel styles for menus and in-park feedback.
 
-const INK := Color("#10172e")
-const MINT := Color("#63ffcb")
-const GOLD := Color("#ffcf57")
 const BOLD := preload("res://assets/fonts/DejaVuSans-Bold.ttf")
-
-
-static var ink := INK
-static var accent := MINT
-static var highlight := GOLD
-static var panel := Color("#242f4e")
-
-
-static func set_street(enabled: bool) -> void:
-	ink = Color("#171514") if enabled else INK
-	accent = Color("#ff7850") if enabled else MINT
-	highlight = Color("#ffe4c0") if enabled else GOLD
-	panel = Color("#2e2926") if enabled else Color("#242f4e")
+const ink := Color("#171514")
+const accent := Color("#ff7850")
+const highlight := Color("#ffe4c0")
+const panel := Color("#2e2926")
 
 
 static func button_style(bg: Color, border: Color) -> StyleBoxFlat:
@@ -41,7 +29,7 @@ static func apply_menu_button(
 	btn.focus_mode = Control.FOCUS_ALL
 	btn.add_theme_font_override("font", BOLD)
 	btn.add_theme_font_size_override("font_size", font_size)
-	btn.add_theme_stylebox_override("normal", button_style(panel, Color("#63584c") if GameSession.street else Color("#394667")))
+	btn.add_theme_stylebox_override("normal", button_style(panel, Color("#63584c")))
 	btn.add_theme_color_override("font_color", Color("#fffbed"))
 	for state in ["hover", "pressed", "focus", "hover_pressed"]:
 		var bg := highlight if state in ["pressed", "focus"] else accent

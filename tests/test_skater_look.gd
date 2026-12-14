@@ -1,6 +1,6 @@
 extends RefCounted
 
-const MODEL := preload("res://assets/characters/ssk_skater.glb")
+const MODEL := preload("res://assets/street/street_skater.glb")
 const MENU := preload("res://scenes/start_menu.tscn")
 
 
@@ -21,6 +21,15 @@ func local_profile() -> bool:
 	var restored := SkaterLook.new()
 	restored.read(path)
 	ok = ok and restored.choices == outfit.choices
+	var current := path + ".street"
+	var migrated := SkaterLook.new()
+	migrated.read(current, path)
+	ok = ok and migrated.choices == outfit.choices
+	var newer := SkaterLook.new()
+	ok = ok and newer.save(current) == OK
+	migrated.read(current, path)
+	ok = ok and migrated.choices == newer.choices
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(current))
 	var file := ConfigFile.new()
 	file.set_value("skater", "Style", -1)
 	file.set_value("skater", "Headwear", 6)
@@ -43,13 +52,17 @@ func _color(rider: Node, part: String) -> Color:
 	var body := rider.find_child("Curls" if part == "Hair" else "Skater_Mesh", true, false) as MeshInstance3D
 	for i in body.mesh.get_surface_count():
 		if body.mesh.surface_get_material(i).resource_name == part:
-			return body.get_active_material(i).albedo_color
+			var material := body.get_active_material(i)
+			if material is ShaderMaterial:
+				return material.get_shader_parameter("pigment")
+			return material.albedo_color
 	return Color.TRANSPARENT
 
 
 func independent_instances() -> bool:
 	var a := MODEL.instantiate()
 	var b := MODEL.instantiate()
+	SkaterLook.new().apply(a)
 	var look := SkaterLook.new()
 	look.choices.Hat = 2
 	for part in SkaterLook.PALETTES:
@@ -59,8 +72,8 @@ func independent_instances() -> bool:
 	for part in ["Hoodie", "Hair", "Skin", "Cargo", "Shoes"]:
 		ok = ok and _color(a, part).to_html(false) == SkaterLook.PALETTES[part][0]
 		ok = ok and _color(b, part) == Color(SkaterLook.PALETTES[part][3])
-	a.free()
-	b.free()
+	_free_rider(a)
+	_free_rider(b)
 	return ok
 
 
@@ -74,7 +87,6 @@ func preview_cancel_and_save() -> bool:
 	menu.get_node("%SkaterButton").pressed.emit()
 	var creator: SkaterCreator = menu._creator
 	creator._hats.pressed.emit()
-	creator._hats.pressed.emit()
 	creator.get_node("Hoodie4").pressed.emit()
 	var ok: bool = creator.get_node("Headwear1").disabled and GameSession.skater_look.choices.Hoodie == 0
 	ok = ok and _color(menu._rider, "Hoodie") == Color(SkaterLook.PALETTES.Hoodie[4])
@@ -82,7 +94,6 @@ func preview_cancel_and_save() -> bool:
 	ok = ok and _color(menu._rider, "Hoodie") == Color(SkaterLook.PALETTES.Hoodie[0])
 	menu.get_node("%SkaterButton").pressed.emit()
 	creator = menu._creator
-	creator._hats.pressed.emit()
 	creator._cuts.pressed.emit()
 	creator._stances[1].pressed.emit()
 	creator._shades.pressed.emit()
@@ -118,13 +129,17 @@ func wardrobe() -> bool:
 			for cap in SkaterLook.HATS:
 				if cap != "None":
 					ok = ok and rider.find_child(cap, true, false).visible == (cap == SkaterLook.HATS[hat])
-	# Keep overrides alive through teardown of the single test instance.
+	_free_rider(rider)
+	return ok
+
+
+func _free_rider(rider: Node) -> void:
+	# Keep the overrides alive through mesh destruction on the dummy renderer.
 	var overrides: Array[Material] = []
 	for mesh: MeshInstance3D in rider.find_children("*", "MeshInstance3D", true, false):
 		for index in mesh.mesh.get_surface_count():
 			overrides.append(mesh.get_surface_override_material(index))
 	rider.free()
-	return ok
 
 
 func stance() -> bool:

@@ -2,14 +2,9 @@
 
 [ext_resource type="Script" uid="uid://bbgyme7hy8511" path="res://scripts/start_menu.gd" id="1_menu"]
 [ext_resource type="FontFile" uid="uid://w7jdnx8g3kuy" path="res://assets/fonts/DejaVuSans-Bold.ttf" id="2_bold"]
-[ext_resource type="Shader" path="res://assets/shaders/sunset.gdshader" id="3_sunset"]
+[ext_resource type="Texture2D" path="res://assets/street/home.jpg" id="3_home"]
 [ext_resource type="PackedScene" path="res://scenes/title_rider.tscn" id="4_rider"]
 [ext_resource type="Script" path="res://scripts/title_art.gd" id="5_art"]
-
-[sub_resource type="ShaderMaterial" id="Sky"]
-shader = ExtResource("3_sunset")
-shader_parameter/horizon = 0.72
-shader_parameter/sun_x = 0.75
 
 [node name="StartMenu" type="Control"]
 anchors_preset = 15
@@ -17,8 +12,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_menu")
 
-[node name="Backdrop" type="ColorRect" parent="."]
-material = SubResource("Sky")
+[node name="Backdrop" type="TextureRect" parent="."]
+texture = ExtResource("3_home")
+expand_mode = 1
+stretch_mode = 6
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

@@ -28,28 +28,25 @@ func _ready() -> void:
 	_card.offset_bottom = 22
 	var style := UiChrome.button_style(Color(UiChrome.ink, 0.91), UiChrome.ink)
 	style.set_border_width_all(0)
-	if GameSession.street:
-		style.set_corner_radius_all(0)
-		style.border_width_bottom = 4
-		style.border_color = Color("#df4022")
-		style.skew = Vector2(0.16, 0)
-		style.content_margin_top = 3
-		style.content_margin_bottom = 3
+	style.set_corner_radius_all(0)
+	style.border_width_bottom = 4
+	style.border_color = Color("#df4022")
+	style.skew = Vector2(0.16, 0)
+	style.content_margin_top = 3
+	style.content_margin_bottom = 3
 	_card.add_theme_stylebox_override("panel", style)
 	var column := VBoxContainer.new()
-	if GameSession.street:
-		column.add_theme_constant_override("separation", -3)
+	column.add_theme_constant_override("separation", -3)
 	_card.add_child(column)
 	for label: Label in [_score, _caption, _math]:
 		column.add_child(label)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.add_theme_font_override("font", load("res://assets/street/Anton-Regular.ttf") if GameSession.street else UiChrome.BOLD)
-		if GameSession.street:
-			label.uppercase = true
-			label.add_theme_color_override("font_color", UiChrome.highlight)
+		label.add_theme_font_override("font", preload("res://assets/street/Anton-Regular.ttf"))
+		label.uppercase = true
+		label.add_theme_color_override("font_color", UiChrome.highlight)
 		label.add_theme_font_size_override("font_size", 19 if label == _score else 24)
 	_score.add_theme_color_override("font_color", UiChrome.highlight)
-	_charge.color = UiChrome.accent if GameSession.street else UiChrome.highlight
+	_charge.color = UiChrome.accent
 	_charge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_charge)
 

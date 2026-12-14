@@ -54,7 +54,7 @@ for package, prefix in zip(sys.argv[1:], ("assets/", "assetPackInstallTime/asset
         files = {p[len(prefix):] for p in z.namelist() if p.startswith(prefix)}
         bundled = {p: z.read(prefix + p) for p in files if p.endswith(".ssk")}
         required = {"project.binary", "assets.sparsepck", "assets/shaders/park_sky.gdshader",
-                    "assets/shaders/skyline.gdshaderinc", "assets/shaders/sunset.gdshader"}
+                    "assets/shaders/skyline.gdshaderinc", "assets/street/waterfront.gdshader"}
         if not levels or bundled != levels or not required <= files:
             raise SystemExit(f"Incomplete release or unexpected levels in {package}")
         print(f"{package} verified {len(levels)} levels")

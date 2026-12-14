@@ -515,21 +515,11 @@ func _click_at(point: Vector2) -> void:
 
 
 func _style_story() -> void:
-	if not _check("styles:preview", GameSession.street and GameSession.street_preview):
-		return
 	await _release_all()
 	_stop_recording()
 	GameSession.return_to_menu()
 	await _scene_ready(GameSession.MENU_SCENE)
-	var progress := GameSession.progress
-	for expected in [false, true]:
-		await _click_at(Vector2(178, 661))
-		await _ticks(5)
-		await _scene_ready(GameSession.MENU_SCENE)
-		_check("styles:switch", GameSession.street == expected)
-		_check("styles:progress", GameSession.progress == progress)
-		_check("styles:outfit", GameSession.skater_look.choices.Hat == (1 if expected else 0))
-		await _capture("style-" + ("street" if expected else "classic"))
+	_check("styles:home_actions", get_tree().current_scene._home.size() == 3)
 	await _click_at(Vector2(148, 310))
 	await _ticks(4)
 	var menu := get_tree().current_scene
@@ -546,8 +536,6 @@ func _style_story() -> void:
 
 
 func _street_story() -> void:
-	if not _check("street:preview", GameSession.street and GameSession.street_preview):
-		return
 	await _release_all()
 	_stop_recording()
 	GameSession.return_to_menu()
@@ -651,7 +639,7 @@ func _creator_story() -> void:
 	await _capture("creator-goofy")
 	await _click_at(Vector2(440, 653))
 	var look := GameSession.skater_look
-	_check("creator:saved", look.goofy and look.choices.Cut == 4 and look.choices.Hat == (0 if GameSession.street else 4), look.choices)
+	_check("creator:saved", look.goofy and look.choices.Cut == 4 and look.choices.Hat == 0, look.choices)
 	if await _load_level(GameSession.SUNSET_LEVEL):
 		_key(KEY_SPACE, true)
 		await _ticks(18)

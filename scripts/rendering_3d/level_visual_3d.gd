@@ -8,22 +8,24 @@ extends Node3D
 const PARK := preload("res://assets/shaders/park.gdshader")
 # Material key → pigment and shader surface type.
 const FINISHES := {
-	"floor": ["#8795b2", 0],
-	"pipe_ride": ["#36b7b7", 1],
-	"ramp_ride": ["#ec8560", 1],
-	"deck": ["#e3af79", 2],
-	"deck_wall": ["#384366", 3],
-	"pipe_wall": ["#2a3559", 3],
-	"ramp_wall": ["#40436c", 3],
+	"floor": ["#99857b", 0],
+	"pipe_ride": ["#887b70", 1],
+	"ramp_ride": ["#ad8263", 1],
+	"deck": ["#ba9268", 2],
+	"deck_wall": ["#403934", 3],
+	"pipe_wall": ["#443e37", 3],
+	"ramp_wall": ["#4b4141", 3],
 	"lava": ["#fa301a", 4],
-	"rail": ["#ffb931", 5],
-	"rail_post": ["#394361", 5],
+	"rail": ["#de942a", 5],
+	"rail_post": ["#473f3d", 5],
 }
 
 @export var level_path: NodePath = NodePath("../../RampLevel")
 
 var _level: RampLevel
 var _mesh_root: Node3D
+## Only compiled triangles belong in Meshes. The quay and intermediate posts are decorative.
+var _scenery := Node3D.new()
 var _fence := MeshInstance3D.new()
 var _lava_time := 0.0
 var mesh_count: int = 0
@@ -38,15 +40,16 @@ func _ready() -> void:
 	_mesh_root = Node3D.new()
 	_mesh_root.name = "Meshes"
 	add_child(_mesh_root)
+	_scenery.name = "Scenery"
+	add_child(_scenery)
 	_fence.name = "BackdropFence"
 	_fence.mesh = QuadMesh.new()
 	var finish := ShaderMaterial.new()
 	finish.shader = preload("res://assets/shaders/boundary.gdshader")
-	if GameSession.street:
-		finish.set_shader_parameter("steel", Color("#332e2c"))
-		finish.set_shader_parameter("paint", Color("#524a47"))
-		finish.set_shader_parameter("mint", Color("#be873a"))
-		finish.set_shader_parameter("amber", Color("#a17035"))
+	finish.set_shader_parameter("steel", Color("#332e2c"))
+	finish.set_shader_parameter("paint", Color("#524a47"))
+	finish.set_shader_parameter("mint", Color("#be873a"))
+	finish.set_shader_parameter("amber", Color("#a17035"))
 	_fence.material_override = finish
 	_fence.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_fence)
@@ -73,8 +76,7 @@ func rebuild() -> void:
 	source_model = _level.model
 	(_fence.mesh as QuadMesh).size = Vector2(WorldSpace.logic_to_meters(source_model.width), 0.88)
 	_fence.position = WorldSpace.logical_to_world(source_model.width * 0.5, source_model.depth + 1.0, 41.0)
-	if GameSession.street:
-		_build_quay()
+	_build_quay()
 	set_meta("sim_model_hash", source_model.model_hash)
 	var first_post := {}
 	var parts: Array = _level.geometry_parts
@@ -90,12 +92,12 @@ func rebuild() -> void:
 		mi.set_meta("mesh_part_meta", part.meta.duplicate(true))
 		mi.material_override = _material_for(str(part.material_key))
 		# Shadows over a 100m park are pure fill cost; analytical play needs none.
-		if not GameSession.street or part.material_key not in ["rail", "rail_post", "ramp_wall", "deck_wall"]:
+		if part.material_key not in ["rail", "rail_post", "ramp_wall", "deck_wall"]:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_mesh_root.add_child(mi)
 		mesh_count += 1
 		var ab: AABB = mesh.get_aabb()
-		if GameSession.street and part.material_key == "rail_post":
+		if part.material_key == "rail_post":
 			# Extra supports are visual copies between the two compiled end posts.
 			var id: String = part.meta.surface_id
 			if first_post.has(id):
@@ -104,7 +106,7 @@ func rebuild() -> void:
 				for i in range(1, bays):
 					var support := mi.duplicate() as MeshInstance3D
 					support.position = span * (float(i) / bays)
-					_mesh_root.add_child(support)
+					_scenery.add_child(support)
 			else:
 				first_post[id] = ab.get_center()
 		if last_aabb.size == Vector3.ZERO:
@@ -126,13 +128,13 @@ func _build_quay() -> void:
 	base.position = Vector3(-width * 0.5, -0.627, depth * 0.5)
 	base.material_override = _material_for("deck_wall")
 	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_mesh_root.add_child(base)
+	_scenery.add_child(base)
 
 
 func _clear_meshes() -> void:
 	if _mesh_root == null:
 		return
-	for child in _mesh_root.get_children():
+	for child in _mesh_root.get_children() + _scenery.get_children():
 		child.queue_free()
 
 
@@ -143,17 +145,8 @@ func _material_for(key: String) -> ShaderMaterial:
 		var mat := ShaderMaterial.new()
 		mat.shader = PARK
 		var finish: Array = FINISHES[key]
-		if GameSession.street:
-			var pigments := {
-				"floor": "#99857b", "pipe_ride": "#887b70", "ramp_ride": "#ad8263",
-				"deck": "#ba9268", "deck_wall": "#403934", "pipe_wall": "#443e37",
-				"ramp_wall": "#4b4141", "rail": "#de942a", "rail_post": "#473f3d",
-			}
-			mat.set_shader_parameter("street", true)
-			mat.set_shader_parameter("paving", load("res://assets/street/concrete.jpg"))
-			mat.set_shader_parameter("tint", Color(pigments.get(key, finish[0])))
-		else:
-			mat.set_shader_parameter("tint", Color(finish[0]))
+		mat.set_shader_parameter("paving", preload("res://assets/street/concrete.jpg"))
+		mat.set_shader_parameter("tint", Color(finish[0]))
 		mat.set_shader_parameter("surface", finish[1])
 		_materials[key] = mat
 	return _materials[key]

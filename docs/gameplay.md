@@ -141,9 +141,8 @@ Fly-out gates on **INPUT** only.
 ## Presentation
 
 Physics ticks publish `_pose_prev` / `_pose_curr`; `LogicalPosePresenter3D` and
-`CameraRig3D` interpolate on `_process`. `scenes/main.tscn` uses the original
-low-poly skater (`assets/characters/ssk_skater.glb`) on a red **nose** / blue
-**tail** board. The capsule remains the fallback for an unassigned skinned rider.
+`CameraRig3D` interpolate on `_process`. `scenes/main.tscn` uses the same skater as the home screen
+(`assets/street/street_skater.glb`) with a worn red and cream deck. The capsule remains the fallback for an unassigned skinned rider.
 `SkaterAnimationController` observes completed physics ticks and blends riding,
 charge crouch, successful ollie pop, airborne, landing and grind clips. The fall clip serves as a fallback for rigs without the crash joints.
 Holding Ollie lowers the rider into a crouch. A hold started in midair begins charging on the landing tick, including when mounting a rail. Release after landing for the next ollie.

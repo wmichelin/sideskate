@@ -4,12 +4,12 @@ extends Control
 signal closed
 
 const PARKS := {
-	GameSession.RAIL_LEVEL: [SchoolMissions.PARK, "Practice flat   /   Five rails   /   Spine", preload("res://assets/parks/first_line.jpg")],
-	GameSession.SUNSET_LEVEL: [ParkGoals.SUNSET, "Open plaza   /   Long lines", preload("res://assets/parks/sunset.jpg")],
-	GameSession.HARBOR_LEVEL: [ParkGoals.HARBOR, "Street rails   /   Banks", preload("res://assets/parks/harbor_yard.jpg")],
-	GameSession.LAVA_LEVEL: [ParkGoals.LAVA, "Lava gaps   /   Ramp jumps", preload("res://assets/parks/lava_loop.jpg")],
-	GameSession.BOWLS_LEVEL: [ParkGoals.BOWLS, "Twin spines   /   Transfers", preload("res://assets/parks/moonlit_bowls.jpg")],
-	GameSession.HALFPIPE_LEVEL: [ParkGoals.HALFPIPE, "Wall to wall   /   Big airs", preload("res://assets/parks/dawn_halfpipe.jpg")],
+	GameSession.RAIL_LEVEL: [SchoolMissions.PARK, "Practice flat   /   Five rails   /   Spine", preload("res://assets/street/first_line.jpg")],
+	GameSession.SUNSET_LEVEL: [ParkGoals.SUNSET, "Open plaza   /   Long lines", preload("res://assets/street/sunset.jpg")],
+	GameSession.HARBOR_LEVEL: [ParkGoals.HARBOR, "Street rails   /   Banks", preload("res://assets/street/harbor_yard.jpg")],
+	GameSession.LAVA_LEVEL: [ParkGoals.LAVA, "Lava gaps   /   Ramp jumps", preload("res://assets/street/lava_loop.jpg")],
+	GameSession.BOWLS_LEVEL: [ParkGoals.BOWLS, "Twin spines   /   Transfers", preload("res://assets/street/moonlit_bowls.jpg")],
+	GameSession.HALFPIPE_LEVEL: [ParkGoals.HALFPIPE, "Wall to wall   /   Big airs", preload("res://assets/street/dawn_halfpipe.jpg")],
 }
 
 var _paths := GameSession.PARKS.duplicate()
@@ -94,10 +94,7 @@ func _refresh() -> void:
 	var park: Array = PARKS.get(path, [path.get_file().get_basename(), "Debug park"])
 	_title.text = park[0]
 	_features.text = park[1]
-	if GameSession.street and path in PARKS:
-		_preview.texture = load("res://assets/street/" + path.get_file().get_basename() + ".jpg")
-	else:
-		_preview.texture = park[2] if path in PARKS else null
+	_preview.texture = park[2] if path in PARKS else null
 	var progress := GameSession.progress
 	var stats := progress.record(park[0])
 	var basics := SchoolMissions.count(progress.completed & SchoolMissions.BASICS)

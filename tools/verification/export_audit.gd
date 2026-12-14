@@ -23,11 +23,13 @@ func _initialize() -> void:
 	for level in expected_levels:
 		var path := "res://levels/" + level
 		_check("packaged:" + path, FileAccess.file_exists(path) and not FileAccess.get_file_as_string(path).is_empty())
-	for path in ["res://scenes/start_menu.tscn", "res://scenes/main.tscn", "res://scripts/sim/player_sim.gd", "res://scenes/controls_panel.tscn", "res://assets/fonts/DejaVuSans.ttf", "res://assets/fonts/DejaVuSans-Bold.ttf", "res://assets/characters/ssk_skater.glb"]:
+	for path in ["res://scenes/start_menu.tscn", "res://scenes/main.tscn", "res://scripts/sim/player_sim.gd", "res://scenes/controls_panel.tscn", "res://assets/fonts/DejaVuSans.ttf", "res://assets/fonts/DejaVuSans-Bold.ttf", "res://assets/street/street_skater.glb", "res://assets/slashfm.svg", "res://assets/street/home.jpg", "res://assets/street/harbor.jpg", "res://assets/street/Anton-Regular.ttf"]:
 		_check("packaged:" + path, ResourceLoader.exists(path))
 	for name in ["first_line", "sunset", "harbor_yard", "lava_loop", "moonlit_bowls", "dawn_halfpipe"]:
-		var path := "res://assets/parks/%s.jpg" % name
+		var path := "res://assets/street/%s.jpg" % name
 		_check("preview:" + name, ResourceLoader.exists(path))
+	_check("font_license", FileAccess.file_exists("res://assets/street/OFL.txt"))
+	_check("single_presentation", not Array(files).any(func(p): return p.begins_with("res://assets/parks/") or "ssk_skater.glb" in p))
 	for cue in ["wheels", "rail", "pop", "landing", "fall"]:
 		var path := "res://assets/audio/%s.wav" % cue
 		var stream := ResourceLoader.load(path) as AudioStreamWAV

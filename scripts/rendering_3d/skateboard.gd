@@ -1,12 +1,10 @@
 class_name Skateboard
 extends RefCounted
-## Model space is centered on the crash box. +X is the red nose, the grip
+## Model space is centered on the crash box. +X is the nose, the grip
 ## plane is at half height and the axles sit directly under the stance.
 
 const AXLE_OFFSET := 0.26
 const WHEEL_OFFSET := 0.36
-const NOSE := Color("#ff463c")
-const TAIL := Color("#356fff")
 const GRIP := Color("#18213c")
 const MAPLE := Color("#ffcb82")
 const CREAM := Color("#fff6cc")
@@ -46,17 +44,10 @@ static func grind_pose(kind: int, face: float, slide_side: float, size: Vector3,
 static func build(size: Vector3) -> ArrayMesh:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.roughness = 0.65
-	if GameSession.street:
-		var worn := ShaderMaterial.new()
-		worn.shader = load("res://assets/street/deck.gdshader")
-		worn.set_shader_parameter("abrasion", load("res://assets/street/concrete.jpg"))
-		surface.set_material(worn)
-	else:
-		surface.set_material(material)
+	var worn := ShaderMaterial.new()
+	worn.shader = preload("res://assets/street/deck.gdshader")
+	worn.set_shader_parameter("abrasion", preload("res://assets/street/concrete.jpg"))
+	surface.set_material(worn)
 	for side: float in [-1.0, 1.0]:
 		_deck_half(surface, size, side)
 		var axle := Vector3(side * size.x * AXLE_OFFSET, -size.y * 0.16, 0)
@@ -74,9 +65,7 @@ static func _deck_half(st: SurfaceTool, size: Vector3, side: float) -> void:
 	var stations := [Vector3(0, 1, 0), Vector3(0.1, 1, 0), Vector3(0.59, 1, 0),
 		Vector3(0.65, 1, 0), Vector3(0.73, 1, 0), Vector3(0.86, 0.92, 0.16),
 		Vector3(0.95, 0.68, 0.27), Vector3(1, 0.34, 0.32)]
-	var color := NOSE if side > 0 else TAIL
-	if GameSession.street:
-		color = Color("#b53921")
+	var color := Color("#b53921")
 	var ply := Vector3.DOWN * size.y * 0.24
 	var a := Vector3.ZERO
 	var b := Vector3.ZERO
@@ -85,16 +74,14 @@ static func _deck_half(st: SurfaceTool, size: Vector3, side: float) -> void:
 		var c := Vector3(side * station.x * 0.5, 0.5 + station.z, station.y * 0.5) * size
 		var d := Vector3(c.x, c.y, -c.z)
 		if i > 0:
-			var grip := (CREAM if i == 3 else GRIP) if i <= 4 else color
-			if GameSession.street:
-				grip = Color("#222124")
+			var grip := Color("#222124")
 			_quad(st, a, b, d, c, grip)
-			if GameSession.street and i == 2:
+			if i == 2:
 				var edge := b.lerp(d, 0.20)
 				_quad(st, a + ply, b + ply, edge + ply, c + ply, Color("#e9c296"))
 				_triangle(st, edge + ply, d + ply, c + ply, color)
 			else:
-				_quad(st, a + ply, b + ply, d + ply, c + ply, CREAM if i in [1, 3] and not GameSession.street else color)
+				_quad(st, a + ply, b + ply, d + ply, c + ply, color)
 			_quad(st, a, c, c + ply, a + ply, MAPLE)
 			_quad(st, b, d, d + ply, b + ply, MAPLE)
 		a = c

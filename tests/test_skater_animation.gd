@@ -1,6 +1,6 @@
 extends RefCounted
 
-const MODEL := preload("res://assets/characters/ssk_skater.glb")
+const MODEL := preload("res://assets/street/street_skater.glb")
 const DT := 1.0 / 60.0
 
 

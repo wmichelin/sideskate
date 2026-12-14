@@ -106,8 +106,6 @@ func _build_meshes() -> void:
 	_facing_mark.position = Vector3(minf(body_size.x, body_size.z) * 0.5 + 0.01, 0.0, 0.0)
 	_body.add_child(_facing_mark)
 
-	if GameSession.street:
-		skater_mesh = load("res://assets/street/street_skater.glb")
 	_mount_skater_mesh()
 
 	_board = Node3D.new()
@@ -626,14 +624,13 @@ func _physics_process(delta: float) -> void:
 				# stance pass. Keep the clip's nod and the rest of the rig.
 				var head := _skater_skeleton.get_bone_pose_rotation(_head_bone)
 				var opposite := Quaternion(head.x, -head.y, -head.z, head.w)
-				if GameSession.street:
-					# The Street chest opens toward the original lead shoulder.
-					# Cancel that bias for switch, with a limit for tilted grabs.
-					var neck := _skater_skeleton.get_bone_parent(_head_bone)
-					var forward := Skateboard.marker_rotation(_skater_skeleton, neck) * Vector3.BACK
-					var yaw := clampf(atan2(forward.x, forward.z), -deg_to_rad(22), deg_to_rad(22))
-					var neck_basis := _skater_skeleton.get_bone_global_pose(neck).basis.orthonormalized()
-					opposite = Quaternion(neck_basis.inverse() * Vector3.UP, -yaw) * opposite
+				# The Street chest opens toward the original lead shoulder.
+				# Cancel that bias for switch, with a limit for tilted grabs.
+				var neck := _skater_skeleton.get_bone_parent(_head_bone)
+				var forward := Skateboard.marker_rotation(_skater_skeleton, neck) * Vector3.BACK
+				var yaw := clampf(atan2(forward.x, forward.z), -deg_to_rad(22), deg_to_rad(22))
+				var neck_basis := _skater_skeleton.get_bone_global_pose(neck).basis.orthonormalized()
+				opposite = Quaternion(neck_basis.inverse() * Vector3.UP, -yaw) * opposite
 				_skater_skeleton.set_bone_pose_rotation(_head_bone,
 						head.slerp(opposite, smoothstep(0.0, 1.0, _player.switch_look)))
 			if _stance != null and not _skater_on_fall:

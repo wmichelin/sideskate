@@ -8,7 +8,6 @@ const CONTROLS_SCENE := preload("res://scenes/controls_panel.tscn")
 @onready var _home: Array[Button] = [%PlayButton, %SkaterButton, %ControlsButton]
 @onready var _reset: Button = %ResetView
 
-var _switch: Button
 var _creator: SkaterCreator
 var _picker: ParkPicker
 var _controls_panel: Control
@@ -22,16 +21,7 @@ var _transition: Tween
 func _ready() -> void:
 	for button in _home:
 		UiChrome.apply_menu_button(button, 32, Vector2(470, 96))
-	if GameSession.street:
-		_street_home()
-	if GameSession.street_preview:
-		_switch = Button.new()
-		_switch.text = "Switch to Classic" if GameSession.street else "Switch to Street"
-		_switch.position = Vector2(76, 622)
-		UiChrome.apply_menu_button(_switch, 21, Vector2(265, 88))
-		_switch.pressed.connect(GameSession.switch_style)
-		_stage.add_child(_switch)
-		_home.append(_switch)
+	_style_home()
 	%PlayButton.pressed.connect(_play)
 	%ControlsButton.pressed.connect(_open_controls)
 	%SkaterButton.pressed.connect(_open_creator)
@@ -41,24 +31,16 @@ func _ready() -> void:
 	_layout()
 
 
-func _street_home() -> void:
+func _style_home() -> void:
 	var ink := ShaderMaterial.new()
-	ink.shader = load("res://assets/street/print.gdshader")
+	ink.shader = preload("res://assets/street/print.gdshader")
 	$Stage/TitleArt.material = ink
-	var photo := TextureRect.new()
-	photo.texture = load("res://assets/street/home.jpg")
-	photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	photo.mouse_filter = MOUSE_FILTER_IGNORE
-	$Backdrop.material = null
-	$Backdrop.add_child(photo)
-	photo.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_center.add_theme_constant_override("separation", 5)
 	for button in _home:
 		button.material = ink
 		button.text = button.text.to_upper()
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.add_theme_font_override("font", load("res://assets/street/Anton-Regular.ttf"))
+		button.add_theme_font_override("font", preload("res://assets/street/Anton-Regular.ttf"))
 		button.add_theme_font_size_override("font_size", 64)
 		for state in ["normal", "focus", "hover", "pressed", "hover_pressed"]:
 			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
@@ -181,8 +163,6 @@ func _reset_view() -> void:
 func _home_visible(enabled: bool) -> void:
 	_contacts.clear()
 	_center.visible = enabled
-	if _switch != null:
-		_switch.visible = enabled
 	_reset.visible = enabled and (_rider.zoom > 1.0 or _rider._yaw != 0)
 	$Stage/Portrait.visible = enabled or _creator != null
 

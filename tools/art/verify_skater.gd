@@ -1,7 +1,7 @@
 extends SceneTree
 ## Check the exported character through Godot's real glTF import and animation.
 
-const MODEL := "res://assets/characters/ssk_skater.glb"
+const MODEL := "res://assets/street/street_skater.glb"
 var checks: Array[Dictionary] = []
 
 

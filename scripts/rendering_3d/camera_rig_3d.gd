@@ -8,9 +8,9 @@ extends Node3D
 ## Presentation RiderFall body (reparented under World3D) — lateral track while falling.
 @export var fall_box_path: NodePath = NodePath("../RiderFall")
 ## Radial distance from focus (zoom).
-@export var distance: float = 2.85
+@export var distance: float = 2.64
 ## Elevation angle in degrees. 0 = horizon behind; positive = above looking down.
-@export var pitch_deg: float = 32.0
+@export var pitch_deg: float = 26.0
 ## Orbit yaw in degrees around the focus (0 = behind, looking +Z into the park).
 @export var yaw_deg: float = 0.0
 @export var fov_deg: float = 64.0
@@ -35,9 +35,6 @@ var _fall_lock_z: float = 0.0
 
 
 func _ready() -> void:
-	if GameSession.street:
-		pitch_deg = 26.0
-		distance = 2.64
 	_cam = Camera3D.new()
 	_cam.name = "Camera3D"
 	_cam.current = true

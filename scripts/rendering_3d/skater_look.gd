@@ -5,16 +5,7 @@ extends RefCounted
 const CUTS := ["Curls", "Crop", "Shag", "Braids", "Ponytail", "Bald"]
 const HATS := ["Beanie", "Cap", "None", "Backwards", "Bucket"]
 const STANCES := ["Regular", "Goofy"]
-# The first swatch in each row matches the Blender model.
 const PALETTES := {
-	"Skin": ["d6966b", "f9d7b9", "edb089", "b67350", "895038", "5e3429"],
-	"Hair": ["3d2723", "171827", "aa512a", "efbc62", "d85c91", "bdaafa"],
-	"Headwear": ["18a49b", "f64254", "ffbf37", "7650d9", "fff3db", "20233b"],
-	"Hoodie": ["fa6c33", "eb3762", "ffbc28", "26b68f", "386dea", "9855eb"],
-	"Cargo": ["2f3c46", "405e91", "61714b", "bb865b", "793a5d", "201c30"],
-	"Shoes": ["2f3b4b", "df3848", "fca52d", "1b9589", "8158d8", "f6ebd3"],
-}
-const STREET_PALETTES := {
 	"Skin": ["bc815d", "f9d7b9", "edb089", "b67350", "895038", "5e3429"],
 	"Hair": ["241b16", "101014", "834e31", "cbaa72", "ab5767", "a7a19d"],
 	"Headwear": ["242222", "742d21", "ab7e43", "333952", "d6cbb4", "424b39"],
@@ -22,18 +13,12 @@ const STREET_PALETTES := {
 	"Cargo": ["485873", "29374c", "404b36", "aa855a", "78635b", "252429"],
 	"Shoes": ["201e1c", "952d24", "a07d54", "2c4837", "363f56", "e3dac8"],
 }
-var _street := false
-var palette: Dictionary
-var choices := {"Cut": 0, "Hat": 0, "Stance": 0, "Shades": 0}
+var choices := {"Cut": 0, "Hat": 1, "Stance": 0, "Shades": 0}
 var goofy: bool:
 	get: return choices.Stance == 1
 
 
-func _init(street := false) -> void:
-	_street = street
-	palette = STREET_PALETTES if street else PALETTES
-	if street:
-		choices.Hat = 1
+func _init() -> void:
 	for part in PALETTES:
 		choices[part] = 0
 
@@ -41,7 +26,7 @@ func _init(street := false) -> void:
 func apply(rider: Node) -> void:
 	var colors := {}
 	for part in PALETTES:
-		colors[part] = Color(palette[part][choices[part]])
+		colors[part] = Color(PALETTES[part][choices[part]])
 	colors.Highlights = colors.Hair.lightened(0.12)
 	colors.HatBand = colors.Headwear.darkened(0.27)
 	colors.Ribbing = colors.Hoodie.darkened(0.39)
@@ -63,12 +48,12 @@ func apply(rider: Node) -> void:
 			var source := mesh.mesh.surface_get_material(index) as StandardMaterial3D
 			if source == null or not colors.has(source.resource_name):
 				continue
-			if _street and source.resource_name in ["Hoodie", "Ribbing", "Cargo", "Headwear"]:
+			if source.resource_name in ["Hoodie", "Ribbing", "Cargo", "Headwear"]:
 				var fabric := mesh.get_surface_override_material(index) as ShaderMaterial
 				if fabric == null:
 					fabric = ShaderMaterial.new()
-					fabric.shader = load("res://assets/street/cloth.gdshader")
-					fabric.set_shader_parameter("weave", load("res://assets/street/fabric.jpg"))
+					fabric.shader = preload("res://assets/street/cloth.gdshader")
+					fabric.set_shader_parameter("weave", preload("res://assets/street/fabric.jpg"))
 					fabric.set_shader_parameter("denim", source.resource_name == "Cargo")
 					mesh.set_surface_override_material(index, fabric)
 				fabric.set_shader_parameter("pigment", colors[source.resource_name])
@@ -89,10 +74,14 @@ func option_count(part: String) -> int:
 		return STANCES.size()
 	if part == "Shades":
 		return 2
-	return palette[part].size()
+	return PALETTES[part].size()
 
 
-func read(path: String) -> void:
+func read(path: String, legacy_path := "") -> void:
+	# Keep the newer outfit when both profiles exist. Older saves use the
+	# same option indices and keep their own file until the player saves.
+	if not legacy_path.is_empty() and not FileAccess.file_exists(path):
+		path = legacy_path
 	var file := ConfigFile.new()
 	if path.is_empty() or not FileAccess.file_exists(path) or file.load(path) != OK:
 		return

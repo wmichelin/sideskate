@@ -18,7 +18,6 @@ import godot
 OUTPUT = check.ROOT / "build/ios"
 LOGS = check.ROOT / "artifacts/checks/ios"
 # Godot requires a team field even for a local project-only export.
-STREET_PREVIEW = os.environ.get("SLASHFM_STREET_PREVIEW") == "1"
 DISPLAY_NAME = "slashFM skateboarding"
 UNSIGNED = "UNSIGNED00"
 BUNDLE_ID = "com.wmichelin.sideskate"
@@ -129,7 +128,7 @@ def upload(archive: Path, team: str) -> None:
         "teamID": team,
         "manageAppVersionAndBuildNumber": False,
         "uploadSymbols": True,
-        "testFlightInternalTestingOnly": STREET_PREVIEW,
+        "testFlightInternalTestingOnly": os.environ.get("TESTFLIGHT_INTERNAL_ONLY") == "1",
     }))
     command = ["xcodebuild", "-exportArchive", "-archivePath", str(archive),
                "-exportOptionsPlist", str(options), "-exportPath", str(archive.parent / "export"),

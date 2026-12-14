@@ -36,14 +36,7 @@ func _initialize() -> void:
 			quit(1)
 			return
 		preset = ios
-	# The exploration is opt-in. Ordinary exports contain only Classic assets.
-	if OS.get_environment("SLASHFM_STREET_PREVIEW") == "1":
-		var features: String = preset.get_value("preset.0", "custom_features", "")
-		preset.set_value("preset.0", "custom_features", (features + ",street_preview").trim_prefix(","))
-		for item in ResourceLoader.list_directory("res://assets/street"):
-			selected.append("res://assets/street/" + item)
-		preset.set_value("preset.0", "export_files", selected)
-		preset.set_value("preset.0", "include_filter", preset.get_value("preset.0", "include_filter") + ",assets/street/OFL.txt")
+	preset.set_value("preset.0", "include_filter", preset.get_value("preset.0", "include_filter") + ",assets/street/OFL.txt")
 	var error := preset.save(args[-1])
 	if error != OK:
 		push_error("Cannot write resolved release preset: " + error_string(error))
