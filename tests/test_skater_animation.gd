@@ -472,7 +472,8 @@ func benihana_kick() -> bool:
 	player.play(&"benihana", 0.0)
 	var duration := player.get_animation(&"benihana").length
 	var kick := true
-	var hanging := true
+	var spread := true
+	var start_height := 0.0
 	var grip := true
 	for tick in range(ceili(duration / DT) + 1):
 		player.seek(minf(tick * DT, duration), true)
@@ -482,12 +483,15 @@ func benihana_kick() -> bool:
 		var hip := skeleton.get_bone_global_pose(_bone(skeleton, "thigh.R")).origin
 		var wrist := skeleton.get_bone_global_pose(_bone(skeleton, "hand.R")).origin
 		var tail := _board_pose(skeleton, marker) * Vector3(-0.57, 0.035, 0.015)
-		kick = kick and front.x - hip.x > 0.80 and absf(front.y - hip.y) < 0.15
-		hanging = hanging and hip.y - rear.y > 0.60 and rear.x - hip.x > 0.06 and rear.x - hip.x < 0.25
+		if tick == 0:
+			start_height = front.y
+		if tick >= 12:
+			kick = kick and front.x - hip.x > 0.68 and start_height - front.y > 0.16
+		spread = spread and hip.y - rear.y > 0.26 and rear.z - hip.z > 0.28 and front.x - rear.x > 1.10
 		grip = grip and wrist.distance_to(tail) < 0.11
 	f.node.free()
-	var ok := _check(kick, "Benihana must extend the front foot near hip height")
-	ok = _check(hanging, "Benihana must drop the back foot slightly ahead of the hip") and ok
+	var ok := _check(kick, "Benihana must drive the nose down during extension")
+	ok = _check(spread, "Benihana must spread the legs and extend the back foot down and toward the toes") and ok
 	return _check(grip, "Benihana must keep the back hand on the raised tail") and ok
 
 

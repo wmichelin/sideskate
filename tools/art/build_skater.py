@@ -1216,51 +1216,51 @@ GRABS = {
     "shifty_mute": ("L", (.12, -.205, .015), .18, -.55, .045),
     "tailgrab": ("R", (-.57, -.015, .035), -.36, -.18, -.035),
     "one_foot_tail": ("R", (-.57, -.015, .035), -.36, -.15, -.045),
-    "benihana": ("R", (-.57, -.015, .035), -.19, -.10, -.075),
+    "benihana": ("R", (-.57, -.015, .035), -.71, .12, -.04),
     "method": ("L", (.06, .21, .01), -.10, .92, -.06),
     "crossbone": ("L", (.10, .20, .01), .27, .28, -.04),
 }
 
 
-def pose_benihana(edge, pitch, roll, shift, breath):
+def pose_benihana(extension, breath):
+    _, edge, pitch, roll, shift = GRABS["benihana"]
+    # Lift the tail between the knees as the front leg drives the nose down.
+    pitch += .42 * (1 - extension)
     # Bring the tail out in front of the reaching shoulder. Keep the lead
     # foot on the bolts and let the rear knee lead the hanging foot forward.
-    pose_ride(.395 + breath, twist=.69, shift=shift)
-    turn = (Quaternion((0, 0, 1), .44) @ Quaternion((0, 1, 0), -pitch)
+    pose_ride(.425 + breath, twist=.16, shift=shift)
+    turn = (Quaternion((0, 0, 1), .19) @ Quaternion((0, 1, 0), -pitch)
             @ Quaternion((1, 0, 0), roll))
-    center = Vector((.425, -.155, .365))
+    center = Vector((.265, -.137, .187 - .062 * extension))
     orient_world("board_pose", turn)
     offset("board_pose", center)
-    offset("pelvis", (shift, .13, -.395 - breath))
-    rotate_world("spine", (1, 0, 0), .74)
+    offset("pelvis", (shift, .13, -.425 - breath))
+    rotate_world("spine", (1, 0, 0), .53)
     orient_world("chest", Quaternion((0, 1, 0), -.25) @ Quaternion((1, 0, 0), .14))
     rotate_world("clavicle.R", (0, 1, 0), -.22)
-    orient_world("head", Quaternion((1, 0, 0), -.65) @ Quaternion((0, 1, 0), .29)
-                 @ Quaternion((0, 0, 1), .74))
+    orient_world("head", Quaternion((1, 0, 0), -.34) @ Quaternion((0, 1, 0), .29)
+                 @ Quaternion((0, 0, 1), .9))
     bpy.context.view_layer.update()
 
-    reach = Vector((-.15, -.44, -1)).normalized()
+    reach = Vector((.41, -.35, -1)).normalized()
     wrist = center + turn @ Vector(edge) - reach * .083
     orient_world("CTRL_hand.R", Vector((-.049, -.002, -.063)).rotation_difference(reach))
-    shoe = Vector((-.025 + breath, .14, -.21 + breath))
+    shoe = Vector((-.54 - .13 * extension - breath, -.275, .095 + .04 * extension + breath))
     offset("CTRL_foot.R", turn.inverted() @ (shoe - center) - bone_specs["CTRL_foot.R"][0])
-    orient_world("CTRL_foot.R", turn.inverted() @ Quaternion((0, 0, 1), 1.31)
-                 @ Quaternion((1, 0, 0), .18))
+    orient_world("CTRL_foot.R", turn.inverted() @ Quaternion((0, 0, 1), -.78)
+                 @ Quaternion((1, 0, 0), -.20))
     for control, target in (
-            ("CTRL_knee.R", Vector((.35, -.35, -.24))),
-            ("CTRL_knee.L", Vector((.52, -.41, .81))),
+            ("CTRL_knee.R", Vector((-.49, -.71, .53))),
+            ("CTRL_knee.L", Vector((.56, -.39, .89))),
             ("CTRL_hand.R", wrist),
-            ("CTRL_elbow.R", Vector((-.53, -.57, .65))),
-            ("CTRL_hand.L", rig.pose.bones["upper_arm.L"].head + Vector((.448, .03, -.035 + breath))),
+            ("CTRL_elbow.R", Vector((-.55, -.53, .46))),
+            ("CTRL_hand.L", rig.pose.bones["upper_arm.L"].head + Vector((.417, .06, -.09 + .25 * extension + breath))),
             ("CTRL_elbow.L", Vector((.49, .53, .81)))):
         offset(control, target - bone_specs[control][0])
 
 
 def pose_grab(name, breath):
     lead, edge, pitch, roll, shift = GRABS[name]
-    if name == "benihana":
-        pose_benihana(edge, pitch, roll, shift, breath)
-        return
     if name not in ("melon", "nosegrab", "indy"):
         tail = lead == "R"
         heel = name in ("method", "crossbone")
@@ -1449,6 +1449,10 @@ for name in ("street_idle", *GRABS, "ride_idle", "ollie_charge", "ollie_charge_h
             if name == "heavy_landing":
                 depth += .09 * math.sin(math.pi * (frame - 1) / 12)**2
             pose_ride(depth, swing=swing, twist=twist, shift=shift, arm_lift=arms)
+            insert_pose(frame)
+    elif name == "benihana":
+        for frame, extension, breath in ((1, 0, 0), (4, .63, 0), (7, 1, .005), (12, 1, .012), (21, 1, 0)):
+            pose_benihana(extension, breath)
             insert_pose(frame)
     elif name in GRABS:
         for frame, breath in ((1, 0), (11, .012), (21, 0)):

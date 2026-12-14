@@ -50,7 +50,9 @@ func configure(player: AnimationPlayer) -> bool:
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for clip in REQUIRED:
 		var animation := _player.get_animation(clip)
-		animation.loop_mode = Animation.LOOP_LINEAR if clip in [RIDE, CHARGE_HOLD, GRIND, FALL] or clip in GRABS else Animation.LOOP_NONE
+		# A held Benihana stays extended after the initial kick.
+		var loops: bool = clip in [RIDE, CHARGE_HOLD, GRIND, FALL] or (clip in GRABS and clip != &"benihana")
+		animation.loop_mode = Animation.LOOP_LINEAR if loops else Animation.LOOP_NONE
 	reset()
 	return true
 
