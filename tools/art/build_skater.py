@@ -1214,11 +1214,11 @@ GRABS = {
     "nosegrab": ("L", (.58, -.04, .035), .51, .10, .13),
     "indy": ("R", (-.08, -.21, 0), .40, -.68, .075),
     "shifty_mute": ("L", (.12, -.205, .015), .18, -.55, .045),
-    "tailgrab": ("R", (-.57, -.015, .035), -.43, .10, -.10),
-    "one_foot_tail": ("R", (-.57, -.015, .035), -.38, .07, -.10),
-    "benihana": ("R", (-.57, -.015, .035), -.57, .06, -.085),
+    "tailgrab": ("R", (-.57, -.015, .035), -.36, -.18, -.035),
+    "one_foot_tail": ("R", (-.57, -.015, .035), -.36, -.15, -.045),
+    "benihana": ("R", (-.57, -.015, .035), -.44, -.18, -.07),
     "method": ("L", (.06, .21, .01), -.10, .92, -.06),
-    "crossbone": ("L", (.21, .20, .01), -.14, .36, -.065),
+    "crossbone": ("L", (.10, .20, .01), .27, .28, -.04),
 }
 
 
@@ -1231,8 +1231,8 @@ def pose_grab(name, breath):
         tail = lead == "R"
         heel = name in ("method", "crossbone")
         pose_ride(.49 + breath, twist=.09 if heel else -.05, shift=shift)
-        yaw = {"shifty_mute": -.74, "crossbone": .50, "method": -.32,
-               "tailgrab": .08, "one_foot_tail": -.12, "benihana": .25}[name]
+        yaw = {"shifty_mute": -.74, "crossbone": 2.47, "method": -.32,
+               "tailgrab": -.27, "one_foot_tail": -.19, "benihana": -.29}[name]
         turn = (Quaternion((0, 0, 1), yaw) @ Quaternion((0, 1, 0), -pitch)
                 @ Quaternion((1, 0, 0), roll))
         orient_world("board_pose", turn)
@@ -1244,6 +1244,16 @@ def pose_grab(name, breath):
         rotate_world("clavicle." + lead, (0, 1, 0), fold * .85)
         orient_world("head", Quaternion((1, 0, 0), -.65 * lean)
                      @ Quaternion((0, 1, 0), -.42 * fold) @ Quaternion((0, 0, 1), .86))
+        if tail:
+            offset("pelvis", (-.088, .18, -.39 - breath))
+            rotate_world("spine", (1, 0, 0), .78)
+            orient_world("chest", Quaternion((0, 1, 0), -.99) @ Quaternion((1, 0, 0), .16))
+            rotate_world("clavicle.R", (0, 1, 0), -.82)
+            orient_world("head", Quaternion((1, 0, 0), -.79) @ Quaternion((0, 1, 0), .70)
+                         @ Quaternion((0, 0, 1), .91))
+        if name == "crossbone":
+            offset("pelvis", (-.155, -.15, -.445 - breath))
+            rotate_world("pelvis", (0, 0, 1), .70)
         bpy.context.view_layer.update()
         for side, sign in (("L", 1), ("R", -1)):
             if side == lead:
@@ -1254,17 +1264,23 @@ def pose_grab(name, breath):
                 offset("CTRL_elbow." + side, pole - bone_specs["CTRL_elbow." + side][0])
             else:
                 target = rig.pose.bones["upper_arm." + side].head + Vector((sign * .43, -.10, .19 + breath))
+                if tail:
+                    target = rig.pose.bones["upper_arm.L"].head + Vector((.415, -.07, .155 + breath))
             offset("CTRL_hand." + side, target - bone_specs["CTRL_hand." + side][0])
             knee = Vector((sign * .42, -.60, .47))
+            if tail:
+                knee = Vector((.52 if side == "L" else -.22, -.68, .39))
+            if name == "crossbone":
+                knee = Vector((.44, -.12, .52) if side == "L" else (.33, -.68, .34))
             if name == "one_foot_tail" and side == "L":
-                shoe = Vector((.655, -.14, .54))
+                shoe = Vector((.615, -.15, .225))
                 offset("CTRL_foot.L", turn.inverted() @ shoe - bone_specs["CTRL_foot.L"][0])
                 orient_world("CTRL_foot.L", turn.inverted() @ Quaternion((0, 0, 1), 1.12))
             if name == "benihana" and side == "R":
-                shoe = Vector((-.78, .35, .32))
+                shoe = Vector((-.895, .11, .65))
                 offset("CTRL_foot.R", turn.inverted() @ shoe - bone_specs["CTRL_foot.R"][0])
                 orient_world("CTRL_foot.R", turn.inverted() @ Quaternion((1, 0, 0), .72))
-                knee = Vector((-.50, -.37, .28))
+                knee = Vector((-.36, -.30, -.22))
             offset("CTRL_knee." + side, knee - bone_specs["CTRL_knee." + side][0])
         return
     nose = name == "nosegrab"
