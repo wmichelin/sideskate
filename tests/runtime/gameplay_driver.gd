@@ -453,12 +453,13 @@ func _wall_return_story() -> void:
 	# Start changing depth just before rolling so we clear the upper pipe's
 	# near end on the way down to the lower bowl.
 	_key(KEY_S, true)
-	await _ticks(2)
+	await _ticks(30)
 	_key(KEY_A, true)
 	await _ticks(132)
 	_key(KEY_A, false)
-	_key(KEY_S, false)
 	_key(KEY_D, true)
+	await _ticks(59)
+	_key(KEY_S, false)
 	var reached := await _until(func(): return sim.state.is_hanging() and sim.model.walls.has(sim.model.edges[sim.state.hang_edge_id].from_surface_id), 180)
 	_key(KEY_D, false)
 	_check("wall_return:deck_backed_air_out", reached and not sim.state.falling, _snapshot())
@@ -644,7 +645,6 @@ func _creator_story() -> void:
 		_key(KEY_SPACE, true)
 		await _ticks(18)
 		_key(KEY_SPACE, false)
-		await _ticks(4)
 		_key(KEY_F, true)
 		await _ticks(2)
 		_key(KEY_F, false)
@@ -667,7 +667,6 @@ func _manual_story() -> void:
 	await _ticks(18)
 	_check("manual:charge_only", sim.tricks.stance == TrickRun.Stance.RIDE)
 	_key(KEY_SPACE, false)
-	await _ticks(4)
 	_key(KEY_F, true)
 	await _ticks(3)
 	_key(KEY_F, false)
@@ -724,7 +723,7 @@ func _manual_story() -> void:
 	_key(KEY_F, false)
 	_key(KEY_SPACE, true)
 	reached = await _until(func(): return sim.state.is_grounded(), 95)
-	if not _check("revert:contact", reached and sim.tricks.parts == ["Kickflip", "Revert"]
+	if not _check("revert:contact", reached and sim.tricks.parts == ["Indy", "Revert"]
 			and sim.tricks.stance == TrickRun.Stance.REVERT and sim.tricks.half_turns == 0, _snapshot()):
 		return
 	_check("revert:level_pivot", is_zero_approx(get_tree().current_scene.get_node("Player")._pose_curr.manual_pitch))
@@ -744,7 +743,7 @@ func _manual_story() -> void:
 	_check("revert:continuous", step < 0.3 and absf(angle_difference(previous.x, start.x + PI)) < 0.01
 			and absf(angle_difference(previous.y, start.y + PI)) < 0.01, {"step": step, "from": start, "to": previous})
 	_check("revert:manual", sim.tricks.stance == TrickRun.Stance.MANUAL and sim.state.facing == "r"
-			and sim.tricks.parts == ["Kickflip", "Revert", "Manual"] and sim.ollie_charge == 1.0, _snapshot())
+			and sim.tricks.parts == ["Indy", "Revert", "Manual"] and sim.ollie_charge == 1.0, _snapshot())
 	_check("revert:scuff_finished", not scuff.playing)
 	await _capture("revert-manual", func(): return sim.tricks.stance == TrickRun.Stance.MANUAL)
 	_check_roll_away_gaze("revert")
@@ -891,34 +890,25 @@ func _flip_story() -> void:
 		return
 	var sim := _sim()
 	var score := 0
-	for kind in [TrickRun.Kind.OLLIE, TrickRun.Kind.KICKFLIP, TrickRun.Kind.TRE_FLIP, TrickRun.Kind.DOUBLE_KICKFLIP]:
-		var label: String = TrickRun.NAMES[kind]
+	for device in ["plain", "keyboard", "pad"]:
 		_key(KEY_SPACE, true)
 		await _ticks(16)
 		_key(KEY_SPACE, false)
+		if device == "pad":
+			_pad(JOY_BUTTON_X, true)
+		elif device == "keyboard":
+			_key(KEY_F, true)
 		await _ticks(8)
-		_check(label + ":starts_as_ollie", sim.tricks.active == TrickRun.Kind.OLLIE, _snapshot())
-		_skater_pose(label + ":slide", SkaterAnimationController.OLLIE)
-		match kind:
-			TrickRun.Kind.KICKFLIP:
-				_pad(JOY_BUTTON_X, true)
-			TrickRun.Kind.TRE_FLIP:
-				_key(KEY_W, true)
-				_key(KEY_F, true)
-			TrickRun.Kind.DOUBLE_KICKFLIP:
-				_key(KEY_S, true)
-				_key(KEY_F, true)
-		await _ticks(2)
-		_key(KEY_W, false)
-		_key(KEY_S, false)
 		_key(KEY_F, false)
 		_pad(JOY_BUTTON_X, false)
-		_check(label + ":air_input", sim.tricks.active == kind, _snapshot())
-		await _ticks(11)
-		await _capture("air-" + label.replace(" ", "-"), func(): return sim.state.is_airborne())
+		var plain: bool = device == "plain"
+		var kind := TrickRun.Kind.OLLIE if plain else TrickRun.Kind.KICKFLIP
+		_check(device + ":launch", sim.tricks.active == kind and sim.tricks.pending_grab == TrickRun.NONE, _snapshot())
+		_skater_pose(device, SkaterAnimationController.OLLIE if plain else SkaterAnimationController.KICKFLIP)
+		await _capture("air-" + device, func(): return sim.state.is_airborne())
 		var landed := await _until(func(): return sim.state.is_grounded(), 65)
 		score += TrickRun.POINTS[kind]
-		_check(label + ":clean_landing", landed and sim.tricks.score == score and not sim.state.falling, _snapshot())
+		_check(device + ":clean_landing", landed and sim.tricks.score == score and not sim.state.falling, _snapshot())
 		await _ticks(24)
 
 	await _keyboard_flips_story()
@@ -929,8 +919,8 @@ func _keyboard_flips_story() -> void:
 	if not await _load_level(FIXTURES + "spin_landing.ssk"):
 		return
 	var sim := _sim()
-	var expected := ["Kickflip", "Heelflip", "Double kickflip", "Double heelflip",
-			"Tre flip", "Laser flip", "360 hardflip", "360 inward heel"]
+	var expected := ["Kickflip", "Heelflip", "Impossible", "Pop shuv-it",
+			"360 flip", "Laser flip", "Hardflip", "Inward heel"]
 	for i in expected.size():
 		# Repeated charges accelerate the rider to the end of this runway.
 		if i == 5:
@@ -960,20 +950,16 @@ func _keyboard_flips_story() -> void:
 
 	for follow in [KEY_1, KEY_KP_2]:
 		_key(KEY_SPACE, true)
-		await _ticks(18)
+		await _ticks(15)
+		await _tap(KEY_1)
 		_key(KEY_SPACE, false)
 		await _ticks(3)
-		_check("keyboard:plain_release", sim.tricks.active == TrickRun.Kind.OLLIE, _snapshot())
-		_key(KEY_1, true)
-		await _ticks(2)
-		_key(KEY_1, false)
-		await _ticks(2)
 		_key(follow, true)
 		await _ticks(2)
 		_key(follow, false)
-		var second := "Kickflip" if follow == KEY_1 else "Heelflip"
+		var second := "Method" if follow == KEY_1 else "Indy"
 		_check("keyboard:chain_" + second, await _until(func(): return sim.state.is_grounded(), 65)
-				and sim.tricks.parts == ["Kickflip", second] and sim.tricks.award == 400, _snapshot())
+				and sim.tricks.parts == ["Kickflip", second] and sim.tricks.award == 472, _snapshot())
 		await _ticks(4)
 
 
@@ -983,9 +969,8 @@ func _stick_tricks_story() -> void:
 	var sim := _sim()
 	for flick: Vector2 in [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 		var label := "sticks:" + str(flick)
-		var kind := TrickRun.Kind.KICKFLIP
-		if flick.y != 0.0:
-			kind = TrickRun.Kind.DOUBLE_KICKFLIP
+		var player := get_tree().current_scene.get_node("Player")
+		var kind: int = TrickRun.AIR_GRABS[TrickRun.sector(flick, player.mirrored_tricks())]
 		var side := flick.x + flick.y
 		_axis(JOY_AXIS_LEFT_X, side)
 		_pad(JOY_BUTTON_A, true)
@@ -996,7 +981,7 @@ func _stick_tricks_story() -> void:
 		_axis(JOY_AXIS_RIGHT_X, flick.x)
 		_axis(JOY_AXIS_RIGHT_Y, flick.y)
 		await _ticks(2)
-		_check(label + ":flip_and_spin", sim.tricks.active == kind and sim.last_wish == Vector2.ZERO
+		_check(label + ":grab_and_spin", sim.tricks.grab == kind and sim.last_wish == Vector2.ZERO
 				and sim.state.spin_yaw * side < 0.0, _snapshot())
 		_axis(JOY_AXIS_RIGHT_X, 0.0)
 		_axis(JOY_AXIS_RIGHT_Y, 0.0)
@@ -1006,7 +991,7 @@ func _stick_tricks_story() -> void:
 		await _ticks(2)
 		_check(label + ":stop", reached and sim.state.is_airborne() and sim.state.spin_yaw == yaw, _snapshot())
 		var landed := await _until(func(): return sim.state.is_grounded(), 65)
-		_check(label + ":land", landed and sim.tricks.landed == kind and sim.tricks.half_turns == 1, _snapshot())
+		_check(label + ":land", landed and TrickRun.GRAB_NAMES[kind] in sim.tricks.parts and sim.tricks.half_turns == 1, _snapshot())
 		await _ticks(12)
 
 
@@ -1015,7 +1000,7 @@ func _pipe_flip_story() -> void:
 		if not await _load_level(GameSession.SUNSET_LEVEL):
 			return
 		var sim := _sim()
-		var label := "fly-out-kickflip" if fly_out else "air-out-kickflip"
+		var label := "fly-out-indy" if fly_out else "air-out-indy"
 		var climb_u := 0.70
 		_key(KEY_A, true)
 		var reached := await _until(func(): return (sim.model.pipes.has(sim.state.surface_id)
@@ -1044,17 +1029,17 @@ func _pipe_flip_story() -> void:
 		_key(KEY_F, true)
 		await _ticks(1)
 		_key(KEY_F, false)
-		_check(label + ":flick", sim.tricks.active == TrickRun.Kind.KICKFLIP
+		_check(label + ":flick", sim.tricks.grab == TrickRun.Grab.INDY
 				and sim.state.is_hanging() != fly_out, _snapshot())
-		_skater_pose(label, SkaterAnimationController.KICKFLIP)
-		await _until(func(): return sim.tricks.progress >= 0.38, 25)
+		_skater_pose(label, SkaterAnimationController.GRABS[TrickRun.Grab.INDY])
+		await _ticks(5)
 		await _capture(label, func(): return (sim.state.is_airborne()
-				and sim.tricks.active == TrickRun.Kind.KICKFLIP))
+				and sim.tricks.grab == TrickRun.Grab.INDY))
 		reached = await _until(func(): return sim.state.is_grounded(), 70)
 		var patch: SupportPatch = sim.model.patches.get(sim.state.surface_id)
 		var deck := patch != null and patch.kind == SimKinds.SurfaceKind.DECK
-		_check(label + ":land", reached and not sim.state.falling and sim.tricks.score == 100
-				and sim.tricks.landed == TrickRun.Kind.KICKFLIP
+		_check(label + ":land", reached and not sim.state.falling and sim.tricks.score == 136
+				and "Indy" in sim.tricks.parts
 				and (deck if fly_out else sim.state.surface_id == pipe_id and sim.state.facing == "r"), _snapshot())
 		_checkpoint(label)
 		await _ticks(18)
@@ -1090,12 +1075,9 @@ func _animation_story() -> void:
 	await _tap(KEY_ESCAPE)
 	_skater_pose("resumed_charge", SkaterAnimationController.CHARGE_HOLD)
 	await _capture("skater-held-charge")
+	await _tap(KEY_1)
 	_key(KEY_SPACE, false)
 	await _ticks(5)
-	_skater_pose("pop", SkaterAnimationController.OLLIE)
-	_key(KEY_F, true)
-	await _ticks(1)
-	_key(KEY_F, false)
 	_skater_pose("flip", SkaterAnimationController.KICKFLIP)
 	await _capture("skater-pop")
 	var inverted := await _until(func(): return sim.state.is_airborne() and presenter._board.global_basis.y.y < -0.5, 25)
@@ -1344,11 +1326,14 @@ func _halfpipe_story() -> void:
 	for pass_index in 3:
 		if pass_index == 2:
 			_key(KEY_SPACE, true)
-			var high := await _until(func(): return sim.state.is_grounded() and sim.model.pipes.has(sim.state.surface_id) \
-					and sim.state.tangent_velocity.x > 0 and sim.state.u >= 0.7, 90)
+		var high := await _until(func(): return sim.state.is_grounded() and sim.model.pipes.has(sim.state.surface_id) \
+				and sim.state.tangent_velocity.x > 0 and sim.state.u >= 0.7, 90)
+		if not _check("halfpipe:climb_%d" % pass_index, high, _snapshot()):
+			return
+		# The flip must be requested before the wall releases the board.
+		if pass_index == 2:
 			_key(KEY_SPACE, false)
-			if not _check("halfpipe:charge", high, _snapshot()):
-				return
+		_key(KEY_F, true)
 		var launch := await _until(func(): return sim.state.is_hanging() or sim.state.falling, 90)
 		var right := pass_index != 1
 		if not _check("halfpipe:air_%d" % pass_index, launch and sim.state.is_hanging()
@@ -1357,6 +1342,7 @@ func _halfpipe_story() -> void:
 		var wall: String = sim.model.edges[sim.state.hang_edge_id].from_surface_id
 		if pass_index == 2:
 			_key(KEY_Q, true)
+		_key(KEY_F, false)
 		await _tap(KEY_2 if pass_index == 1 else KEY_1)
 		if pass_index == 2:
 			await _until(func(): return sim.state.velocity.z <= 0, 45)
@@ -1462,14 +1448,15 @@ func _hold_tweak(touch: bool, axis: Vector2) -> void:
 
 
 func _grabs_story() -> void:
-	for kind in TrickRun.GRAB_NAMES.size():
-		var touch := kind == TrickRun.Grab.INDY
+	for sector in 8:
+		var kind: int = TrickRun.AIR_GRABS[sector]
+		var touch := sector % 2 == 0
 		PlatformCaps.mobile_os_override = touch
 		if not await _load_level(GameSession.SUNSET_LEVEL):
 			return
 		var sim := _sim()
 		var label: String = TrickRun.GRAB_NAMES[kind]
-		var axis := Vector2(kind - 1, -1).normalized()
+		var axis := Vector2.UP.rotated(sector * PI / 4)
 		if touch:
 			_touch("TrickButton", true, 1)
 		else:
@@ -1484,12 +1471,12 @@ func _grabs_story() -> void:
 			_touch("TrickButton", true, 1)
 		_hold_tweak(touch, axis)
 		await _ticks(18)
-		_check(label + ":hold", sim.tricks.grab == kind and sim.tricks.grab_ticks == 18 - (TouchControls.GRAB_HOLD_TICKS if touch else 0)
+		_check(label + ":hold", sim.tricks.grab == kind and sim.tricks.grab_ticks == 18
 				and sim.tricks.active == TrickRun.Kind.OLLIE, _snapshot())
 		_skater_pose(label, SkaterAnimationController.GRABS[kind])
 		await _capture(label, func(): return sim.tricks.grab == kind and sim.state.is_airborne())
 		await _ticks(8)
-		var release := kind == TrickRun.Grab.MELON
+		var release := kind == TrickRun.Grab.SHIFTY_MUTE
 		if release:
 			_hold_tweak(false, Vector2.ZERO)
 		var landed := await _until(func(): return sim.state.is_grounded(), 60)
@@ -1547,7 +1534,7 @@ func _grinds_story() -> void:
 		else:
 			_pad(JOY_BUTTON_A, true)
 		_hold_tweak(touch, Vector2.UP if slide else directions[sequence[0]])
-		await _ticks(4)
+		await _ticks(9)
 		if touch:
 			_touch("Steering", false, 0)
 		else:
@@ -1591,7 +1578,7 @@ func _grind_story() -> void:
 		await _ticks(3)
 		_key(KEY_SPACE, true)
 		# Sunset Run's rail is two rows behind the spawn lane.
-		await _ticks(4 if hold_direction else 11)
+		await _ticks(9 if hold_direction else 25)
 		_key(KEY_W, false)
 		var reached := await _until(func(): return sim.state.is_grinding(), 100)
 		if not _check("grind:input_mount", reached, _snapshot()):
@@ -1657,7 +1644,10 @@ func _swipe_story() -> void:
 	_check("swipe:instant_up", sim.state.is_airborne() and sim.tricks.active == TrickRun.Kind.IMPOSSIBLE, _snapshot())
 	await _until(func(): return sim.state.is_grounded(), 65)
 	_check("swipe:instant_caught", sim.tricks.landed == TrickRun.Kind.IMPOSSIBLE)
-	for sector in [7, 0, 1]:
+	for sector in 8:
+		if not await _load_level(GameSession.SUNSET_LEVEL):
+			return
+		sim = _sim()
 		var kind: int = TrickRun.TOUCH_FLIPS[sector]
 		var axis := Vector2.UP.rotated(sector * TAU / 8)
 		var label: String = "flat:" + TrickRun.NAMES[kind]
@@ -1674,63 +1664,34 @@ func _swipe_story() -> void:
 		_check(label + ":score", landed and sim.tricks.landed == kind
 				and sim.tricks.score == before + TrickRun.POINTS[kind], _snapshot())
 		await _ticks(19)
-	for second: int in [TrickRun.Kind.KICKFLIP, TrickRun.Kind.HEELFLIP]:
-		var label: String = "swipe:" + TrickRun.NAMES[second]
-		var before := sim.tricks.score
+	for sector in 8:
+		if not await _load_level(GameSession.SUNSET_LEVEL):
+			return
+		sim = _sim()
+		var kind: int = TrickRun.AIR_GRABS[sector]
+		var label: String = "swipe:" + TrickRun.GRAB_NAMES[kind]
 		_touch("TrickButton", true, 1)
 		await _ticks(21)
-		_drag_to_button("TrickButton", 1, Vector2.RIGHT * 65)
+		_drag_to_button("TrickButton", 1, Vector2.LEFT * 65)
 		await _ticks(4)
-		# A long drag stays on the same trick contact.
-		_drag_to_button("TrickButton", 1, Vector2.RIGHT * 170)
+		_drag_to_button("TrickButton", 1, Vector2.LEFT * 170)
 		await _ticks(2)
 		_check(label + ":still_charging", sim.ollie_charge == 1.0 and not sim.grind_held and not sim.action_held)
-		_touch("TrickButton", false, 1, Vector2.RIGHT * 170)
-		await _ticks(1)
+		_touch("TrickButton", false, 1, Vector2.LEFT * 170)
+		await _ticks(5)
 		_check(label + ":launch", sim.tricks.active == TrickRun.Kind.KICKFLIP, _snapshot())
-		await _ticks(8)
+		var axis := Vector2.UP.rotated(sector * TAU / 8)
 		_touch("TrickButton", true, 1)
-		await _ticks(3)
-		var axis := Vector2.RIGHT if second == TrickRun.Kind.KICKFLIP else Vector2.DOWN
-		_drag_to_button("TrickButton", 1, axis * 70)
-		await _ticks(3)
 		_touch("TrickButton", false, 1, axis * 90)
-		await _ticks(9)
-		_check(label + ":repeat", sim.tricks.chain == [TrickRun.Kind.KICKFLIP, second]
-				and sim.tricks.active == second and sim.tricks.progress < TrickRun.CATCH, _snapshot())
-		await _capture(label.replace(":", "-"), func(): return sim.state.is_airborne())
-		var landed := await _until(func(): return sim.state.is_grounded(), 65)
-		_check(label + ":score", landed and sim.tricks.landed == second and sim.tricks.score == before + 400, _snapshot())
-		await _ticks(28)
-
-	for axis in [Vector2.UP, Vector2.DOWN]:
-		_touch("TrickButton", true, 1)
-		await _ticks(18)
-		_touch("TrickButton", false, 1)
-		await _ticks(7 if axis == Vector2.UP else 36)
-		_touch("TrickButton", true, 1)
-		_drag_to_button("TrickButton", 1, axis * 60)
-		await _ticks(TouchControls.GRAB_HOLD_TICKS if axis == Vector2.UP else 2)
-		_touch("TrickButton", false, 1, axis * 60)
 		await _ticks(1)
-		var kind := TrickRun.Kind.IMPOSSIBLE if axis == Vector2.UP else TrickRun.Kind.HEELFLIP
-		_check("swipe:air_flick_" + TrickRun.NAMES[kind], sim.tricks.active == kind
-				and sim.tricks.last_grab == TrickRun.NONE, _snapshot())
-		await _until(func(): return sim.state.is_grounded(), 65)
-		_check("swipe:air_catch_" + TrickRun.NAMES[kind], sim.tricks.landed == kind)
-	# Upper airborne holds remain grabs. Releasing one must not queue a flip.
-	_touch("TrickButton", true, 1)
-	await _ticks(24)
-	_touch("TrickButton", false, 1)
-	await _ticks(5)
-	_touch("TrickButton", true, 1)
-	_drag_to_button("TrickButton", 1, Vector2.UP * 80)
-	await _ticks(7)
-	_check("swipe:air_hold", sim.tricks.grab == TrickRun.Grab.NOSEGRAB)
-	_touch("TrickButton", false, 1, Vector2.UP * 80)
-	await _ticks(2)
-	_check("swipe:air_release", sim.tricks.grab == TrickRun.NONE and sim.tricks.active == TrickRun.Kind.OLLIE
-			and sim.tricks.queued == TrickRun.NONE, _snapshot())
+		_check(label + ":buffer", sim.tricks.pending_grab == kind, _snapshot())
+		var reached := await _until(func(): return sim.tricks.grab == kind, 24)
+		_check(label + ":catch", reached and sim.tricks.active == TrickRun.Kind.KICKFLIP, _snapshot())
+		await _ticks(12)
+		_check(label + ":release", sim.tricks.grab == TrickRun.NONE and sim.tricks.queued == TrickRun.NONE)
+		var landed := await _until(func(): return sim.state.is_grounded(), 65)
+		_check(label + ":score", landed and sim.tricks.parts == ["Kickflip", TrickRun.GRAB_NAMES[kind]]
+				and sim.tricks.award == 472 and sim.tricks.stance == TrickRun.Stance.RIDE, _snapshot())
 	for sector in range(-1, 8):
 		await _rail_swipe(sector)
 
@@ -1749,7 +1710,7 @@ func _rail_swipe(sector: int) -> void:
 	_touch("TrickButton", true, 1)
 	var rest := Vector2.UP * 85 if sector <= 1 else Vector2.ZERO
 	_drag_to_button("TrickButton", 1, rest)
-	await _ticks(4)
+	await _ticks(9)
 	_touch("Steering", false, 0)
 	var reached := await _until(func(): return sim.state.is_grinding(), 100)
 	var label := "rail_swipe:%d" % sector
@@ -1765,7 +1726,7 @@ func _rail_swipe(sector: int) -> void:
 	# Move one lane toward the camera to clear the rail on descent.
 	_touch("Steering", true, 0)
 	_drag_to_button("Steering", 0, Vector2.DOWN * 85)
-	await _ticks(8)
+	await _ticks(14)
 	_touch("Steering", false, 0)
 	var expected: int = TrickRun.TOUCH_FLIPS[sector] if sector >= 0 else TrickRun.Kind.OLLIE
 	_check(label + ":pop", sim.state.is_airborne() and sim.tricks.active == expected
@@ -1831,20 +1792,20 @@ func _touch_tricks_story() -> void:
 	_touch("TrickButton", true, 1)
 	_touch("TrickButton", false, 1, Vector2.RIGHT * 80)
 	await _ticks(1)
-	_check("touch:swipe_to_flip", sim.state.is_airborne() and sim.tricks.active == TrickRun.Kind.KICKFLIP, _snapshot())
+	_check("touch:swipe_to_grab", sim.state.is_airborne() and sim.tricks.grab == TrickRun.Grab.INDY, _snapshot())
 	var touch := get_tree().current_scene.get_node("TouchControls") as TouchControls
 	var pad := touch._root
-	_check("touch:can_repeat", not pad.trick.visible and pad.primary == &"flip", _snapshot())
+	_check("touch:can_repeat", not pad.trick.visible and pad.primary == &"grab", _snapshot())
 	_touch("TrickButton", true, 1)
 	var landed := await _until(func(): return sim.state.is_grounded(), 90)
-	_check("touch:flip_lands", landed and sim.tricks.landed == TrickRun.Kind.KICKFLIP, _snapshot())
-	_check("touch:manual", sim.tricks.stance == TrickRun.Stance.MANUAL and sim.tricks.parts == ["Kickflip", "Manual"])
+	_check("touch:grab_lands", landed and "Indy" in sim.tricks.parts, _snapshot())
+	_check("touch:manual", sim.tricks.stance == TrickRun.Stance.MANUAL and sim.tricks.parts == ["Ollie", "Indy", "Manual"])
 	_check("touch:charge_at_contact", pad.primary_down and pad.charge > 0.0
 			and is_equal_approx(pad.charge, sim.ollie_charge), _snapshot())
 	await _ticks(16)
 	_touch("TrickButton", false, 1)
 	await _ticks(4)
-	_check("touch:next_ollie", sim.state.is_airborne() and pad.primary == &"flip", _snapshot())
+	_check("touch:next_ollie", sim.state.is_airborne() and pad.primary == &"grab", _snapshot())
 	# Hold on the right while a flip is available. A hold through landing must
 	# become the next charge without a new press or a kickflip on release.
 	_touch("TrickButton", true, 1)
@@ -1889,7 +1850,7 @@ func _touch_tricks_story() -> void:
 	await _ticks(2)
 	_touch("TrickButton", false, 3, Vector2.RIGHT * 75)
 	await _ticks(2)
-	_skater_pose("touch_rail_flip", SkaterAnimationController.KICKFLIP)
+	_skater_pose("touch_rail_grab", SkaterAnimationController.GRABS[TrickRun.Grab.INDY])
 
 	for button: String in ["spin-left", "spin-right"]:
 		if not await _load_level(FIXTURES + "spin_landing.ssk"):
@@ -1907,9 +1868,9 @@ func _touch_tricks_story() -> void:
 		_drag_to_button("TrickButton", 1, axis * 70)
 		_touch("TrickButton", false, 1, axis * 80)
 		await _ticks(2)
-		var kind := TrickRun.Kind.KICKFLIP if direction > 0 else TrickRun.Kind.HEELFLIP
+		var kind := TrickRun.Grab.INDY if direction > 0 else TrickRun.Grab.TAILGRAB
 		await _capture("touch-" + button + "-steer")
-		_check("touch:" + button + ":flip", sim.tricks.active == kind and sim.last_wish == Vector2.ZERO, _snapshot())
+		_check("touch:" + button + ":grab", sim.tricks.grab == kind and sim.last_wish == Vector2.ZERO, _snapshot())
 		reached = await _until(func(): return sim.state.is_airborne() and direction * sim.state.spin_yaw >= PI, 60)
 		_touch("Steering", false, 0)
 		if not _check("touch:" + button + ":half_turn", reached, _snapshot()):
@@ -1917,7 +1878,7 @@ func _touch_tricks_story() -> void:
 		await _capture("touch-" + button)
 		reached = await _until(func(): return sim.state.is_grounded(), 90)
 		_check("touch:" + button + ":land", reached and not sim.state.falling
-				and sim.tricks.landed == kind and sim.tricks.half_turns == 1, _snapshot())
+				and TrickRun.GRAB_NAMES[kind] in sim.tricks.parts and sim.tricks.half_turns == 1, _snapshot())
 		_checkpoint("touch_land_" + button)
 		await _ticks(20)
 
@@ -1984,11 +1945,13 @@ func _pipe_fall_story() -> void:
 	var sim := _sim()
 	_key(KEY_A, true)
 	_key(KEY_SPACE, true)
+	# Approach the depth boundary before the climb. Launch below the air-out band.
+	await _ticks(8)
+	_key(KEY_W, true)
 	var reached := await _until(func(): return sim.model.pipes.has(sim.state.surface_id), 120)
 	if not _check("fall:entered_left_pipe", reached, _snapshot()):
 		return
-	_key(KEY_W, true)
-	reached = await _until(func(): return sim.model.pipes.has(sim.state.surface_id) and sim.state.u > 0.3, 45)
+	reached = await _until(func(): return sim.model.pipes.has(sim.state.surface_id) and sim.state.u > 0.2, 45)
 	var player := get_tree().current_scene.get_node("Player")
 	var climb_velocity: Vector3 = player.motion_world(MotionVectors.Kind.ACTUAL)
 	if not _check("fall:climbed_left_pipe", reached and climb_velocity.x > 0.5 and climb_velocity.y > 0.5, _snapshot()):
