@@ -74,8 +74,16 @@ func _glyph_coverage(spec: LevelSpec, model: ParkModel) -> bool:
 					if patch.contains_xz(x, z):
 						found[str(id).get_slice("_", 0)] = true
 				var glyph := rows[r][c]
-				if found.floor != (glyph in ["=", "@", "-", "x", "X"]) \
-						or found.deck != (glyph == "#") or found.lava != (glyph in ["x", "X"]):
+				if glyph in ["-", "c"]:
+					var matched := false
+					for rail: RailSurface in model.rails.values():
+						if rail.layer == layer.index and rail.contains_x(x) and is_equal_approx(rail.z, z):
+							matched = rail.curb == (glyph == "c")
+							break
+					if not matched:
+						return _fail("%s cell(%s,%s) missing matching rail or curb" % [spec.name, c, r])
+				if found.floor != (glyph in ["=", "@", "-", "c", "x", "X"]) \
+						or found.deck != (glyph in ["#", "w"]) or found.lava != (glyph in ["x", "X"]):
 					return _fail("%s layer%s cell(%s,%s) glyph=%s footprint=%s" % [spec.name, layer.index, c, r, glyph, found])
 	return true
 

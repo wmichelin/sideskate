@@ -84,8 +84,8 @@ static func append_curb(part: MeshPart, x0: float, x1: float, z: float, base: fl
 		var j := (i + 1) % PROFILE.size()
 		part.append_quad(left[i], left[j], right[j], right[i])
 		if i > 0 and j != 0:
-			part.append_tri(left[0], left[j], left[i])
-			part.append_tri(right[0], right[i], right[j])
+			part.append_tri(left[0], left[i], left[j])
+			part.append_tri(right[0], right[j], right[i])
 
 
 static func _append_box(
