@@ -1130,32 +1130,32 @@
     {
       "name": "benihana:1:shin.L:IK",
       "ok": true,
-      "error": 1.830957405362446e-05
+      "error": 2.087284941317161e-05
     },
     {
       "name": "benihana:1:forearm.L:IK",
       "ok": true,
-      "error": 2.568019619526578e-07
+      "error": 5.960464477539063e-08
     },
     {
       "name": "benihana:1:knee.L",
       "ok": true,
-      "degrees": 119.60028700869674
+      "degrees": 151.72908705308652
     },
     {
       "name": "benihana:1:shin.R:IK",
       "ok": true,
-      "error": 2.044369804824386e-05
+      "error": 1.3857133534057568e-05
     },
     {
       "name": "benihana:1:forearm.R:IK",
       "ok": true,
-      "error": 1.7926908224571095e-05
+      "error": 2.567490397315859e-05
     },
     {
       "name": "benihana:1:knee.R",
       "ok": true,
-      "degrees": 137.5915107165089
+      "degrees": 141.30720192688753
     },
     {
       "name": "benihana:1:finite",
@@ -1164,32 +1164,32 @@
     {
       "name": "benihana:2:shin.L:IK",
       "ok": true,
-      "error": 1.8411323868538938e-05
+      "error": 2.0822799373590126e-05
     },
     {
       "name": "benihana:2:forearm.L:IK",
       "ok": true,
-      "error": 2.497889789080651e-07
+      "error": 8.971687092477304e-08
     },
     {
       "name": "benihana:2:knee.L",
       "ok": true,
-      "degrees": 119.58000134686179
+      "degrees": 151.72393709045232
     },
     {
       "name": "benihana:2:shin.R:IK",
       "ok": true,
-      "error": 2.046482317270633e-05
+      "error": 1.3934141485922163e-05
     },
     {
       "name": "benihana:2:forearm.R:IK",
       "ok": true,
-      "error": 1.8000534877349247e-05
+      "error": 2.5813439424445678e-05
     },
     {
       "name": "benihana:2:knee.R",
       "ok": true,
-      "degrees": 137.59842286794895
+      "degrees": 141.23814871437872
     },
     {
       "name": "benihana:2:finite",
@@ -1198,32 +1198,32 @@
     {
       "name": "benihana:3:shin.L:IK",
       "ok": true,
-      "error": 1.845793941222862e-05
+      "error": 2.0750999901300074e-05
     },
     {
       "name": "benihana:3:forearm.L:IK",
       "ok": true,
-      "error": 2.653076323086747e-07
+      "error": 7.028863677424642e-08
     },
     {
       "name": "benihana:3:knee.L",
       "ok": true,
-      "degrees": 119.52201304080839
+      "degrees": 151.70923852335847
     },
     {
       "name": "benihana:3:shin.R:IK",
       "ok": true,
-      "error": 2.044369804824386e-05
+      "error": 1.4274987720911035e-05
     },
     {
       "name": "benihana:3:forearm.R:IK",
       "ok": true,
-      "error": 1.815766260224271e-05
+      "error": 2.596844903614695e-05
     },
     {
       "name": "benihana:3:knee.R",
       "ok": true,
-      "degrees": 137.61821675616366
+      "degrees": 141.0411797190939
     },
     {
       "name": "benihana:3:finite",
@@ -1232,32 +1232,32 @@
     {
       "name": "benihana:4:shin.L:IK",
       "ok": true,
-      "error": 1.882453142580983e-05
+      "error": 2.0894054397484598e-05
     },
     {
       "name": "benihana:4:forearm.L:IK",
       "ok": true,
-      "error": 2.443972150513042e-07
+      "error": 6.143906154658885e-08
     },
     {
       "name": "benihana:4:knee.L",
       "ok": true,
-      "degrees": 119.43062510971362
+      "degrees": 151.68613882358548
     },
     {
       "name": "benihana:4:shin.R:IK",
       "ok": true,
-      "error": 2.0361159527891992e-05
+      "error": 1.4909579834446972e-05
     },
     {
       "name": "benihana:4:forearm.R:IK",
       "ok": true,
-      "error": 1.852903072362461e-05
+      "error": 2.622083201019972e-05
     },
     {
       "name": "benihana:4:knee.R",
       "ok": true,
-      "degrees": 137.649526343319
+      "degrees": 140.73235954596092
     },
     {
       "name": "benihana:4:finite",
@@ -1266,32 +1266,32 @@
     {
       "name": "benihana:5:shin.L:IK",
       "ok": true,
-      "error": 1.921919398782705e-05
+      "error": 2.0880895481568556e-05
     },
     {
       "name": "benihana:5:forearm.L:IK",
       "ok": true,
-      "error": 1.2377834115800373e-07
+      "error": 1.301187962038292e-07
     },
     {
       "name": "benihana:5:knee.L",
       "ok": true,
-      "degrees": 119.31012691237625
+      "degrees": 151.65586742518397
     },
     {
       "name": "benihana:5:shin.R:IK",
       "ok": true,
-      "error": 2.0330257714121e-05
+      "error": 1.5614693267197887e-05
     },
     {
       "name": "benihana:5:forearm.R:IK",
       "ok": true,
-      "error": 1.890595653636823e-05
+      "error": 2.6561143228831937e-05
     },
     {
       "name": "benihana:5:knee.R",
       "ok": true,
-      "degrees": 137.69104023309433
+      "degrees": 140.328326535798
     },
     {
       "name": "benihana:5:finite",
@@ -1300,32 +1300,32 @@
     {
       "name": "benihana:6:shin.L:IK",
       "ok": true,
-      "error": 1.971045147426399e-05
+      "error": 2.0789465147180163e-05
     },
     {
       "name": "benihana:6:forearm.L:IK",
       "ok": true,
-      "error": 1.2377834115800373e-07
+      "error": 6.006850114687196e-08
     },
     {
       "name": "benihana:6:knee.L",
       "ok": true,
-      "degrees": 119.16491709062178
+      "degrees": 151.61961278106955
     },
     {
       "name": "benihana:6:shin.R:IK",
       "ok": true,
-      "error": 2.0371369783725676e-05
+      "error": 1.6327445480433068e-05
     },
     {
       "name": "benihana:6:forearm.R:IK",
       "ok": true,
-      "error": 1.9326271825110863e-05
+      "error": 2.6942539799724522e-05
     },
     {
       "name": "benihana:6:knee.R",
       "ok": true,
-      "degrees": 137.7414743499257
+      "degrees": 139.84571902942324
     },
     {
       "name": "benihana:6:finite",
@@ -1334,32 +1334,32 @@
     {
       "name": "benihana:7:shin.L:IK",
       "ok": true,
-      "error": 2.0254378343875953e-05
+      "error": 2.0894504137671804e-05
     },
     {
       "name": "benihana:7:forearm.L:IK",
       "ok": true,
-      "error": 1.3657139822709083e-07
+      "error": 1.4466410755327046e-07
     },
     {
       "name": "benihana:7:knee.L",
       "ok": true,
-      "degrees": 118.99931232400566
+      "degrees": 151.57859066491446
     },
     {
       "name": "benihana:7:shin.R:IK",
       "ok": true,
-      "error": 2.026522860504225e-05
+      "error": 1.733453353011602e-05
     },
     {
       "name": "benihana:7:forearm.R:IK",
       "ok": true,
-      "error": 1.9801776288857326e-05
+      "error": 2.7448978421214872e-05
     },
     {
       "name": "benihana:7:knee.R",
       "ok": true,
-      "degrees": 137.79944899560078
+      "degrees": 139.30113438651978
     },
     {
       "name": "benihana:7:finite",
@@ -1368,32 +1368,32 @@
     {
       "name": "benihana:8:shin.L:IK",
       "ok": true,
-      "error": 2.082423415248779e-05
+      "error": 2.0833321621933152e-05
     },
     {
       "name": "benihana:8:forearm.L:IK",
       "ok": true,
-      "error": 3.332000937312528e-08
+      "error": 5.960464477539063e-08
     },
     {
       "name": "benihana:8:knee.L",
       "ok": true,
-      "degrees": 118.81767027321834
+      "degrees": 151.53398952963428
     },
     {
       "name": "benihana:8:shin.R:IK",
       "ok": true,
-      "error": 2.0203974471505343e-05
+      "error": 1.8340946874580568e-05
     },
     {
       "name": "benihana:8:forearm.R:IK",
       "ok": true,
-      "error": 2.037131119701892e-05
+      "error": 2.80268144791293e-05
     },
     {
       "name": "benihana:8:knee.R",
       "ok": true,
-      "degrees": 137.8636527737989
+      "degrees": 138.71036400444868
     },
     {
       "name": "benihana:8:finite",
@@ -1402,32 +1402,32 @@
     {
       "name": "benihana:9:shin.L:IK",
       "ok": true,
-      "error": 2.1417800338952343e-05
+      "error": 2.079409935696466e-05
     },
     {
       "name": "benihana:9:forearm.L:IK",
       "ok": true,
-      "error": 1.341104507446289e-07
+      "error": 1.6340398937062404e-07
     },
     {
       "name": "benihana:9:knee.L",
       "ok": true,
-      "degrees": 118.62423931592357
+      "degrees": 151.48695684700957
     },
     {
       "name": "benihana:9:shin.R:IK",
       "ok": true,
-      "error": 2.0146772217331587e-05
+      "error": 1.9296652788851755e-05
     },
     {
       "name": "benihana:9:forearm.R:IK",
       "ok": true,
-      "error": 2.0910148357148694e-05
+      "error": 2.863749261237187e-05
     },
     {
       "name": "benihana:9:knee.R",
       "ok": true,
-      "degrees": 137.93274696744274
+      "degrees": 138.08861188430242
     },
     {
       "name": "benihana:9:finite",
@@ -1436,32 +1436,32 @@
     {
       "name": "benihana:10:shin.L:IK",
       "ok": true,
-      "error": 2.204616600954463e-05
+      "error": 2.0794164677723444e-05
     },
     {
       "name": "benihana:10:forearm.L:IK",
       "ok": true,
-      "error": 2.515605541487654e-07
+      "error": 9.541398640621973e-08
     },
     {
       "name": "benihana:10:knee.L",
       "ok": true,
-      "degrees": 118.42324050902845
+      "degrees": 151.43859910768586
     },
     {
       "name": "benihana:10:shin.R:IK",
       "ok": true,
-      "error": 2.0046743491819754e-05
+      "error": 2.1538364691923256e-05
     },
     {
       "name": "benihana:10:forearm.R:IK",
       "ok": true,
-      "error": 2.144488331872606e-05
+      "error": 2.9226962981281722e-05
     },
     {
       "name": "benihana:10:knee.R",
       "ok": true,
-      "degrees": 138.00531089718496
+      "degrees": 137.45094542339004
     },
     {
       "name": "benihana:10:finite",
@@ -1470,32 +1470,32 @@
     {
       "name": "benihana:11:shin.L:IK",
       "ok": true,
-      "error": 2.2637218094871756e-05
+      "error": 2.0916947717664587e-05
     },
     {
       "name": "benihana:11:forearm.L:IK",
       "ok": true,
-      "error": 1.9314112360500873e-07
+      "error": 7.028863677424642e-08
     },
     {
       "name": "benihana:11:knee.L",
       "ok": true,
-      "degrees": 118.21885392830498
+      "degrees": 151.38996816079538
     },
     {
       "name": "benihana:11:shin.R:IK",
       "ok": true,
-      "error": 2.002550997354986e-05
+      "error": 3.1626218558831615e-05
     },
     {
       "name": "benihana:11:forearm.R:IK",
       "ok": true,
-      "error": 2.206347390107198e-05
+      "error": 2.980544029257826e-05
     },
     {
       "name": "benihana:11:knee.R",
       "ok": true,
-      "degrees": 138.07993754405652
+      "degrees": 136.8137434153412
     },
     {
       "name": "benihana:11:finite",
@@ -1504,32 +1504,32 @@
     {
       "name": "benihana:12:shin.L:IK",
       "ok": true,
-      "error": 2.3210733835663436e-05
+      "error": 2.0922123229159276e-05
     },
     {
       "name": "benihana:12:forearm.L:IK",
       "ok": true,
-      "error": 1.6118070224511577e-07
+      "error": 7.450580596923828e-08
     },
     {
       "name": "benihana:12:knee.L",
       "ok": true,
-      "degrees": 118.01521866839022
+      "degrees": 151.34204755357857
     },
     {
       "name": "benihana:12:shin.R:IK",
       "ok": true,
-      "error": 1.9924830694788392e-05
+      "error": 1.4594363795899697e-05
     },
     {
       "name": "benihana:12:forearm.R:IK",
       "ok": true,
-      "error": 2.2494160399921222e-05
+      "error": 3.0474055052841256e-05
     },
     {
       "name": "benihana:12:knee.R",
       "ok": true,
-      "degrees": 138.15512426644003
+      "degrees": 136.17359076557094
     },
     {
       "name": "benihana:12:finite",
@@ -1538,32 +1538,32 @@
     {
       "name": "benihana:13:shin.L:IK",
       "ok": true,
-      "error": 2.383347453308508e-05
+      "error": 2.0875398794971166e-05
     },
     {
       "name": "benihana:13:forearm.L:IK",
       "ok": true,
-      "error": 1.2377834115800373e-07
+      "error": 1.3328003749250113e-07
     },
     {
       "name": "benihana:13:knee.L",
       "ok": true,
-      "degrees": 117.81633722013778
+      "degrees": 151.29579351251925
     },
     {
       "name": "benihana:13:shin.R:IK",
       "ok": true,
-      "error": 1.995412375631895e-05
+      "error": 1.5893784176905e-05
     },
     {
       "name": "benihana:13:forearm.R:IK",
       "ok": true,
-      "error": 2.3527457754243226e-05
+      "error": 3.092679915020611e-05
     },
     {
       "name": "benihana:13:knee.R",
       "ok": true,
-      "degrees": 138.2293547623397
+      "degrees": 135.56424226895743
     },
     {
       "name": "benihana:13:finite",
@@ -1572,32 +1572,32 @@
     {
       "name": "benihana:14:shin.L:IK",
       "ok": true,
-      "error": 2.436028141239235e-05
+      "error": 2.0874363688933133e-05
     },
     {
       "name": "benihana:14:forearm.L:IK",
       "ok": true,
-      "error": 1.55572690202453e-07
+      "error": 1.367744784853296e-07
     },
     {
       "name": "benihana:14:knee.L",
       "ok": true,
-      "degrees": 117.62629403667135
+      "degrees": 151.2520666414528
     },
     {
       "name": "benihana:14:shin.R:IK",
       "ok": true,
-      "error": 1.9830668879832332e-05
+      "error": 1.718981834711682e-05
     },
     {
       "name": "benihana:14:forearm.R:IK",
       "ok": true,
-      "error": 2.8356436990406745e-05
+      "error": 3.1507778600493915e-05
     },
     {
       "name": "benihana:14:knee.R",
       "ok": true,
-      "degrees": 138.30105808824652
+      "degrees": 134.98792456717007
     },
     {
       "name": "benihana:14:finite",
@@ -1606,32 +1606,32 @@
     {
       "name": "benihana:15:shin.L:IK",
       "ok": true,
-      "error": 2.4778534240806276e-05
+      "error": 2.0813935341361504e-05
     },
     {
       "name": "benihana:15:forearm.L:IK",
       "ok": true,
-      "error": 1.2377834115800373e-07
+      "error": 2.0701354726329154e-07
     },
     {
       "name": "benihana:15:knee.L",
       "ok": true,
-      "degrees": 117.44896866543948
+      "degrees": 151.21170022345805
     },
     {
       "name": "benihana:15:shin.R:IK",
       "ok": true,
-      "error": 1.9753906026766018e-05
+      "error": 1.82714685098541e-05
     },
     {
       "name": "benihana:15:forearm.R:IK",
       "ok": true,
-      "error": 3.266263833986289e-05
+      "error": 3.193713425575227e-05
     },
     {
       "name": "benihana:15:knee.R",
       "ok": true,
-      "degrees": 138.3686359798946
+      "degrees": 134.45542935909754
     },
     {
       "name": "benihana:15:finite",
@@ -1640,32 +1640,32 @@
     {
       "name": "benihana:16:shin.L:IK",
       "ok": true,
-      "error": 2.5249339408987154e-05
+      "error": 2.082896598128511e-05
     },
     {
       "name": "benihana:16:forearm.L:IK",
       "ok": true,
-      "error": 1.228781230931777e-07
+      "error": 1.367744784853296e-07
     },
     {
       "name": "benihana:16:knee.L",
       "ok": true,
-      "degrees": 117.28830895578244
+      "degrees": 151.17550022085697
     },
     {
       "name": "benihana:16:shin.R:IK",
       "ok": true,
-      "error": 1.9699222381142356e-05
+      "error": 1.938953246844458e-05
     },
     {
       "name": "benihana:16:forearm.R:IK",
       "ok": true,
-      "error": 7.242592859858589e-06
+      "error": 3.239275620203773e-05
     },
     {
       "name": "benihana:16:knee.R",
       "ok": true,
-      "degrees": 138.43043553150488
+      "degrees": 133.97708389076487
     },
     {
       "name": "benihana:16:finite",
@@ -1674,32 +1674,32 @@
     {
       "name": "benihana:17:shin.L:IK",
       "ok": true,
-      "error": 2.5671687680322106e-05
+      "error": 2.0780512099631754e-05
     },
     {
       "name": "benihana:17:forearm.L:IK",
       "ok": true,
-      "error": 1.3657139822709083e-07
+      "error": 8.560065398421926e-08
     },
     {
       "name": "benihana:17:knee.L",
       "ok": true,
-      "degrees": 117.1481944551488
+      "degrees": 151.14420429408
     },
     {
       "name": "benihana:17:shin.R:IK",
       "ok": true,
-      "error": 1.9681049582276514e-05
+      "error": 2.0162945410204622e-05
     },
     {
       "name": "benihana:17:forearm.R:IK",
       "ok": true,
-      "error": 7.987581868869329e-06
+      "error": 3.2854249027322595e-05
     },
     {
       "name": "benihana:17:knee.R",
       "ok": true,
-      "degrees": 138.4847765165415
+      "degrees": 133.56298318176533
     },
     {
       "name": "benihana:17:finite",
@@ -1708,32 +1708,32 @@
     {
       "name": "benihana:18:shin.L:IK",
       "ok": true,
-      "error": 2.5981147778036936e-05
+      "error": 2.0825684242544794e-05
     },
     {
       "name": "benihana:18:forearm.L:IK",
       "ok": true,
-      "error": 1.6118070224511577e-07
+      "error": 8.971687092477304e-08
     },
     {
       "name": "benihana:18:knee.L",
       "ok": true,
-      "degrees": 117.0324637298521
+      "degrees": 151.11856376393575
     },
     {
       "name": "benihana:18:shin.R:IK",
       "ok": true,
-      "error": 1.9544234868717514e-05
+      "error": 2.082206049428751e-05
     },
     {
       "name": "benihana:18:forearm.R:IK",
       "ok": true,
-      "error": 8.531275917513538e-06
+      "error": 3.32600994487732e-05
     },
     {
       "name": "benihana:18:knee.R",
       "ok": true,
-      "degrees": 138.52997870846866
+      "degrees": 133.2231402894222
     },
     {
       "name": "benihana:18:finite",
@@ -1742,32 +1742,32 @@
     {
       "name": "benihana:19:shin.L:IK",
       "ok": true,
-      "error": 2.620483907370769e-05
+      "error": 2.085386797501056e-05
     },
     {
       "name": "benihana:19:forearm.L:IK",
       "ok": true,
-      "error": 1.2644054553268208e-07
+      "error": 1.9097336557472194e-07
     },
     {
       "name": "benihana:19:knee.L",
       "ok": true,
-      "degrees": 116.94499632734092
+      "degrees": 151.09930263047633
     },
     {
       "name": "benihana:19:shin.R:IK",
       "ok": true,
-      "error": 1.957453565773233e-05
+      "error": 2.1372164790605317e-05
     },
     {
       "name": "benihana:19:forearm.R:IK",
       "ok": true,
-      "error": 8.972704857180968e-06
+      "error": 3.345886440581667e-05
     },
     {
       "name": "benihana:19:knee.R",
       "ok": true,
-      "degrees": 138.56433455999382
+      "degrees": 132.9675136295453
     },
     {
       "name": "benihana:19:finite",
@@ -1776,32 +1776,32 @@
     {
       "name": "benihana:20:shin.L:IK",
       "ok": true,
-      "error": 2.6399989291845698e-05
+      "error": 2.082859619621701e-05
     },
     {
       "name": "benihana:20:forearm.L:IK",
       "ok": true,
-      "error": 1.3328003749250113e-07
+      "error": 8.971687092477304e-08
     },
     {
       "name": "benihana:20:knee.L",
       "ok": true,
-      "degrees": 116.88963081392879
+      "degrees": 151.08715855413203
     },
     {
       "name": "benihana:20:shin.R:IK",
       "ok": true,
-      "error": 1.948693764689413e-05
+      "error": 2.167884990290166e-05
     },
     {
       "name": "benihana:20:forearm.R:IK",
       "ok": true,
-      "error": 9.107523407370123e-06
+      "error": 3.3544843934673565e-05
     },
     {
       "name": "benihana:20:knee.R",
       "ok": true,
-      "degrees": 138.5861638445812
+      "degrees": 132.80628018399798
     },
     {
       "name": "benihana:20:finite",
@@ -1810,32 +1810,32 @@
     {
       "name": "benihana:21:shin.L:IK",
       "ok": true,
-      "error": 2.6398751826261946e-05
+      "error": 2.0902924289629677e-05
     },
     {
       "name": "benihana:21:forearm.L:IK",
       "ok": true,
-      "error": 2.7028258364226004e-07
+      "error": 8.429369702178807e-08
     },
     {
       "name": "benihana:21:knee.L",
       "ok": true,
-      "degrees": 116.87030137857766
+      "degrees": 151.08292383684662
     },
     {
       "name": "benihana:21:shin.R:IK",
       "ok": true,
-      "error": 1.95003330167647e-05
+      "error": 2.179986981877295e-05
     },
     {
       "name": "benihana:21:forearm.R:IK",
       "ok": true,
-      "error": 9.25090021963956e-06
+      "error": 3.3556399305676464e-05
     },
     {
       "name": "benihana:21:knee.R",
       "ok": true,
-      "degrees": 138.59379999607324
+      "degrees": 132.75013602902047
     },
     {
       "name": "benihana:21:finite",
@@ -1844,32 +1844,32 @@
     {
       "name": "benihana:22:shin.L:IK",
       "ok": true,
-      "error": 2.6399989291845698e-05
+      "error": 2.082859619621701e-05
     },
     {
       "name": "benihana:22:forearm.L:IK",
       "ok": true,
-      "error": 1.228781230931777e-07
+      "error": 8.971687092477304e-08
     },
     {
       "name": "benihana:22:knee.L",
       "ok": true,
-      "degrees": 116.88963081392879
+      "degrees": 151.08715855413203
     },
     {
       "name": "benihana:22:shin.R:IK",
       "ok": true,
-      "error": 1.948693764689413e-05
+      "error": 2.1668431464729914e-05
     },
     {
       "name": "benihana:22:forearm.R:IK",
       "ok": true,
-      "error": 9.107523407370123e-06
+      "error": 3.3544843934673565e-05
     },
     {
       "name": "benihana:22:knee.R",
       "ok": true,
-      "degrees": 138.5861638445812
+      "degrees": 132.8062938443763
     },
     {
       "name": "benihana:22:finite",
@@ -1878,32 +1878,32 @@
     {
       "name": "benihana:23:shin.L:IK",
       "ok": true,
-      "error": 2.617015983922587e-05
+      "error": 2.0853072464219018e-05
     },
     {
       "name": "benihana:23:forearm.L:IK",
       "ok": true,
-      "error": 1.341104507446289e-07
+      "error": 1.9097336557472194e-07
     },
     {
       "name": "benihana:23:knee.L",
       "ok": true,
-      "degrees": 116.94499632734092
+      "degrees": 151.09930263047633
     },
     {
       "name": "benihana:23:shin.R:IK",
       "ok": true,
-      "error": 1.963554682910933e-05
+      "error": 2.137399325202764e-05
     },
     {
       "name": "benihana:23:forearm.R:IK",
       "ok": true,
-      "error": 8.972704857180968e-06
+      "error": 3.345886440581667e-05
     },
     {
       "name": "benihana:23:knee.R",
       "ok": true,
-      "degrees": 138.56433455999382
+      "degrees": 132.9675136295453
     },
     {
       "name": "benihana:23:finite",
@@ -1912,32 +1912,32 @@
     {
       "name": "benihana:24:shin.L:IK",
       "ok": true,
-      "error": 2.594849720621574e-05
+      "error": 2.0771482451952478e-05
     },
     {
       "name": "benihana:24:forearm.L:IK",
       "ok": true,
-      "error": 1.519626234052415e-07
+      "error": 8.971687092477304e-08
     },
     {
       "name": "benihana:24:knee.L",
       "ok": true,
-      "degrees": 117.03245006947377
+      "degrees": 151.11856376393575
     },
     {
       "name": "benihana:24:shin.R:IK",
       "ok": true,
-      "error": 1.953342176169913e-05
+      "error": 2.080199734325157e-05
     },
     {
       "name": "benihana:24:forearm.R:IK",
       "ok": true,
-      "error": 8.531275917513538e-06
+      "error": 3.32600994487732e-05
     },
     {
       "name": "benihana:24:knee.R",
       "ok": true,
-      "degrees": 138.52997870846866
+      "degrees": 133.22316761017888
     },
     {
       "name": "benihana:24:finite",
@@ -1946,32 +1946,32 @@
     {
       "name": "benihana:25:shin.L:IK",
       "ok": true,
-      "error": 2.5671687680322106e-05
+      "error": 2.0780512099631754e-05
     },
     {
       "name": "benihana:25:forearm.L:IK",
       "ok": true,
-      "error": 1.3657139822709083e-07
+      "error": 8.560065398421926e-08
     },
     {
       "name": "benihana:25:knee.L",
       "ok": true,
-      "degrees": 117.1481944551488
+      "degrees": 151.14420429408
     },
     {
       "name": "benihana:25:shin.R:IK",
       "ok": true,
-      "error": 1.9681049582276514e-05
+      "error": 2.018077744431718e-05
     },
     {
       "name": "benihana:25:forearm.R:IK",
       "ok": true,
-      "error": 7.987581868869329e-06
+      "error": 3.2854249027322595e-05
     },
     {
       "name": "benihana:25:knee.R",
       "ok": true,
-      "degrees": 138.4847765165415
+      "degrees": 133.5629968421437
     },
     {
       "name": "benihana:25:finite",
@@ -1980,32 +1980,32 @@
     {
       "name": "benihana:26:shin.L:IK",
       "ok": true,
-      "error": 2.5302000580165157e-05
+      "error": 2.082896598128511e-05
     },
     {
       "name": "benihana:26:forearm.L:IK",
       "ok": true,
-      "error": 0.0
+      "error": 1.367744784853296e-07
     },
     {
       "name": "benihana:26:knee.L",
       "ok": true,
-      "degrees": 117.28830895578244
+      "degrees": 151.17550022085697
     },
     {
       "name": "benihana:26:shin.R:IK",
       "ok": true,
-      "error": 1.970247401111702e-05
+      "error": 1.938953246844458e-05
     },
     {
       "name": "benihana:26:forearm.R:IK",
       "ok": true,
-      "error": 7.242592859858589e-06
+      "error": 3.239275620203773e-05
     },
     {
       "name": "benihana:26:knee.R",
       "ok": true,
-      "degrees": 138.43043553150488
+      "degrees": 133.97708389076487
     },
     {
       "name": "benihana:26:finite",
@@ -2014,32 +2014,32 @@
     {
       "name": "benihana:27:shin.L:IK",
       "ok": true,
-      "error": 2.4778534240806276e-05
+      "error": 2.0813935341361504e-05
     },
     {
       "name": "benihana:27:forearm.L:IK",
       "ok": true,
-      "error": 1.228781230931777e-07
+      "error": 2.0701354726329154e-07
     },
     {
       "name": "benihana:27:knee.L",
       "ok": true,
-      "degrees": 117.44896866543948
+      "degrees": 151.21170022345805
     },
     {
       "name": "benihana:27:shin.R:IK",
       "ok": true,
-      "error": 1.9753906026766018e-05
+      "error": 1.828591405880605e-05
     },
     {
       "name": "benihana:27:forearm.R:IK",
       "ok": true,
-      "error": 3.266263833986289e-05
+      "error": 3.193713425575227e-05
     },
     {
       "name": "benihana:27:knee.R",
       "ok": true,
-      "degrees": 138.3686359798946
+      "degrees": 134.45542935909754
     },
     {
       "name": "benihana:27:finite",
@@ -2048,32 +2048,32 @@
     {
       "name": "benihana:28:shin.L:IK",
       "ok": true,
-      "error": 2.4370360546307933e-05
+      "error": 2.0874363688933133e-05
     },
     {
       "name": "benihana:28:forearm.L:IK",
       "ok": true,
-      "error": 2.7314279645418166e-07
+      "error": 1.367744784853296e-07
     },
     {
       "name": "benihana:28:knee.L",
       "ok": true,
-      "degrees": 117.62628037629301
+      "degrees": 151.2520666414528
     },
     {
       "name": "benihana:28:shin.R:IK",
       "ok": true,
-      "error": 1.981660041919347e-05
+      "error": 1.7159911580255548e-05
     },
     {
       "name": "benihana:28:forearm.R:IK",
       "ok": true,
-      "error": 2.8356436990406745e-05
+      "error": 3.1507778600493915e-05
     },
     {
       "name": "benihana:28:knee.R",
       "ok": true,
-      "degrees": 138.30105808824652
+      "degrees": 134.9878972464134
     },
     {
       "name": "benihana:28:finite",
@@ -2082,32 +2082,32 @@
     {
       "name": "benihana:29:shin.L:IK",
       "ok": true,
-      "error": 2.383347453308508e-05
+      "error": 2.081787448835501e-05
     },
     {
       "name": "benihana:29:forearm.L:IK",
       "ok": true,
-      "error": 1.2013700229374393e-07
+      "error": 1.3328003749250113e-07
     },
     {
       "name": "benihana:29:knee.L",
       "ok": true,
-      "degrees": 117.81633722013778
+      "degrees": 151.2957798521409
     },
     {
       "name": "benihana:29:shin.R:IK",
       "ok": true,
-      "error": 1.995412375631895e-05
+      "error": 1.586785642528694e-05
     },
     {
       "name": "benihana:29:forearm.R:IK",
       "ok": true,
-      "error": 2.3527457754243226e-05
+      "error": 3.092679915020611e-05
     },
     {
       "name": "benihana:29:knee.R",
       "ok": true,
-      "degrees": 138.2293547623397
+      "degrees": 135.56421494820074
     },
     {
       "name": "benihana:29:finite",
@@ -2116,32 +2116,32 @@
     {
       "name": "benihana:30:shin.L:IK",
       "ok": true,
-      "error": 2.3135529624940578e-05
+      "error": 2.0922123229159276e-05
     },
     {
       "name": "benihana:30:forearm.L:IK",
       "ok": true,
-      "error": 1.3657139822709083e-07
+      "error": 7.450580596923828e-08
     },
     {
       "name": "benihana:30:knee.L",
       "ok": true,
-      "degrees": 118.01519134763353
+      "degrees": 151.34204755357857
     },
     {
       "name": "benihana:30:shin.R:IK",
       "ok": true,
-      "error": 1.9914291146512558e-05
+      "error": 1.4594363795899697e-05
     },
     {
       "name": "benihana:30:forearm.R:IK",
       "ok": true,
-      "error": 2.2473026079909774e-05
+      "error": 3.0474055052841256e-05
     },
     {
       "name": "benihana:30:knee.R",
       "ok": true,
-      "degrees": 138.15512426644003
+      "degrees": 136.17359076557094
     },
     {
       "name": "benihana:30:finite",
@@ -2150,32 +2150,32 @@
     {
       "name": "benihana:31:shin.L:IK",
       "ok": true,
-      "error": 2.2637218094871756e-05
+      "error": 2.081007522419334e-05
     },
     {
       "name": "benihana:31:forearm.L:IK",
       "ok": true,
-      "error": 1.9314112360500873e-07
+      "error": 7.028863677424642e-08
     },
     {
       "name": "benihana:31:knee.L",
       "ok": true,
-      "degrees": 118.21885392830498
+      "degrees": 151.38996816079538
     },
     {
       "name": "benihana:31:shin.R:IK",
       "ok": true,
-      "error": 2.002550997354986e-05
+      "error": 3.164596855421145e-05
     },
     {
       "name": "benihana:31:forearm.R:IK",
       "ok": true,
-      "error": 2.206347390107198e-05
+      "error": 2.980544029257826e-05
     },
     {
       "name": "benihana:31:knee.R",
       "ok": true,
-      "degrees": 138.07993754405652
+      "degrees": 136.81378439647622
     },
     {
       "name": "benihana:31:finite",
@@ -2184,32 +2184,32 @@
     {
       "name": "benihana:32:shin.L:IK",
       "ok": true,
-      "error": 2.204616600954463e-05
+      "error": 2.07935867111905e-05
     },
     {
       "name": "benihana:32:forearm.L:IK",
       "ok": true,
-      "error": 2.5463115409962923e-07
+      "error": 6.365778852490731e-08
     },
     {
       "name": "benihana:32:knee.L",
       "ok": true,
-      "degrees": 118.42324050902845
+      "degrees": 151.43859910768586
     },
     {
       "name": "benihana:32:shin.R:IK",
       "ok": true,
-      "error": 2.0046743491819754e-05
+      "error": 2.1551181410031756e-05
     },
     {
       "name": "benihana:32:forearm.R:IK",
       "ok": true,
-      "error": 2.144488331872606e-05
+      "error": 2.9256323009549533e-05
     },
     {
       "name": "benihana:32:knee.R",
       "ok": true,
-      "degrees": 138.00531089718496
+      "degrees": 137.45094542339004
     },
     {
       "name": "benihana:32:finite",
@@ -2218,32 +2218,32 @@
     {
       "name": "benihana:33:shin.L:IK",
       "ok": true,
-      "error": 2.1429325667425476e-05
+      "error": 2.0794594554942034e-05
     },
     {
       "name": "benihana:33:forearm.L:IK",
       "ok": true,
-      "error": 2.5463115409962923e-07
+      "error": 9.685754776000977e-08
     },
     {
       "name": "benihana:33:knee.L",
       "ok": true,
-      "degrees": 118.62422565554523
+      "degrees": 151.4869705073879
     },
     {
       "name": "benihana:33:shin.R:IK",
       "ok": true,
-      "error": 2.013810343911879e-05
+      "error": 1.936249941808939e-05
     },
     {
       "name": "benihana:33:forearm.R:IK",
       "ok": true,
-      "error": 2.0910148357148694e-05
+      "error": 2.8568366959883156e-05
     },
     {
       "name": "benihana:33:knee.R",
       "ok": true,
-      "degrees": 137.93274696744274
+      "degrees": 138.08858456354574
     },
     {
       "name": "benihana:33:finite",
@@ -2252,32 +2252,32 @@
     {
       "name": "benihana:34:shin.L:IK",
       "ok": true,
-      "error": 2.082423415248779e-05
+      "error": 2.0833321621933152e-05
     },
     {
       "name": "benihana:34:forearm.L:IK",
       "ok": true,
-      "error": 2.9802322387695312e-08
+      "error": 5.960464477539063e-08
     },
     {
       "name": "benihana:34:knee.L",
       "ok": true,
-      "degrees": 118.81767027321834
+      "degrees": 151.53398952963428
     },
     {
       "name": "benihana:34:shin.R:IK",
       "ok": true,
-      "error": 2.0203974471505343e-05
+      "error": 1.833677079292185e-05
     },
     {
       "name": "benihana:34:forearm.R:IK",
       "ok": true,
-      "error": 2.037131119701892e-05
+      "error": 2.80268144791293e-05
     },
     {
       "name": "benihana:34:knee.R",
       "ok": true,
-      "degrees": 137.8636527737989
+      "degrees": 138.71033668369202
     },
     {
       "name": "benihana:34:finite",
@@ -2286,32 +2286,32 @@
     {
       "name": "benihana:35:shin.L:IK",
       "ok": true,
-      "error": 2.0254378343875953e-05
+      "error": 2.0894504137671804e-05
     },
     {
       "name": "benihana:35:forearm.L:IK",
       "ok": true,
-      "error": 1.4600096599955427e-07
+      "error": 1.4466410755327046e-07
     },
     {
       "name": "benihana:35:knee.L",
       "ok": true,
-      "degrees": 118.99931232400566
+      "degrees": 151.57859066491446
     },
     {
       "name": "benihana:35:shin.R:IK",
       "ok": true,
-      "error": 2.026522860504225e-05
+      "error": 1.7390593592907342e-05
     },
     {
       "name": "benihana:35:forearm.R:IK",
       "ok": true,
-      "error": 1.9801776288857326e-05
+      "error": 2.7448978421214872e-05
     },
     {
       "name": "benihana:35:knee.R",
       "ok": true,
-      "degrees": 137.79944899560078
+      "degrees": 139.3010797450064
     },
     {
       "name": "benihana:35:finite",
@@ -2320,32 +2320,32 @@
     {
       "name": "benihana:36:shin.L:IK",
       "ok": true,
-      "error": 1.970768000992741e-05
+      "error": 2.0789465147180163e-05
     },
     {
       "name": "benihana:36:forearm.L:IK",
       "ok": true,
-      "error": 1.2013700229374393e-07
+      "error": 6.006850114687196e-08
     },
     {
       "name": "benihana:36:knee.L",
       "ok": true,
-      "degrees": 119.16493075100013
+      "degrees": 151.61961278106955
     },
     {
       "name": "benihana:36:shin.R:IK",
       "ok": true,
-      "error": 2.031340373045302e-05
+      "error": 1.6327445480433068e-05
     },
     {
       "name": "benihana:36:forearm.R:IK",
       "ok": true,
-      "error": 1.9326271825110863e-05
+      "error": 2.6942539799724522e-05
     },
     {
       "name": "benihana:36:knee.R",
       "ok": true,
-      "degrees": 137.74146068954735
+      "degrees": 139.84571902942324
     },
     {
       "name": "benihana:36:finite",
@@ -2354,32 +2354,32 @@
     {
       "name": "benihana:37:shin.L:IK",
       "ok": true,
-      "error": 1.921919398782705e-05
+      "error": 2.0880895481568556e-05
     },
     {
       "name": "benihana:37:forearm.L:IK",
       "ok": true,
-      "error": 3.332000937312528e-08
+      "error": 1.301187962038292e-07
     },
     {
       "name": "benihana:37:knee.L",
       "ok": true,
-      "degrees": 119.31012691237625
+      "degrees": 151.65586742518397
     },
     {
       "name": "benihana:37:shin.R:IK",
       "ok": true,
-      "error": 2.0330257714121e-05
+      "error": 1.5609762955551983e-05
     },
     {
       "name": "benihana:37:forearm.R:IK",
       "ok": true,
-      "error": 1.890595653636823e-05
+      "error": 2.6561143228831937e-05
     },
     {
       "name": "benihana:37:knee.R",
       "ok": true,
-      "degrees": 137.69104023309433
+      "degrees": 140.3282992150413
     },
     {
       "name": "benihana:37:finite",
@@ -2388,32 +2388,32 @@
     {
       "name": "benihana:38:shin.L:IK",
       "ok": true,
-      "error": 1.882453142580983e-05
+      "error": 2.0885438721136152e-05
     },
     {
       "name": "benihana:38:forearm.L:IK",
       "ok": true,
-      "error": 1.3657139822709083e-07
+      "error": 1.2489448945403256e-07
     },
     {
       "name": "benihana:38:knee.L",
       "ok": true,
-      "degrees": 119.43062510971362
+      "degrees": 151.68612516320712
     },
     {
       "name": "benihana:38:shin.R:IK",
       "ok": true,
-      "error": 2.0361159527891992e-05
+      "error": 1.490717446172671e-05
     },
     {
       "name": "benihana:38:forearm.R:IK",
       "ok": true,
-      "error": 1.852903072362461e-05
+      "error": 2.6195105543238502e-05
     },
     {
       "name": "benihana:38:knee.R",
       "ok": true,
-      "degrees": 137.649526343319
+      "degrees": 140.73233222520426
     },
     {
       "name": "benihana:38:finite",
@@ -2422,32 +2422,32 @@
     {
       "name": "benihana:39:shin.L:IK",
       "ok": true,
-      "error": 1.845793941222862e-05
+      "error": 2.0750999901300074e-05
     },
     {
       "name": "benihana:39:forearm.L:IK",
       "ok": true,
-      "error": 2.6987150723151616e-07
+      "error": 7.028863677424642e-08
     },
     {
       "name": "benihana:39:knee.L",
       "ok": true,
-      "degrees": 119.52201304080839
+      "degrees": 151.70923852335847
     },
     {
       "name": "benihana:39:shin.R:IK",
       "ok": true,
-      "error": 2.044369804824386e-05
+      "error": 1.4274987720911035e-05
     },
     {
       "name": "benihana:39:forearm.R:IK",
       "ok": true,
-      "error": 1.815766260224271e-05
+      "error": 2.596844903614695e-05
     },
     {
       "name": "benihana:39:knee.R",
       "ok": true,
-      "degrees": 137.61821675616366
+      "degrees": 141.0411797190939
     },
     {
       "name": "benihana:39:finite",
@@ -2456,32 +2456,32 @@
     {
       "name": "benihana:40:shin.L:IK",
       "ok": true,
-      "error": 1.8411323868538938e-05
+      "error": 2.0822799373590126e-05
     },
     {
       "name": "benihana:40:forearm.L:IK",
       "ok": true,
-      "error": 1.4057727354849284e-07
+      "error": 8.971687092477304e-08
     },
     {
       "name": "benihana:40:knee.L",
       "ok": true,
-      "degrees": 119.58000134686179
+      "degrees": 151.72393709045232
     },
     {
       "name": "benihana:40:shin.R:IK",
       "ok": true,
-      "error": 2.046482317270633e-05
+      "error": 1.3934141485922163e-05
     },
     {
       "name": "benihana:40:forearm.R:IK",
       "ok": true,
-      "error": 1.8000534877349247e-05
+      "error": 2.5813439424445678e-05
     },
     {
       "name": "benihana:40:knee.R",
       "ok": true,
-      "degrees": 137.59842286794895
+      "degrees": 141.23814871437872
     },
     {
       "name": "benihana:40:finite",
@@ -2490,32 +2490,32 @@
     {
       "name": "benihana:41:shin.L:IK",
       "ok": true,
-      "error": 1.830957405362446e-05
+      "error": 2.087284941317161e-05
     },
     {
       "name": "benihana:41:forearm.L:IK",
       "ok": true,
-      "error": 2.568019619526578e-07
+      "error": 5.960464477539063e-08
     },
     {
       "name": "benihana:41:knee.L",
       "ok": true,
-      "degrees": 119.60028700869674
+      "degrees": 151.72908705308652
     },
     {
       "name": "benihana:41:shin.R:IK",
       "ok": true,
-      "error": 2.044369804824386e-05
+      "error": 1.3857133534057568e-05
     },
     {
       "name": "benihana:41:forearm.R:IK",
       "ok": true,
-      "error": 1.7926908224571095e-05
+      "error": 2.567490397315859e-05
     },
     {
       "name": "benihana:41:knee.R",
       "ok": true,
-      "degrees": 137.5915107165089
+      "degrees": 141.30720192688753
     },
     {
       "name": "benihana:41:finite",
@@ -50278,7 +50278,7 @@
     {
       "name": "benihana_contact",
       "ok": true,
-      "error_m": 0.0031557589423057125
+      "error_m": 0.003142332257281492
     },
     {
       "name": "method_contact",

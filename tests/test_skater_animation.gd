@@ -5,7 +5,7 @@ const DT := 1.0 / 60.0
 
 
 func cases() -> Array:
-	return ["distinct_footwork", "charge_holds_and_cancels", "successful_ollie_and_landing", "hang_ollie_clock_follows_launch", "kickflip_follows_flat_flight", "charged_ramp_ollie_flips", "kickflip_roll_and_catch", "airborne_flip_rotations", "kickflip_front_leg_tracks_nose", "short_ollies_clear_the_floor", "ride_off_and_fall_recovery", "planted_feet_and_board", "pop_slides_with_rear_foot_planted", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
+	return ["distinct_footwork", "charge_holds_and_cancels", "successful_ollie_and_landing", "hang_ollie_clock_follows_launch", "kickflip_follows_flat_flight", "charged_ramp_ollie_flips", "kickflip_roll_and_catch", "airborne_flip_rotations", "kickflip_front_leg_tracks_nose", "short_ollies_clear_the_floor", "ride_off_and_fall_recovery", "planted_feet_and_board", "benihana_kick", "pop_slides_with_rear_foot_planted", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
 
 
 func run() -> bool:
@@ -462,6 +462,33 @@ func planted_feet_and_board() -> bool:
 		"Bone animation must never add a second jump offset to the board") and ok
 	presenter.free()
 	return ok
+
+
+func benihana_kick() -> bool:
+	var f := _fixture()
+	var player: AnimationPlayer = f.player
+	var skeleton: Skeleton3D = f.skeleton
+	var marker := skeleton.find_bone("board_pose")
+	player.play(&"benihana", 0.0)
+	var duration := player.get_animation(&"benihana").length
+	var kick := true
+	var hanging := true
+	var grip := true
+	for tick in range(ceili(duration / DT) + 1):
+		player.seek(minf(tick * DT, duration), true)
+		player.advance(0.0)
+		var front := skeleton.get_bone_global_pose(_bone(skeleton, "foot.L")).origin
+		var rear := skeleton.get_bone_global_pose(_bone(skeleton, "foot.R")).origin
+		var hip := skeleton.get_bone_global_pose(_bone(skeleton, "thigh.R")).origin
+		var wrist := skeleton.get_bone_global_pose(_bone(skeleton, "hand.R")).origin
+		var tail := _board_pose(skeleton, marker) * Vector3(-0.57, 0.035, 0.015)
+		kick = kick and front.x - hip.x > 0.80 and absf(front.y - hip.y) < 0.15
+		hanging = hanging and hip.y - rear.y > 0.60 and rear.x - hip.x > 0.06 and rear.x - hip.x < 0.25
+		grip = grip and wrist.distance_to(tail) < 0.11
+	f.node.free()
+	var ok := _check(kick, "Benihana must extend the front foot near hip height")
+	ok = _check(hanging, "Benihana must drop the back foot slightly ahead of the hip") and ok
+	return _check(grip, "Benihana must keep the back hand on the raised tail") and ok
 
 
 func _board_pose(skeleton: Skeleton3D, marker: int) -> Transform3D:

@@ -1216,27 +1216,61 @@ GRABS = {
     "shifty_mute": ("L", (.12, -.205, .015), .18, -.55, .045),
     "tailgrab": ("R", (-.57, -.015, .035), -.36, -.18, -.035),
     "one_foot_tail": ("R", (-.57, -.015, .035), -.36, -.15, -.045),
-    "benihana": ("R", (-.57, -.015, .035), -.44, -.18, -.07),
+    "benihana": ("R", (-.57, -.015, .035), -.19, -.10, -.075),
     "method": ("L", (.06, .21, .01), -.10, .92, -.06),
     "crossbone": ("L", (.10, .20, .01), .27, .28, -.04),
 }
 
 
+def pose_benihana(edge, pitch, roll, shift, breath):
+    # Bring the tail out in front of the reaching shoulder. Keep the lead
+    # foot on the bolts and let the rear knee lead the hanging foot forward.
+    pose_ride(.395 + breath, twist=.69, shift=shift)
+    turn = (Quaternion((0, 0, 1), .44) @ Quaternion((0, 1, 0), -pitch)
+            @ Quaternion((1, 0, 0), roll))
+    center = Vector((.425, -.155, .365))
+    orient_world("board_pose", turn)
+    offset("board_pose", center)
+    offset("pelvis", (shift, .13, -.395 - breath))
+    rotate_world("spine", (1, 0, 0), .74)
+    orient_world("chest", Quaternion((0, 1, 0), -.25) @ Quaternion((1, 0, 0), .14))
+    rotate_world("clavicle.R", (0, 1, 0), -.22)
+    orient_world("head", Quaternion((1, 0, 0), -.65) @ Quaternion((0, 1, 0), .29)
+                 @ Quaternion((0, 0, 1), .74))
+    bpy.context.view_layer.update()
+
+    reach = Vector((-.15, -.44, -1)).normalized()
+    wrist = center + turn @ Vector(edge) - reach * .083
+    orient_world("CTRL_hand.R", Vector((-.049, -.002, -.063)).rotation_difference(reach))
+    shoe = Vector((-.025 + breath, .14, -.21 + breath))
+    offset("CTRL_foot.R", turn.inverted() @ (shoe - center) - bone_specs["CTRL_foot.R"][0])
+    orient_world("CTRL_foot.R", turn.inverted() @ Quaternion((0, 0, 1), 1.31)
+                 @ Quaternion((1, 0, 0), .18))
+    for control, target in (
+            ("CTRL_knee.R", Vector((.35, -.35, -.24))),
+            ("CTRL_knee.L", Vector((.52, -.41, .81))),
+            ("CTRL_hand.R", wrist),
+            ("CTRL_elbow.R", Vector((-.53, -.57, .65))),
+            ("CTRL_hand.L", rig.pose.bones["upper_arm.L"].head + Vector((.448, .03, -.035 + breath))),
+            ("CTRL_elbow.L", Vector((.49, .53, .81)))):
+        offset(control, target - bone_specs[control][0])
+
+
 def pose_grab(name, breath):
     lead, edge, pitch, roll, shift = GRABS[name]
+    if name == "benihana":
+        pose_benihana(edge, pitch, roll, shift, breath)
+        return
     if name not in ("melon", "nosegrab", "indy"):
-        # Offset in the deck frame for the two opposite one-foot extensions.
-        # A Benihana keeps the front shoe planted. The one-foot tailgrab
-        # anchors the back shoe while the front leg kicks past the nose.
         tail = lead == "R"
         heel = name in ("method", "crossbone")
         pose_ride(.49 + breath, twist=.09 if heel else -.05, shift=shift)
         yaw = {"shifty_mute": -.74, "crossbone": 2.47, "method": -.32,
-               "tailgrab": -.27, "one_foot_tail": -.19, "benihana": -.29}[name]
+               "tailgrab": -.27, "one_foot_tail": -.19}[name]
         turn = (Quaternion((0, 0, 1), yaw) @ Quaternion((0, 1, 0), -pitch)
                 @ Quaternion((1, 0, 0), roll))
         orient_world("board_pose", turn)
-        offset("pelvis", (shift, .23 if heel else .08, (-.399 if tail and name != "benihana" else -.47) - breath))
+        offset("pelvis", (shift, .23 if heel else .08, (-.399 if tail else -.47) - breath))
         lean = -.60 if heel else (.62 if tail else .89)
         fold = -.85 if tail else .88
         rotate_world("spine", (1, 0, 0), lean)
@@ -1276,11 +1310,6 @@ def pose_grab(name, breath):
                 shoe = Vector((.615, -.15, .225))
                 offset("CTRL_foot.L", turn.inverted() @ shoe - bone_specs["CTRL_foot.L"][0])
                 orient_world("CTRL_foot.L", turn.inverted() @ Quaternion((0, 0, 1), 1.12))
-            if name == "benihana" and side == "R":
-                shoe = Vector((-.895, .11, .65))
-                offset("CTRL_foot.R", turn.inverted() @ shoe - bone_specs["CTRL_foot.R"][0])
-                orient_world("CTRL_foot.R", turn.inverted() @ Quaternion((1, 0, 0), .72))
-                knee = Vector((-.36, -.30, -.22))
             offset("CTRL_knee." + side, knee - bone_specs["CTRL_knee." + side][0])
         return
     nose = name == "nosegrab"

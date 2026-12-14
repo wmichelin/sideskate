@@ -351,8 +351,8 @@ func apply_pose(pose: LogicalPose) -> void:
 			# fit between the flick and catch, while both shoes are clear.
 			var local_tilt := Skateboard.marker_rotation(_skater_skeleton, _board_pose_bone)
 			local_tilt = _skater_animator.board_rotation(local_tilt)
-			# The impossible wraps the deck around the rear toe. The marker is
-			# at the rig origin for every other trick.
+			# Follow the deck offset through the impossible wrap and the
+			# forward kick of the Benihana, including blends back to riding.
 			var center := _skater_skeleton.get_bone_global_pose(_board_pose_bone).origin * skater_uniform
 			if _stance != null:
 				local_tilt = SkaterStance.board(local_tilt)
