@@ -21,6 +21,7 @@ var depth_turn_yaw: float = 0.0
 var depth_roll := 0.0
 ## Signed deck pitch about the trailing axle in the surface frame.
 var manual_pitch := 0.0
+var manual_turn := 0.0
 ## Persistent presentation board yaw (local Y in lean frame). Independent of facing.
 var board_yaw: float = 0.0
 ## True when this snapshot cleared spin_yaw without unwinding (land rebase / bout reset).
@@ -64,6 +65,7 @@ func duplicate_pose() -> LogicalPose:
 	p.depth_roll = depth_roll
 	p.board_yaw = board_yaw
 	p.manual_pitch = manual_pitch
+	p.manual_turn = manual_turn
 	p.yaw_rebase = yaw_rebase
 	p.active_layer = active_layer
 	return p
@@ -103,7 +105,9 @@ static func lerp_poses(a: LogicalPose, b: LogicalPose, t: float) -> LogicalPose:
 		out.facing_h = b.facing_h if u >= 0.5 else a.facing_h
 		out.facing_yaw = lerp_angle(a.facing_yaw, b.facing_yaw, u)
 		out.board_yaw = lerp_angle(a.board_yaw, b.board_yaw, u)
-	out.manual_pitch = lerpf(a.manual_pitch, b.manual_pitch, u)
+	var axle_handoff := absf(a.manual_turn - b.manual_turn) > PI * 0.5
+	out.manual_turn = b.manual_turn if axle_handoff else lerp_angle(a.manual_turn, b.manual_turn, u)
+	out.manual_pitch = b.manual_pitch if axle_handoff else lerpf(a.manual_pitch, b.manual_pitch, u)
 	out.depth_turn_yaw = lerp_angle(a.depth_turn_yaw, b.depth_turn_yaw, u)
 	out.depth_roll = lerpf(a.depth_roll, b.depth_roll, u)
 	out.yaw_rebase = b.yaw_rebase

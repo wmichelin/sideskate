@@ -58,7 +58,7 @@ static func manual_combo(parts: Array) -> bool:
 	var trick := false
 	var linked := false
 	for part in parts:
-		if part == "Manual" and trick:
+		if part in ["Manual", "Nose Manual"] and trick:
 			linked = true
 		elif part in TrickRun.GRAB_NAMES or part in TrickRun.GRIND_NAMES or TrickRun.NAMES.find(part) in TrickRun.SWIPES:
 			if linked:

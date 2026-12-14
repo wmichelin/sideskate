@@ -115,7 +115,7 @@ func _suggest(sim: PlayerSim, open: int, delta: float) -> int:
 			or (x < 14 * sim.model.cell_w and state.facing == "l")
 			or (x > sim.model.width - 14 * sim.model.cell_w and state.facing == "r")):
 		return M.REVERT
-	if open & M.MANUAL and (sim.tricks.stance == TrickRun.Stance.MANUAL or "Manual" in sim.tricks.parts):
+	if open & M.MANUAL and (sim.tricks.stance == TrickRun.Stance.MANUAL or ("Manual" in sim.tricks.parts or "Nose Manual" in sim.tricks.parts)):
 		return M.MANUAL
 	if (state.is_grinding() or on_approach or sim.school.changed_grind) and open & (M.GRIND | M.CHANGE):
 		return M.GRIND if open & M.GRIND else M.CHANGE
@@ -223,7 +223,7 @@ func _instruction(id: int, sim: PlayerSim) -> String:
 				if touch:
 					return "Manual! Swipe down with your right thumb to flip out."
 				return "Manual! Aim the right stick, then release Cross." if pad else "Manual! Tap 2, then release Space to flip out."
-			if "Manual" in sim.tricks.parts:
+			if ("Manual" in sim.tricks.parts or "Nose Manual" in sim.tricks.parts):
 				return "Try another manual. Flip as you leave it, then land cleanly."
 			if sim.state.is_airborne():
 				return "Hold %s before landing on flat ground to manual." % jump

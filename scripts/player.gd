@@ -56,6 +56,7 @@ var last_surface: Dictionary = {}
 var _level: RampLevel
 var _sim: PlayerSim
 var keyboard_flips := KeyboardFlips.new()
+var _ground_turn := preload("res://scripts/ground_turn_input.gd").new()
 @onready var _touch := get_node_or_null("../TouchControls") as TouchControls
 var _pose_prev
 var _pose_curr
@@ -126,6 +127,7 @@ func _boot_sim() -> void:
 		depth.z_max = _level.z_max
 	_animation_pop_pending = false
 	keyboard_flips.selected = TrickRun.NONE
+	_ground_turn.reset()
 	_sim = PlayerSim.new()
 	_sync_tuning_to_sim()
 	if not _sim.setup_from_model(_level.model):
@@ -185,6 +187,15 @@ func _physics_process(_delta: float) -> void:
 		if direction != _transfer_direction:
 			_transfer_direction = 0.0
 		_transfer_shortcut = _transfer_shortcut and shortcut
+	var turn := 0
+	if _sim.state.is_grounded() and not _sim.state.falling:
+		turn = _ground_turn.sample(Vector2(stick_x, wish.y))
+		if _ground_turn.consuming():
+			stick_x = 0.0
+			wish.y = 0.0
+			_transfer_direction = 0.0
+	else:
+		_ground_turn.reset()
 	var crossing := _sim.directional_transfer(_transfer_direction)
 	if crossing:
 		stick_x = 0.0
@@ -212,10 +223,10 @@ func _physics_process(_delta: float) -> void:
 	var balancing := _sim.tricks.stance != TrickRun.Stance.RIDE
 	var key_grab := keyboard_flips.air_grab(airborne, balancing)
 	var grab := _touch.consume_grab() if _touch != null else TrickRun.NONE
-	var tweak := axis if ollie_down and (airborne or is_grinding()) else Vector2.ZERO
+	var tweak := axis if (airborne and (ollie_down or not _stick_launched)) or (ollie_down and is_grinding()) else Vector2.ZERO
 	if _touch != null and _touch.grind_tweak != Vector2.ZERO and ollie_down:
 		tweak = _touch.grind_tweak
-	if is_grinding() and ollie_down:
+	if (is_grinding() and ollie_down) or (airborne and key_grab != TrickRun.NONE):
 		for i in KeyboardFlips.GRABS.size():
 			if Input.is_action_pressed(KeyboardFlips.GRABS[i]):
 				tweak = Vector2(i - 1, -1).normalized()
@@ -250,7 +261,7 @@ func _physics_process(_delta: float) -> void:
 		_sim.begin_fall()
 	_sim.set_input(
 		wish, action_down, action_edge, ollie_down, ollie_released, rot_l, rot_r, false,
-		false, 0.0, swipe, tweak, grab,
+		false, 0.0, swipe, tweak, grab, turn,
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.
 	_sim.tick(SimTolerances.FIXED_DT)
@@ -527,6 +538,8 @@ func _capture_pose_snapshots() -> void:
 		_manual_lift = 0.0
 	elif _sim != null:
 		_update_manual_lift()
+	if _sim != null and _sim.tricks.turn == TrickRun.Turn.PIVOT:
+		next.manual_turn = spin_yaw
 	next.manual_pitch = signf(_manual_lift) * deg_to_rad(14.0) * smoothstep(0.0, 1.0, absf(_manual_lift))
 	next.yaw_rebase = yaw_rebase
 	_board_force_snap = false
@@ -543,11 +556,16 @@ func _update_manual_lift() -> void:
 	var st := _sim.state
 	var roll := -1.0 if facing_h == "r" else 1.0
 	var manual := _sim.tricks.stance == TrickRun.Stance.MANUAL
+	if manual and _sim.tricks.nose_manual:
+		roll = -roll
 	# Respect even a last-tick hold or release. Reverts lift after the ground pivot.
 	if st.is_grounded() and _pose_curr != null and _pose_curr.airborne:
 		_manual_lift = roll if manual else 0.0
 		return
 	if manual:
+		if _pose_curr != null and absf(_pose_curr.manual_turn) > PI * 0.95 and not st.spin_pending_rebase and not st.spin_settling:
+			_manual_lift = roll
+			return
 		_manual_lift = move_toward(_manual_lift, roll, SimTolerances.FIXED_DT / 0.15)
 		return
 	_manual_lift = move_toward(_manual_lift, 0.0, SimTolerances.FIXED_DT / 0.08)
@@ -558,6 +576,8 @@ func _update_manual_lift() -> void:
 	if is_finite(drop):
 		var reach := -st.velocity.z * 0.10
 		var direction := -signf(st.velocity.x) if absf(st.velocity.x) > SimTolerances.FACING_SPEED_EPS else roll
+		if _sim.nose_manual_input():
+			direction = -direction
 		_manual_lift = direction * maxf(0.0, 1.0 - drop / reach) * absf(cos(st.spin_yaw))
 
 

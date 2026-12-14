@@ -375,13 +375,20 @@ func apply_pose(pose: LogicalPose) -> void:
 			var rider := _skater if _skater != null else _body
 			rider.transform = bank * rider.transform
 		if pose.manual_pitch != 0.0 and not _skater_on_fall:
-			# Follow the trailing axle through a landing pivot, including switch.
+			# Carry the loaded axle through the full arc, including past 90 degrees.
 			var pivot := pose.board_yaw - roundf(pose.board_yaw / PI) * PI
+			if pose.manual_turn != 0.0:
+				pivot = pose.manual_turn
 			var turn := Basis(Vector3.UP, pose.depth_turn_yaw + pivot)
 			var pitch := turn * Basis(Vector3.BACK, pose.manual_pitch) * turn.inverse()
 			var axle := turn * Vector3(-signf(pose.manual_pitch) * board_size.x * Skateboard.AXLE_OFFSET,
 					board_clearance + board_size.y * 0.34, 0)
 			var lift := Transform3D(pitch, axle - pitch * axle)
+			if pose.manual_turn != 0.0:
+				# Sweep the free wheels around the rolling truck. Keep its
+				# lateral path straight without moving the simulated rider.
+				lift.origin += Basis(Vector3.UP, pose.depth_turn_yaw) * Vector3.BACK * (
+						-signf(pose.manual_pitch) * board_size.x * Skateboard.AXLE_OFFSET * sin(pivot))
 			_board.transform = lift * _board.transform
 			var rider := _skater if _skater != null else _body
 			rider.transform = lift * rider.transform

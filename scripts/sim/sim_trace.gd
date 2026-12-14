@@ -225,6 +225,10 @@ static func _replay_events(data: Dictionary, sim: PlayerSim, legacy_line: bool) 
 			return {"ok": false, "index": index, "error": "Invalid physics delta"}
 		# Older recordings predate right-stick grind selection.
 		var expected := sim.input_snapshot(not event.input.has("flip_direction"), not event.input.has("swipe_kind"))
+		if not event.input.has("turn_just"):
+			expected.erase("turn_just")
+		elif event.input.turn_just not in [-1, 0, 1]:
+			return {"ok": false, "index": index, "error": "Invalid ground turn"}
 		if not event.input.has("grind_tweak"):
 			expected.erase("grind_tweak")
 		if not event.input.has("grab_held"):

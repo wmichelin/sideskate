@@ -33,6 +33,13 @@ static func rows(mirrored := false) -> Array:
 		["Land sideways on rail", "Boardslide"],
 		["P / T / R2", "Hold before takeoff to transfer"],
 		["Esc / Options", "Pause / back"],
+		["Rolling turns", "Next page for manuals and pivots"],
+		["Nose manual", "Hold the right stick toward travel."],
+		["Keyboard nose manual", "Hold J riding left or L riding right in air."],
+		["Pivot in a manual", "Half-circle on the left stick or WASD."],
+		["Balance", "The same wheels stay down as you turn."],
+		["Flat revert", "Use the same arc rolling on four wheels."],
+		["Repeat", "Center the stick between half-turns."],
 		["Engine credits", "godotengine.org/license"],
 	]
 
@@ -55,5 +62,12 @@ static func touch_rows(mirrored := false) -> Array:
 		["Land sideways on rail", "Boardslide"],
 		["Transfer", "Hold toward the next pipe before takeoff."],
 		["Deck out", "Hold out with no pipe to cross to."],
+		["Rolling turns", "Next page for manuals and pivots"],
+		["Nose manual", "Drag right thumb toward travel in air."],
+		["Landing", "Keep holding until the nose touches."],
+		["Pivot in a manual", "Trace a half-circle with your left thumb."],
+		["Balance", "The same wheels stay down as you turn."],
+		["Flat revert", "Use the same arc rolling on four wheels."],
+		["Repeat", "Lift your left thumb between turns."],
 		["Engine credits", "godotengine.org/license"],
 	]

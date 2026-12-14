@@ -1447,6 +1447,26 @@ func _hold_tweak(touch: bool, axis: Vector2) -> void:
 		_axis(JOY_AXIS_RIGHT_Y, axis.y)
 
 
+func _ground_sweep(touch: bool, direction: int) -> void:
+	if touch:
+		_touch("Steering", true, 0)
+		await _ticks(1)
+	for step in 13:
+		var axis := Vector2.RIGHT.rotated(direction * step * PI / 12.0)
+		if touch:
+			_drag_to_button("Steering", 0, axis * 90)
+		else:
+			_axis(JOY_AXIS_LEFT_X, axis.x)
+			_axis(JOY_AXIS_LEFT_Y, axis.y)
+		await _ticks(1)
+	if touch:
+		_touch("Steering", false, 0)
+	else:
+		_axis(JOY_AXIS_LEFT_X, 0.0)
+		_axis(JOY_AXIS_LEFT_Y, 0.0)
+	await _ticks(1)
+
+
 func _grabs_story() -> void:
 	for sector in 8:
 		var kind: int = TrickRun.AIR_GRABS[sector]
@@ -1483,7 +1503,18 @@ func _grabs_story() -> void:
 		_check(label + ":contact", landed and not sim.state.falling and label in sim.tricks.parts
 				and sim.tricks.stance == (TrickRun.Stance.RIDE if release else TrickRun.Stance.MANUAL)
 				and "Revert" not in sim.tricks.parts, {"parts": sim.tricks.parts})
-		await _ticks(24)
+		var nose := not release and axis.x > 0.15
+		_check(label + ":truck", sim.tricks.nose_manual == nose, _snapshot())
+		if nose:
+			var rider := get_tree().current_scene.get_node("Player")
+			_check(label + ":nose_contact", rider._pose_curr.manual_pitch > deg_to_rad(13.0))
+			await _ground_sweep(touch, 1)
+			_check(label + ":pivot", sim.tricks.turn == TrickRun.Turn.PIVOT and sim.state.spin_settle_to < 0.0)
+			await _ticks(25)
+			_check(label + ":pivot_exit", not sim.tricks.nose_manual and rider._pose_curr.manual_pitch < deg_to_rad(-13.0)
+					and sim.tricks.parts.count("Pivot to Manual") == 1, _snapshot())
+		else:
+			await _ticks(24)
 		if not release:
 			_check(label + ":coast", sim.tricks.stance == TrickRun.Stance.MANUAL and sim.state.is_grounded())
 		if touch:
@@ -1493,6 +1524,12 @@ func _grabs_story() -> void:
 		await _ticks(12)
 		if touch:
 			_check("grab:manual_lift_no_swipe", sim.tricks.active == TrickRun.Kind.OLLIE, _snapshot())
+		if nose:
+			await _until(func(): return sim.state.is_grounded(), 80)
+			await _ground_sweep(touch, -1)
+			_check(label + ":flat_revert", sim.tricks.turn == TrickRun.Turn.FLAT_REVERT and sim.state.spin_settle_to > 0.0)
+			await _ticks(26)
+			_check(label + ":flat_exit", sim.tricks.turn == TrickRun.Turn.NONE and sim.tricks.stance == TrickRun.Stance.RIDE)
 
 
 func _grinds_story() -> void:

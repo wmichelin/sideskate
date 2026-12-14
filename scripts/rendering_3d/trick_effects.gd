@@ -66,7 +66,7 @@ func _process(delta: float) -> void:
 		return
 	var run := sim.tricks
 	var flick := run.active not in [TrickRun.NONE, TrickRun.Kind.OLLIE] and run.progress < TrickRun.CATCH
-	var revert := run.stance == TrickRun.Stance.REVERT
+	var revert := run.is_reverting()
 	if not flick and not revert and _poses.is_empty() and _remaining <= 0.0 \
 			and _sparks.is_empty() and _grind_time <= 0.0 and _speed_direction == 0.0:
 		return

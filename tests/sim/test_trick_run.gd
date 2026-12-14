@@ -4,7 +4,7 @@ const FLAT := "res://tests/levels/runtime/flat.ssk"
 
 
 func cases() -> Array:
-	return ["grab_landings", "manual_chain", "manual_coast", "revert_manual", "revert_direction", "rail_combo", "rail_angles", "rail_tweaks", "transfer_bonus", "ramp_swipe", "swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
+	return ["turn_gestures", "manual_pivots", "flat_reverts", "grab_landings", "manual_chain", "manual_coast", "revert_manual", "revert_direction", "rail_combo", "rail_angles", "rail_tweaks", "transfer_bonus", "ramp_swipe", "swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
 		"pipe_kickflip", "pipe_fly_out", "pipe_ollie", "charged_pipe_flip", "pipe_no_flip", "pipe_transfer"]
 
 
@@ -402,6 +402,93 @@ func transfer_bonus() -> bool:
 		plan.progress = 1.0
 		sim.tricks.observe(sim.state, false, 0.0, false, 0.0, plan)
 		if sim.tricks.score != (200 if vz < 0 else 250):
+			return false
+	return true
+
+
+func turn_gestures() -> bool:
+	var input := preload("res://scripts/ground_turn_input.gd").new()
+	for direction in [-1, 1]:
+		var triggers := 0
+		for step in 25:
+			var turn := input.sample(Vector2.RIGHT.rotated(direction * step * TAU / 24.0))
+			if turn != 0:
+				if turn != direction:
+					return false
+				triggers += 1
+		if triggers != 1:
+			return false
+		input.sample(Vector2.ZERO)
+	for axis in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN, Vector2.ZERO]:
+		if input.sample(axis) != 0:
+			return false
+	for step in 61:
+		if input.sample(Vector2.RIGHT.rotated(step * PI / 60.0)) != 0:
+			return false
+	return true
+
+
+func manual_pivots() -> bool:
+	for side: float in [-1.0, 1.0]:
+		var sim := _session()
+		sim.state.tangent_velocity.x = 215.0 * side
+		_jump(sim)
+		for tick in 90:
+			sim.set_input(Vector2.ZERO, false, false, true, false, false, false,
+					false, false, 0.0, TrickRun.NONE, Vector2(side, -1).normalized())
+			sim.tick()
+			if sim.state.is_grounded():
+				break
+		if not sim.tricks.nose_manual or sim.tricks.parts != ["Ollie", "Nose Manual"]:
+			return false
+		if not sim.start_recording():
+			return false
+		for direction in [1, -1]:
+			sim.set_input(Vector2.ZERO, false, false, true)
+			sim.turn_just = direction
+			sim.tick()
+			if sim.tricks.turn != TrickRun.Turn.PIVOT or not is_equal_approx(sim.state.spin_settle_to, PI * direction):
+				return false
+			var copy := _session()
+			if not copy.restore_snapshot(sim.gameplay_snapshot()):
+				return false
+			for tick in 28:
+				sim.tick()
+				copy.tick()
+			if sim.tricks.nose_manual != (direction < 0) or copy.gameplay_hash() != sim.gameplay_hash() \
+					or sim.tricks.stance != TrickRun.Stance.MANUAL or sim.tricks.score != 0:
+				return false
+		if sim.tricks.parts != ["Ollie", "Nose Manual", "Pivot to Manual", "Pivot to Nose Manual"]:
+			return false
+		if not SimTrace.replay(sim.stop_recording(), _session()).ok:
+			return false
+		sim.set_input(Vector2.ZERO, false, false)
+		sim.tick()
+		if sim.tricks.nose_manual or sim.tricks.award == 0:
+			return false
+	return SchoolMissions.manual_combo(["Kickflip", "Nose Manual", "Pivot to Manual", "Indy"])
+
+
+func flat_reverts() -> bool:
+	for direction in [1, -1]:
+		var sim := _session()
+		sim.turn_just = direction
+		sim.tick()
+		if sim.state.spin_settling:
+			return false
+		sim.state.tangent_velocity.x = 180.0
+		sim.turn_just = direction
+		sim.tick()
+		if not sim.tricks.is_reverting() or not is_equal_approx(sim.state.spin_settle_to, direction * PI):
+			return false
+		var awards := 0
+		for tick in 36:
+			sim.tick()
+			if sim.tricks.award > 0:
+				awards += 1
+			if not sim.state.is_grounded() or sim.tricks.stance != TrickRun.Stance.RIDE:
+				return false
+		if awards != 1 or sim.tricks.score != 100 or sim.tricks.is_reverting() or sim.state.tangent_velocity.x != 180.0:
 			return false
 	return true
 

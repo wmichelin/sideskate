@@ -43,7 +43,7 @@ func observe_tick(state: SimState, popped: bool) -> void:
 		_impact.stop()
 		return
 	var sim: PlayerSim = $"../Player".get_sim()
-	var reverting := sim != null and sim.tricks.stance == TrickRun.Stance.REVERT
+	var reverting := sim != null and sim.tricks.is_reverting()
 	if not reverting and _scuff.playing:
 		_scuff.stop()
 	if state.falling and not _was_falling:
@@ -53,9 +53,9 @@ func observe_tick(state: SimState, popped: bool) -> void:
 	elif _was_airborne and state.is_grounded() and not state.falling:
 		var force := smoothstep(730.0, 1100.0, -_vertical_speed)
 		_play_impact(landing, -4.0 + force * 2.5, 1.0 - force * 0.23)
-		if reverting:
-			_scuff.pitch_scale = lerpf(0.94, 1.06, smoothstep(0.0, SimTolerances.DEFAULT_MAX_SPEED, state.tangent_velocity.length()))
-			_scuff.play()
+	if reverting and state.spin_settle_elapsed == 0.0:
+		_scuff.pitch_scale = lerpf(0.94, 1.06, smoothstep(0.0, SimTolerances.DEFAULT_MAX_SPEED, state.tangent_velocity.length()))
+		_scuff.play()
 	_vertical_speed = state.velocity.z
 	if sim != null:
 		_flip_sound(sim.tricks)

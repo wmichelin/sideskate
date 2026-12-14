@@ -53,6 +53,7 @@ var flip_direction := 0.0
 var swipe_kind := TrickRun.NONE
 var grind_tweak := Vector2.ZERO
 var grab_held := TrickRun.NONE
+var turn_just := 0
 var school: SchoolMissions
 var rail_line: RailLine
 ## Presentation latch: set when an ollie impulse actually fires; consume via player.
@@ -126,6 +127,7 @@ func _finish_setup() -> bool:
 	swipe_kind = TrickRun.NONE
 	grind_tweak = Vector2.ZERO
 	grab_held = TrickRun.NONE
+	turn_just = 0
 	state = ground.spawn_state()
 	_seed_checkpoint_from_state()
 	ollie_available = state != null and state.is_grounded()
@@ -152,6 +154,7 @@ func set_input(
 	swipe: int = TrickRun.NONE,
 	tweak := Vector2.ZERO,
 	grab: int = TrickRun.NONE,
+	turn_direction := 0,
 ) -> void:
 	last_wish = wish
 	action_held = action_down
@@ -164,6 +167,7 @@ func set_input(
 	swipe_kind = swipe
 	grind_tweak = tweak
 	grab_held = grab
+	turn_just = signi(turn_direction)
 	flip_just = flip_edge
 	flip_direction = (wish.y if is_nan(flip_axis) else flip_axis) if flip_edge else 0.0
 	if not action_held:
@@ -203,6 +207,7 @@ func _begin_fall() -> void:
 	grind_held = false
 	grind_tweak = Vector2.ZERO
 	grab_held = TrickRun.NONE
+	turn_just = 0
 	transfer_hold_eligible = 0.0
 	last_wish = Vector2.ZERO
 	state.falling = true
@@ -390,9 +395,20 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		if landing_stance == TrickRun.Stance.MANUAL and previous_roll * ground.roll_momentum_x(state) <= 0.0:
 			manual_stopped = true
 			landing_stance = TrickRun.Stance.RIDE
+	var start_turn := TrickRun.Turn.NONE
+	if turn_just != 0 and started_supported and state.is_grounded() and state.alive \
+			and not state.falling and not pivot_started and not ollie_just_released \
+			and _is_checkpoint_surface(previous_surface_id) and _is_checkpoint_surface(state.surface_id) \
+			and absf(ground.roll_momentum_x(state)) > SimTolerances.FACING_SPEED_EPS:
+		if landing_stance == TrickRun.Stance.MANUAL:
+			start_turn = TrickRun.Turn.PIVOT
+		elif tricks.stance == TrickRun.Stance.RIDE and not ollie_pressed:
+			start_turn = TrickRun.Turn.FLAT_REVERT
+		if start_turn != TrickRun.Turn.NONE:
+			state.begin_revert(turn_just * SimTolerances.SPIN_RATE)
 	var reverting := tricks.stance == TrickRun.Stance.REVERT
 	tricks.observe(state, pop_from_support, contact_yaw, flip_just, flip_direction, plan, swipe_kind, query,
-			previous_surface_id, rail_distance, landing_stance)
+			previous_surface_id, rail_distance, landing_stance, nose_manual_input(), start_turn)
 	if state.is_airborne() and not state.falling and state.alive:
 		tricks.hold_grab(grab_held)
 	if school != null:
@@ -405,6 +421,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 				reverting and tricks.stance == TrickRun.Stance.MANUAL)
 	if goals != null:
 		goals.observe(model, state, tricks, previous_x, started_supported and state.is_airborne(), held_landing)
+	turn_just = 0
 	flip_just = false
 	flip_direction = 0.0
 	swipe_kind = TrickRun.NONE
@@ -663,6 +680,12 @@ func _apply_lava_kill() -> void:
 	state.clear_hang()
 	state.clear_fall()
 	state.alive = false
+
+
+## The physical stick follows travel, independent of trick mirroring.
+func nose_manual_input() -> bool:
+	var speed := ground.roll_momentum_x(state) if state.is_grounded() else state.velocity.x
+	return absf(speed) > SimTolerances.FACING_SPEED_EPS and grind_tweak.x * signf(speed) > 0.15
 
 
 ## Visual lead-in only. Actual contact still decides between rail, revert and manual.
@@ -1044,6 +1067,7 @@ const INPUT_FIELDS := [
 	"swipe_kind",
 	"grind_tweak",
 	"grab_held",
+	"turn_just",
 ]
 
 
@@ -1095,7 +1119,7 @@ func restore_input(data: Dictionary) -> void:
 		data.ollie_pressed, data.ollie_just_released,
 		data.rotate_left, data.rotate_right, data.grind_held, data.flip_just,
 		data.get("flip_direction", data.last_wish.y), data.get("swipe_kind", TrickRun.NONE),
-		data.get("grind_tweak", Vector2.ZERO), data.get("grab_held", TrickRun.NONE),
+		data.get("grind_tweak", Vector2.ZERO), data.get("grab_held", TrickRun.NONE), data.get("turn_just", 0),
 	)
 
 
@@ -1166,6 +1190,8 @@ static func snapshot_hash(snapshot: Dictionary) -> String:
 		identity.state.erase("spin_settle_speed")
 	if identity.state.get("grind_kind") == SimState.Grind.FIFTY_FIFTY:
 		identity.state.erase("grind_kind")
+	if identity.input.get("turn_just", 0) == 0:
+		identity.input.erase("turn_just")
 	if identity.input.get("grab_held") == TrickRun.NONE:
 		identity.input.erase("grab_held")
 	if identity.input.get("grind_tweak") == Vector2.ZERO:
@@ -1222,6 +1248,8 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		expected.input.erase("flip_direction")
 	if checked.get("input") is Dictionary:
 		checked.input.get_or_add("grind_tweak", Vector2.ZERO)
+		if checked.input.get_or_add("turn_just", 0) not in [-1, 0, 1]:
+			return false
 		checked.input.get_or_add("grab_held", TrickRun.NONE)
 		if checked.input.grab_held != TrickRun.NONE and checked.input.grab_held not in TrickRun.Grab.values():
 			return false

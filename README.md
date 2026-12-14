@@ -26,6 +26,8 @@ Choose a hairstyle and a hat independently. Regular puts your left foot forward 
 | P / T / R2 | Hold before takeoff for a spine (rising) or acid drop (falling) |
 | Q / L1 · E / R1 | Air spin CCW / CW |
 | Hold Space / Cross (×) through landing | Coast in a manual. Transitions add a revert. Release to pop again before the board slows to a stop. |
+| Hold right stick or right drag toward travel in the air | Land a nose manual. Use J when moving left or L when moving right on keyboard. |
+| Quick half-circle on left stick, left touch area or WASD | Pivot a manual into a nose manual or back. On four wheels, revert on flat ground. Center between turns. |
 | Hold Space / Cross (×) in the air | Catch a rail. Release to ollie off or keep holding to ride to the end. |
 | Esc / Options | Pause (Return to Main Menu from pause) |
 | Y | Fall |

@@ -3,6 +3,7 @@ extends RefCounted
 ## Flip timing and scoring never change the trajectory or contact solver.
 
 enum Stance { RIDE, REVERT, MANUAL }
+enum Turn { NONE, PIVOT, FLAT_REVERT }
 # Preserve the IDs used by earlier saves and recordings.
 enum Grab { MELON, NOSEGRAB, INDY, SHIFTY_MUTE, ONE_FOOT_TAIL, TAILGRAB, CROSSBONE, METHOD, BENIHANA }
 const GRAB_NAMES := ["Melon", "Nosegrab", "Indy", "Shifty mute", "One-foot tailgrab",
@@ -37,14 +38,16 @@ const SPINE_POINTS := 250
 const ACID_POINTS := 200
 const COMBO_DEFAULTS := {
 	"parts": [], "base": 0, "rails": [], "grind_distance": 0.0,
-	"transfer_x": [], "best_combo": 0, "stance": Stance.RIDE,
+	"transfer_x": [], "best_combo": 0, "stance": Stance.RIDE, "nose_manual": false, "turn": Turn.NONE,
 	"grab": NONE, "last_grab": NONE, "grab_ticks": 0, "pending_grab": NONE, "grab_remaining": 0,
 }
 const FIELDS := ["active", "launch_speed", "flip_speed", "progress", "score",
-	"landed", "half_turns", "award", "too_late", "chain", "queued"] + ["parts", "base", "rails", "grind_distance", "transfer_x", "best_combo", "stance",
+	"landed", "half_turns", "award", "too_late", "chain", "queued"] + ["parts", "base", "rails", "grind_distance", "transfer_x", "best_combo", "stance", "nose_manual", "turn",
 	"grab", "last_grab", "grab_ticks", "pending_grab", "grab_remaining"]
 
 var stance := Stance.RIDE
+var nose_manual := false
+var turn := Turn.NONE
 var active := NONE
 var launch_speed := 0.0
 var flip_speed := 0.0
@@ -81,7 +84,17 @@ func _clear_combo() -> void:
 	transfer_x.clear()
 
 
+func is_reverting() -> bool:
+	return stance == Stance.REVERT or turn == Turn.FLAT_REVERT
+
+
+func manual_name() -> String:
+	return "Nose Manual" if nose_manual else "Manual"
+
+
 func cancel() -> void:
+	nose_manual = false
+	turn = Turn.NONE
 	stance = Stance.RIDE
 	_clear_combo()
 	_reset_air()
@@ -136,7 +149,8 @@ func _reset_air() -> void:
 
 func observe(state: SimState, popped: bool, contact_yaw: float, flip: bool, flip_direction: float,
 		plan: ManeuverPlan = null, swipe := NONE, query: SurfaceQuery = null,
-		rail_id := "", distance := 0.0, landing_stance := Stance.RIDE) -> void:
+		rail_id := "", distance := 0.0, landing_stance := Stance.RIDE,
+		land_on_nose := false, start_turn := Turn.NONE) -> void:
 	if award > 0:
 		_clear_combo()
 	award = 0
@@ -164,13 +178,36 @@ func observe(state: SimState, popped: bool, contact_yaw: float, flip: bool, flip
 		transfer_x.append(plan.land_x)
 	var previous := stance
 	stance = landing_stance
+	if stance == Stance.RIDE:
+		nose_manual = false
+	elif previous == Stance.RIDE:
+		nose_manual = land_on_nose
+	if start_turn != Turn.NONE:
+		turn = start_turn
+	if turn != Turn.NONE:
+		if not state.is_grounded() or (turn == Turn.PIVOT and stance != Stance.MANUAL):
+			turn = Turn.NONE
+		elif state.spin_settling or state.spin_pending_rebase:
+			return
+		else:
+			# Credit one completed half-turn. The axle stays planted through
+			# the rebase, so the new balance is relative to the other end.
+			if turn == Turn.PIVOT:
+				nose_manual = not nose_manual
+				parts.append("Pivot to " + manual_name())
+			else:
+				parts.append("Revert")
+				base += 100
+				# The grounded half-turn is already counted by Revert.
+				contact_yaw = 0.0
+			turn = Turn.NONE
 	if stance != Stance.RIDE:
 		if previous == Stance.RIDE:
 			_land(state, contact_yaw)
-			parts.append("Revert" if stance == Stance.REVERT else "Manual")
+			parts.append("Revert" if stance == Stance.REVERT else manual_name())
 		elif stance == Stance.REVERT and not state.spin_settling:
 			stance = Stance.MANUAL
-			parts.append("Manual")
+			parts.append(manual_name())
 		return
 	if not state.is_airborne():
 		if launch_speed > 0.0 or last_grab != NONE or (state.is_grounded() and not parts.is_empty()):
@@ -322,7 +359,7 @@ func restore(data: Dictionary) -> bool:
 		return false
 	if data.grab_ticks < 0 or data.grab not in [NONE, data.last_grab] or (data.last_grab != NONE and data.last_grab not in Grab.values()):
 		return false
-	if data.stance not in Stance.values():
+	if data.stance not in Stance.values() or data.turn not in Turn.values():
 		return false
 	for item in data.parts + data.rails:
 		if not item is String:
