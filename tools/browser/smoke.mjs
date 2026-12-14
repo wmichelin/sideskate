@@ -269,18 +269,28 @@ async function finishSchool(page) {
   await page.keyboard.down('a');
   await holdFor(page, 810, 7);
   await page.keyboard.up('a');
+  await page.keyboard.down('w');
+  await holdFor(page, 700, 7);
+  await page.keyboard.up('w');
+
+  // Coasting has no friction. Re-enter through Play so screenshot latency
+  // cannot carry the two jumps onto a quarter pipe. This also checks that
+  // the rolling and lane missions persist across menu transitions.
+  await quitLevel(page, 'first_line');
+  await press(page, 'Enter', 450);
+  await press(page, 'Enter', 1000);
+  await waitForPark(page);
   for (const flip of [false, true]) {
     await page.keyboard.down('Space');
     await holdFor(page, 380, 4);
-    if (flip) await press(page, '1', 80);
+    if (flip) {
+      await page.keyboard.down('1');
+      await holdFor(page, 80, 2);
+      await page.keyboard.up('1');
+    }
     await page.keyboard.up('Space');
     await holdFor(page, 1200, 11);
   }
-  await page.keyboard.down('d');
-  await page.keyboard.down('w');
-  await holdFor(page, 610, 6);
-  await page.keyboard.up('w');
-  await page.keyboard.up('d');
 }
 
 async function desktopSmoke() {
@@ -311,7 +321,7 @@ async function desktopSmoke() {
     check(level + ':keyboard_starts_level', menuTitle(spawn) < MENU_WORDMARK_FRACTION && difference(originalMenu, spawn) > 0.08, { title_light_fraction: menuTitle(spawn) });
     const region = [0.15, 0.20, 0.85, 0.85];
     await page.keyboard.down('d');
-    await holdFor(page, 350, 5);
+    await holdFor(page, 460, 5);
     await page.keyboard.up('d');
     const moved = await snapshot(page, level + '-movement');
     const movedDifference = difference(spawn, moved, region);
@@ -501,13 +511,13 @@ async function touchSmoke() {
   check('touch:pause_frame_stable', difference(paused, await snapshot(page)) < 0.001);
   const controls = await touchPoint(page, 640, 447);
   await page.touchscreen.tap(controls.x, controls.y);
-  await holdFor(page, 350, 5);
+  await holdFor(page, 460, 5);
   const guide = await snapshot(page, 'touch-controls-guide');
   const headings = pixelsIn(guide, [0.07, 0.22, 0.31, 0.74], accent);
   check('touch:gesture_guide_visible', headings > 0.008, { headings });
   const back = await touchPoint(page, 445, 548);
   await page.touchscreen.tap(back.x, back.y);
-  await holdFor(page, 350, 5);
+  await holdFor(page, 460, 5);
   check('touch:guide_back_to_pause', difference(paused, await snapshot(page), [0.1, 0.02, 0.9, 0.22]) < 0.005);
   const quit = await touchPoint(page, 640, 556);
   await page.touchscreen.tap(quit.x, quit.y);
@@ -516,9 +526,9 @@ async function touchSmoke() {
   await snapshot(page, 'touch-returned-menu');
   await enter();
   await waitForPark(page);
-  // Use the same Sunset Run runway as the desktop deck-to-edge measurement.
+  // Use the same Sunset Run runway as the desktop fence measurement.
   await page.keyboard.down('d');
-  await holdFor(page, 350, 5);
+  await holdFor(page, 460, 5);
   await page.keyboard.up('d');
   await finishSchool(page);
   await quitLevel(page, 'first_line');
