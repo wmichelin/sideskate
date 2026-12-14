@@ -4,7 +4,7 @@ const FLAT := "res://tests/levels/runtime/flat.ssk"
 
 
 func cases() -> Array:
-	return ["turn_gestures", "manual_pivots", "flat_reverts", "grab_landings", "manual_chain", "manual_coast", "revert_manual", "revert_direction", "rail_combo", "rail_angles", "rail_tweaks", "transfer_bonus", "ramp_swipe", "swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
+	return ["turn_gestures", "manual_pivots", "flat_reverts", "charged_flat_reverts", "grab_landings", "manual_chain", "manual_coast", "revert_manual", "revert_direction", "rail_combo", "rail_angles", "rail_tweaks", "transfer_bonus", "ramp_swipe", "swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
 		"pipe_kickflip", "pipe_fly_out", "pipe_ollie", "charged_pipe_flip", "pipe_no_flip", "pipe_transfer"]
 
 
@@ -489,6 +489,32 @@ func flat_reverts() -> bool:
 			if not sim.state.is_grounded() or sim.tricks.stance != TrickRun.Stance.RIDE:
 				return false
 		if awards != 1 or sim.tricks.score != 100 or sim.tricks.is_reverting() or sim.state.tangent_velocity.x != 180.0:
+			return false
+	return true
+
+
+func charged_flat_reverts() -> bool:
+	for direction in [-1, 1]:
+		var sim := _session()
+		sim.state.tangent_velocity.x = 180.0 * direction
+		sim.set_input(Vector2.ZERO, false, false, true)
+		# Sweep both during the windup and once fully crouched.
+		for tick in (4 if direction < 0 else 20):
+			sim.tick()
+		sim.turn_just = direction
+		sim.tick()
+		if sim.tricks.turn != TrickRun.Turn.FLAT_REVERT or not is_equal_approx(sim.state.spin_settle_to, direction * PI):
+			return false
+		for tick in 28:
+			var charge := sim.ollie_charge
+			sim.tick()
+			if not sim.state.is_grounded() or sim.ollie_charge < charge or sim.tricks.stance != TrickRun.Stance.RIDE:
+				return false
+		if sim.tricks.score != 100 or sim.tricks.is_reverting() or sim.ollie_charge != 1.0:
+			return false
+		sim.set_input(Vector2.ZERO, false, false, false, true)
+		sim.tick()
+		if not sim.state.is_airborne() or not sim.ollie_just_popped or sim.ollie_charge != 0.0:
 			return false
 	return true
 

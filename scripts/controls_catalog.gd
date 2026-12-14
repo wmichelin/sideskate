@@ -38,7 +38,7 @@ static func rows(mirrored := false) -> Array:
 		["Keyboard nose manual", "Hold J riding left or L riding right in air."],
 		["Pivot in a manual", "Half-circle on the left stick or WASD."],
 		["Balance", "The same wheels stay down as you turn."],
-		["Flat revert", "Use the same arc rolling on four wheels."],
+		["Flat revert", "Same arc on four wheels, even crouched."],
 		["Repeat", "Center the stick between half-turns."],
 		["Engine credits", "godotengine.org/license"],
 	]
@@ -67,7 +67,7 @@ static func touch_rows(mirrored := false) -> Array:
 		["Landing", "Keep holding until the nose touches."],
 		["Pivot in a manual", "Trace a half-circle with your left thumb."],
 		["Balance", "The same wheels stay down as you turn."],
-		["Flat revert", "Use the same arc rolling on four wheels."],
+		["Flat revert", "Same arc on four wheels, even crouched."],
 		["Repeat", "Lift your left thumb between turns."],
 		["Engine credits", "godotengine.org/license"],
 	]

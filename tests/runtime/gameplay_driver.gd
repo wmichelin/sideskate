@@ -405,6 +405,9 @@ func _story(story: String) -> void:
 			await _manual_story()
 		"reverts":
 			await _revert_story()
+			for touch in [false, true]:
+				await _charged_revert_story(touch)
+			PlatformCaps.clear_overrides()
 		"spin-landing":
 			await _spin_landing_story()
 		"tutorial", "practice":
@@ -788,6 +791,31 @@ func _revert_story() -> void:
 				and sim.tricks.stance == TrickRun.Stance.MANUAL, {"backwards": backwards, "turn": total})
 		await _capture(label)
 		_key(KEY_SPACE, false)
+
+
+func _charged_revert_story(touch: bool) -> void:
+	PlatformCaps.mobile_os_override = touch
+	if not await _load_level(FIXTURES + "flat.ssk"):
+		return
+	var sim := _sim()
+	var label := "charged_revert_touch" if touch else "charged_revert_pad"
+	if touch:
+		_touch("TrickButton", true, 1)
+	else:
+		_pad(JOY_BUTTON_A, true)
+	await _ticks(22)
+	await _ground_sweep(touch, 1 if touch else -1)
+	_check(label + ":turn", sim.tricks.turn == TrickRun.Turn.FLAT_REVERT and sim.state.is_grounded(), _snapshot())
+	_skater_pose(label, SkaterAnimationController.CHARGE_HOLD)
+	await _ticks(26)
+	_check(label + ":held", sim.tricks.score == 100 and sim.ollie_charge == 1.0
+			and sim.tricks.stance == TrickRun.Stance.RIDE and sim.state.is_grounded(), _snapshot())
+	if touch:
+		_touch("TrickButton", false, 1)
+	else:
+		_pad(JOY_BUTTON_A, false)
+	await _ticks(3)
+	_check(label + ":pop", sim.state.is_airborne() and sim.tricks.active == TrickRun.Kind.OLLIE, _snapshot())
 
 
 func _arrow_spin_story() -> void:

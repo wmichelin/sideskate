@@ -402,7 +402,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 			and absf(ground.roll_momentum_x(state)) > SimTolerances.FACING_SPEED_EPS:
 		if landing_stance == TrickRun.Stance.MANUAL:
 			start_turn = TrickRun.Turn.PIVOT
-		elif tricks.stance == TrickRun.Stance.RIDE and not ollie_pressed:
+		elif tricks.stance == TrickRun.Stance.RIDE:
 			start_turn = TrickRun.Turn.FLAT_REVERT
 		if start_turn != TrickRun.Turn.NONE:
 			state.begin_revert(turn_just * SimTolerances.SPIN_RATE)
