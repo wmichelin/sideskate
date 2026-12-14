@@ -19,7 +19,7 @@ OUTPUT = check.ROOT / "build/ios"
 LOGS = check.ROOT / "artifacts/checks/ios"
 # Godot requires a team field even for a local project-only export.
 STREET_PREVIEW = os.environ.get("SLASHFM_STREET_PREVIEW") == "1"
-DISPLAY_NAME = "slashFM skateboarding" if STREET_PREVIEW else "SlashFM"
+DISPLAY_NAME = "slashFM skateboarding"
 UNSIGNED = "UNSIGNED00"
 BUNDLE_ID = "com.wmichelin.sideskate"
 
@@ -62,7 +62,7 @@ def prepare_project(team: str, bundle_id: str, build: str, simulator: bool) -> P
         info = stage / "SideSkate/SideSkate-Info.plist"
         metadata = plistlib.loads(info.read_bytes())
         metadata["CFBundleDisplayName"] = DISPLAY_NAME
-        metadata["CFBundleName"] = "SlashFM"
+        metadata["CFBundleName"] = "slashFM"
         for key in ("NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NSPhotoLibraryUsageDescription"):
             if metadata.get(key) == "":
                 del metadata[key]
@@ -83,7 +83,7 @@ def verify_app(app: Path, platform: str, bundle_id: str, build: str) -> None:
         if set(info.get(key, [])) != orientations:
             raise RuntimeError(f"Expected both landscape orientations in {key}")
     expected = {"CFBundleIdentifier": bundle_id, "CFBundleVersion": build,
-                "CFBundleDisplayName": DISPLAY_NAME, "CFBundleName": "SlashFM",
+                "CFBundleDisplayName": DISPLAY_NAME, "CFBundleName": "slashFM",
                 "DTPlatformName": platform, "UIDeviceFamily": [1, 2]}
     for key, value in expected.items():
         if info.get(key) != value:

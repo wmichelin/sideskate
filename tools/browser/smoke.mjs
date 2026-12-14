@@ -208,7 +208,7 @@ async function boot(context, label) {
       && document.querySelector('#phase')?.innerText.includes('Starting'));
     await page.locator('#status').waitFor({ state: 'detached' });
     check('desktop:download_to_startup', true);
-    check('desktop:game_title', await page.title() === 'SlashFM Arcade Skateboarding');
+    check('desktop:game_title', await page.title() === 'slashFM skateboarding');
   }
   await page.locator('#canvas').waitFor({ state: 'visible', timeout: 30000 });
   await menuReady(page, label + ':release_menu');

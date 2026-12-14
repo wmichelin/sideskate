@@ -6,49 +6,40 @@
   <title>$GODOT_PROJECT_NAME</title>
   $GODOT_HEAD_INCLUDE
   <style>
-    body { margin: 0; overflow: hidden; touch-action: none; background: #10172e; color: #fffaec; }
+    body { margin: 0; overflow: hidden; touch-action: none; background: #241d1c; color: #ffe7ca; }
     canvas { display: block; outline: none; }
     #status {
       position: fixed;
       inset: 0;
       display: grid;
       place-content: center;
-      background: #10172e;
+      background: #241d1c;
       font: bold 1rem system-ui, sans-serif;
     }
     h1 { margin: 0 0 1.4rem; width: min(80vw, 28rem); text-align: center; }
     h1 img { display: block; width: 100%; }
-    h1 span {
-      display: flex;
-      align-items: center;
-      gap: .8em;
-      margin-top: .35em;
-      font: italic 900 min(3.6vw, 1.25rem)/1.2 system-ui, sans-serif;
-      letter-spacing: .04em;
-    }
-    h1 span::before, h1 span::after { content: ""; flex: 1; height: .2em; background: #63ffcb; }
     #meter { width: min(80vw, 28rem); }
     progress:not([hidden]) {
       display: block;
       appearance: none;
       width: 100%;
       height: .75rem;
-      background: #384563;
+      background: #554540;
       border: 0;
-      accent-color: #63ffcb;
+      accent-color: #8fe4c3;
       transform: skew(-12deg);
     }
-    progress::-webkit-progress-bar { background: #384563; }
-    progress::-webkit-progress-value { background: #63ffcb; }
-    progress::-moz-progress-bar { background: #63ffcb; }
+    progress::-webkit-progress-bar { background: #554540; }
+    progress::-webkit-progress-value { background: #8fe4c3; }
+    progress::-moz-progress-bar { background: #8fe4c3; }
     #message { margin-top: .8rem; font-variant-numeric: tabular-nums; }
     #phase { white-space: pre-line; }
-    #percent { float: right; color: #63ffcb; }
+    #percent { float: right; color: #8fe4c3; }
     .starting #percent {
       width: .8em;
       height: .8em;
-      border: .18em solid #384563;
-      border-top-color: #63ffcb;
+      border: .18em solid #554540;
+      border-top-color: #8fe4c3;
       border-radius: 50%;
       animation: spin .8s linear infinite;
     }
@@ -59,13 +50,13 @@
 <body>
   <canvas id="canvas"></canvas>
   <div id="status">
-    <h1><img src="slashfm.svg" alt="SlashFM"><span>ARCADE SKATEBOARDING</span></h1>
+    <h1><img src="slashfm.svg" alt="slashFM skateboarding"></h1>
     <div id="meter">
       <progress id="status-progress" aria-label="Game download" max="100" value="0"></progress>
       <div id="message">
         <span id="percent" aria-hidden="true"></span><span id="phase" role="status">Loading…</span>
       </div>
-      <noscript>Enable JavaScript to play SlashFM.</noscript>
+      <noscript>Enable JavaScript to play slashFM skateboarding.</noscript>
     </div>
   </div>
   <script src="$GODOT_URL"></script>
@@ -78,7 +69,7 @@
 
     function showStarting() {
       bar.value = 100;
-      phase.textContent = 'Starting SlashFM…';
+      phase.textContent = 'Starting slashFM skateboarding…';
       percent.textContent = '';
       overlay.classList.add('starting');
     }
@@ -124,7 +115,7 @@
       console.error(error);
       bar.hidden = true;
       percent.remove();
-      phase.textContent = 'Unable to start SlashFM.\n' + (error.message || error);
+      phase.textContent = 'Unable to start slashFM skateboarding.\n' + (error.message || error);
     });
   </script>
 </body>

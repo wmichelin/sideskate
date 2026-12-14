@@ -71,7 +71,7 @@ func _android_preset(preset: ConfigFile, play: bool, code: int) -> void:
 	preset.set_value(section, "version/code", code)
 	preset.set_value(section, "version/name", "1.0.%d" % code)
 	preset.set_value(section, "package/unique_name", "com.wmichelin.sideskate" + ("" if play else ".direct"))
-	preset.set_value(section, "package/name", "SideSkate" if play else "SideSkate Direct")
+	preset.set_value(section, "package/name", "slashFM skateboarding")
 	# Sign after export so Godot and Gradle never need access to the credentials.
 	preset.set_value(section, "package/signed", false)
 	preset.set_value(section, "launcher_icons/main_192x192", "res://icon.svg")
