@@ -633,21 +633,19 @@ if STREET:
         for z, width in ((.094,.097),(.108,.111),(.137,.115),(.169,.098),(.188,.108),
                          (.21,.117),(.237,.101),(.267,.105),(.31,.114),(.38,.107),
                          (.45,.114),(.49,.116),(.521,.110),(.564,.122),(.62,.117),
-                         (.69,.119),(.75,.102),(.82,.098),(.90,.088)):
+                         (.69,.119),(.74,.114),(.78,.108),(.815,.104),
+                         (.85,.096),(.88,.085),(.905,.066)):
             weight = max(0, min(1, (z-.43)/.16))
+            weight = weight*weight*(3-2*weight)
             weights = {shin:1-weight, thigh:weight} if 0 < weight < 1 else {thigh if weight else shin:1}
-            if z > .69:
-                blend = min(1, (z-.69)/.095)
+            # Let the thigh carry the fabric up to the hip crease. Pinning
+            # it at mid-thigh shears the leg away from the seat in a tuck.
+            blend = max(0, min(1, (z-.75)/.15))
+            blend = blend*blend*(3-2*blend)
+            if blend > 0:
                 weights = {thigh: 1-blend, "pelvis": blend} if blend < 1 else pelvis
-            center = (sign*(.144-.049*z), -.033*math.sin(3.9*(z-.1)), z)
-            # Preserve the folds at the cuff while keeping daylight between
-            # the legs. The thigh meets the seat at its original width.
+            center = (sign*(.144-.049*z-.016*blend), -.033*math.sin(3.9*(z-.1)), z)
             width *= .797 + .16 * max(0, min(1, (z-.52)/.25))
-            # Tuck the top of the jeans into the seat below the narrower
-            # shirt hem. Keep the thigh width and the leg folds below it.
-            tuck = max(0, min(1, (z-.73)/.09))
-            center = (center[0]*(1-.20*tuck), center[1], z)
-            width *= 1-.21*tuck
             rows.append((center, width, width*1.08, weights))
         garment("Jeans", rows, M["pants"])
     rings("Nose bridge", [((0, -.128, 1.468), .020, .019, head),
@@ -971,7 +969,12 @@ def street_stance(depth, sway, pitch, swing, twist, shift, arms, slide):
     tuck = min(1, max(0, (depth - .115) / .30))
     open_chest = .31 - .26 * loaded + .19 * swing
     shift += .036 * (1 - tuck) - .013 * loaded
-    offset("pelvis", (shift - pitch*.08, .037 + depth*.37, -depth))
+    # Load through the ankles and hips, keeping some extension under the
+    # seat. Preserve the full rear-leg compression during the tail strike.
+    flex = max(0, min(1, (depth-.20)/.14))
+    landing = rig.animation_data.action.name in ("landing", "heavy_landing")
+    height = depth - (.025 if landing else .052)*flex*(1-min(1, pitch/.55))
+    offset("pelvis", (shift - pitch*.08, .037 + depth*.37, -height))
     rotate_world("pelvis", (0, 0, 1), twist + .085 * (1 - loaded))
     rotate_world("spine", (1, 0, 0), .19 + .58 * depth - .11 * abs(swing) - .092*tuck)
     orient_world("chest", Quaternion((0, 0, 1), open_chest)
@@ -985,7 +988,7 @@ def street_stance(depth, sway, pitch, swing, twist, shift, arms, slide):
         # Angle the front shoe towards the nose. The planted ankle remains
         # at its authored bolt position throughout the load, slide and catch.
         rotate_world("CTRL_foot." + side, (0, 0, 1), planted_yaw(depth, lead))
-        knee = Vector((.42 + slide if lead else -.372 - .062*tuck, -.62, .48))
+        knee = Vector((.42 + slide if lead else -.372 - .036*tuck, -.62, .48))
         offset("CTRL_knee." + side, knee - bone_specs["CTRL_knee." + side][0])
         shoulder = rig.pose.bones["upper_arm." + side].head.copy()
         # The lead arm opens first. Let the rear arm trail the shoulders,
@@ -1075,6 +1078,10 @@ def author_flip(heel=False, scoop=False):
             (42, .245, (.49, .37),   .32,  .390,  .014),
             (50, .22,  (.36, .26),   .22,  .245,  .013),
             (60, .20,  (.27, .18),   .15,  .015,  .010)):
+        if STREET:
+            # Stay low until the tail leaves the ground. At peak board
+            # pitch the rear ankle is furthest from its hip.
+            depth = {7: .362, 13: .299, 23: .242, 30: .236}.get(tick, depth)
         pose_ride(depth, swing=swing, twist=hip_turn, shift=shift, arm_lift=arms)
         insert_pose(1 + tick / 2)
 
@@ -1097,6 +1104,14 @@ def author_flip(heel=False, scoop=False):
             rz += .10 * weight
             fx -= .155 * weight
             fz += .09 * weight
+        if STREET:
+            # A compact scoop leaves space for the knees to unfold without
+            # forcing the heel through the thigh at the top of the flick.
+            fx -= (.028 if not scoop else 0) * weight
+            if scoop:
+                fz -= .070 * weight
+                rz -= .065 * weight
+                fx += .056 * weight
         nose = Quaternion((0, 1, 0), -math.radians(pitch))
         front_ankle = nose @ Vector((fx, fy, .13 + fz))
         rear_ankle = nose @ Vector((rx, ry, .13 + rz))
@@ -1213,22 +1228,35 @@ def pose_grab(name, breath):
     nose = name == "nosegrab"
     melon = name == "melon"
     pose_ride((.52 if nose else .584) + breath, twist=.12 if melon else -.07, shift=shift)
+    if STREET and name == "indy":
+        pitch = .25
     turn = Quaternion((0, 1, 0), -pitch) @ Quaternion((1, 0, 0), roll)
     orient_world("board_pose", turn)
+    if STREET:
+        if nose:
+            offset("pelvis", (.084, .197, -.454 - breath))
+        elif melon:
+            offset("pelvis", (-.032, .211, -.500 - breath))
     # Fold over the grabbing side while the other arm counterbalances.
     lean = -.48 if melon else (.69 if nose else 1.26)
     rotate_world("spine", (1, 0, 0), lean)
     orient_world("chest", Quaternion((0, 1, 0), .62 if nose else (.51 if melon else -.24))
                  @ Quaternion((1, 0, 0), .08))
     orient_world("head", Quaternion((1, 0, 0), -lean * .64) @ Quaternion((0, 0, 1), .80))
+    if STREET and melon:
+        orient_world("chest", Quaternion((0, 1, 0), .83) @ Quaternion((1, 0, 0), .08))
+        rotate_world("clavicle.L", (0, 1, 0), .86)
     if name == "indy":
         # Pull the toe edge to the trailing palm, still looking down the line.
         # Drop the rear shoulder instead of folding the head into the knees.
-        offset("pelvis", (shift, .075, -.535 - breath))
+        if STREET:
+            offset("pelvis", (-.022, .105, -.463 - breath))
+        else:
+            offset("pelvis", (shift, .075, -.535 - breath))
         turn = Quaternion((0, 0, 1), -.20) @ turn
         orient_world("board_pose", turn)
-        rotate_world("spine", (1, 0, 0), .62)
-        orient_world("chest", Quaternion((0, 1, 0), -.55) @ Quaternion((1, 0, 0), .18))
+        rotate_world("spine", (1, 0, 0), .83 if STREET else .62)
+        orient_world("chest", Quaternion((0, 1, 0), -.72 if STREET else -.55) @ Quaternion((1, 0, 0), .18))
         rotate_world("clavicle.R", (0, 1, 0), -.72)
         orient_world("head", Quaternion((1, 0, 0), -.60) @ Quaternion((0, 1, 0), .45)
                      @ Quaternion((0, 0, 1), 1.10))
@@ -1247,6 +1275,12 @@ def pose_grab(name, breath):
             target = rig.pose.bones["upper_arm." + side].head + Vector(extension)
         offset("CTRL_hand." + side, target - bone_specs["CTRL_hand." + side][0])
         knee = Vector((sign * .68, -.53, .56))
+        if STREET:
+            # Make room for the reaching arm on the grabbed edge and keep
+            # the other knee folded in the direction of the front shoe.
+            knee = Vector((sign * (.46 if side == lead else .39), -.62, .54))
+            if name == "indy":
+                knee = Vector((.40 if sign > 0 else -.47, -.56, .56))
         offset("CTRL_knee." + side, knee - bone_specs["CTRL_knee." + side][0])
 
 
@@ -1444,6 +1478,12 @@ for action in bpy.data.actions:
             for end, control in (("shin", "foot"), ("forearm", "hand")):
                 error = (rig.pose.bones[end + "." + side].tail - rig.pose.bones["CTRL_" + control + "." + side].head).length
                 check(f"{action.name}:{frame}:{end}.{side}:IK", error < .035, error=error)
+            if STREET and action.name in (*GRABS, "kickflip", "heelflip", "scoop_flip", "scoop_heel",
+                                           "ollie_charge", "ollie_pop", "airborne", "landing", "heavy_landing"):
+                hip, knee, ankle = (rig.pose.bones[bone + "." + side].head
+                                    for bone in ("thigh", "shin", "foot"))
+                angle = math.degrees((hip-knee).angle(ankle-knee))
+                check(f"{action.name}:{frame}:knee.{side}", 38 < angle < 160, degrees=angle)
         check(f"{action.name}:{frame}:finite", all(math.isfinite(x) for p in evaluated_positions() for x in p))
 
 # Measure the evaluated deform skeleton, not the authored IK control keys.
