@@ -29,6 +29,9 @@ and TestFlight group names when working with those systems.
   to `wmichelin/sideskater:html5` on itch.io and distribute the same revision
   through TestFlight to the existing SideSkate Internal and SideSkate Beta groups.
   Verify each destination and report any pending Apple review separately.
+- For TestFlight, follow [docs/ios.md](docs/ios.md). On CLI account discovery
+  failure, try the running Xcode Organizer's Custom upload and existing team
+  before asking for sign-in. Treat external tester web access separately.
 - Preserve unrelated user changes and keep generated builds, recordings and
   temporary verification artifacts out of commits.
 

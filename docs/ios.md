@@ -80,3 +80,56 @@ times out, check [build status](https://developer.apple.com/help/app-store-conne
 before retrying. After processing, complete any required export compliance
 questions and add the build to the intended [TestFlight group](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/).
 The script does not invite testers or submit an App Store release.
+
+### When the command line cannot see the signing account
+
+Xcode Organizer can still use an active Apple account when `xcodebuild` reports
+`Failed to Use Accounts` or Xcode preferences show an empty account list. We
+confirmed this on build 26. Check the team picker in the running Organizer
+before asking anyone to sign in again. Keep Xcode open. The web session in App
+Store Connect, the API key and the Xcode signing session have different access.
+
+1. Check Build Uploads and the delivery log first. A successful delivery,
+   processing build or completed upload means **resume distribution**. Never
+   upload it again. Resolve an ambiguous result with Apple before retrying.
+2. For a confirmed pre-upload failure, reuse the exact clean archive with
+   `commit.txt` and `Upload.plist`. Verify its SHA against remote main before
+   uploading. If main changed, build the new verified revision. In the local
+   publish-to-testflight skill, run the helper's `organizer SHA BUILD` mode for
+   the same revision. It opens a copy in the background and selects the app
+   and build. It can finish the specific packaging failure described below.
+3. In Organizer, use **Distribute App → Custom → App Store Connect → Upload**.
+   Select the existing development team. An unsigned archive can have a blank
+   team even while the correct account is available. Keep symbols enabled,
+   disable automatic build-number management and leave internal-only unchecked
+   for the normal two-group release. Choose automatic signing. If Organizer
+   reaches the upload confirmation, verify the exact version, team and remote
+   main again, then finish it there.
+4. If **Copy failed** appears after cloud signing, check this attempt's
+   `IDEDistributionPipeline.log`. Apple's rsync can launch an incompatible
+   Homebrew peer, which rejects `--extended-attributes` while copying Symbols.
+   Keep the sheet open until the signed files are recovered. Use only the
+   `XcodeDistPipeline.*` path from that exact failed Symbols copy. The parent
+   directory contains `Root/Payload` and `Symbols`. The normal CLI now uses
+   the system PATH for both rsync processes.
+5. If manual recovery is needed, run the commands below from the checkout.
+   The first packages and verifies locally. The second checks the release
+   commit against remote main and uses the existing API key with Apple's
+   `altool` to upload the already signed app. Only run the second after
+   confirming that Apple has no accepted delivery. Neither command needs a
+   new signing identity. The local key configuration contains the key ID and
+   issuer ID. Keep the private key in its existing App Store Connect location.
+
+```sh
+python3 tools/recover_testflight.py "$release_directory" "$pipeline_directory"
+python3 tools/recover_testflight.py "$release_directory" "$pipeline_directory" --upload
+```
+
+The recovery command verifies the distribution signature, signing team, bundle
+ID, version, build, executable UUID, game pack and symbols. Keep the delivery
+UUID. Verify processing, What to Test, and access for SideSkate Internal and
+SideSkate Beta separately. An API key can upload and assign internal testers
+while receiving HTTP 403 for external assignment. Use the authorized App Store
+Connect web session to add the existing external group and submit Beta App
+Review. A web sign-in prompt at this stage concerns the browser only. Keep the
+existing tester roster and public link unchanged.
