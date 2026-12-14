@@ -1,15 +1,14 @@
-"""Build SideSkate's original stylized humanoid with Blender 5.0+.
+"""Build the slashFM skateboarding character with Blender 5.0+.
 
 Run from the repository root:
   blender -b --factory-startup --python-exit-code 1 --python tools/art/build_skater.py
-The editable source and studio renders live in art/characters; only the GLB is
+The editable source and studio live in art/characters; only the GLB is
 imported by Godot. No runtime scene is changed by this asset build.
 """
 from __future__ import annotations
 
 import json
 import math
-import sys
 from pathlib import Path
 
 import bmesh
@@ -18,8 +17,7 @@ from mathutils import Quaternion, Vector
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "art/characters"
-STREET = "--street" in sys.argv
-EXPORT = ROOT / "assets" / ("street/street_skater.glb" if STREET else "characters/ssk_skater.glb")
+EXPORT = ROOT / "assets" / "street/street_skater.glb"
 SOURCE.mkdir(parents=True, exist_ok=True)
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
@@ -505,7 +503,7 @@ for side, s in (("L", 1), ("R", -1)):
 
     # Bring the entire arm chain in with the smaller Street chest, keeping
     # bone lengths, hand proportions and the authored contact targets.
-    inset = .035 if STREET else 0.0
+    inset = .035
     shoulder = Vector((s * (.219-inset), 0, 1.303))
     # In Blender +Y is heel-side. The elbow sits behind the shoulder–wrist
     # line so flexing brings the forearm toward the front of the body.
@@ -565,193 +563,192 @@ for side, s in (("L", 1), ("R", -1)):
     bone("CTRL_hand" + suffix, wrist, hand_end, "root", False)
     bone("CTRL_elbow" + suffix, elbow + Vector((0, .4, 0)), elbow + Vector((0, .4, .09)), "root", False)
 
-if STREET:
-    # Reuse the rig and its gameplay clips. Recut the silhouette in bind space.
-    for obj in list(parts):
-        if obj.name.startswith(("Hood", "Rolled neckline", "Cord tip", "Pouch", "Pocket",
-                                "Cargo pocket", "Chest print", "Back print", "Dropped shoulder",
-                                "Smile", "Eye", "Catchlight", "Brow", "Freckle", "Nose", "Hem tag",
-                                "Cargo leg", "Trouser seat", "Pullover", "Stud")):
-            parts.remove(obj)
-            bpy.data.objects.remove(obj, do_unlink=True)
-    # A dropped hem and low rise, with folds following the animated joints.
-    segments = 40
+# Reuse the rig and its gameplay clips. Recut the silhouette in bind space.
+for obj in list(parts):
+    if obj.name.startswith(("Hood", "Rolled neckline", "Cord tip", "Pouch", "Pocket",
+                            "Cargo pocket", "Chest print", "Back print", "Dropped shoulder",
+                            "Smile", "Eye", "Catchlight", "Brow", "Freckle", "Nose", "Hem tag",
+                            "Cargo leg", "Trouser seat", "Pullover", "Stud")):
+        parts.remove(obj)
+        bpy.data.objects.remove(obj, do_unlink=True)
+# A dropped hem and low rise, with folds following the animated joints.
+segments = 40
 
-    def garment(name, rows, mat, axis=None):
-        jeans = mat == M["pants"]
-        obj = rings(name, rows, mat, segments, axis)
-        mesh = obj.data
-        coords = mesh.uv_layers.new(name="UVMap")
-        for vertex in mesh.vertices:
-            row, col = divmod(vertex.index, segments)
-            angle = col * math.tau / segments
-            t = row / (len(rows) - 1)
-            radial = vertex.co - Vector(rows[row][0])
-            if jeans:
-                wave = math.sin(3 * angle + row * .93)
-                vertex.co.z += (.009 + .012 * (1 - t)) * wave
-                fold = .045*math.sin(6*angle+t) + .035*math.cos(11*angle-4*t)
-                fold += .055*math.cos(angle*3 + 1.5*row)*(1-t)
-            else:
-                fold = (.055*math.cos(7*angle+3*t) + .045*math.sin(12*angle-4*t))*(1-t)
-                if axis is None:
-                    vertex.co.z += (.019*math.cos(angle) + .011*math.sin(angle*4 + 5*t))*(1-t)
-            vertex.co += radial * fold
-        for poly in mesh.polygons:
-            poly.use_smooth = len(poly.vertices) == 4
-            wrap = any(i % segments == segments-1 for i in poly.vertices)
-            for loop in poly.loop_indices:
-                row, col = divmod(mesh.loops[loop].vertex_index, segments)
-                if wrap and col == 0:
-                    col = segments
-                coords.data[loop].uv = (.025 + .95 * col / segments, .02 + .96*row/(len(rows)-1))
-        return obj
+def garment(name, rows, mat, axis=None):
+    jeans = mat == M["pants"]
+    obj = rings(name, rows, mat, segments, axis)
+    mesh = obj.data
+    coords = mesh.uv_layers.new(name="UVMap")
+    for vertex in mesh.vertices:
+        row, col = divmod(vertex.index, segments)
+        angle = col * math.tau / segments
+        t = row / (len(rows) - 1)
+        radial = vertex.co - Vector(rows[row][0])
+        if jeans:
+            wave = math.sin(3 * angle + row * .93)
+            vertex.co.z += (.009 + .012 * (1 - t)) * wave
+            fold = .045*math.sin(6*angle+t) + .035*math.cos(11*angle-4*t)
+            fold += .055*math.cos(angle*3 + 1.5*row)*(1-t)
+        else:
+            fold = (.055*math.cos(7*angle+3*t) + .045*math.sin(12*angle-4*t))*(1-t)
+            if axis is None:
+                vertex.co.z += (.019*math.cos(angle) + .011*math.sin(angle*4 + 5*t))*(1-t)
+        vertex.co += radial * fold
+    for poly in mesh.polygons:
+        poly.use_smooth = len(poly.vertices) == 4
+        wrap = any(i % segments == segments-1 for i in poly.vertices)
+        for loop in poly.loop_indices:
+            row, col = divmod(mesh.loops[loop].vertex_index, segments)
+            if wrap and col == 0:
+                col = segments
+            coords.data[loop].uv = (.025 + .95 * col / segments, .02 + .96*row/(len(rows)-1))
+    return obj
 
-    tee = garment("Oversized tee", [
-        ((0, 0, .789), .210, .169, pelvis),
-        ((0, 0, .799), .211, .170, pelvis),
-        ((0, 0, .843), .208, .169, pelvis),
-        ((0, 0, .876), .199, .161, pelvis),
-        ((0, 0, .914), .194, .153, {"pelvis": .72, "spine": .28}),
-        ((0, 0, .959), .185, .145, {"pelvis": .4, "spine": .6}),
-        ((0, 0, .999), .190, .150, spine),
-        ((0, 0, 1.076), .183, .138, spine),
-        ((0, 0, 1.150), .201, .144, {"spine": .35, "chest": .65}),
-        ((0, 0, 1.240), .201, .136, chest),
-        ((0, 0, 1.297), .193, .119, chest),
-        ((0, 0, 1.339), .159, .094, chest),
-        ((0, 0, 1.365), .094, .081, chest),
-        ((0, 0, 1.370), .083, .076, chest),
-    ], M["jacket"])
-    garment("Waist", [((0, 0, .721), .086, .084, pelvis),
-                      ((0, 0, .753), .161, .111, pelvis),
-                      ((0, 0, .790), .194, .132, pelvis),
-                      ((0, 0, .864), .181, .104, pelvis)], M["pants"])
-    for side, sign in (("L", 1), ("R", -1)):
-        shin, thigh = "shin."+side, "thigh."+side
-        rows = []
-        for z, width in ((.094,.097),(.108,.111),(.137,.115),(.169,.098),(.188,.108),
-                         (.21,.117),(.237,.101),(.267,.105),(.31,.114),(.38,.107),
-                         (.45,.114),(.49,.116),(.521,.110),(.564,.122),(.62,.117),
-                         (.69,.119),(.74,.114),(.78,.108),(.815,.104),
-                         (.85,.096),(.88,.085),(.905,.066)):
-            weight = max(0, min(1, (z-.43)/.16))
-            weight = weight*weight*(3-2*weight)
-            weights = {shin:1-weight, thigh:weight} if 0 < weight < 1 else {thigh if weight else shin:1}
-            # Let the thigh carry the fabric up to the hip crease. Pinning
-            # it at mid-thigh shears the leg away from the seat in a tuck.
-            blend = max(0, min(1, (z-.75)/.15))
-            blend = blend*blend*(3-2*blend)
-            if blend > 0:
-                weights = {thigh: 1-blend, "pelvis": blend} if blend < 1 else pelvis
-            center = (sign*(.144-.049*z-.016*blend), -.033*math.sin(3.9*(z-.1)), z)
-            width *= .797 + .16 * max(0, min(1, (z-.52)/.25))
-            rows.append((center, width, width*1.08, weights))
-        garment("Jeans", rows, M["pants"])
-    rings("Nose bridge", [((0, -.128, 1.468), .020, .019, head),
-                          ((0, -.138, 1.484), .018, .020, head),
-                          ((0, -.117, 1.55), .010, .011, head)], M["skin"], 12)
-    for side, s in (("L", 1), ("R", -1)):
-        upper, lower, clavicle = (n + "." + side for n in ("upper_arm", "forearm", "clavicle"))
-        shoulder, elbow = bone_specs[upper][:2]
-        wrist = bone_specs[lower][1]
-        # Knit the sleeves directly into the tee. The top edge follows the
-        # clavicle while the underarm yields to the upper arm as it rises.
-        cloth = bmesh.new()
-        cloth.from_mesh(tee.data)
-        cloth.verts.ensure_lookup_table()
-        uv = cloth.loops.layers.uv.active
-        deform = cloth.verts.layers.deform.verify()
-        groups = {name: (tee.vertex_groups.get(name) or tee.vertex_groups.new(name=name)).index
-                  for name in ("chest", clavicle, upper, lower)}
+tee = garment("Oversized tee", [
+    ((0, 0, .789), .210, .169, pelvis),
+    ((0, 0, .799), .211, .170, pelvis),
+    ((0, 0, .843), .208, .169, pelvis),
+    ((0, 0, .876), .199, .161, pelvis),
+    ((0, 0, .914), .194, .153, {"pelvis": .72, "spine": .28}),
+    ((0, 0, .959), .185, .145, {"pelvis": .4, "spine": .6}),
+    ((0, 0, .999), .190, .150, spine),
+    ((0, 0, 1.076), .183, .138, spine),
+    ((0, 0, 1.150), .201, .144, {"spine": .35, "chest": .65}),
+    ((0, 0, 1.240), .201, .136, chest),
+    ((0, 0, 1.297), .193, .119, chest),
+    ((0, 0, 1.339), .159, .094, chest),
+    ((0, 0, 1.365), .094, .081, chest),
+    ((0, 0, 1.370), .083, .076, chest),
+], M["jacket"])
+garment("Waist", [((0, 0, .721), .086, .084, pelvis),
+                  ((0, 0, .753), .161, .111, pelvis),
+                  ((0, 0, .790), .194, .132, pelvis),
+                  ((0, 0, .864), .181, .104, pelvis)], M["pants"])
+for side, sign in (("L", 1), ("R", -1)):
+    shin, thigh = "shin."+side, "thigh."+side
+    rows = []
+    for z, width in ((.094,.097),(.108,.111),(.137,.115),(.169,.098),(.188,.108),
+                     (.21,.117),(.237,.101),(.267,.105),(.31,.114),(.38,.107),
+                     (.45,.114),(.49,.116),(.521,.110),(.564,.122),(.62,.117),
+                     (.69,.119),(.74,.114),(.78,.108),(.815,.104),
+                     (.85,.096),(.88,.085),(.905,.066)):
+        weight = max(0, min(1, (z-.43)/.16))
+        weight = weight*weight*(3-2*weight)
+        weights = {shin:1-weight, thigh:weight} if 0 < weight < 1 else {thigh if weight else shin:1}
+        # Let the thigh carry the fabric up to the hip crease. Pinning
+        # it at mid-thigh shears the leg away from the seat in a tuck.
+        blend = max(0, min(1, (z-.75)/.15))
+        blend = blend*blend*(3-2*blend)
+        if blend > 0:
+            weights = {thigh: 1-blend, "pelvis": blend} if blend < 1 else pelvis
+        center = (sign*(.144-.049*z-.016*blend), -.033*math.sin(3.9*(z-.1)), z)
+        width *= .797 + .16 * max(0, min(1, (z-.52)/.25))
+        rows.append((center, width, width*1.08, weights))
+    garment("Jeans", rows, M["pants"])
+rings("Nose bridge", [((0, -.128, 1.468), .020, .019, head),
+                      ((0, -.138, 1.484), .018, .020, head),
+                      ((0, -.117, 1.55), .010, .011, head)], M["skin"], 12)
+for side, s in (("L", 1), ("R", -1)):
+    upper, lower, clavicle = (n + "." + side for n in ("upper_arm", "forearm", "clavicle"))
+    shoulder, elbow = bone_specs[upper][:2]
+    wrist = bone_specs[lower][1]
+    # Knit the sleeves directly into the tee. The top edge follows the
+    # clavicle while the underarm yields to the upper arm as it rises.
+    cloth = bmesh.new()
+    cloth.from_mesh(tee.data)
+    cloth.verts.ensure_lookup_table()
+    uv = cloth.loops.layers.uv.active
+    deform = cloth.verts.layers.deform.verify()
+    groups = {name: (tee.vertex_groups.get(name) or tee.vertex_groups.new(name=name)).index
+              for name in ("chest", clavicle, upper, lower)}
 
-        def stitch(row, col):
-            return cloth.verts[row * segments + ((0 if s > 0 else segments//2) + col) % segments]
+    def stitch(row, col):
+        return cloth.verts[row * segments + ((0 if s > 0 else segments//2) + col) % segments]
 
-        # Walk around the armhole from the lower corner. Preserve the
-        # original vertex indices on the other side until both sleeves fit.
-        edge = [stitch(8, j) for j in range(-4, 5)]
-        edge += [stitch(i, 4) for i in (9, 10)]
-        edge += [stitch(11, j) for j in range(4, -5, -1)]
-        edge += [stitch(i, -4) for i in (10, 9)]
-        inside = [stitch(i, j) for i in (9, 10) for j in range(-3, 4)]
-        for v in inside:
-            for face in list(v.link_faces):
-                cloth.faces.remove(face)
-        n = len(edge)
-        # Center, radius front-to-back, radius in the shoulder plane,
-        # tilt, and weights (chest, clavicle, upper arm, forearm).
-        sections = [
-            ((s*.176, 0, 1.248), .092, .086,  5, (.47, .42, .11, 0)),
-            ((s*.204, .002, 1.246), .087, .080, 20, (.15, .55, .30, 0)),
-            ((s*.231, .005, 1.238), .081, .076, 36, (0, .40, .60, 0)),
-            (shoulder.lerp(elbow, .42), .079, .076, 44, (0, .11, .89, 0)),
-            (shoulder.lerp(elbow, .62), .078, .075, 44, (0, 0, 1, 0)),
-            (shoulder.lerp(elbow, .79), .080, .077, 44, (0, 0, .92, .08)),
-            (shoulder.lerp(elbow, .83), .081, .078, 44, (0, 0, .91, .09)),
-        ]
-        for k, (center, a, b, tilt, weights) in enumerate(sections):
-            radial = Vector((s*math.sin(math.radians(tilt)), 0, math.cos(math.radians(tilt))))
-            band = []
-            for j in range(n):
-                angle = (j-4)*math.tau/n - math.pi/2
-                fold = .95 * (1 + .027*math.cos(6*angle + k*.5))
-                pos = Vector(center) + fold*(Vector((0, s*a*math.cos(angle), 0))
-                                             + radial*b*math.sin(angle))
-                vert = cloth.verts.new(pos)
-                for group, weight in zip(groups.values(), weights):
-                    if weight:
-                        vert[deform][group] = weight
-                band.append(vert)
-            for j in range(n):
-                nxt = (j+1) % n
-                face = cloth.faces.new((edge[j], edge[nxt], band[nxt], band[j]))
-                face.smooth = True
-                for loop, u, v in zip(face.loops, (j, j+1, j+1, j), (k, k, k+1, k+1)):
-                    loop[uv].uv = (u/n, v/len(sections))
-            edge = band
-        cloth.faces.new(edge)
-        if s < 0:
-            for v in list(cloth.verts):
-                if not v.link_faces:
-                    cloth.verts.remove(v)
-            assert all(e.is_manifold for e in cloth.edges), "Open seam in Street tee"
-        cloth.to_mesh(tee.data)
-        cloth.free()
-        rings("Arm", [
-            (shoulder.lerp(elbow, .51), .059, .054, {upper: 1}),
-            (elbow, .048, .047, {upper: .5, lower: .5}),
-            (elbow.lerp(wrist, .27), .051, .047, {lower: 1}),
-            (elbow.lerp(wrist, .67), .041, .036, {lower: 1}),
-            (wrist, .031, .031, {lower: 1}),
-        ], M["skin"], 16, wrist-shoulder)
-        ellipsoid("Lid", (s*.052, -.114, 1.519), (.021, .005, .006), M["freckle"], "head", 16, 6)
-        ellipsoid("Pupil", (s*.052, -.118, 1.521), (.008, .003, .007), M["ink"], "head", 12, 6)
-        between("Lash", (s*.034, -.121, 1.522), (s*.073, -.105, 1.527), .003, M["ink"], "head")
-        between("Nostril", (s*.010, -.147, 1.475), (s*.017, -.144, 1.473), .003, M["freckle"], "head")
-        between("Brow", (s*.023, -.121, 1.546), (s*.084, -.099, 1.554), .008, M["hair"], "head", .005)
-        between("Lip", (0, -.134, 1.444), (s*.030, -.127, 1.443), .004, M["freckle"], "head", .002)
-    for i in range(24):
-        def orbit(t):
-            x = .039 * math.cos(t)
-            return (.079+x, -.142 + x*.22, 1.221 + .015*math.sin(t) + x*.38)
-        between("Orbit", orbit(math.tau*i/24), orbit(math.tau*(i+1)/24), .002, M["cream"], "chest")
-    ellipsoid("Dot", (.079, -.143, 1.221), (.009, .004, .009), M["cream"], "chest", 10, 5)
-    for obj in parts + [obj for pieces in options.values() for obj in pieces]:
-        if "head" in obj.vertex_groups:
-            for v in obj.data.vertices:
-                v.co.x *= .706
-                v.co.y *= .80
-                v.co.z = 1.43 + .805 * (v.co.z - 1.43)
-        if obj.name.startswith("Face"):
-            for v in obj.data.vertices:
-                if v.co.z < 1.48:
-                    v.co.y -= .003
-                if 1.49 < v.co.z < 1.51:
-                    v.co.y += .005
-        if obj.name.startswith(("Face", "Ear", "Arm", "Nose", "Sleeve", "Neck", "Pullover", "Cargo leg", "Five panel", "Lock")):
-            for poly in obj.data.polygons:
-                poly.use_smooth = True
+    # Walk around the armhole from the lower corner. Preserve the
+    # original vertex indices on the other side until both sleeves fit.
+    edge = [stitch(8, j) for j in range(-4, 5)]
+    edge += [stitch(i, 4) for i in (9, 10)]
+    edge += [stitch(11, j) for j in range(4, -5, -1)]
+    edge += [stitch(i, -4) for i in (10, 9)]
+    inside = [stitch(i, j) for i in (9, 10) for j in range(-3, 4)]
+    for v in inside:
+        for face in list(v.link_faces):
+            cloth.faces.remove(face)
+    n = len(edge)
+    # Center, radius front-to-back, radius in the shoulder plane,
+    # tilt, and weights (chest, clavicle, upper arm, forearm).
+    sections = [
+        ((s*.176, 0, 1.248), .092, .086,  5, (.47, .42, .11, 0)),
+        ((s*.204, .002, 1.246), .087, .080, 20, (.15, .55, .30, 0)),
+        ((s*.231, .005, 1.238), .081, .076, 36, (0, .40, .60, 0)),
+        (shoulder.lerp(elbow, .42), .079, .076, 44, (0, .11, .89, 0)),
+        (shoulder.lerp(elbow, .62), .078, .075, 44, (0, 0, 1, 0)),
+        (shoulder.lerp(elbow, .79), .080, .077, 44, (0, 0, .92, .08)),
+        (shoulder.lerp(elbow, .83), .081, .078, 44, (0, 0, .91, .09)),
+    ]
+    for k, (center, a, b, tilt, weights) in enumerate(sections):
+        radial = Vector((s*math.sin(math.radians(tilt)), 0, math.cos(math.radians(tilt))))
+        band = []
+        for j in range(n):
+            angle = (j-4)*math.tau/n - math.pi/2
+            fold = .95 * (1 + .027*math.cos(6*angle + k*.5))
+            pos = Vector(center) + fold*(Vector((0, s*a*math.cos(angle), 0))
+                                         + radial*b*math.sin(angle))
+            vert = cloth.verts.new(pos)
+            for group, weight in zip(groups.values(), weights):
+                if weight:
+                    vert[deform][group] = weight
+            band.append(vert)
+        for j in range(n):
+            nxt = (j+1) % n
+            face = cloth.faces.new((edge[j], edge[nxt], band[nxt], band[j]))
+            face.smooth = True
+            for loop, u, v in zip(face.loops, (j, j+1, j+1, j), (k, k, k+1, k+1)):
+                loop[uv].uv = (u/n, v/len(sections))
+        edge = band
+    cloth.faces.new(edge)
+    if s < 0:
+        for v in list(cloth.verts):
+            if not v.link_faces:
+                cloth.verts.remove(v)
+        assert all(e.is_manifold for e in cloth.edges), "Open seam in Street tee"
+    cloth.to_mesh(tee.data)
+    cloth.free()
+    rings("Arm", [
+        (shoulder.lerp(elbow, .51), .059, .054, {upper: 1}),
+        (elbow, .048, .047, {upper: .5, lower: .5}),
+        (elbow.lerp(wrist, .27), .051, .047, {lower: 1}),
+        (elbow.lerp(wrist, .67), .041, .036, {lower: 1}),
+        (wrist, .031, .031, {lower: 1}),
+    ], M["skin"], 16, wrist-shoulder)
+    ellipsoid("Lid", (s*.052, -.114, 1.519), (.021, .005, .006), M["freckle"], "head", 16, 6)
+    ellipsoid("Pupil", (s*.052, -.118, 1.521), (.008, .003, .007), M["ink"], "head", 12, 6)
+    between("Lash", (s*.034, -.121, 1.522), (s*.073, -.105, 1.527), .003, M["ink"], "head")
+    between("Nostril", (s*.010, -.147, 1.475), (s*.017, -.144, 1.473), .003, M["freckle"], "head")
+    between("Brow", (s*.023, -.121, 1.546), (s*.084, -.099, 1.554), .008, M["hair"], "head", .005)
+    between("Lip", (0, -.134, 1.444), (s*.030, -.127, 1.443), .004, M["freckle"], "head", .002)
+for i in range(24):
+    def orbit(t):
+        x = .039 * math.cos(t)
+        return (.079+x, -.142 + x*.22, 1.221 + .015*math.sin(t) + x*.38)
+    between("Orbit", orbit(math.tau*i/24), orbit(math.tau*(i+1)/24), .002, M["cream"], "chest")
+ellipsoid("Dot", (.079, -.143, 1.221), (.009, .004, .009), M["cream"], "chest", 10, 5)
+for obj in parts + [obj for pieces in options.values() for obj in pieces]:
+    if "head" in obj.vertex_groups:
+        for v in obj.data.vertices:
+            v.co.x *= .706
+            v.co.y *= .80
+            v.co.z = 1.43 + .805 * (v.co.z - 1.43)
+    if obj.name.startswith("Face"):
+        for v in obj.data.vertices:
+            if v.co.z < 1.48:
+                v.co.y -= .003
+            if 1.49 < v.co.z < 1.51:
+                v.co.y += .005
+    if obj.name.startswith(("Face", "Ear", "Arm", "Nose", "Sleeve", "Neck", "Pullover", "Cargo leg", "Five panel", "Lock")):
+        for poly in obj.data.polygons:
+            poly.use_smooth = True
 
 # Keep interchangeable silhouettes on the same skeleton as the body.
 def join_parts(name, pieces):
@@ -942,7 +939,7 @@ def pose_ride(depth=.085, sway=0, pitch=0.0, swing=0.0, twist=0.0, shift=0.0, ar
         for finger in ("index", "middle", "ring", "pinky"):
             for n in ("01", "02"):
                 rotate_world(f"{finger}_{n}.{side}", (s * .8, 0, .6), .24)
-    if STREET and rig.animation_data.action.name in (
+    if rig.animation_data.action.name in (
             "ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "airborne", "landing", "heavy_landing",
             "kickflip", "heelflip", "scoop_flip", "scoop_heel", "fs_shove", "impossible", "bs_shove"):
         street_stance(depth, sway, pitch, swing, twist, shift, arm_lift or (0, 0), front_slide)
@@ -1078,10 +1075,9 @@ def author_flip(heel=False, scoop=False):
             (42, .245, (.49, .37),   .32,  .390,  .014),
             (50, .22,  (.36, .26),   .22,  .245,  .013),
             (60, .20,  (.27, .18),   .15,  .015,  .010)):
-        if STREET:
-            # Stay low until the tail leaves the ground. At peak board
-            # pitch the rear ankle is furthest from its hip.
-            depth = {7: .362, 13: .299, 23: .242, 30: .236}.get(tick, depth)
+        # Stay low until the tail leaves the ground. At peak board
+        # pitch the rear ankle is furthest from its hip.
+        depth = {7: .362, 13: .299, 23: .242, 30: .236}.get(tick, depth)
         pose_ride(depth, swing=swing, twist=hip_turn, shift=shift, arm_lift=arms)
         insert_pose(1 + tick / 2)
 
@@ -1104,14 +1100,13 @@ def author_flip(heel=False, scoop=False):
             rz += .10 * weight
             fx -= .155 * weight
             fz += .09 * weight
-        if STREET:
-            # A compact scoop leaves space for the knees to unfold without
-            # forcing the heel through the thigh at the top of the flick.
-            fx -= (.028 if not scoop else 0) * weight
-            if scoop:
-                fz -= .070 * weight
-                rz -= .065 * weight
-                fx += .056 * weight
+        # A compact scoop leaves space for the knees to unfold without
+        # forcing the heel through the thigh at the top of the flick.
+        fx -= (.028 if not scoop else 0) * weight
+        if scoop:
+            fz -= .070 * weight
+            rz -= .065 * weight
+            fx += .056 * weight
         nose = Quaternion((0, 1, 0), -math.radians(pitch))
         front_ankle = nose @ Vector((fx, fy, .13 + fz))
         rear_ankle = nose @ Vector((rx, ry, .13 + rz))
@@ -1132,10 +1127,9 @@ def author_flip(heel=False, scoop=False):
         for side, ankle, shoe_yaw, toe in (
                 ("L", front_ankle, yaw, front_toe), ("R", rear_ankle, 0, rear_toe)):
             name = "CTRL_foot." + side
-            if STREET:
-                # Ease from the planted angle into the authored flick and back at contact.
-                plant = .34 if tick < 30 else .20
-                shoe_yaw += math.degrees(planted_yaw(plant, side == "L")) * (1-weight)
+            # Ease from the planted angle into the authored flick and back at contact.
+            plant = .34 if tick < 30 else .20
+            shoe_yaw += math.degrees(planted_yaw(plant, side == "L")) * (1-weight)
             shoe = nose @ Quaternion((0, 0, 1), math.radians(shoe_yaw)) @ Quaternion((1, 0, 0), math.radians(toe))
             # Foot controls inherit the deck. Cancel its transform before
             # keying the ankle and shoe in skater space, including upside down.
@@ -1205,9 +1199,8 @@ def author_scoop(name):
             ctrl = "CTRL_foot." + foot
             offset(ctrl, deck.inverted() @ (ankle - center) - bone_specs[ctrl][0])
             yaw = 0
-            if STREET:
-                plant = .34 if tick < 30 else .20
-                yaw = planted_yaw(plant, foot == "L") * max(0, 1-min(tick, 60-tick)/10)
+            plant = .34 if tick < 30 else .20
+            yaw = planted_yaw(plant, foot == "L") * max(0, 1-min(tick, 60-tick)/10)
             orient_world(ctrl, deck.inverted() @ Quaternion((0, 0, 1), yaw)
                          @ Quaternion((1, 0, 0), math.radians(angle)))
         insert_pose(1 + tick / 2)
@@ -1228,35 +1221,31 @@ def pose_grab(name, breath):
     nose = name == "nosegrab"
     melon = name == "melon"
     pose_ride((.52 if nose else .584) + breath, twist=.12 if melon else -.07, shift=shift)
-    if STREET and name == "indy":
+    if name == "indy":
         pitch = .25
     turn = Quaternion((0, 1, 0), -pitch) @ Quaternion((1, 0, 0), roll)
     orient_world("board_pose", turn)
-    if STREET:
-        if nose:
-            offset("pelvis", (.084, .197, -.454 - breath))
-        elif melon:
-            offset("pelvis", (-.032, .211, -.500 - breath))
+    if nose:
+        offset("pelvis", (.084, .197, -.454 - breath))
+    elif melon:
+        offset("pelvis", (-.032, .211, -.500 - breath))
     # Fold over the grabbing side while the other arm counterbalances.
     lean = -.48 if melon else (.69 if nose else 1.26)
     rotate_world("spine", (1, 0, 0), lean)
     orient_world("chest", Quaternion((0, 1, 0), .62 if nose else (.51 if melon else -.24))
                  @ Quaternion((1, 0, 0), .08))
     orient_world("head", Quaternion((1, 0, 0), -lean * .64) @ Quaternion((0, 0, 1), .80))
-    if STREET and melon:
+    if melon:
         orient_world("chest", Quaternion((0, 1, 0), .83) @ Quaternion((1, 0, 0), .08))
         rotate_world("clavicle.L", (0, 1, 0), .86)
     if name == "indy":
         # Pull the toe edge to the trailing palm, still looking down the line.
         # Drop the rear shoulder instead of folding the head into the knees.
-        if STREET:
-            offset("pelvis", (-.022, .105, -.463 - breath))
-        else:
-            offset("pelvis", (shift, .075, -.535 - breath))
+        offset("pelvis", (-.022, .105, -.463 - breath))
         turn = Quaternion((0, 0, 1), -.20) @ turn
         orient_world("board_pose", turn)
-        rotate_world("spine", (1, 0, 0), .83 if STREET else .62)
-        orient_world("chest", Quaternion((0, 1, 0), -.72 if STREET else -.55) @ Quaternion((1, 0, 0), .18))
+        rotate_world("spine", (1, 0, 0), .83)
+        orient_world("chest", Quaternion((0, 1, 0), -.72) @ Quaternion((1, 0, 0), .18))
         rotate_world("clavicle.R", (0, 1, 0), -.72)
         orient_world("head", Quaternion((1, 0, 0), -.60) @ Quaternion((0, 1, 0), .45)
                      @ Quaternion((0, 0, 1), 1.10))
@@ -1275,16 +1264,15 @@ def pose_grab(name, breath):
             target = rig.pose.bones["upper_arm." + side].head + Vector(extension)
         offset("CTRL_hand." + side, target - bone_specs["CTRL_hand." + side][0])
         knee = Vector((sign * .68, -.53, .56))
-        if STREET:
-            # Make room for the reaching arm on the grabbed edge and keep
-            # the other knee folded in the direction of the front shoe.
-            knee = Vector((sign * (.46 if side == lead else .39), -.62, .54))
-            if name == "indy":
-                knee = Vector((.40 if sign > 0 else -.47, -.56, .56))
+        # Make room for the reaching arm on the grabbed edge and keep
+        # the other knee folded in the direction of the front shoe.
+        knee = Vector((sign * (.46 if side == lead else .39), -.62, .54))
+        if name == "indy":
+            knee = Vector((.40 if sign > 0 else -.47, -.56, .56))
         offset("CTRL_knee." + side, knee - bone_specs["CTRL_knee." + side][0])
 
 
-for name in (*(["street_idle"] if STREET else []), *GRABS, "ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "kickflip", "heelflip", "scoop_flip", "scoop_heel", "fs_shove", "impossible", "bs_shove", "airborne", "landing", "heavy_landing", "grind", "fall", "crouch_preview", "rig_check"):
+for name in ("street_idle", *GRABS, "ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "kickflip", "heelflip", "scoop_flip", "scoop_heel", "fs_shove", "impossible", "bs_shove", "airborne", "landing", "heavy_landing", "grind", "fall", "crouch_preview", "rig_check"):
     rig.animation_data.action = None
     action = bpy.data.actions.new(name)
     rig.animation_data.action = action
@@ -1308,12 +1296,9 @@ for name in (*(["street_idle"] if STREET else []), *GRABS, "ride_idle", "ollie_c
             insert_pose(frame)
     elif name == "ride_idle":
         for frame, depth, sway in ((1, .085, 0), (16, .09, .008), (31, .095, 0), (46, .09, -.008), (61, .085, 0)):
-            if STREET:
-                depth = .109 + (depth - .085) * 2.6
-                sway *= 2
-                pose_ride(depth, sway, twist=sway, shift=sway*.68)
-            else:
-                pose_ride(depth, sway)
+            depth = .109 + (depth - .085) * 2.6
+            sway *= 2
+            pose_ride(depth, sway, twist=sway, shift=sway*.68)
             insert_pose(frame)
     elif name == "ollie_charge":
         for frame, depth, swing, twist, shift in (
@@ -1344,9 +1329,8 @@ for name in (*(["street_idle"] if STREET else []), *GRABS, "ride_idle", "ollie_c
                 (9,  .42,  (.49, .39), .35,  .57,  .085,  .054, .092),
                 (11, .43,  (.42, .25), .17,  .40,  .065,  .060, .049),
                 (13, .42,  (.46, .22), 0,    .35,  .050,  .045, 0)):
-            if STREET:
-                arms = {2: (.055, .01), 3: (.23, .05), 4: (.51, .12),
-                        5: (.69, .27), 7: (.68, .54), 9: (.55, .53), 11: (.46, .31)}.get(frame, arms)
+            arms = {2: (.055, .01), 3: (.23, .05), 4: (.51, .12),
+                    5: (.69, .27), 7: (.68, .54), 9: (.55, .53), 11: (.46, .31)}.get(frame, arms)
             pose_ride(depth, pitch=pitch, swing=swing, twist=twist, shift=shift, arm_lift=arms,
                       front_slide=slide)
             insert_pose(frame)
@@ -1376,7 +1360,7 @@ for name in (*(["street_idle"] if STREET else []), *GRABS, "ride_idle", "ollie_c
         for frame, breath in ((1, 0), (11, .012), (21, 0)):
             pose_grab(name, breath)
             insert_pose(frame)
-    elif name == "grind" and STREET:
+    elif name == "grind":
         # Balance from the hips, with a low trailing hand and a soft lead elbow.
         # A world-space wrist fixed at shoulder height produced a sharp elbow
         # kink on both sides when the board pitched into a crook.
@@ -1478,7 +1462,7 @@ for action in bpy.data.actions:
             for end, control in (("shin", "foot"), ("forearm", "hand")):
                 error = (rig.pose.bones[end + "." + side].tail - rig.pose.bones["CTRL_" + control + "." + side].head).length
                 check(f"{action.name}:{frame}:{end}.{side}:IK", error < .035, error=error)
-            if STREET and action.name in (*GRABS, "kickflip", "heelflip", "scoop_flip", "scoop_heel",
+            if action.name in (*GRABS, "kickflip", "heelflip", "scoop_flip", "scoop_heel",
                                            "ollie_charge", "ollie_pop", "airborne", "landing", "heavy_landing"):
                 hip, knee, ankle = (rig.pose.bones[bone + "." + side].head
                                     for bone in ("thigh", "shin", "foot"))
@@ -1573,12 +1557,8 @@ bpy.ops.export_scene.gltf(filepath=str(EXPORT), export_format="GLB", use_selecti
                           export_skins=True, export_influence_nb=4, export_leaf_bone=False,
                           export_rest_position_armature=True, export_cameras=False, export_lights=False)
 
-if STREET:
-    # Leave the Classic studio and its reference renders untouched.
-    sys.exit(0)
-
 for obj in accessories:
-    obj.hide_render = obj.name not in ("Beanie", "Curls")
+    obj.hide_render = obj.name not in ("Cap", "Curls")
     obj.hide_set(obj.hide_render)
 
 # A separate studio collection provides a useful, editable presentation scene.
@@ -1657,17 +1637,17 @@ for screen in bpy.data.screens:
             area.spaces.active.shading.color_type = "MATERIAL"
             area.spaces.active.overlay.show_floor = False
 
-notes = bpy.data.texts.new("START HERE • SideSkate skater")
-notes.write("""SIDESKATE / ORIGINAL SKATER
+notes = bpy.data.texts.new("START HERE • slashFM skateboarding")
+notes.write("""slashFM skateboarding
 
 Pose Mode is already active. Move (G) CTRL_hand.L/R and CTRL_foot.L/R.
 Move CTRL_elbow/knee to steer the bend. Rotate (R) hand/foot controls.
 Move pelvis to crouch; root moves the entire character.
 Finger bones have two joints each. No facial animation rig is included.
 Object custom properties arm_ik and leg_ik: 1 = IK; 0 = FK.
-Gameplay clips: ride_idle, ollie_charge, ollie_charge_hold, ollie_pop, kickflip, heelflip, scoop_flip, scoop_heel, fs_shove, impossible, bs_shove, airborne, landing, heavy_landing, grind, melon, nosegrab, indy, fall.
+Home: street_idle. Gameplay clips: ride_idle, ollie_charge, ollie_charge_hold, ollie_pop, kickflip, heelflip, scoop_flip, scoop_heel, fs_shove, impossible, bs_shove, airborne, landing, heavy_landing, grind, melon, nosegrab, indy, fall.
 Authoring previews: crouch_preview and rig_check.
-Height: approximately 1.74 m; feet at origin; Blender -Y forward / +Z up.
+Height: approximately 1.68 m; feet at origin; Blender -Y forward / +Z up.
 GLB contains the mesh, materials, deform skeleton and baked preview clips.
 The source studio and control widgets are excluded from that export.
 Gameplay position and board motion remain owned by the game simulation.
@@ -1676,12 +1656,6 @@ save a separate .blend for hand edits you want to retain.
 """)
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE / "ssk_skater.blend"))
-
-for label, action_name, frame in (("preview", "ride_idle", 1), ("crouch", "crouch_preview", 31), ("rig_check", "rig_check", 31)):
-    rig.animation_data.action = bpy.data.actions[action_name]
-    scene.frame_set(frame)
-    scene.render.filepath = str(SOURCE / f"ssk_skater_{label}.png")
-    bpy.ops.render.render(write_still=True)
 
 for obj in meshes:
     obj.data.calc_loop_triangles()

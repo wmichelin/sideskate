@@ -1,7 +1,6 @@
-# SideSkate skater
+# slashFM skateboarding character
 
-An original low-poly skater with a striped hoodie, folded beanie, cargo trousers,
-skate shoes and a sculpted face. The beanie, both cap orientations, bucket hat, hair and shades share the body rig. Each hairstyle splits at the hat line. The crown mesh is visible only without a hat. `scenes/main.tscn` uses this character
+The live portrait and gameplay use the same character in a T-shirt and loose jeans. The beanie, both cap orientations, bucket hat, hair and shades share the body rig. Each hairstyle splits at the hat line. The crown mesh is visible only without a hat. `scenes/main.tscn` uses this character
 on the existing board, with gameplay-driven skeletal animation.
 
 ## Open and pose
@@ -33,8 +32,8 @@ The rig object's custom properties `arm_ik` and `leg_ik` blend between IK contro
 at **1** and direct FK bone rotation at **0**. Bone collections separate the
 deform skeleton, fingers and controls. Left and right bones have different colors.
 
-The gameplay actions are `ride_idle`, `ollie_charge`, `ollie_charge_hold`,
-`ollie_pop`, `kickflip`, `heelflip`, `scoop_flip`, `scoop_heel`, `airborne`, `landing`,
+The home screen uses `street_idle`. The gameplay actions are `ride_idle`, `ollie_charge`, `ollie_charge_hold`,
+`ollie_pop`, `kickflip`, `heelflip`, `scoop_flip`, `scoop_heel`, `fs_shove`, `bs_shove`, `impossible`, `airborne`, `landing`,
 `heavy_landing`, `grind` and `fall`. The heel flick crosses the opposite edge
 and the scoop clips tuck the rear foot higher. All four flicks meet the same
 rear-foot catch. Hard drops use a deeper knee bend with planted shoes. `crouch_preview` and `rig_check` remain authoring
@@ -69,24 +68,18 @@ The face has static geometry, without facial controls or expressions.
 | File | Contents |
 | --- | --- |
 | [ssk_skater.blend](ssk_skater.blend) | Editable model, weighted rig, controls, actions, camera and studio lighting |
-| [ssk_skater.glb](../../assets/characters/ssk_skater.glb) | Active Godot character: mesh, materials, deform skeleton and baked clips |
-| [ssk_skater_preview.png](ssk_skater_preview.png) | Riding stance render |
-| [ssk_skater_crouch.png](ssk_skater_crouch.png) | Crouch render |
-| [ssk_skater_rig_check.png](ssk_skater_rig_check.png) | Raised leg / arm deformation render |
+| [street_skater.glb](../../assets/street/street_skater.glb) | Game mesh, materials, skeleton and baked clips |
 | [validation.json](validation.json) | Blender geometry, weights and sampled rig checks |
 | [godot_validation.json](godot_validation.json) | Actual Godot import, skin and animation checks |
 
-The authored model has 6,472 vertices and 12,416 triangles including all options,
-14 flat-color materials,
-42 character deform bones, one exported `board_pose` marker and 8 authoring controls.
-Blender height is **1.738 m**, with
-feet on Z=0, +Z up and -Y forward. The GLB converts to +Y up / +Z forward.
+The Blender report lists the vertex count, skeleton and animation checks.
+The rig uses feet on Z=0, +Z up and -Y forward. The GLB converts to +Y up / +Z forward.
 Flat normals and material boundaries may split vertices during export.
 
 Materials use no external textures. The GLB excludes the studio, widgets and IK
 control bones; the exporter samples constraints into the deform skeleton at
 60 FPS so foot placement stays accurate through the fast pop.
-The gameplay scene uses the actual 1.738 m height, displays it at 0.55 m, and
+The gameplay scene retains its original 1.738 m to 0.55 m scale and
 rotates the sideways stance to match the board and logical facing. The larger
 visual fall bounds contain the rider while tumbling; sim collision is unchanged.
 
@@ -106,12 +99,12 @@ GODOT="$(python3 tools/godot.py)" # Or set your Godot 4.7 executable path.
 ```
 
 The build checks every vertex's bone membership and normalized weights, verifies
-mesh deformation, and samples all fifteen actions for finite geometry and IK target
+mesh deformation, and samples all actions for finite geometry and IK target
 tracking. Godot checks the imported skin, absence of authoring control bones,
 clip availability and bone movement when playing the exported animation.
 
-`art/.gdignore` keeps Blender authoring files and studio renders out of Godot's
-asset import. Only the `.glb` under `assets/characters/` is imported by the game.
+`art/.gdignore` keeps Blender authoring files and validation reports out of Godot's
+asset import. Only the `.glb` under `assets/street/` is imported by the game.
 
 ## Reviewing a trick together
 
@@ -137,6 +130,6 @@ frame has a shareable local address such as `/?take=ollie-v1&frame=5`. Each
 revision's discussion is also readable at `/api/<take>/notes`.
 
 The `fs_shove` and `bs_shove` clips scoop the rear foot in opposite directions.
-Godot adds the half-turn and keeps the colored ends swapped at the catch.
+Godot adds the half-turn and keeps the ends swapped at the catch.
 The `impossible` clip moves the board marker around the rear toe as the
 lead knee rises. Its offset is local to the rig and never moves the player.

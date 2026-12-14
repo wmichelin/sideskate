@@ -259,7 +259,38 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
+				]
+			},
+			"name": "clip:street_idle",
+			"ok": true
+		},
+		{
+			"details": {
+				"animations": [
+					"airborne",
+					"bs_shove",
+					"crouch_preview",
+					"fall",
+					"fs_shove",
+					"grind",
+					"heavy_landing",
+					"heelflip",
+					"impossible",
+					"indy",
+					"kickflip",
+					"landing",
+					"melon",
+					"nosegrab",
+					"ollie_charge",
+					"ollie_charge_hold",
+					"ollie_pop",
+					"ride_idle",
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:ride_idle",
@@ -288,7 +319,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:ollie_charge",
@@ -317,7 +349,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:ollie_charge_hold",
@@ -346,7 +379,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:ollie_pop",
@@ -375,7 +409,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:kickflip",
@@ -404,7 +439,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:heelflip",
@@ -433,7 +469,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:scoop_flip",
@@ -462,7 +499,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:scoop_heel",
@@ -491,7 +529,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:fs_shove",
@@ -520,7 +559,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:impossible",
@@ -549,7 +589,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:bs_shove",
@@ -578,7 +619,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:airborne",
@@ -607,7 +649,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:landing",
@@ -636,7 +679,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:heavy_landing",
@@ -665,7 +709,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:grind",
@@ -694,7 +739,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:melon",
@@ -723,7 +769,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:nosegrab",
@@ -752,7 +799,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:indy",
@@ -781,7 +829,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:fall",
@@ -810,7 +859,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:crouch_preview",
@@ -839,7 +889,8 @@
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
-					"scoop_heel"
+					"scoop_heel",
+					"street_idle"
 				]
 			},
 			"name": "clip:rig_check",
