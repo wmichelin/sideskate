@@ -23,6 +23,26 @@ static func held_grind(tweak: Vector2) -> int:
 	return TWEAKS[posmod(roundi(Vector2.UP.angle_to(tweak) / (TAU / 8.0)), 8)]
 
 
+## Crossing a curb footprint at rolling speed catches either end or the side.
+func try_slappy(state: SimState, previous: Vector3, tweak: Vector2) -> void:
+	var speed := state.tangent_velocity.x
+	if absf(speed) < 30.0 or state.falling or state.request_fall or not state.alive:
+		return
+	for id in model.all_rail_ids():
+		var rail: RailSurface = model.rails[id]
+		if not rail.curb or not rail.contains_x(state.position.x):
+			continue
+		if absf(state.position.z - rail.base_height) > SimTolerances.CONTACT_EPS:
+			continue
+		if absf(state.position.y - rail.z) > RailSurface.CURB_HALF_WIDTH:
+			continue
+		if rail.contains_x(previous.x) and absf(previous.y - rail.z) <= RailSurface.CURB_HALF_WIDTH:
+			continue
+		state.grind_kind = held_grind(tweak)
+		_enter_grind(state, id, speed)
+		return
+
+
 ## Airborne + Ollie held + near a rail → lock on. Returns true if mounted.
 func try_mount(state: SimState, grind_held: bool, tweak := Vector2.ZERO) -> bool:
 	if not grind_held:
@@ -35,7 +55,7 @@ func try_mount(state: SimState, grind_held: bool, tweak := Vector2.ZERO) -> bool
 		state.grind_kind = Grind.BOARDSLIDE
 	else:
 		state.grind_kind = held_grind(tweak)
-	_enter_grind(state, candidate)
+	_enter_grind(state, candidate, state.velocity.x)
 	return true
 
 
@@ -56,6 +76,8 @@ func mount_candidate(state: SimState) -> String:
 		# Past either end: do not remount.
 		if not rail.contains_x(state.position.x, SimTolerances.CONTACT_EPS):
 			continue
+		if rail.curb and (state.velocity.z > 0.0 or absf(state.position.y - rail.z) > RailSurface.CURB_HALF_WIDTH):
+			continue
 		var d := rail.distance_to_pose(state.position)
 		if d < best_d:
 			best_d = d
@@ -65,14 +87,14 @@ func mount_candidate(state: SimState) -> String:
 	return best_id
 
 
-func _enter_grind(state: SimState, rail_id: String) -> void:
+func _enter_grind(state: SimState, rail_id: String, speed: float) -> void:
 	var rail: RailSurface = model.rails[rail_id]
 	state.clear_hang()
 	state.maneuver = null
 	state.mode = SimState.Mode.GRINDING
 	state.surface_id = rail_id
 	state.grind_rail_id = rail_id
-	state.grind_along = state.velocity.x
+	state.grind_along = speed
 	state.grind_balance = 0.0
 	state.grind_remount_cooldown = 0.0
 	# Drop any air-spin residue so grind / leave start upright and aligned.

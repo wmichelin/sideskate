@@ -99,6 +99,7 @@ height 120
 | `.` | Hole (nil) on this layer — fall through | — |
 | `#` | Deck (spine / coping flat) | `layer.height + pipe/ramp rise` |
 | `@` | Spawn + floor | `layer.height` |
+| `c` | Slappy curb (along-X run over floor) | 15 high, 28 wide. Roll onto either end or steer in from the side for an automatic grind. |
 | `-` | Grind rail (along-X run) | top = `layer.height + RAIL_OFFSET`; thickness tunable |
 | `(` | Left-facing pipe (lip on **right** edge of run) | `base + rise·(1−cosθ)` |
 | `)` | Right-facing pipe (lip on **left** edge of run) | `base + rise·(1−cosθ)` |

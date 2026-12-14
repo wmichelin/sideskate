@@ -211,7 +211,7 @@ static func _is_map_row(stripped: String) -> bool:
 		return false
 	# Must contain at least one map glyph (not only spaces)
 	for glyph in stripped:
-		if glyph in ["(", ")", "<", ">", "=", ".", "#", "@", "x", "X", "-", " "]:
+		if glyph in ["(", ")", "<", ">", "=", ".", "#", "@", "x", "X", "-", "c", " "]:
 			continue
 		return false
 	for glyph2 in stripped:
@@ -363,6 +363,7 @@ static func _append_layer_geometry(
 	var floor_cells: Array = []
 	var deck_cells: Array = []
 	var rail_cells: Array = []
+	var curb_cells: Array = []
 	var story_mask := PackedByteArray()
 	story_mask.resize(W * H)
 	story_mask.fill(0)
@@ -393,10 +394,11 @@ static func _append_layer_geometry(
 					spawn.layer = layer_index
 				"#":
 					deck_cells.append(Vector2i(c, r))
-				"-":
+				"-", "c":
 					# Rails stand over the same floor support as the story mask.
 					floor_cells.append(Vector2i(c, r))
-					rail_cells.append(Vector2i(c, r))
+					var cells := curb_cells if glyph == "c" else rail_cells
+					cells.append(Vector2i(c, r))
 					story_mask[r * W + c] = 1
 				"(", ")":
 					pass
@@ -448,11 +450,15 @@ static func _append_layer_geometry(
 			return deck_err
 
 	_emit_rail_runs(spec, rail_cells, cw, ch, H, base_height, layer_index)
+	var first_curb := spec.rails.size()
+	_emit_rail_runs(spec, curb_cells, cw, ch, H, base_height, layer_index)
+	for i in range(first_curb, spec.rails.size()):
+		spec.rails[i]["curb"] = true
 
 	return ""
 
 
-## Contiguous `-` on the same map row → one along-X rail descriptor each.
+## Contiguous `-` or `c` on the same map row → one along-X rail descriptor each.
 static func _emit_rail_runs(
 	spec: LevelSpec,
 	rail_cells: Array,

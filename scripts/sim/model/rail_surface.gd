@@ -1,6 +1,11 @@
 class_name RailSurface
 extends RefCounted
-## Along-X grind rail compiled from `-` glyphs.
+## Along-X grind rail compiled from `-` (raised bar) or `c` (ride-on curb).
+
+const CURB_HEIGHT := 15.0
+const CURB_HALF_WIDTH := 14.0
+
+var curb := false
 
 
 var id: String = ""
@@ -8,7 +13,7 @@ var x_min: float = 0.0
 var x_max: float = 0.0
 ## Centerline depth (logical Z).
 var z: float = 0.0
-## Top of the bar (layer base + RAIL_OFFSET).
+## Top of the grindable surface.
 var top_height: float = 0.0
 var base_height: float = 0.0
 var layer: int = 0
@@ -28,5 +33,7 @@ func distance_to_pose(pos: Vector3) -> float:
 
 
 func bottom_height(thickness: float = -1.0) -> float:
+	if curb:
+		return base_height
 	var th := thickness if thickness > 0.0 else SimTolerances.RAIL_THICKNESS
 	return top_height - th

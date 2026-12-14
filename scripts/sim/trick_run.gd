@@ -164,7 +164,8 @@ func observe(state: SimState, popped: bool, contact_yaw: float, flip: bool, flip
 			rails.append(rail_id)
 		# One rail contributes one move even when changing trucks.
 		if state.is_grinding():
-			parts[-1] = GRIND_NAMES[state.grind_kind]
+			var rail: RailSurface = query.model.rails.get(rail_id) if query != null else null
+			parts[-1] = "Slappy" if rail != null and rail.curb and state.grind_kind == SimState.Grind.FIFTY_FIFTY else GRIND_NAMES[state.grind_kind]
 		# Round cumulative travel, never individual physics steps.
 		var before := floori(grind_distance * GRIND_PER_METRE / 100.0)
 		grind_distance += distance

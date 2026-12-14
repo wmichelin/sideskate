@@ -606,6 +606,8 @@ func _rail_blocker_at(x: float, z: float, h: float) -> Dictionary:
 	var half_z := maxf(SimTolerances.RAIL_THICKNESS * 0.5, SimTolerances.CAPSULE_RADIUS * 0.35)
 	for id in model.all_rail_ids():
 		var rail: RailSurface = model.rails[id]
+		if rail.curb:
+			continue # Rolled onto from the supporting floor.
 		if x < rail.x_min - SimTolerances.CONTACT_EPS or x > rail.x_max + SimTolerances.CONTACT_EPS:
 			continue
 		if absf(z - rail.z) > half_z + SimTolerances.CONTACT_EPS:
