@@ -162,12 +162,12 @@ name Connected
 ---
 layer 0
 height 0
-============
-============
-==)))##(((==
-==)))##(((==
-====@=======
-============
+====================
+====================
+======)))##(((======
+======)))##(((======
+========@===========
+====================
 """
 
 
@@ -199,19 +199,31 @@ func connected_sides() -> bool:
 					return false
 				var deck: SupportPatch = sim.model.patches[sim.state.surface_id]
 				var far_seam := deck.x_max if speed > 0 else deck.x_min
-				var crossed := false
-				for i in 48:
+				var along := sim.state.tangent_velocity.x
+				var air_ticks := 0
+				for i in 52:
 					var before := sim.state.position
 					sim.tick()
 					if sim.state.falling:
 						return false
 					if sim.state.is_wallriding():
-						var p := sim.state.position
-						if sim.tricks.parts != ["Wallride"] or before.z - p.z > absf(p.x - before.x):
+						if sim.tricks.parts != ["Wallride"] or air_ticks > 0:
 							return false
-						if (p.x - far_seam) * signf(speed) > 20:
-							crossed = true
-				if not crossed or not sim.state.is_grounded() or sim.tricks.score != 150:
+					elif sim.state.is_airborne():
+						var p := sim.state.position
+						if air_ticks == 0:
+							if (p.x - far_seam) * signf(speed) <= 0 or p.z < 80.0:
+								return false
+							if not is_equal_approx(sim.state.velocity.x, along) or sim.state.velocity.y * side >= 0:
+								return false
+							# The quarterpipe ends under a rising rider. The next tick
+							# must carry that climb into free air without a forced drop.
+							if layout == CONNECTED and (sim.state.velocity.z <= 0.0 or p.z < before.z):
+								return false
+						elif air_ticks == 1 and layout == CONNECTED and p.z <= before.z:
+							return false
+						air_ticks += 1
+				if air_ticks < 12 or not sim.state.is_grounded() or sim.tricks.score != 150:
 					return false
 	return true
 

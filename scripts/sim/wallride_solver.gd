@@ -22,7 +22,7 @@ static func try_mount(model: ParkModel, state: SimState, hit: Dictionary, next: 
 		return false
 	var side := signf(steer)
 	# A corner alone is not enough. Require a short stretch ahead on the same face.
-	var top := _ride_ceiling(deck, next.x, hit.wall_depth, side, speed)
+	var top := deck.wallride_top(next.x, hit.wall_depth, side)
 	var ahead := deck.wallride_top(next.x + signf(speed) * 36.0, hit.wall_depth, side)
 	if is_nan(top) or next.z > top - 12.0 or is_nan(ahead) or ahead < deck.base_height + 4.0:
 		return false
@@ -42,34 +42,11 @@ static func try_mount(model: ParkModel, state: SimState, hit: Dictionary, next: 
 	return true
 
 
-## A quarterpipe is vertical at the coping. Start descending on the deck
-## along the tangent at 45 degrees, then follow the shallower lower curve.
-static func _ride_ceiling(deck: SupportPatch, x: float, depth: float, side: float, speed: float) -> float:
-	var top := deck.wallride_top(x, depth, side)
-	if is_nan(top):
-		return NAN
-	for cap in deck.wallride_ends:
-		if cap.side != side or absf(cap.depth - depth) > 0.001 or not cap.slope is PipeSurface:
-			continue
-		var pipe: PipeSurface = cap.slope
-		if pipe.outward_sign() * speed >= 0.0:
-			continue
-		var distance := (x - pipe.x_at_theta(depth, PI * 0.25)) * pipe.outward_sign()
-		if distance > 0.0:
-			var sample := pipe.sample_at_z(depth)
-			var gradient := (deck.height - deck.base_height) / float(sample.radius)
-			top = minf(top, pipe.height_at_theta(depth, PI * 0.25) + gradient * distance)
-	return top
-
-
 static func step(model: ParkModel, state: SimState, delta: float) -> void:
 	var deck: SupportPatch = model.patches[state.surface_id]
 	var x := state.position.x + state.tangent_velocity.x * delta
 	var depth := state.position.y + state.wall_side * CLEARANCE
-	var top := _ride_ceiling(deck, x, depth, state.wall_side, state.tangent_velocity.x)
-	if is_nan(top) or top <= deck.base_height + 4.0:
-		leave(state)
-		return
+	var top := deck.wallride_top(x, depth, state.wall_side)
 	state.wall_time += delta
 	state.position.x = x
 	# Ease from the actual catch height up to the apex, then down to the base.
@@ -78,17 +55,22 @@ static func step(model: ParkModel, state: SimState, delta: float) -> void:
 			deck.base_height + absf(state.tangent_velocity.x) * 0.22))
 	var low := state.wall_entry if t < 0.5 else deck.base_height + 4.0
 	var arc := lerpf(low, peak, 4.0 * t * (1.0 - t))
-	state.position.z = minf(top - 4.0, arc)
+	# The wall can support the natural arc but cannot pull the board down.
+	# Carry its tangent into free air when the face ends or drops away.
+	state.position.z = arc
 	if t >= 1.0:
 		leave(state)
+	elif is_nan(top) or arc > top - 4.0:
+		var vertical_speed := (peak - low) * 4.0 * (1.0 - 2.0 * t) / DURATION
+		leave(state, vertical_speed)
 
 
-static func leave(state: SimState, pop := 0.0) -> void:
+static func leave(state: SimState, vertical_speed := 0.0) -> void:
 	state.mode = SimState.Mode.AIRBORNE
 	state.wall_exit_id = state.surface_id
 	state.surface_id = ""
 	state.air_launch_surface_id = ""
-	state.velocity = Vector3(state.tangent_velocity.x, -state.wall_side * 100.0, pop)
+	state.velocity = Vector3(state.tangent_velocity.x, -state.wall_side * 100.0, vertical_speed)
 	state.tangent_velocity = Vector2.ZERO
 	state.wall_time = 0.0
 	state.wall_entry = 0.0
