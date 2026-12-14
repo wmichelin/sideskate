@@ -1213,11 +1213,60 @@ GRABS = {
     "melon": ("L", (.04, .21, .00), -.19, .44, -.05),
     "nosegrab": ("L", (.58, -.04, .035), .51, .10, .13),
     "indy": ("R", (-.08, -.21, 0), .40, -.68, .075),
+    "shifty_mute": ("L", (.12, -.205, .015), .18, -.55, .045),
+    "tailgrab": ("R", (-.57, -.015, .035), -.43, .10, -.10),
+    "one_foot_tail": ("R", (-.57, -.015, .035), -.38, .07, -.10),
+    "benihana": ("R", (-.57, -.015, .035), -.57, .06, -.085),
+    "method": ("L", (.06, .21, .01), -.10, .92, -.06),
+    "crossbone": ("L", (.21, .20, .01), -.14, .36, -.065),
 }
 
 
 def pose_grab(name, breath):
     lead, edge, pitch, roll, shift = GRABS[name]
+    if name not in ("melon", "nosegrab", "indy"):
+        # Offset in the deck frame for the two opposite one-foot extensions.
+        # A Benihana keeps the front shoe planted. The one-foot tailgrab
+        # anchors the back shoe while the front leg kicks past the nose.
+        tail = lead == "R"
+        heel = name in ("method", "crossbone")
+        pose_ride(.49 + breath, twist=.09 if heel else -.05, shift=shift)
+        yaw = {"shifty_mute": -.74, "crossbone": .50, "method": -.32,
+               "tailgrab": .08, "one_foot_tail": -.12, "benihana": .25}[name]
+        turn = (Quaternion((0, 0, 1), yaw) @ Quaternion((0, 1, 0), -pitch)
+                @ Quaternion((1, 0, 0), roll))
+        orient_world("board_pose", turn)
+        offset("pelvis", (shift, .23 if heel else .08, (-.399 if tail and name != "benihana" else -.47) - breath))
+        lean = -.60 if heel else (.62 if tail else .89)
+        fold = -.85 if tail else .88
+        rotate_world("spine", (1, 0, 0), lean)
+        orient_world("chest", Quaternion((0, 1, 0), fold) @ Quaternion((1, 0, 0), .14))
+        rotate_world("clavicle." + lead, (0, 1, 0), fold * .85)
+        orient_world("head", Quaternion((1, 0, 0), -.65 * lean)
+                     @ Quaternion((0, 1, 0), -.42 * fold) @ Quaternion((0, 0, 1), .86))
+        bpy.context.view_layer.update()
+        for side, sign in (("L", 1), ("R", -1)):
+            if side == lead:
+                reach = Vector((-.44 if tail else .18, -.22 if heel else .18, -1)).normalized()
+                target = turn @ Vector(edge) - reach * .083
+                orient_world("CTRL_hand." + side, Vector((sign * .049, -.002, -.063)).rotation_difference(reach))
+                pole = Vector((sign * .64, .52 if heel else -.59, .32))
+                offset("CTRL_elbow." + side, pole - bone_specs["CTRL_elbow." + side][0])
+            else:
+                target = rig.pose.bones["upper_arm." + side].head + Vector((sign * .43, -.10, .19 + breath))
+            offset("CTRL_hand." + side, target - bone_specs["CTRL_hand." + side][0])
+            knee = Vector((sign * .42, -.60, .47))
+            if name == "one_foot_tail" and side == "L":
+                shoe = Vector((.655, -.14, .54))
+                offset("CTRL_foot.L", turn.inverted() @ shoe - bone_specs["CTRL_foot.L"][0])
+                orient_world("CTRL_foot.L", turn.inverted() @ Quaternion((0, 0, 1), 1.12))
+            if name == "benihana" and side == "R":
+                shoe = Vector((-.78, .35, .32))
+                offset("CTRL_foot.R", turn.inverted() @ shoe - bone_specs["CTRL_foot.R"][0])
+                orient_world("CTRL_foot.R", turn.inverted() @ Quaternion((1, 0, 0), .72))
+                knee = Vector((-.50, -.37, .28))
+            offset("CTRL_knee." + side, knee - bone_specs["CTRL_knee." + side][0])
+        return
     nose = name == "nosegrab"
     melon = name == "melon"
     pose_ride((.52 if nose else .584) + breath, twist=.12 if melon else -.07, shift=shift)
@@ -1645,7 +1694,7 @@ Move CTRL_elbow/knee to steer the bend. Rotate (R) hand/foot controls.
 Move pelvis to crouch; root moves the entire character.
 Finger bones have two joints each. No facial animation rig is included.
 Object custom properties arm_ik and leg_ik: 1 = IK; 0 = FK.
-Home: street_idle. Gameplay clips: ride_idle, ollie_charge, ollie_charge_hold, ollie_pop, kickflip, heelflip, scoop_flip, scoop_heel, fs_shove, impossible, bs_shove, airborne, landing, heavy_landing, grind, melon, nosegrab, indy, fall.
+Home: street_idle. Gameplay clips: ride_idle, ollie_charge, ollie_charge_hold, ollie_pop, kickflip, heelflip, scoop_flip, scoop_heel, fs_shove, impossible, bs_shove, airborne, landing, heavy_landing, grind, melon, nosegrab, indy, shifty_mute, tailgrab, one_foot_tail, benihana, method, crossbone, fall.
 Authoring previews: crouch_preview and rig_check.
 Height: approximately 1.68 m; feet at origin; Blender -Y forward / +Z up.
 GLB contains the mesh, materials, deform skeleton and baked preview clips.

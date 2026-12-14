@@ -133,3 +133,8 @@ The `fs_shove` and `bs_shove` clips scoop the rear foot in opposite directions.
 Godot adds the half-turn and keeps the ends swapped at the catch.
 The `impossible` clip moves the board marker around the rear toe as the
 lead knee rises. Its offset is local to the rig and never moves the player.
+
+The eight directional grab clips are `nosegrab`, `shifty_mute`, `indy`,
+`one_foot_tail`, `tailgrab`, `crossbone`, `method` and `benihana`. The
+one-foot tailgrab kicks the front foot forward. Benihana extends the rear
+foot behind the deck. The original `melon` clip remains for recorded sessions.

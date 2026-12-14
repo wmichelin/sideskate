@@ -240,7 +240,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -252,15 +254,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:street_idle",
@@ -270,7 +276,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -282,15 +290,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:ride_idle",
@@ -300,7 +312,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -312,15 +326,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:ollie_charge",
@@ -330,7 +348,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -342,15 +362,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:ollie_charge_hold",
@@ -360,7 +384,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -372,15 +398,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:ollie_pop",
@@ -390,7 +420,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -402,15 +434,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:kickflip",
@@ -420,7 +456,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -432,15 +470,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:heelflip",
@@ -450,7 +492,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -462,15 +506,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:scoop_flip",
@@ -480,7 +528,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -492,15 +542,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:scoop_heel",
@@ -510,7 +564,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -522,15 +578,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:fs_shove",
@@ -540,7 +600,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -552,15 +614,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:impossible",
@@ -570,7 +636,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -582,15 +650,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:bs_shove",
@@ -600,7 +672,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -612,15 +686,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:airborne",
@@ -630,7 +708,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -642,15 +722,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:landing",
@@ -660,7 +744,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -672,15 +758,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:heavy_landing",
@@ -690,7 +780,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -702,15 +794,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:grind",
@@ -720,7 +816,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -732,15 +830,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:melon",
@@ -750,7 +852,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -762,15 +866,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:nosegrab",
@@ -780,7 +888,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -792,15 +902,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:indy",
@@ -810,7 +924,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -822,15 +938,235 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
+				]
+			},
+			"name": "clip:shifty_mute",
+			"ok": true
+		},
+		{
+			"details": {
+				"animations": [
+					"airborne",
+					"benihana",
+					"bs_shove",
+					"crossbone",
+					"crouch_preview",
+					"fall",
+					"fs_shove",
+					"grind",
+					"heavy_landing",
+					"heelflip",
+					"impossible",
+					"indy",
+					"kickflip",
+					"landing",
+					"melon",
+					"method",
+					"nosegrab",
+					"ollie_charge",
+					"ollie_charge_hold",
+					"ollie_pop",
+					"one_foot_tail",
+					"ride_idle",
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel",
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
+				]
+			},
+			"name": "clip:tailgrab",
+			"ok": true
+		},
+		{
+			"details": {
+				"animations": [
+					"airborne",
+					"benihana",
+					"bs_shove",
+					"crossbone",
+					"crouch_preview",
+					"fall",
+					"fs_shove",
+					"grind",
+					"heavy_landing",
+					"heelflip",
+					"impossible",
+					"indy",
+					"kickflip",
+					"landing",
+					"melon",
+					"method",
+					"nosegrab",
+					"ollie_charge",
+					"ollie_charge_hold",
+					"ollie_pop",
+					"one_foot_tail",
+					"ride_idle",
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel",
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
+				]
+			},
+			"name": "clip:one_foot_tail",
+			"ok": true
+		},
+		{
+			"details": {
+				"animations": [
+					"airborne",
+					"benihana",
+					"bs_shove",
+					"crossbone",
+					"crouch_preview",
+					"fall",
+					"fs_shove",
+					"grind",
+					"heavy_landing",
+					"heelflip",
+					"impossible",
+					"indy",
+					"kickflip",
+					"landing",
+					"melon",
+					"method",
+					"nosegrab",
+					"ollie_charge",
+					"ollie_charge_hold",
+					"ollie_pop",
+					"one_foot_tail",
+					"ride_idle",
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel",
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
+				]
+			},
+			"name": "clip:benihana",
+			"ok": true
+		},
+		{
+			"details": {
+				"animations": [
+					"airborne",
+					"benihana",
+					"bs_shove",
+					"crossbone",
+					"crouch_preview",
+					"fall",
+					"fs_shove",
+					"grind",
+					"heavy_landing",
+					"heelflip",
+					"impossible",
+					"indy",
+					"kickflip",
+					"landing",
+					"melon",
+					"method",
+					"nosegrab",
+					"ollie_charge",
+					"ollie_charge_hold",
+					"ollie_pop",
+					"one_foot_tail",
+					"ride_idle",
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel",
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
+				]
+			},
+			"name": "clip:method",
+			"ok": true
+		},
+		{
+			"details": {
+				"animations": [
+					"airborne",
+					"benihana",
+					"bs_shove",
+					"crossbone",
+					"crouch_preview",
+					"fall",
+					"fs_shove",
+					"grind",
+					"heavy_landing",
+					"heelflip",
+					"impossible",
+					"indy",
+					"kickflip",
+					"landing",
+					"melon",
+					"method",
+					"nosegrab",
+					"ollie_charge",
+					"ollie_charge_hold",
+					"ollie_pop",
+					"one_foot_tail",
+					"ride_idle",
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel",
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
+				]
+			},
+			"name": "clip:crossbone",
+			"ok": true
+		},
+		{
+			"details": {
+				"animations": [
+					"airborne",
+					"benihana",
+					"bs_shove",
+					"crossbone",
+					"crouch_preview",
+					"fall",
+					"fs_shove",
+					"grind",
+					"heavy_landing",
+					"heelflip",
+					"impossible",
+					"indy",
+					"kickflip",
+					"landing",
+					"melon",
+					"method",
+					"nosegrab",
+					"ollie_charge",
+					"ollie_charge_hold",
+					"ollie_pop",
+					"one_foot_tail",
+					"ride_idle",
+					"rig_check",
+					"scoop_flip",
+					"scoop_heel",
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:fall",
@@ -840,7 +1176,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -852,15 +1190,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:crouch_preview",
@@ -870,7 +1212,9 @@
 			"details": {
 				"animations": [
 					"airborne",
+					"benihana",
 					"bs_shove",
+					"crossbone",
 					"crouch_preview",
 					"fall",
 					"fs_shove",
@@ -882,15 +1226,19 @@
 					"kickflip",
 					"landing",
 					"melon",
+					"method",
 					"nosegrab",
 					"ollie_charge",
 					"ollie_charge_hold",
 					"ollie_pop",
+					"one_foot_tail",
 					"ride_idle",
 					"rig_check",
 					"scoop_flip",
 					"scoop_heel",
-					"street_idle"
+					"shifty_mute",
+					"street_idle",
+					"tailgrab"
 				]
 			},
 			"name": "clip:rig_check",
