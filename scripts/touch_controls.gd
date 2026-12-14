@@ -8,8 +8,7 @@ const JOYPAD_MOTION_DEADZONE := 0.25
 const GAMEPLAY_ACTIONS := [&"stick_left", &"stick_right", &"move_left", &"move_right", &"move_up", &"move_down",
 		&"ollie", &"flip", &"transfer", &"rotate_left", &"rotate_right"]
 const FLIP_SWIPE := 34.0
-const GRAB_HOLD_TICKS := 5
-const RAIL_SWIPE_TICKS := 12
+const EXIT_SWIPE_TICKS := 12
 const NO_FINGER := -1
 const MOUSE := -2
 ## InputEventAction tracks this source separately from keyboard/gamepad events.
@@ -32,11 +31,10 @@ var _trick_finger := NO_FINGER
 var _trick_start := Vector2.ZERO
 var _swipe := TrickRun.NONE
 var grind_tweak := Vector2.ZERO
-var _rail_hold := false
-var _upper_ticks := 0
-var _grab_started := false
+var _exit_hold := false
+var _flick_grab := TrickRun.NONE
 var _trick_position := Vector2.ZERO
-var _rail_positions: Array[Vector2] = []
+var _exit_positions: Array[Vector2] = []
 var _cancel_release := false
 ## Only actions currently held by this overlay.
 var _held_actions: Dictionary[StringName, bool] = {}
@@ -93,23 +91,18 @@ func _physics_process(_delta: float) -> void:
 	var airborne := sim.state.is_airborne()
 	_root.set_airborne(airborne)
 	var held := _trick_finger != NO_FINGER
-	# A quick upward flick selects a trick. A sustained upper direction
-	# commits this contact to a grab, even if it continues into a manual.
-	if held and airborne and not _rail_hold:
-		if sim.tricks.grab != TrickRun.NONE:
-			_grab_started = true
-		elif not grab_ready():
-			_upper_ticks = _upper_ticks + 1 if TrickRun.grab_direction(grind_tweak) != TrickRun.NONE else 0
-	if held and sim.state.is_grinding():
-		_rail_hold = true
+	# An air contact can become a manual or grind. Its old drag must
+	# never fire a second trick unless the thumb flicks again on support.
+	if held and (sim.state.is_grinding() or sim.tricks.stance != TrickRun.Stance.RIDE):
+		_exit_hold = true
 		# A sustained tweak becomes the new swipe origin. Motion before
 		# rail contact cannot count toward the exit flick.
-		_rail_positions.append(_trick_position)
-		if _rail_positions.size() > RAIL_SWIPE_TICKS:
-			_rail_positions.pop_front()
+		_exit_positions.append(_trick_position)
+		if _exit_positions.size() > EXIT_SWIPE_TICKS:
+			_exit_positions.pop_front()
 		_aim_swipe(_trick_position)
-	var flip := not _rail_hold and sim.tricks.can_swipe(sim.state, sim.query)
-	_root.set_primary(&"flip" if flip else &"ollie", held, sim.ollie_charge if held else 0.0)
+	var grabbing := airborne and not _exit_hold
+	_root.set_primary(&"grab" if grabbing else &"ollie", held, sim.ollie_charge if held else 0.0)
 
 
 func _input(event: InputEvent) -> void:
@@ -161,7 +154,10 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 				_cancel_release = true
 			else:
 				_aim_swipe(pos)
-				_swipe = aimed_trick()
+				if _airborne():
+					_flick_grab = aimed_grab()
+				else:
+					_swipe = aimed_trick()
 			_release_trick()
 		else:
 			return false
@@ -201,15 +197,15 @@ func _drag(index: int, pos: Vector2) -> bool:
 func _aim_swipe(pos: Vector2) -> void:
 	_trick_position = pos
 	var offset := pos - _trick_start
-	if _rail_hold:
-		var flick := pos - _rail_positions[0]
+	if _exit_hold:
+		var flick := pos - _exit_positions[0]
 		if flick.length() >= FLIP_SWIPE:
 			# Keep the held truck and combo name while aiming an exit.
 			_root.set_sector(_sector(flick))
 			return
 		_root.set_sector(-1)
 	grind_tweak = offset.normalized() if offset.length() >= FLIP_SWIPE else Vector2.ZERO
-	if _rail_hold:
+	if _exit_hold:
 		return
 	if offset.length() >= FLIP_SWIPE:
 		# Retain the last deliberate direction through lift jitter.
@@ -220,20 +216,30 @@ static func _sector(offset: Vector2) -> int:
 	return posmod(roundi(Vector2.UP.angle_to(offset) / (TAU / 8.0)), 8)
 
 
-func grab_ready() -> bool:
-	return _upper_ticks >= GRAB_HOLD_TICKS
+func _airborne() -> bool:
+	return _player != null and _player.get_sim() != null and _player.get_sim().state.is_airborne()
+
+
+func _aimed_sector() -> int:
+	return TrickRun.orient_sector(_root.sector, _player != null and _player.mirrored_tricks())
+
+
+func aimed_grab() -> int:
+	var sector := _aimed_sector()
+	return TrickRun.AIR_GRABS[sector] if sector >= 0 and not _exit_hold else TrickRun.NONE
+
+
+func consume_grab() -> int:
+	var result := _flick_grab
+	_flick_grab = TrickRun.NONE
+	if result == TrickRun.NONE and _trick_finger != NO_FINGER:
+		result = aimed_grab()
+	return result
 
 
 func aimed_trick() -> int:
-	var sector := _root.sector
-	if sector < 0:
-		return TrickRun.NONE
-	if _rail_hold:
-		if not _player.is_grinding():
-			return TrickRun.NONE
-	elif _grab_started and sector in [7, 0, 1]:
-		return TrickRun.NONE
-	return TrickRun.TOUCH_FLIPS[sector]
+	var sector := _aimed_sector()
+	return TrickRun.TOUCH_FLIPS[sector] if sector >= 0 and not _airborne() else TrickRun.NONE
 
 
 func consume_swipe() -> int:
@@ -251,10 +257,8 @@ func consume_cancel_release() -> bool:
 
 func _release_trick() -> void:
 	grind_tweak = Vector2.ZERO
-	_rail_hold = false
-	_rail_positions.clear()
-	_upper_ticks = 0
-	_grab_started = false
+	_exit_hold = false
+	_exit_positions.clear()
 	_root.trick.hide()
 	_trick_finger = NO_FINGER
 	_root.set_sector(-1)
@@ -350,6 +354,7 @@ func _send_action(action: StringName, down: bool, strength: float = 0.0) -> void
 
 
 func _clear_all_actions() -> void:
+	_flick_grab = TrickRun.NONE
 	_swipe = TrickRun.NONE
 	if _steering_finger != NO_FINGER:
 		_steering_finger = NO_FINGER

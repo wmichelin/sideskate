@@ -20,10 +20,9 @@ Choose a hairstyle and a hat independently. Regular puts your left foot forward 
 |-------|--------|
 | WASD / arrows / left stick | Steer on the ground. Hold toward a reachable pipe through takeoff to transfer. Otherwise hold outward through the lip to deck out and spin. Start A/D, ← / → or the left stick sideways in air to spin in place. ↑ / ↓ still changes depth. |
 | Space / Cross (×) | Hold to charge ollie; release to jump |
-| 1–8 / numpad 1–8 | Tap while holding Space to pick a flip, or tap in midair to start or chain flips |
-| F / Square (□) | Tap in the air after an ollie or quarter-pipe launch to kickflip |
-| Right stick | Sideways for kickflip, up for tre flip, down for double kickflip |
-| Up + F / Down + F | Tre flip / double kickflip |
+| 1–8 / numpad 1–8 | Select a flip while charging, or tap in air for a grab |
+| F / Square (□) | Kickflip on takeoff, Indy in flight |
+| Right stick | Flick on support to flip, flick in the air to grab. Hold to extend the grab. |
 | P / T / R2 | Hold before takeoff for a spine (rising) or acid drop (falling) |
 | Q / L1 · E / R1 | Air spin CCW / CW |
 | Hold Space / Cross (×) through landing | Coast in a manual. Transitions add a revert. Release to pop again before the board slows to a stop. |
@@ -31,14 +30,24 @@ Choose a hairstyle and a hat independently. Regular puts your left foot forward 
 | Esc / Options | Pause (Return to Main Menu from pause) |
 | Y | Fall |
 
-On a keyboard, hold **Space** until the bar fills, tap **1**, release **Space**,
-then tap **2** in the air for a kickflip into a heelflip. Tap **1** again instead
-to repeat the kickflip. Skip the number for a plain ollie. Press **Esc** and
-choose **Controls** to see all eight keys.
+On a keyboard, hold **Space**, tap **1**, release **Space**, then tap **2** in the air for a kickflip into Indy. Skip the first number for a plain ollie.
 
-On touch, drag anywhere on the **left half** to steer or spin. Hold anywhere on the **right half** to charge Ollie. Lift to jump or swipe to flip. Repeat in the air to chain tricks. Hold through landing for a manual or over a rail to grind. Hold toward the next pipe **before takeoff** to transfer. A fresh drag in the air spins, even beside a reachable pipe.
+On touch, drag on the left to steer or spin. Hold on the right to charge. Lift to ollie or swipe to flip. Start a fresh swipe in flight for a short grab or hold to extend it. Keep holding on landing for a manual or over a rail to grind. Swipe from the held position to flip out of a grind or manual.
 
-Swipe →, ↓ or ← for a kickflip, heelflip or double heelflip. The lower diagonals ↘ and ↙ give a 360 hardflip or 360 inward heel. Quickly swipe ↖, ↑ or ↗ at takeoff, off a rail or in the air for a frontside shove-it, impossible or backside shove-it. Hold those directions in the air to grab Melon, Nosegrab or Indy.
+### Trick directions
+
+Touch and right stick use these directions in regular stance. Mirror left and right for goofy or switch. Goofy riding switch uses the regular directions. Number keys always select the named move.
+
+| Swipe or stick | Number | Ground, ramp, rail or manual | Air |
+|---|---|---|---|
+| ↑ | 3 | Impossible | Nosegrab |
+| ↗ | 8 | Inward heel | Shifty mute |
+| → | 2 | Heelflip | Indy |
+| ↘ | 6 | Laser flip | One-foot tailgrab |
+| ↓ | 4 | Pop shuv-it | Tailgrab |
+| ↙ | 5 | 360 flip | Crossbone |
+| ← | 1 | Kickflip | Method |
+| ↖ | 7 | Hardflip | Benihana |
 
 ## Levels
 
@@ -47,16 +56,16 @@ Choose **Play** and swipe or press left and right to preview six parks. Start at
 1. Roll on the flat and steer the other way to brake.
 2. Change lanes while rolling. Drag up on the left to go farther from the camera or down to come closer. Use W/S or the left stick on other devices.
 3. Hold Ollie, release and land on the flat.
-4. Land any swipe trick. Try holding on the right and swiping right for a kickflip.
+4. Land any swipe trick. Try holding on the right and swiping up for an impossible.
 
 After braking, try lanes and ollies in either order. Finishing either opens the flip mission. All four basics open the other parks together. Pause to pin a mission or check your progress.
 
-For extra practice, release Ollie at the gold stripes and hold again to grind any of the five rails. Try landing a grab, linking two flips in one jump or transferring over the spine in the far lane. On approach, hold toward the opposite pipe through takeoff.
+For extra practice, release Ollie at the gold stripes and hold again to grind any of the five rails. Try landing a grab, linking a flip and grab in one jump or transferring over the spine in the far lane. On approach, hold toward the opposite pipe through takeoff.
 
 The other five parks each have three medals. Pause to check their objectives. Medals, best scores and combos stay on this device.
 
 **Dawn Halfpipe** is one uninterrupted halfpipe. Push left or right up to speed,
-then let go and coast between the walls. Swipe as you clear the coping to flip.
+then let go and coast between the walls. Swipe before clearing the coping to flip.
 For more airtime, charge an ollie and release high on the wall.
 
 **Harbor Yard** starts in line with a long rail. Grind it, drift toward the fence
@@ -74,10 +83,10 @@ around the first spine near the camera or the second along the fence.
 **Sunset Run** has a flat runway between two quarter pipes. Skate right and
 slightly toward the fence to find the gold rail. The starting lane stays clear
 for flips. Hold Space or Cross for a quarter second, release for an ollie, then
-tap 1 or Square during the rise. Hold ← or → to spin. Release to stop. Land at any angle. The rider and board pivot together to the nearest half-turn.
+tap 2 or Square during the rise for Indy. Hold ← or → to spin. Release to stop. Land at any angle. The rider and board pivot together to the nearest half-turn.
 
 On a quarter pipe, coast through the lip and swipe right during the rise to
-kickflip back into the pipe. For a fly-out, steer outward at the lip and
+grab Indy in regular stance. For a fly-out, steer outward at the lip and
 swipe right while rising. Both work without charging an ollie.
 
 Playable parks live at the top of `levels/`. The retired tutorial maps remain as geometry fixtures in `levels/tutorial/`. Layers and Offset Demo remain available as `layered_demo`

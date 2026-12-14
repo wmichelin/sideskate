@@ -86,6 +86,9 @@ var _board_yaw := BoardYawTracker.new()
 var _was_falling_board: bool = false
 var _board_force_snap: bool = false
 var _riding_switch := false
+var _stick_sector := TrickRun.NONE
+var _stick_launched := false
+var _stick_age := 0
 var switch_look := 0.0
 
 
@@ -154,6 +157,10 @@ func _assert_presentation_hash() -> void:
 			push_error("Presentation did not consume PlayerSim's compiled model: %s" % consumer.name)
 
 
+func mirrored_tricks() -> bool:
+	return GameSession.skater_look.goofy != _riding_switch
+
+
 func _physics_process(_delta: float) -> void:
 	if _sim == null or _sim.state == null:
 		return
@@ -199,34 +206,51 @@ func _physics_process(_delta: float) -> void:
 		swipe = keyboard_flips.sample(airborne, ollie_down, ollie_released)
 	var rot_l := Input.is_action_pressed("rotate_left") or (airborne and stick_x < -0.25)
 	var rot_r := Input.is_action_pressed("rotate_right") or (airborne and stick_x > 0.25)
-	var flip_down := Input.is_action_just_pressed("flip_down")
-	var sideways := Input.is_action_just_pressed("flip_left") or Input.is_action_just_pressed("flip_right")
 	var axis := Input.get_vector("flip_left", "flip_right", "flip_up", "flip_down", 0.0)
-	var grab := TrickRun.grab_direction(axis)
-	if _touch != null and _touch.grind_tweak != Vector2.ZERO:
-		axis = _touch.grind_tweak
-		grab = TrickRun.grab_direction(axis) if _touch.grab_ready() else TrickRun.NONE
+	var raw_sector := TrickRun.sector(axis)
+	var sector := TrickRun.orient_sector(raw_sector, mirrored_tricks())
+	var balancing := _sim.tricks.stance != TrickRun.Stance.RIDE
+	var key_grab := keyboard_flips.air_grab(airborne, balancing)
+	var grab := _touch.consume_grab() if _touch != null else TrickRun.NONE
 	var tweak := axis if ollie_down and (airborne or is_grinding()) else Vector2.ZERO
-	for i in KeyboardFlips.GRABS.size():
-		if Input.is_action_pressed(KeyboardFlips.GRABS[i]):
-			grab = i
-			if is_grinding() and ollie_down:
+	if _touch != null and _touch.grind_tweak != Vector2.ZERO and ollie_down:
+		tweak = _touch.grind_tweak
+	if is_grinding() and ollie_down:
+		for i in KeyboardFlips.GRABS.size():
+			if Input.is_action_pressed(KeyboardFlips.GRABS[i]):
 				tweak = Vector2(i - 1, -1).normalized()
-			break
-	var flick := (flip_down or sideways) and not (ollie_down and airborne) \
-			and grab == TrickRun.NONE and _sim.grab_held == TrickRun.NONE
-	var flip_direction := (-1.0 if flip_down else 0.0) if flick else wish.y
-	# A second button press uses the same catch queue as a second swipe.
-	if swipe == TrickRun.NONE and _sim.tricks.active > TrickRun.Kind.OLLIE and Input.is_action_just_pressed("flip"):
-		swipe = TrickRun.Kind.KICKFLIP
-		if absf(flip_direction) > 0.5:
-			swipe = TrickRun.Kind.TRE_FLIP if flip_direction > 0 else TrickRun.Kind.DOUBLE_KICKFLIP
+	# Resolve the gesture on support. A stick used for launch must return
+	# to neutral before it can also request a grab on the same jump.
+	var fresh := sector != TrickRun.NONE and raw_sector != _stick_sector
+	if sector == TrickRun.NONE:
+		_stick_launched = false
+	_stick_age = 0 if fresh else _stick_age + 1
+	if airborne:
+		swipe = TrickRun.NONE
+		if sector != TrickRun.NONE and not _stick_launched:
+			grab = TrickRun.AIR_GRABS[sector]
+		if grab == TrickRun.NONE:
+			grab = key_grab
+	else:
+		# While coasting, a held grab remains input even after its pose ends.
+		grab = key_grab if balancing else TrickRun.NONE
+		if balancing and sector != TrickRun.NONE and not fresh and not _stick_launched:
+			grab = TrickRun.AIR_GRABS[sector]
+		if Input.is_action_just_pressed("flip"):
+			swipe = TrickRun.Kind.KICKFLIP
+		elif sector != TrickRun.NONE and ((fresh and not ollie_down) or
+				(ollie_released and (not is_grinding() or _stick_age < 10))):
+			swipe = TrickRun.TOUCH_FLIPS[sector]
+			_stick_launched = true
+		if swipe != TrickRun.NONE:
+			ollie_released = true
+	_stick_sector = raw_sector
 	_sync_tuning_to_sim()
 	if DebugTools.available and Input.is_action_just_pressed("fall"):
 		_sim.begin_fall()
 	_sim.set_input(
 		wish, action_down, action_edge, ollie_down, ollie_released, rot_l, rot_r, false,
-		flick or Input.is_action_just_pressed("flip"), flip_direction, swipe, tweak, grab,
+		false, 0.0, swipe, tweak, grab,
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.
 	_sim.tick(SimTolerances.FIXED_DT)

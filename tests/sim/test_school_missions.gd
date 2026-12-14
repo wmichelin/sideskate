@@ -61,7 +61,7 @@ func rolling() -> bool:
 
 
 func landings() -> bool:
-	for expected in [M.OLLIE, M.FLIP, M.GRAB | M.OLLIE, M.LINK | M.FLIP]:
+	for expected in [M.OLLIE, M.FLIP, M.GRAB | M.OLLIE, M.LINK | M.FLIP | M.GRAB]:
 		var sim := _park()
 		for i in 18:
 			sim.set_input(Vector2.ZERO, false, false, true)
@@ -71,8 +71,6 @@ func landings() -> bool:
 			var swipe := TrickRun.NONE
 			if expected & M.FLIP and i == 0:
 				swipe = TrickRun.Kind.IMPOSSIBLE
-			elif expected & M.LINK and i == 13:
-				swipe = TrickRun.Kind.HEELFLIP
 			var grab := TrickRun.Grab.INDY if expected & M.GRAB and i > 2 and i < 15 else TrickRun.NONE
 			sim.set_input(Vector2.ZERO, false, false, false, i == 0, false, false, false, false, 0, swipe, Vector2.ZERO, grab)
 			sim.tick()

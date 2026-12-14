@@ -58,7 +58,7 @@ func set_primary(action: StringName, down: bool, amount: float) -> void:
 		return
 	primary = action
 	primary_down = down
-	trick.modulate.a = 1.0 if down or action == &"flip" else 0.8
+	trick.modulate.a = 1.0 if down or action == &"grab" else 0.8
 	charge = amount
 	trick.queue_redraw()
 
@@ -100,7 +100,7 @@ func _draw_steering() -> void:
 
 func _draw_trick() -> void:
 	var c := trick.size * 0.5
-	var tint := MINT if primary == &"flip" else GOLD
+	var tint := MINT if primary == &"grab" else GOLD
 	_ring(trick, c, 60, tint)
 	if charge > 0.0:
 		trick.draw_arc(c, 60, -PI / 2, TAU * charge - PI / 2, 80, GOLD, 5, true)

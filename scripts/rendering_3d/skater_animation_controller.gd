@@ -19,7 +19,8 @@ const HEAVY_LAND := &"heavy_landing"
 const HEAVY_SPEED := 825.0
 const AIR := &"airborne"
 const LAND := &"landing"
-const GRABS := [&"melon", &"nosegrab", &"indy"]
+const GRABS := [&"melon", &"nosegrab", &"indy", &"shifty_mute", &"one_foot_tail",
+	&"tailgrab", &"crossbone", &"method", &"benihana"]
 const GRIND := &"grind"
 const FALL := &"fall"
 const REQUIRED := [RIDE, CHARGE, CHARGE_HOLD, OLLIE, AIR, LAND, HEAVY_LAND, GRIND, FALL] + FLIPS + GRABS
@@ -73,7 +74,8 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 		return
 	# Swap the painted ends exactly once at the catch, even when a grab
 	# immediately takes over the pose or the player chains another flip.
-	var caught := tricks != null and tricks.active in [TrickRun.Kind.FS_SHOVE, TrickRun.Kind.BS_SHOVE] \
+	var caught := tricks != null and tricks.active in [TrickRun.Kind.FS_SHOVE, TrickRun.Kind.BS_SHOVE,
+			TrickRun.Kind.POP_SHUV, TrickRun.Kind.INWARD_HEEL, TrickRun.Kind.HARDFLIP] \
 			and tricks.progress >= TrickRun.CATCH
 	if caught and not _caught_shove:
 		_reversed = not _reversed
@@ -88,7 +90,7 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 		var snap := _ollie_launch_speed >= MIN_SNAP_SPEED
 		if tricks != null and tricks.grab != TrickRun.NONE and not preparing_manual:
 			_transition(GRABS[tricks.grab], 0.10)
-		elif tricks != null and tricks.active not in [TrickRun.NONE, TrickRun.Kind.OLLIE]:
+		elif tricks != null and tricks.active > TrickRun.Kind.OLLIE and tricks.last_grab == TrickRun.NONE:
 			_transition(_flip_clip(tricks.active), 0.055)
 		elif vertical_velocity > 0.0 and snap and pose_name not in GRABS:
 			_transition(OLLIE, 0.035)
@@ -141,22 +143,22 @@ static func _flip_clip(kind: int) -> StringName:
 	match kind:
 		TrickRun.Kind.FS_SHOVE:
 			return FS_SHOVE
-		TrickRun.Kind.BS_SHOVE:
+		TrickRun.Kind.BS_SHOVE, TrickRun.Kind.POP_SHUV:
 			return BS_SHOVE
 		TrickRun.Kind.IMPOSSIBLE:
 			return IMPOSSIBLE
 		TrickRun.Kind.HEELFLIP, TrickRun.Kind.DOUBLE_HEELFLIP:
 			return HEELFLIP
-		TrickRun.Kind.LASER_FLIP, TrickRun.Kind.INWARD_HEEL_360:
+		TrickRun.Kind.LASER_FLIP, TrickRun.Kind.INWARD_HEEL_360, TrickRun.Kind.INWARD_HEEL:
 			return SCOOP_HEEL
-		TrickRun.Kind.TRE_FLIP, TrickRun.Kind.HARD_FLIP_360:
+		TrickRun.Kind.TRE_FLIP, TrickRun.Kind.HARD_FLIP_360, TrickRun.Kind.HARDFLIP:
 			return SCOOP_FLIP
 	return KICKFLIP
 
 
 func board_rotation(authored: Basis) -> Basis:
 	var facing := Basis(Vector3.UP, PI) if _reversed else Basis.IDENTITY
-	if pose_name not in FLIPS or _caught_shove:
+	if pose_name not in FLIPS or (_caught_shove and pose_name in [FS_SHOVE, BS_SHOVE]):
 		return authored * facing
 	if pose_name in [FS_SHOVE, BS_SHOVE]:
 		# Positive yaw sends the tail toward the toes in regular stance.
@@ -167,15 +169,18 @@ func board_rotation(authored: Basis) -> Basis:
 	# The baked pose already rolls one kickflip. Add two turns to reverse
 	# it for a heelflip, while retaining the authored nose pitch and catch.
 	var roll := 0
-	var yaw := 0
+	var yaw := 0.0
 	match _trick:
 		TrickRun.Kind.DOUBLE_KICKFLIP:
 			roll = -1
 		TrickRun.Kind.DOUBLE_HEELFLIP:
 			roll = 3
-		TrickRun.Kind.HEELFLIP, TrickRun.Kind.LASER_FLIP, TrickRun.Kind.INWARD_HEEL_360:
+		TrickRun.Kind.HEELFLIP, TrickRun.Kind.LASER_FLIP, TrickRun.Kind.INWARD_HEEL_360, TrickRun.Kind.INWARD_HEEL:
 			roll = 2
 	match _trick:
+		TrickRun.Kind.HARDFLIP, TrickRun.Kind.INWARD_HEEL:
+			if not _caught_shove:
+				yaw = 0.5 if _trick == TrickRun.Kind.HARDFLIP else -0.5
 		TrickRun.Kind.TRE_FLIP, TrickRun.Kind.INWARD_HEEL_360:
 			yaw = 1
 		TrickRun.Kind.LASER_FLIP, TrickRun.Kind.HARD_FLIP_360:

@@ -298,12 +298,17 @@ func airborne_flip_rotations() -> bool:
 			ok = _check(absf(pitch - TAU) < 0.08 and wrap > 0.25 and deck.y.y > 0.99,
 					"Impossible must wrap forward of the rear shin once and finish level") and ok
 			continue
-		if kind in [TrickRun.Kind.FS_SHOVE, TrickRun.Kind.BS_SHOVE]:
+		if kind in [TrickRun.Kind.FS_SHOVE, TrickRun.Kind.BS_SHOVE, TrickRun.Kind.POP_SHUV]:
 			var expected := PI if kind == TrickRun.Kind.FS_SHOVE else -PI
 			controller.tick(DT, false, false, 0, false, false, 0)
 			ok = _check(absf(yaw - expected) < 0.08 and absf(roll) < 0.08 and deck.y.y > 0.99
 					and controller.board_rotation(Basis.IDENTITY).x.x < -0.99,
 					"Shove-it must turn 180 degrees and keep the nose swapped after landing") and ok
+			continue
+		if kind in [TrickRun.Kind.INWARD_HEEL, TrickRun.Kind.HARDFLIP]:
+			var direction := 1 if kind == TrickRun.Kind.HARDFLIP else -1
+			ok = _check(absf(yaw - PI * direction) < 0.08 and absf(roll + TAU * direction) < 0.08
+					and deck.y.y > 0.99, "Hardflip and inward heel require opposite half-turns and full rolls") and ok
 			continue
 		var rolls: int = [0, 1, 1, 2, -1, -2, -1, 1, -1][kind]
 		var turns: int = [0, 0, 1, 0, 0, 0, -1, -1, 1][kind]
@@ -440,8 +445,10 @@ func planted_feet_and_board() -> bool:
 				var index := _bone(skeleton, "foot." + side)
 				var foot := board.affine_inverse() * skeleton.get_bone_global_pose(index).origin
 				var bolt := Vector3(0.32 if side == "L" else -0.32, 0.13, 0.0)
-				seated = seated and foot.distance_to(bolt) < 0.012
-		ok = _check(seated, "%s: both soles must stay seated above their bolts" % clip) and ok
+				var free: bool = (clip == &"one_foot_tail" and side == "L") or (clip == &"benihana" and side == "R")
+				var drift := foot.distance_to(bolt)
+				seated = seated and (drift > 0.25 if free else drift < 0.012)
+		ok = _check(seated, "%s: only the intended shoe may leave its bolts" % clip) and ok
 		ok = _check(level_charge, "%s: charging must keep the board flat on the rail" % clip) and ok
 	f.node.free()
 	var presenter := LogicalPosePresenter3D.new()

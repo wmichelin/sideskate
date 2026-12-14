@@ -21,9 +21,9 @@ Legacy projection helpers support debug/calibration queries.
 
 Play opens a six-park carousel. Rail School is the first playable park for every local profile. `SchoolMissions` observes the fixed tick and reports successful actions independently of saved progress. `ParkProgress` awards only missions available before that tick, stores them as `missions_v1` alongside records and leaves the other parks’ medals intact.
 
-Roll and brake to open lane changes and ollies. Either opens flips. Landing any swipe trick counts. Three basics open grinds and grabs. All four open the other parks and the remaining optional lessons. The first clean grind opens Switch Grinds. Change to a different held truck on the same rail and land safely. The first landed grab opens Grab Trio. Melon, Nosegrab and Indy each count once, including the first grab. Older profiles retain completed missions and start collecting grab names on the next ride.
+Roll and brake to open lane changes and ollies. Either opens flips. Landing any swipe trick counts. Three basics open grinds and grabs. All four open the other parks and the remaining optional lessons. The first clean grind opens Switch Grinds. Change to a different held truck on the same rail and land safely. The first landed grab opens Grab Trio. Any three distinct grabs count, including the first and any saved Melon. Older profiles retain completed missions and start collecting grab names on the next ride.
 
-Link It Up teaches two flips on one jump. Manual Combo requires a flip, grab or grind on both sides of a manual, then a clean bank. Revert requires holding through the turn into a manual on a transition. Transfer uses the far spine. High Combo and High Score track a banked 2,000-point combo and a 5,000-point session in Rail School. Fallen lines earn no points.
+Link It Up teaches a flip into a grab in one jump. Manual Combo requires a flip, grab or grind on both sides of a manual, then a clean bank. Revert requires holding through the turn into a manual on a transition. Transfer uses the far spine. High Combo and High Score track a banked 2,000-point combo and a 5,000-point session in Rail School. Fallen lines earn no points.
 
 After the basics the coach suggests a move based on the approach, airborne trick or landing stance. Flat-ground suggestions cycle and pinning takes priority. The HUD shows up to three available missions. Pause to pin a mission and resume skating. No mission restricts input or pauses the game.
 
@@ -59,7 +59,7 @@ Glyphs: `=` / `#` / `x` solid; `.` hole (fall to lower support or invisible void
 Stick → wish. Per axis:
 
 - **X / along:** Neutral → **coast** (`friction` / `ramp_friction`; default 0). Opposite → **brake**. Aligned → **accel** toward max (default accel 2200, max X 680). `max_speed_x` is an absolute `|vx|` / along ceiling (air + pipe gravity included).
-- **Z (depth):** Zero momentum — velocity = stick × max Z (default 280); release stops immediately.
+- **Z (depth):** Zero momentum — velocity = stick × max Z (default 170); release stops immediately.
 
 **Facing** `l`/`r`: follows the direction you roll from touchdown through coasting and reversals. Dropping back into a halfpipe faces you into the bowl. At rest you keep the completed turn or current facing. Spawn uses `spawn_facing`.
 
@@ -146,45 +146,20 @@ Physics ticks publish `_pose_prev` / `_pose_curr`; `LogicalPosePresenter3D` and
 `SkaterAnimationController` observes completed physics ticks and blends riding,
 charge crouch, successful ollie pop, airborne, landing and grind clips. The fall clip serves as a fallback for rigs without the crash joints.
 Holding Ollie lowers the rider into a crouch. A hold started in midair begins charging on the landing tick, including when mounting a rail. Release after landing for the next ollie.
-On touch, swipe anywhere on the right side, starting from a fresh
-contact each time. Aim from the initial touch and release at least 34 canvas units away. The eight sectors are
-45° wide. A tap in the air leaves the current trick alone.
-On takeoff, on a grind or with a quick flick in the air, swipe ↖ for a frontside shove-it (150),
-↑ for an impossible (300) or ↗ for a backside shove-it (150).
-The shove-its turn the board 180° in opposite directions. The impossible
-wraps it around the back foot. On rails, swipe from the held thumb position
-within the last 0.2 seconds to trick out. Lift in place for a plain ollie.
-A grab carried into a manual stays a grab until release.
+See the [eight-direction controls](../README.md#trick-directions). A right-side swipe or right-stick flick on a surface launches a flip. On a rail or in a manual, flick from the held position to exit. A stick used for launch must center before a grab. Goofy and switch each reflect the horizontal axis once.
 
-On keyboard, hold **Space** and tap a number to select a flip for release.
-The last tap during charge wins. Release without a selection for a plain ollie.
-Tap a number in midair to start, repeat or switch flips. Both the number row
-and numpad use **1/2** for kickflip/heelflip, **3/4** for the doubles,
-**5/6** for tre/laser and **7/8** for 360 hardflip/360 inward heel.
-Each tap enters the same input path as a swipe, independent of steering.
+On keyboard hold **Space**, tap a number, then release **Space**. F or Square launches a kickflip from support. Swipes get at least 20% jump charge, including gestures between physics ticks. The flick and catch take up to 0.40 seconds.
 
-A swipe or number key plays the flick and catch over at most 0.40 seconds. One early
-follow-up waits for the catch. A new airborne flip needs more than 0.10 s
-of estimated flight left. A swipe off support gets at least 20% jump charge, even when the entire gesture fits between physics ticks. Air-out and fly-out share the chain. After a ramp peak or ride-off, the first swipe estimates remaining flight from the support below. The board
-uses the rider's baked footwork with trick-specific roll and yaw.
-The F key and gamepad keep the original full-arc timing. Flick the right
-stick sideways or press **F** or **Square** for a kickflip. A downward flick gives a double kickflip. Use up with F or Square for a tre flip.
-
-**Grabs.** In flight hold the right stick or a fresh right-side drag ↖ for Melon,
-↑ for Nosegrab or ↗ for Indy. Keyboard players can hold J, K or L respectively.
-Releasing an airborne grab never queues a flip. Each jump earns one grab worth 100 points
-plus 3 per held tick. A flip must reach its catch before a grab can start.
+**Grabs.** In flight, swipe again, flick the right stick or press a number. F and Square select Indy. J, K and L select Benihana, Nosegrab and Shifty mute. A quick input gives 12 physics ticks of grab, or until landing. An early input waits for the flip catch. Maintain the input for a longer grab. Each jump earns one grab worth 100 points plus 3 per grab tick.
 Release the grab to land normally. Keep holding to manual on flat ground or
 revert into a manual on a transition. Rail catches take priority over held grabs.
 A plain pipe launch earns no points.
 
-Land after the last catch to bank every flip. Singles earn 100, doubles 300
-and diagonal tricks 250. A plain ollie earns 50. Spin adds 100 per half-turn
-once per landing. A second F or Square press queues a follow-up at the catch.
+Land after the catch to bank the flip. Kickflips and heelflips earn 100, pop shuv-its 150, hardflips and inward heels 200, 360 flips and laser flips 250, impossibles 300. A plain ollie earns 50. Spin adds 100 per half-turn once per landing.
 Rails keep a combo alive and earn 100 points per metre of actual grind travel.
-Completing a spine adds 250 and an acid adds 200. Each flip, spin, grind,
+Completing a spine adds 250 and an acid adds 200. Each flip, grab, spin, grind,
 transfer, revert and manual counts once toward the multiplier. Plain ollies add no multiplier.
-Kickflip + heelflip + 180° banks 300 × 3 on clean ground contact. A fall or
+Kickflip + 12-tick Indy + 180° banks 336 × 3 on clean ground contact. A fall or
 lava clears pending points. An interrupted flip earns nothing.
 Recording format v2 includes the swipe queue, combo and park challenge state.
 Saved local personal records are independent of replay state.
@@ -268,9 +243,8 @@ On mobile, **Controls** in either menu lists the gestures.
 | Steer | Drag horizontally anywhere on the left. Lift or return to the starting point to coast. |
 | Change depth | Drag up for farther or down for nearer on the left. |
 | Ollie | Hold anywhere on the right to charge. Lift to jump. |
-| Quick swipe | Swipe ↖ for frontside shove-it, ↑ for impossible or ↗ for backside shove-it. |
-| Flip | Swipe on the right at takeoff or in the air. → kickflip, ↓ heelflip, ← double heelflip, ↘ 360 hardflip, ↙ 360 inward heel. |
-| Grab | In the air, hold a right-thumb drag ↖ for Melon, ↑ for Nosegrab or ↗ for Indy. |
+| Flip | Swipe at takeoff. See the [direction table](../README.md#trick-directions). |
+| Grab | Swipe in the air. Hold to extend the grab. |
 | Spin | Drag horizontally on the left in the air. Lift or center to stop. |
 | Grind | Hold the right side in the air near a rail. Drag and hold to choose a grind. Lift to jump off. |
 | Manual | Hold on the right through landing to coast. Drag up or down on the left to change lanes. A transition adds a revert. |

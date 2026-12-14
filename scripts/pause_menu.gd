@@ -182,11 +182,11 @@ func _objective(id: int, run: TrickRun) -> String:
 		M.OLLIE: return "Jump and land on the flat"
 		M.FLIP: return "Land a swipe trick"
 		M.GRIND: return "Grind, exit and land"
-		M.GRAB: return "Hold a grab in the air"
-		M.LINK: return "Land two flips in one jump"
+		M.GRAB: return "Land any grab"
+		M.LINK: return "Flip into a grab in one jump"
 		M.MANUAL: return "Trick → manual → trick"
 		M.CHANGE: return "Change grind on one rail"
-		M.TRIO: return "Land all three grabs   %d/3" % GameSession.progress.grab_count()
+		M.TRIO: return "Land 3 different grabs   %d/3" % mini(3, GameSession.progress.grab_count())
 		M.REVERT: return "Turn into a pipe manual"
 		M.TRANSFER: return "Cross the far spine"
 		M.COMBO: return "Best combo   %d / %d" % [run.best_combo, M.COMBO_TARGET]

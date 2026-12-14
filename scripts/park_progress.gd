@@ -27,7 +27,7 @@ func complete(events: int, landed_grabs := 0) -> int:
 	var previous := grabs
 	if events & SchoolMissions.GRAB and open & (SchoolMissions.GRAB | SchoolMissions.TRIO):
 		grabs |= landed_grabs & SchoolMissions.ALL_GRABS
-		if grabs == SchoolMissions.ALL_GRABS and open & SchoolMissions.TRIO:
+		if grab_count() >= 3 and open & SchoolMissions.TRIO:
 			earned |= SchoolMissions.TRIO
 	if earned or previous != grabs:
 		completed |= earned

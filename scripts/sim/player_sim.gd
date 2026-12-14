@@ -667,7 +667,7 @@ func _apply_lava_kill() -> void:
 
 ## Visual lead-in only. Actual contact still decides between rail, revert and manual.
 func manual_landing_distance() -> float:
-	if (not ollie_pressed and tricks.grab == TrickRun.NONE) or not state.is_airborne() or state.velocity.z >= 0.0 \
+	if (not ollie_pressed and grab_held == TrickRun.NONE) or not state.is_airborne() or state.velocity.z >= 0.0 \
 			or state.is_hanging() or state.has_maneuver() or state.falling or not state.alive:
 		return INF
 	var p := state.position

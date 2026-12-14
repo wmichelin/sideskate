@@ -62,7 +62,9 @@ func _refresh_controls() -> void:
 	var touch := PlatformCaps.should_show_touch_controls() and not GameSession.using_gamepad
 	var font_size := 24
 	_rows.add_theme_constant_override("separation", 8)
-	var entries := ControlsCatalog.touch_rows() if touch else ControlsCatalog.rows()
+	var player := get_tree().current_scene.get_node_or_null("Player")
+	var mirrored: bool = player.mirrored_tricks() if player else GameSession.skater_look.goofy
+	var entries := ControlsCatalog.touch_rows(mirrored) if touch else ControlsCatalog.rows(mirrored)
 	var pages := ceili(entries.size() / 8.0)
 	_page = posmod(_page, pages)
 	$Center/Title.text = "Controls    %d / %d" % [_page + 1, pages]

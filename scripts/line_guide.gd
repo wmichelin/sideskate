@@ -149,6 +149,8 @@ func _names(flags: int) -> String:
 func _instruction(id: int, sim: PlayerSim) -> String:
 	var pad := GameSession.using_gamepad
 	var touch := _touch.is_overlay_active() and not pad
+	var mirror: bool = _player.mirrored_tricks()
+	var kick := "→" if mirror else "←"
 	var steer := "Drag on the left" if touch else ("Use the left stick" if pad else "Use A / D")
 	var jump := "the right side" if touch else ("Cross" if pad else "Space")
 	match id:
@@ -164,8 +166,8 @@ func _instruction(id: int, sim: PlayerSim) -> String:
 			return "Hold %s, then release to jump. Land on the flat." % jump
 		M.FLIP:
 			if touch:
-				return "Hold on the right, then swipe right to kickflip."
-			return "Release Cross and tap Square in the air." if pad else "Hold Space, tap 1, then release Space."
+				return "Hold on the right, then swipe %s to kickflip." % kick
+			return "Release Cross with the right stick %s." % kick if pad else "Hold Space, tap 1, then release Space."
 		M.GRIND, M.CHANGE:
 			var target := "right thumb" if touch else "right stick"
 			var change := "Hold %s ↑ or ↓ for Nosegrind or 5-0." % target if touch or pad else "Hold J, K or L for Crook, Nosegrind or Overcrook."
@@ -191,42 +193,43 @@ func _instruction(id: int, sim: PlayerSim) -> String:
 		M.GRAB, M.TRIO:
 			var kind := TrickRun.Grab.NOSEGRAB
 			if id == M.TRIO:
-				for i in TrickRun.GRAB_NAMES.size():
-					if not _grabs & (1 << i):
-						kind = i
+				for candidate in TrickRun.AIR_GRABS:
+					if not _grabs & (1 << candidate):
+						kind = candidate
 						break
 			var grab := sim.tricks.grab
 			if grab != TrickRun.NONE:
 				return "%s! Release to land or keep holding for a manual." % TrickRun.GRAB_NAMES[grab]
-			var direction: String = ["↖", "↑", "↗"][kind]
-			var hold: String = "hold " + ["J", "K", "L"][kind]
+			var sector := TrickRun.AIR_GRABS.find(kind)
+			var direction: String = TrickRun.DIRECTIONS[TrickRun.orient_sector(sector, mirror)]
+			var hold := "tap %d" % (KeyboardFlips.SECTORS.find(sector) + 1)
 			if touch:
-				hold = "drag %s on the right and hold" % direction
+				hold = "swipe %s on the right" % direction
 			elif pad:
-				hold = "hold the right stick %s" % direction
+				hold = "flick the right stick %s" % direction
 			return "Ollie first. In the air, %s for %s." % [hold, TrickRun.GRAB_NAMES[kind]]
 		M.LINK:
-			if sim.tricks.chain.size() >= 2 or sim.tricks.queued != TrickRun.NONE:
-				return "Two flips! Let the board finish and land both."
+			if sim.tricks.last_grab != TrickRun.NONE and sim.tricks.active > TrickRun.Kind.OLLIE:
+				return "Flip and grab! Land to finish the line."
 			if sim.tricks.active > TrickRun.Kind.OLLIE:
-				return "Add a second flip now. " + ("Swipe down." if touch else ("Tap Square." if pad else "Tap 2."))
+				return "Grab now! " + ("Swipe up on the right." if touch else ("Flick the right stick up." if pad else "Tap 3."))
 			if touch:
-				return "Fully charge, swipe right, then swipe down in the air."
-			return "Fully charge, release Cross, then tap Square twice." if pad else "Hold Space, tap 1, release Space, then tap 2 in the air."
+				return "Charge, swipe %s for a kickflip, then swipe ↑ in the air." % kick
+			return "Release Cross with the stick %s, center it, then flick ↑." % kick if pad else "Hold Space, tap 1, release Space, then tap 3 in the air."
 		M.MANUAL:
 			if M.manual_combo(sim.tricks.combo().names):
 				return "Combo linked! Land without holding to bank the points."
 			if sim.tricks.stance == TrickRun.Stance.MANUAL:
 				if touch:
 					return "Manual! Swipe down with your right thumb to flip out."
-				return "Manual! Release Cross and tap Square." if pad else "Manual! Tap 2, then release Space to flip out."
+				return "Manual! Aim the right stick, then release Cross." if pad else "Manual! Tap 2, then release Space to flip out."
 			if "Manual" in sim.tricks.parts:
-				return "Flip out of the manual. " + ("Swipe down." if touch else ("Tap Square." if pad else "Tap 2."))
+				return "Try another manual. Flip as you leave it, then land cleanly."
 			if sim.state.is_airborne():
 				return "Hold %s before landing on flat ground to manual." % jump
 			if touch:
 				return "Swipe right to flip. Hold on the right as you land, then swipe down."
-			return "Ollie, tap Square, then hold Cross on landing and flip out." if pad else "Hold Space, tap 1 and release. Hold Space again on landing."
+			return "Flick the right stick. Hold Cross to manual, then flip out." if pad else "Hold Space, tap 1 and release. Hold Space again on landing."
 		M.REVERT:
 			if sim.tricks.stance == TrickRun.Stance.REVERT:
 				return "Keep holding %s through the turn into a manual." % jump

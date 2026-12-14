@@ -7,7 +7,7 @@ enum { ROLL = 1, LANES = 2, OLLIE = 4, FLIP = 8, GRIND = 16, GRAB = 32, LINK = 6
 	CHANGE = 256, TRIO = 512, MANUAL = 1024, REVERT = 2048, COMBO = 4096, SCORE = 8192 }
 const COMBO_TARGET := 2000
 const SCORE_TARGET := 5000
-const ALL_GRABS := 0b111
+const ALL_GRABS := 0x1ff # Eight current grabs and the saved Melon bit.
 const BASICS := ROLL | LANES | OLLIE | FLIP
 const NAMES := {
 	ROLL: "Get Rolling", LANES: "Change Lanes", OLLIE: "Ollie", FLIP: "First Flip",
@@ -114,15 +114,17 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous: Vector3
 	if not landed:
 		return
 	# A manual preserves earlier moves. Count only the newly landed segment.
-	var flips := 0
+	var flipped := false
+	var grabbed := false
 	for part in run.parts.slice(landed_parts):
 		if part == "Ollie" and ground_pop:
 			events |= OLLIE
 		elif TrickRun.NAMES.find(part) in TrickRun.SWIPES:
-			flips += 1
+			flipped = true
 			events |= FLIP
 		elif part in TrickRun.GRAB_NAMES:
 			events |= GRAB
+			grabbed = true
 			grabs |= 1 << TrickRun.GRAB_NAMES.find(part)
 		elif part in TrickRun.GRIND_NAMES:
 			events |= GRIND
@@ -131,7 +133,7 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous: Vector3
 		elif part == "Spine":
 			events |= TRANSFER
 	changed_grind = false
-	if flips >= 2:
+	if flipped and grabbed:
 		events |= LINK
 	ground_pop = false
 	landed_parts = run.parts.size() if run.stance != TrickRun.Stance.RIDE else 0

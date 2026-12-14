@@ -3,21 +3,27 @@ extends RefCounted
 ## Flip timing and scoring never change the trajectory or contact solver.
 
 enum Stance { RIDE, REVERT, MANUAL }
-enum Grab { MELON, NOSEGRAB, INDY }
-const GRAB_NAMES := ["Melon", "Nosegrab", "Indy"]
+# Preserve the IDs used by earlier saves and recordings.
+enum Grab { MELON, NOSEGRAB, INDY, SHIFTY_MUTE, ONE_FOOT_TAIL, TAILGRAB, CROSSBONE, METHOD, BENIHANA }
+const GRAB_NAMES := ["Melon", "Nosegrab", "Indy", "Shifty mute", "One-foot tailgrab",
+	"Tailgrab", "Crossbone", "Method", "Benihana"]
 enum Kind { OLLIE, KICKFLIP, TRE_FLIP, DOUBLE_KICKFLIP, HEELFLIP, DOUBLE_HEELFLIP,
-	LASER_FLIP, HARD_FLIP_360, INWARD_HEEL_360, FS_SHOVE, IMPOSSIBLE, BS_SHOVE }
-const NAMES := ["Ollie", "Kickflip", "Tre flip", "Double kickflip", "Heelflip",
+	LASER_FLIP, HARD_FLIP_360, INWARD_HEEL_360, FS_SHOVE, IMPOSSIBLE, BS_SHOVE, INWARD_HEEL, POP_SHUV, HARDFLIP }
+const NAMES := ["Ollie", "Kickflip", "360 flip", "Double kickflip", "Heelflip",
 	"Double heelflip", "Laser flip", "360 hardflip", "360 inward heel",
-	"Frontside shove-it", "Impossible", "Backside shove-it"]
-const POINTS := [50, 100, 250, 300, 100, 300, 250, 250, 250, 150, 300, 150]
+	"Frontside shove-it", "Impossible", "Backside shove-it", "Inward heel", "Pop shuv-it", "Hardflip"]
+const POINTS := [50, 100, 250, 300, 100, 300, 250, 250, 250, 150, 300, 150, 200, 150, 200]
 # All recorded swipe kinds, including keyboard flips.
 const SWIPES := [Kind.KICKFLIP, Kind.TRE_FLIP, Kind.DOUBLE_KICKFLIP, Kind.HARD_FLIP_360,
 	Kind.HEELFLIP, Kind.INWARD_HEEL_360, Kind.DOUBLE_HEELFLIP, Kind.LASER_FLIP,
-	Kind.FS_SHOVE, Kind.IMPOSSIBLE, Kind.BS_SHOVE]
-# Clockwise from up. Sustained upper directions in flight are grabs.
-const TOUCH_FLIPS := [Kind.IMPOSSIBLE, Kind.BS_SHOVE, Kind.KICKFLIP, Kind.HARD_FLIP_360,
-	Kind.HEELFLIP, Kind.INWARD_HEEL_360, Kind.DOUBLE_HEELFLIP, Kind.FS_SHOVE]
+	Kind.FS_SHOVE, Kind.IMPOSSIBLE, Kind.BS_SHOVE, Kind.INWARD_HEEL, Kind.POP_SHUV, Kind.HARDFLIP]
+# Clockwise from up. The stance reflection is applied once at input.
+const TOUCH_FLIPS := [Kind.IMPOSSIBLE, Kind.INWARD_HEEL, Kind.HEELFLIP, Kind.LASER_FLIP,
+	Kind.POP_SHUV, Kind.TRE_FLIP, Kind.KICKFLIP, Kind.HARDFLIP]
+const AIR_GRABS := [Grab.NOSEGRAB, Grab.SHIFTY_MUTE, Grab.INDY, Grab.ONE_FOOT_TAIL,
+	Grab.TAILGRAB, Grab.CROSSBONE, Grab.METHOD, Grab.BENIHANA]
+const DIRECTIONS := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
+const SHORT_GRAB_TICKS := 12
 const SWIPE_DURATION := 0.40
 const MIN_SWIPE_AIR := 0.10
 const NONE := -1
@@ -32,11 +38,11 @@ const ACID_POINTS := 200
 const COMBO_DEFAULTS := {
 	"parts": [], "base": 0, "rails": [], "grind_distance": 0.0,
 	"transfer_x": [], "best_combo": 0, "stance": Stance.RIDE,
-	"grab": NONE, "last_grab": NONE, "grab_ticks": 0,
+	"grab": NONE, "last_grab": NONE, "grab_ticks": 0, "pending_grab": NONE, "grab_remaining": 0,
 }
 const FIELDS := ["active", "launch_speed", "flip_speed", "progress", "score",
 	"landed", "half_turns", "award", "too_late", "chain", "queued"] + ["parts", "base", "rails", "grind_distance", "transfer_x", "best_combo", "stance",
-	"grab", "last_grab", "grab_ticks"]
+	"grab", "last_grab", "grab_ticks", "pending_grab", "grab_remaining"]
 
 var stance := Stance.RIDE
 var active := NONE
@@ -53,6 +59,8 @@ var queued := NONE
 var grab := NONE
 var last_grab := NONE
 var grab_ticks := 0
+var pending_grab := NONE
+var grab_remaining := 0
 
 
 # Completed elements stay provisional until solid ground. During the award
@@ -79,22 +87,40 @@ func cancel() -> void:
 	_reset_air()
 
 
-static func grab_direction(axis: Vector2) -> int:
+static func sector(axis: Vector2, mirrored := false) -> int:
 	if axis.length_squared() < 0.55 * 0.55:
 		return NONE
-	var sector := roundi(Vector2.UP.angle_to(axis) / (TAU / 8.0))
-	return sector + 1 if absi(sector) <= 1 else NONE
+	return orient_sector(posmod(roundi(Vector2.UP.angle_to(axis) / (TAU / 8.0)), 8), mirrored)
+
+
+static func orient_sector(index: int, mirrored: bool) -> int:
+	return posmod(-index, 8) if mirrored and index >= 0 else index
 
 
 func hold_grab(kind: int) -> void:
-	# A flip must finish its catch before a hand can take the board.
-	grab = NONE if active > Kind.OLLIE and progress < CATCH else kind
+	# Store a short flick even when it arrives before the board is caught.
+	# This pose timer never holds Ollie or forces a manual on touchdown.
+	if kind != NONE:
+		pending_grab = kind
+	if active > Kind.OLLIE and progress < CATCH:
+		grab = NONE
+		return
+	if pending_grab != NONE:
+		if grab != pending_grab:
+			grab_remaining = SHORT_GRAB_TICKS
+		grab = pending_grab
+		pending_grab = NONE
+	elif grab_remaining <= 0:
+		grab = NONE
 	if grab != NONE:
+		grab_remaining = maxi(0, grab_remaining - 1)
 		last_grab = grab
 		grab_ticks += 1
 
 
 func _reset_air() -> void:
+	pending_grab = NONE
+	grab_remaining = 0
 	grab = NONE
 	last_grab = NONE
 	grab_ticks = 0
@@ -290,6 +316,10 @@ func _land(state: SimState, contact_yaw: float) -> void:
 
 
 func restore(data: Dictionary) -> bool:
+	if data.pending_grab != NONE and data.pending_grab not in Grab.values():
+		return false
+	if data.grab_remaining < 0 or data.grab_remaining >= SHORT_GRAB_TICKS:
+		return false
 	if data.grab_ticks < 0 or data.grab not in [NONE, data.last_grab] or (data.last_grab != NONE and data.last_grab not in Grab.values()):
 		return false
 	if data.stance not in Stance.values():

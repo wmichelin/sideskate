@@ -55,18 +55,13 @@ func show_keys(sim: PlayerSim, selection: int) -> void:
 		return
 	var run := sim.tricks
 	if air:
-		selection = run.queued if run.queued != TrickRun.NONE else run.active
-		if run.queued != TrickRun.NONE:
-			_hint.text = "Next  ·  " + TrickRun.NAMES[run.queued]
-		elif not run.can_swipe(sim.state, sim.query):
-			_hint.text = "Get ready to land"
-		elif run.active > TrickRun.Kind.OLLIE:
-			_hint.text = "Tap 1–8 again to link another flip"
-		else:
-			_hint.text = "Tap 1–8 to flip in the air"
+		selection = run.grab if run.grab != TrickRun.NONE else run.pending_grab
+		_hint.text = "Tap 1–8 to grab  ·  Hold to extend"
 	elif selection != TrickRun.NONE:
 		_hint.text = "%s ready  ·  Release Space to jump" % TrickRun.NAMES[selection]
 	else:
 		_hint.text = "Hold Space  ·  Tap 1–8 for a flip  ·  Release Space to jump"
 	for i in _names.size():
-		_names[i].modulate = UiChrome.highlight if KeyboardFlips.TRICKS[i] == selection else Color.WHITE
+		var kind: int = TrickRun.AIR_GRABS[KeyboardFlips.SECTORS[i]] if air else KeyboardFlips.TRICKS[i]
+		_names[i].text = TrickRun.GRAB_NAMES[kind] if air else TrickRun.NAMES[kind]
+		_names[i].modulate = UiChrome.highlight if kind == selection else Color.WHITE

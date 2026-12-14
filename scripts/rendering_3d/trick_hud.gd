@@ -116,8 +116,8 @@ func _physics_process(delta: float) -> void:
 		_math.text = ""
 		if sim.ollie_charge > 0.0:
 			_caption.text = "Lift to ollie  ·  Swipe to flip" if mobile else "Release to ollie"
-		elif run.can_swipe(sim.state, sim.query) if mobile else run.can_flip(sim.state.velocity.z):
-			_caption.text = "Swipe right to kickflip" if mobile else ("Square to kickflip" if GameSession.using_gamepad else "1–8 to flip")
+		elif sim.state.is_airborne():
+			_caption.text = "Swipe to grab" if mobile else ("Right stick to grab" if GameSession.using_gamepad else "1–8 to grab")
 	_caption.visible = not _caption.text.is_empty()
 	_math.visible = not _math.text.is_empty()
 	_math.modulate = UiChrome.accent if _feedback > 0 else UiChrome.highlight
