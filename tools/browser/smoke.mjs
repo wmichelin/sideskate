@@ -85,26 +85,25 @@ function difference(a, b, region = [0, 0, 1, 1]) {
 }
 
 function menuRows(image) {
-  // Sample the left side of each home button.
-  const x = Math.floor(image.width * 0.11);
+  // Count contiguous bands of cream lettering, independent of the photo behind them.
   const rows = [];
-  let height = 0;
-  for (let y = Math.floor(image.height * 0.34); y < Math.floor(image.height * 0.85); y++) {
-    const at = (y * image.width + x) * 4;
-    const reference = y * image.width * 4;
-    const distance = Math.abs(image.data[at] - image.data[reference]) + Math.abs(image.data[at + 1] - image.data[reference + 1]) + Math.abs(image.data[at + 2] - image.data[reference + 2]);
-    if (distance > 30) {
-      height++;
-    } else {
-      if (height > image.height * 0.03) rows.push((y - height / 2) / image.height);
-      height = 0;
+  let first = 0;
+  for (let y = Math.floor(image.height * 0.34); y < image.height * 0.85; y++) {
+    const ink = pixelsIn(image, [0.06, (y + 0.5) / image.height, 0.285, (y + 1.5) / image.height],
+      (r, g, b) => r > 180 && g > 155 && b > 125);
+    if (ink > 0.045) {
+      if (!first) first = y;
+    } else if (first) {
+      if (y - first > image.height * 0.03) rows.push((first + y) / (2 * image.height));
+      first = 0;
     }
   }
-  if (height > image.height * 0.03) rows.push(0.85 - height / image.height / 2);
   return rows;
 }
 
-// The short lesson headings can also occupy this region. The large SlashFM
+const accent = (r, g, b) => r > 185 && g > 78 && g < 155 && b < 115 && r > g * 1.65;
+
+// The short lesson headings can also occupy this region. The large slashFM
 // wordmark fills over a fifth of it on desktop and phone.
 const MENU_WORDMARK_FRACTION = 0.14;
 
@@ -257,20 +256,29 @@ async function pauseCycle(page, label) {
   await quitLevel(page, label);
 }
 
+// Give the exported game several opportunities to sample held input even
+// when software rendering is slower than the nominal keyboard timings.
+async function holdFor(page, milliseconds, frames) {
+  await Promise.all([sleep(milliseconds), page.evaluate(count => new Promise(done => {
+    const next = () => --count ? requestAnimationFrame(next) : done();
+    requestAnimationFrame(next);
+  }), frames)]);
+}
+
 async function finishSchool(page) {
   await page.keyboard.down('a');
-  await sleep(810);
+  await holdFor(page, 810, 7);
   await page.keyboard.up('a');
   for (const flip of [false, true]) {
     await page.keyboard.down('Space');
-    await sleep(380);
+    await holdFor(page, 380, 4);
     if (flip) await press(page, '1', 80);
     await page.keyboard.up('Space');
-    await sleep(1200);
+    await holdFor(page, 1200, 11);
   }
   await page.keyboard.down('d');
   await page.keyboard.down('w');
-  await sleep(610);
+  await holdFor(page, 610, 6);
   await page.keyboard.up('w');
   await page.keyboard.up('d');
 }
@@ -279,9 +287,12 @@ async function desktopSmoke() {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   const page = await boot(context, 'desktop');
   const originalMenu = await snapshot(page);
-  const jacket = pixelsIn(originalMenu, [0.56, 0.12, 0.95, 0.70],
-    (r, g, b) => r > 165 && g > 60 && g < 155 && b < 90 && r > g * 1.45);
-  check("desktop:skater_on_right", jacket > 0.01, { orange_fraction: jacket });
+  const shirt = pixelsIn(originalMenu, [0.696, 0.16, 0.79, 0.46],
+    (r, g, b) => r < 70 && g < 65 && b < 65);
+  check("desktop:skater_on_right", shirt > 0.28, { dark_shirt_fraction: shirt });
+  const bolt = pixelsIn(originalMenu, [0.305, 0.035, 0.368, 0.235],
+    (r, g, b) => r > 190 && g > 138 && b < 108);
+  check('desktop:lightning_bolt', bolt > 0.16, { bolt });
   check('desktop:three_home_actions', menuRows(originalMenu).length === 3);
   const mapFrames = [];
   for (const [index, level] of levels.entries()) {
@@ -300,7 +311,7 @@ async function desktopSmoke() {
     check(level + ':keyboard_starts_level', menuTitle(spawn) < MENU_WORDMARK_FRACTION && difference(originalMenu, spawn) > 0.08, { title_light_fraction: menuTitle(spawn) });
     const region = [0.15, 0.20, 0.85, 0.85];
     await page.keyboard.down('d');
-    await sleep(350);
+    await holdFor(page, 350, 5);
     await page.keyboard.up('d');
     const moved = await snapshot(page, level + '-movement');
     const movedDifference = difference(spawn, moved, region);
@@ -308,8 +319,8 @@ async function desktopSmoke() {
     if (level === 'first_line') {
       await finishSchool(page);
       const unlocked = await snapshot(page, 'desktop-unlocked');
-      const mint = pixelsIn(unlocked, [0.14,0.02,0.57,0.085], (r,g,b) => r < 135 && g > 185 && b > 135);
-      check('desktop:basics_celebration', mint > 0.005, { mint });
+      const notice = pixelsIn(unlocked, [0.16, 0.03, 0.36, 0.08], accent);
+      check('desktop:basics_celebration', notice > 0.005, { notice });
       await quitLevel(page, level);
     }
     else await pauseCycle(page, level);
@@ -490,13 +501,13 @@ async function touchSmoke() {
   check('touch:pause_frame_stable', difference(paused, await snapshot(page)) < 0.001);
   const controls = await touchPoint(page, 640, 447);
   await page.touchscreen.tap(controls.x, controls.y);
-  await sleep(350);
+  await holdFor(page, 350, 5);
   const guide = await snapshot(page, 'touch-controls-guide');
-  const mint = pixelsIn(guide, [0.07, 0.22, 0.31, 0.74], (r, g, b) => r < 145 && g > 180 && b > 140);
-  check('touch:gesture_guide_visible', mint > 0.008, { mint_fraction: mint });
+  const headings = pixelsIn(guide, [0.07, 0.22, 0.31, 0.74], accent);
+  check('touch:gesture_guide_visible', headings > 0.008, { headings });
   const back = await touchPoint(page, 445, 548);
   await page.touchscreen.tap(back.x, back.y);
-  await sleep(350);
+  await holdFor(page, 350, 5);
   check('touch:guide_back_to_pause', difference(paused, await snapshot(page), [0.1, 0.02, 0.9, 0.22]) < 0.005);
   const quit = await touchPoint(page, 640, 556);
   await page.touchscreen.tap(quit.x, quit.y);
@@ -507,7 +518,7 @@ async function touchSmoke() {
   await waitForPark(page);
   // Use the same Sunset Run runway as the desktop deck-to-edge measurement.
   await page.keyboard.down('d');
-  await sleep(350);
+  await holdFor(page, 350, 5);
   await page.keyboard.up('d');
   await finishSchool(page);
   await quitLevel(page, 'first_line');

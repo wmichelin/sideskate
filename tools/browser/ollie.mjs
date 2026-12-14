@@ -2,36 +2,35 @@ import { PNG } from 'pngjs';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-// The tighter follow camera can take the shadow offscreen at the apex.
-// On Sunset Run, measure the painted tips relative to the fixed far edge of
-// the plaza instead. The screencast can crop the canvas on macOS.
-function deckToEdge(image) {
+// The follow camera keeps the rider nearly centered during the jump. Track
+// the lower edge of the denim against the far fence on Sunset Run. Both
+// remain visible when the rider's shadow leaves the cropped screencast.
+function stanceToFence(image) {
   const { width, height, data } = image;
-  let left = width, right = -1, bottom = -1, red = 0, blue = 0;
-  // Restrict the search to the two bright, upturned ends of the deck.
-  for (let y = Math.floor(height * 0.48); y < height * 0.86; y++) {
-    for (let x = Math.floor(width * 0.40); x < width * 0.89; x++) {
+  let left = width, right = -1, bottom = -1, denim = 0;
+  for (let y = Math.floor(height * 0.45); y < height * 0.87; y++) {
+    for (let x = Math.floor(width * 0.39); x < width * 0.91; x++) {
       const i = 4 * (y * width + x);
       const r = data[i], g = data[i + 1], b = data[i + 2];
-      if (r > 185 && r > g * 1.55 && b > 60 && g < b * 1.55) red++;
-      else if (b > 180 && b > r * 1.5 && b > g * 1.24) blue++;
-      else continue;
+      if (b <= r + 10 || b <= g + 4 || b <= 32) continue;
+      denim++;
       left = Math.min(left, x);
       right = Math.max(right, x);
       bottom = Math.max(bottom, y);
     }
   }
-  const board = right - left + 1;
-  if (red < 3 || blue < 3 || board < 5 || board > width * 0.15) return null;
-  // Look just beside the rider to avoid including the shoes and deck.
-  for (let y = Math.floor(height * 0.30); y < height; y++) {
-    let concrete = 0;
-    for (let x = left - Math.round(board * 0.6); x < left - 2; x++) {
+  const stance = right - left + 1;
+  if (denim < 12 || stance < 5 || stance > width * 0.15) return null;
+  // Look just to the left of the legs for the long dark footing of the
+  // fence. The concrete below it is much lighter than the steel.
+  for (let y = bottom - Math.round(height * 0.10); y > height * 0.25; y--) {
+    let steel = 0;
+    const span = Math.round(height * 0.11);
+    for (let x = left - 2 * span; x < left - span; x++) {
       const i = 4 * (y * width + x);
-      const r = data[i], g = data[i + 1], b = data[i + 2];
-      if (r > 100 && Math.abs(g - r) < 15 && b > r + 12 && b < r + 52) concrete++;
+      if (data[i] < 108 && data[i + 1] < 94 && data[i + 2] < 91) steel++;
     }
-    if (concrete >= Math.ceil(board * 0.25)) return (bottom - y) / board;
+    if (steel > span * 0.7) return { distance: bottom - y, stance };
   }
   return null;
 }
@@ -41,14 +40,17 @@ export async function observeOllie(page, label, setHeld, check, out) {
   let gaps = [];
   let observingJump = false;
   let baseline = 0;
+  let stance = 0;
   let peak = 0;
   let airborne = null;
   session.on('Page.screencastFrame', ({ data, sessionId }) => {
     session.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
     const buffer = Buffer.from(data, 'base64');
     const frame = PNG.sync.read(buffer);
-    const distance = deckToEdge(frame);
-    if (distance !== null) {
+    const sample = stanceToFence(frame);
+    if (sample !== null) {
+      if (!stance) stance = sample.stance;
+      const distance = sample.distance / stance;
       if (!observingJump && !gaps.length) baseline = distance;
       const gap = baseline - distance;
       gaps.push(gap);
@@ -68,7 +70,7 @@ export async function observeOllie(page, label, setHeld, check, out) {
     await session.send('Page.startScreencast', { format: 'png', maxWidth: 400, maxHeight: 240 });
     await page.waitForTimeout(1000);
     check(label + ':omitted_ollie_stays_grounded',
-      gaps.length > 1 && baseline > 0.95 && gaps.every(gap => Math.abs(gap) < 0.30), { resting_distance: baseline, lift_in_board_widths: gaps.slice() });
+      gaps.length > 1 && baseline > 0.95 && gaps.every(gap => Math.abs(gap) < 0.30), { resting_distance: baseline, lift_in_stance_widths: gaps.slice() });
     gaps = [];
     observingJump = true;
     await setHeld(true);
@@ -80,7 +82,7 @@ export async function observeOllie(page, label, setHeld, check, out) {
     await setHeld(false);
     const until = Date.now() + 5000;
     while (Date.now() < until && !completedJump()) await page.waitForTimeout(40);
-    check(label + ':ollie_lifts_and_lands', completedJump(), { resting_distance: baseline, lift_in_board_widths: gaps.slice() });
+    check(label + ':ollie_lifts_and_lands', completedJump(), { resting_distance: baseline, lift_in_stance_widths: gaps.slice() });
     if (airborne && peak > 0.95) {
       const name = label + '-ollie';
       const path = join(out, name + '.png');
