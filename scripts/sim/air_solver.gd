@@ -47,6 +47,7 @@ func _step_air_spin(state: SimState, delta: float) -> void:
 	elif rotate_right and not rotate_left:
 		sign = -1.0 ## CW (E)
 	if absf(sign) > 0.001:
+		state.air_turn_direction = int(sign)
 		state.spin_yaw += sign * SimTolerances.SPIN_RATE * delta
 	# At bout-zero with no spin held, leave facing alone (transfer hold_facing, etc.).
 	if absf(state.spin_yaw) < 0.0001 and absf(sign) < 0.001:

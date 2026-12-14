@@ -7,7 +7,7 @@ const OBSERVER := preload("res://tests/runtime/physics_observer.gd")
 const TEARDOWN := preload("res://tests/support/gameplay_teardown.gd")
 const STORIES := [
 	"air-out", "fly-out", "spine", "acid", "stick-acid", "late-shortcut", "offset-acid", "deck-transfer", "ramp-peak",
-	"grind", "grinds", "grabs", "fall", "lava", "animation", "flips", "pipe-flips", "spin-landing", "manual", "wall-return", "touch-tricks", "swipes",
+	"grind", "grinds", "grabs", "fall", "lava", "animation", "flips", "pipe-flips", "spin-landing", "manual", "reverts", "wall-return", "touch-tricks", "swipes",
 	"ramp-ride", "park-load", "halfpipe", "tutorial", "creator", "speed",
 ]
 const SCENARIOS := ["spawn", "gameplay", "all", "practice", "street", "styles"] + STORIES
@@ -403,6 +403,8 @@ func _story(story: String) -> void:
 			await _creator_story()
 		"manual":
 			await _manual_story()
+		"reverts":
+			await _revert_story()
 		"spin-landing":
 			await _spin_landing_story()
 		"tutorial", "practice":
@@ -763,6 +765,42 @@ func _manual_story() -> void:
 	await _ticks(5)
 	_check("revert:pop", sim.state.is_airborne() and sim.state.velocity.x > 0.0, _snapshot())
 	await _ticks(52)
+
+
+func _revert_story() -> void:
+	for key in [KEY_LEFT, KEY_RIGHT]:
+		if not await _load_level(FIXTURES + "spine.ssk"):
+			return
+		var sim := _sim()
+		var direction := 1.0 if key == KEY_LEFT else -1.0
+		var label := "revert_ccw" if direction > 0 else "revert_cw"
+		_key(KEY_D, true)
+		_key(KEY_SPACE, true)
+		var climbed := await _until(func(): return sim.model.pipes.has(sim.state.surface_id) and sim.state.u > 0.65, 110)
+		_key(KEY_D, false)
+		if not _check(label + ":climb", climbed and await _until(func(): return sim.state.is_hanging(), 30), _snapshot()):
+			return
+		_key(key, true)
+		await _ticks(25)
+		_key(key, false)
+		_check(label + ":release", sim.state.is_airborne() and sim.state.spin_yaw * direction > PI, _snapshot())
+		var landed := await _until(func(): return sim.state.is_grounded(), 100)
+		if not _check(label + ":contact", landed and sim.tricks.stance == TrickRun.Stance.REVERT, _snapshot()):
+			return
+		var previous := _landing_yaws()
+		var total := Vector2.ZERO
+		var backwards := 0.0
+		for i in 32:
+			await _ticks(1)
+			var current := _landing_yaws()
+			var delta := direction * Vector2(angle_difference(previous.x, current.x), angle_difference(previous.y, current.y))
+			backwards = minf(backwards, minf(delta.x, delta.y))
+			total += delta
+			previous = current
+		_check(label + ":rider_and_board", backwards > -0.001 and total.x > PI * 0.85 and total.y > PI * 0.85
+				and sim.tricks.stance == TrickRun.Stance.MANUAL, {"backwards": backwards, "turn": total})
+		await _capture(label)
+		_key(KEY_SPACE, false)
 
 
 func _arrow_spin_story() -> void:

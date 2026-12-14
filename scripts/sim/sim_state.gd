@@ -78,6 +78,8 @@ var fall_impact_normal: Vector3 = Vector3.ZERO
 var fall_has_impact_plane: bool = false
 ## Air-bout yaw from bout zero (rad). Presentation composes with facing_yaw.
 var spin_yaw: float = 0.0
+## Last signed air turn this jump, including after the player releases rotation.
+var air_turn_direction: int = 0
 ## Discrete facing at bout zero — live flips derived from spin_yaw half-turns.
 var spin_takeoff_facing: String = "r"
 ## One-shot: presentation board tracker ignores spin clear (no reverse / unwind).
@@ -203,6 +205,7 @@ func reset_air_spin() -> void:
 	if absf(spin_yaw) > 0.0001 or spin_settling or spin_pending_rebase:
 		spin_handoff = true
 	spin_yaw = 0.0
+	air_turn_direction = 0
 	spin_takeoff_facing = facing
 	_clear_spin_land_settle()
 
@@ -227,7 +230,9 @@ func begin_spin_land_settle(nearest: float, momentum_x: float, rate := 0.0) -> v
 ## changes stance but downhill momentum and the airborne score stay intact.
 func begin_revert(rate: float) -> void:
 	var target := roundf(spin_yaw / PI) * PI
-	var direction := signf(rate) if rate != 0.0 else signf(target - spin_yaw)
+	# The shortest correction can point backwards after passing a half-turn.
+	# Continue the last actual turn, even after a reversal or a full release.
+	var direction := signf(rate) if rate != 0.0 else float(air_turn_direction)
 	if is_zero_approx(direction):
 		direction = 1.0 if facing == "l" else -1.0
 	_start_pivot(target + direction * PI, rate)
@@ -285,6 +290,7 @@ func commit_spin_land_snap() -> void:
 	# Even a net zero turn can finish switch after returning down a pipe.
 	spin_handoff = true
 	spin_yaw = 0.0
+	air_turn_direction = 0
 	board_align_to_facing = false
 
 
@@ -389,6 +395,7 @@ const SNAPSHOT_FIELDS := [
 	"fall_impact_normal",
 	"fall_has_impact_plane",
 	"spin_yaw",
+	"air_turn_direction",
 	"spin_takeoff_facing",
 	"spin_handoff",
 	"board_align_to_facing",

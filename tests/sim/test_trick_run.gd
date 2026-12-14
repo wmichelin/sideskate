@@ -4,7 +4,7 @@ const FLAT := "res://tests/levels/runtime/flat.ssk"
 
 
 func cases() -> Array:
-	return ["grab_landings", "manual_chain", "manual_coast", "revert_manual", "rail_combo", "rail_angles", "rail_tweaks", "transfer_bonus", "ramp_swipe", "swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
+	return ["grab_landings", "manual_chain", "manual_coast", "revert_manual", "revert_direction", "rail_combo", "rail_angles", "rail_tweaks", "transfer_bonus", "ramp_swipe", "swipe_chains", "airborne_input_and_replay", "spin_bonus", "weak_pop_and_fall", "early_contact", "timing_window",
 		"pipe_kickflip", "pipe_fly_out", "pipe_ollie", "charged_pipe_flip", "pipe_no_flip", "pipe_transfer"]
 
 
@@ -197,11 +197,11 @@ func _climb(sim: PlayerSim, charge := false) -> bool:
 	return false
 
 
-func _air_out(sim: PlayerSim) -> bool:
-	if not _climb(sim):
+func _air_out(sim: PlayerSim, charge := false) -> bool:
+	if not _climb(sim, charge):
 		return false
 	for tick in 30:
-		sim.set_input(Vector2.ZERO, false, false)
+		sim.set_input(Vector2.ZERO, false, false, charge)
 		sim.tick()
 		if sim.state.is_hanging():
 			return true
@@ -526,3 +526,48 @@ func revert_manual() -> bool:
 	return sim.tricks.stance == TrickRun.Stance.MANUAL and sim.tricks.half_turns == 1 \
 			and sim.tricks.parts.count("Revert") == 1 and sim.tricks.parts.count("Manual") == 1 \
 			and not sim.state.falling and sim.gameplay_hash() == copy.gameplay_hash()
+
+
+func revert_direction() -> bool:
+	# Release on either side of 180, then deliberately change direction
+	# before releasing while the net airborne angle still has the old sign.
+	for direction in [-1, 1]:
+		for turns in [[6, 0], [20, 0], [25, 0], [16, 4], [8, 8]]:
+			var sim := _pipe_session()
+			if not _air_out(sim, true):
+				return false
+			for phase in 2:
+				var left: bool = (direction > 0) == (phase == 0)
+				for tick in turns[phase]:
+					sim.set_input(Vector2.ZERO, false, false, true, false, left, not left)
+					sim.tick()
+			if not sim.state.is_airborne():
+				return false
+			sim.set_input(Vector2.ZERO, false, false, true)
+			sim.tick()
+			var copy := _pipe_session()
+			if not copy.restore_snapshot(sim.gameplay_snapshot()):
+				return false
+			for tick in 100:
+				if sim.state.is_grounded():
+					break
+				sim.tick()
+				copy.tick()
+			var sign_expected: int = direction if turns[1] == 0 else -direction
+			var scored := roundf(sim.state.spin_yaw / PI) * PI
+			if sim.tricks.stance != TrickRun.Stance.REVERT or sim.gameplay_hash() != copy.gameplay_hash() \
+					or not is_equal_approx(sim.state.spin_settle_to, scored + sign_expected * PI):
+				return false
+			for tick in 32:
+				var yaw := sim.state.spin_yaw
+				sim.tick()
+				if (sim.state.spin_yaw - yaw) * sign_expected < -0.0001:
+					return false
+				if sim.state.spin_pending_rebase:
+					break
+			if not sim.state.spin_pending_rebase:
+				return false
+			sim.tick()
+			if sim.tricks.stance != TrickRun.Stance.MANUAL:
+				return false
+	return true
