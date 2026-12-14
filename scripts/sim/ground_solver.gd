@@ -634,7 +634,7 @@ func _maybe_upright_after_ramp_lip_leave(
 
 
 ## Leave grounded contact into free air with an upward ollie pop.
-## Flats: world-up impulse. Pipes / ramps in the upper `lip_frac`: X-locked hang.
+## Flats: world-up impulse. Upper pipes: X-locked hang. Ramps: free air.
 ## Walls: always deck-out (lip + top pad) or X-locked hang — never free-air X.
 ## Below the lip band on pipes/ramps: carry ride X only + world-up.
 func launch_height_impulse(
@@ -648,6 +648,20 @@ func launch_height_impulse(
 	var from_ramp := model.ramps.has(state.surface_id)
 	var takeoff_u := state.u
 	# Lip-band hang is pipe-only. Ramps always free-air pop (no X-lock / fly-out).
+	# Give a committed climb a little more room for an early release. Keep
+	# the ordinary contact band for downhill travel and foreign pipe hits.
+	var slope = model.ramps.get(state.surface_id) if from_ramp else model.pipes.get(state.surface_id)
+	if slope != null and lip > 0.0 and along > 0.0 and takeoff_u >= 1.0 - lip - 0.20:
+		var rise: float = slope.height_at_theta(state.position.y, PI * 0.5) - state.position.z
+		if along * along >= 2.0 * absf(SimTolerances.GRAVITY) * rise:
+			lip = minf(1.0, lip + 0.20)
+			if from_ramp:
+				# Preserve horizontal travel. A short pop needs enough vertical
+				# speed to stay above the incline all the way to its peak.
+				var run := absf(slope.coping_x_at(state.position.y) - state.position.x)
+				var time := sqrt(run * run + rise * rise) / along
+				if time > 0.0:
+					height_impulse = maxf(height_impulse, rise / time + absf(SimTolerances.GRAVITY) * (time + SimTolerances.FIXED_DT) * 0.5)
 	if lip > 0.0 and state.u >= 1.0 - lip and model.pipes.has(state.surface_id):
 		if _launch_ollie_lip_hang(state, height_impulse, along, depth):
 			return

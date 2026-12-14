@@ -36,6 +36,7 @@ func cases() -> PackedStringArray:
 		"_ollie_single_charge_replenishes_on_ground",
 		"_ollie_held_through_landing",
 		"_ollie_on_pipe_pops_world_up_not_along_tangent",
+		"_early_uphill_ollie",
 		"_ollie_on_pipe_lip_enters_hang",
 		"_ollie_pipe_lip_outward_deck_no_crash",
 		"_ollie_short_deck_return_no_tunnel",
@@ -9103,3 +9104,31 @@ func _z_band_short_to_tall_riser_falls() -> bool:
 			return false
 	push_error("z_band riser: never fell into tall open-side wall")
 	return false
+
+
+func _early_uphill_ollie() -> bool:
+	for ramp in [false, true]:
+		var sim := PlayerSim.new()
+		var fixture := "sim_ramp" if ramp else "sim_halfpipe"
+		if not sim.setup_from_text(FileAccess.get_file_as_string("res://tests/levels/sim/%s.ssk" % fixture)):
+			return false
+		var slopes := sim.model.ramps if ramp else sim.model.pipes
+		for slope in slopes.values():
+			for speed in [680.0, -680.0, 100.0]:
+				var st := SimState.new()
+				var z: float = (slope.z_min + slope.z_max) * 0.5
+				st.mode = SimState.Mode.GROUNDED
+				st.surface_id = slope.id
+				st.u = 0.40
+				var theta := st.u * PI * 0.5
+				st.position = Vector3(slope.x_at_theta(z, theta), z, slope.height_at_theta(z, theta))
+				st.tangent_velocity = Vector2(speed, 0)
+				sim.ground.launch_height_impulse(st, 300.0)
+				var assisted: bool = speed == 680.0
+				if st.is_hanging() != (assisted and not ramp) or st.free_air_upright != (assisted and ramp):
+					return false
+				if assisted and ramp:
+					var time := absf((slope.coping_x_at(z) - st.position.x) / st.velocity.x)
+					if st.position.z + time * (st.velocity.z + 0.5 * SimTolerances.GRAVITY * time) < slope.height_at_theta(z, PI * 0.5):
+						return false
+	return true
