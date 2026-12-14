@@ -187,7 +187,7 @@ func off_center_landing() -> bool:
 		return false
 	_roll_to_stripe(sim)
 	for tick in 90:
-		_tick(sim, Vector2.UP if tick < 10 else Vector2.ZERO, false, tick == 0, true)
+		_tick(sim, Vector2.UP if tick < 17 else Vector2.ZERO, false, tick == 0, true)
 		if sim.rail_line.phase == RailLine.Phase.MISSED:
 			break
 	var rail := sim.rail_line.rail

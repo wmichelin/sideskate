@@ -5630,7 +5630,7 @@ func _edge_fly_out_wall_slide() -> bool:
 			return false
 		if sim.state.is_airborne() and sim.state.position.x >= sim.model.width - 0.1:
 			saw_air_wall = true
-			if absf(sim.state.velocity.y) < 199.0:
+			if absf(sim.state.velocity.y) < SimTolerances.DEFAULT_MAX_SPEED_Z - 1.0:
 				push_error(
 					"edge wall slide: into-wall input dragged depth speed to %.1f"
 					% sim.state.velocity.y
@@ -6936,8 +6936,8 @@ func _hang_persists_off_edge_z_span() -> bool:
 	if source == null:
 		push_error("hang off-z: no right pipe at spawn depth")
 		return false
-	# Allow enough airtime to cross the 2.5 cells to the next pipe at 280 units/s.
-	_place_at_coping(sim, source, 500.0)
+	# Allow enough airtime to cross the 2.5 cells to the next pipe at 170 units/s.
+	_place_at_coping(sim, source, 800.0)
 	sim.state.set_facing_side("r")
 	SimTolerances.APEX_FACING_DELAY = 0.05
 	sim.set_input(Vector2.ZERO, false, false)
@@ -8618,7 +8618,7 @@ func _wall_z_exit_consumes_motion() -> bool:
 	sim.state.surface_id = wall.id
 	sim.state.u = 0.5
 	sim.state.v = 1.0
-	sim.state.position = wall.position_at(wall.z_max - 1.0, sim.state.u)
+	sim.state.position = wall.position_at(wall.z_max - 0.5, sim.state.u)
 	sim.state.tangent_velocity = Vector2(0.0, 400.0)
 	sim.state.velocity = Vector3.ZERO
 	sim.state.clear_hang()

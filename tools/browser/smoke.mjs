@@ -270,7 +270,7 @@ async function finishSchool(page) {
   await holdFor(page, 810, 7);
   await page.keyboard.up('a');
   await page.keyboard.down('w');
-  await holdFor(page, 700, 7);
+  await holdFor(page, 1050, 10);
   await page.keyboard.up('w');
 
   // Coasting has no friction. Re-enter through Play so screenshot latency

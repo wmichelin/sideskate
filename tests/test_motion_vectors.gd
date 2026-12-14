@@ -175,7 +175,7 @@ func _slope_rates(ramp: bool, lofted: bool, rise: float) -> bool:
 			state.tangent_velocity = Vector2(speed, 40)
 			sim.state = state
 			var before := state.position
-			sim.set_input(Vector2(0, 0.2), false, false)
+			sim.set_input(Vector2(0, 0.35), false, false)
 			sim.tick()
 			ok = _check(sim.state.is_grounded() and sim.state.surface_id == surface.id,
 				"Measured motion must stay on its chosen surface") and ok
