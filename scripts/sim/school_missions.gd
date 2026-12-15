@@ -3,21 +3,25 @@ extends RefCounted
 ## Actions demonstrated this tick. Profile eligibility never affects the replay.
 
 const PARK := "Rail School"
-enum { ROLL = 1, LANES = 2, OLLIE = 4, FLIP = 8, GRIND = 16, GRAB = 32, LINK = 64, TRANSFER = 128,
-	CHANGE = 256, TRIO = 512, MANUAL = 1024, REVERT = 2048, COMBO = 4096, SCORE = 8192,
-	WALL = 16384, SPIN = 32768 }
+# Reserve retired bits 2, 1024 and 2048. A past manual combo is not a rail link.
+enum { ROLL = 1, OLLIE = 4, FLIP = 8, GRIND = 16, GRAB = 32, LINK = 64, TRANSFER = 128,
+	CHANGE = 256, TRIO = 512, COMBO = 4096, SCORE = 8192, WALL = 16384, SPIN = 32768,
+	FIFTY = 65536, SLIDE = 131072, EXIT = 262144, CHAIN = 524288 }
+const LEGACY_BASICS := ROLL | 2 | OLLIE | FLIP
 const COMBO_TARGET := 2000
 const SCORE_TARGET := 5000
 const ALL_GRABS := 0x1ff # Eight current grabs and the saved Melon bit.
-const BASICS := ROLL | LANES | OLLIE | FLIP
-const STREET := BASICS | GRIND | CHANGE | WALL | REVERT | MANUAL
-const AIR := GRAB | SPIN | LINK | TRIO | TRANSFER | COMBO | SCORE
+const BASICS := ROLL | OLLIE | FLIP | WALL
+const STREET := BASICS | GRIND | CHANGE
+const AIR := GRAB | SPIN | LINK | TRIO | TRANSFER
+const RAILS := FIFTY | SLIDE | EXIT | CHAIN | COMBO | SCORE
 const NAMES := {
-	ROLL: "Get Rolling", LANES: "Change Lanes", OLLIE: "Ollie", FLIP: "First Flip",
-	GRIND: "First Slappy", WALL: "Wallride", CHANGE: "Switch Grinds",
-	REVERT: "Flat Revert", MANUAL: "Manual Combo",
+	ROLL: "Get Rolling", OLLIE: "Ollie", FLIP: "First Flip", WALL: "Wallride",
+	GRIND: "First Slappy", CHANGE: "Switch Grinds",
 	TRANSFER: "Spine Transfer", GRAB: "Grab Some Air", SPIN: "Spin 180",
-	TRIO: "Grab Trio", LINK: "Link It Up", COMBO: "High Combo", SCORE: "High Score",
+	TRIO: "Grab Trio", LINK: "Link It Up",
+	FIFTY: "First 50-50", SLIDE: "Boardslide", EXIT: "Flip Out", CHAIN: "Rail to Rail",
+	COMBO: "High Combo", SCORE: "High Score",
 }
 var lesson := STREET
 const FIELDS := ["events", "roll", "near_z", "far_z", "ground_pop", "landed_parts",
@@ -41,25 +45,28 @@ static func count(done: int) -> int:
 
 
 static func available(done: int) -> int:
-	return (STREET | AIR) & ~done
+	return (STREET | AIR | RAILS) & ~done
 
 
-## An ollie alone does not add a multiplier. Require a trick on each side.
-static func manual_combo(parts: Array) -> bool:
-	var trick := false
-	var linked := false
-	for part in parts:
-		if part in ["Manual", "Nose Manual"] and trick:
-			linked = true
-		elif part in TrickRun.GRAB_NAMES or part in ["Slappy", "Wallride"] or part in TrickRun.GRIND_NAMES or TrickRun.NAMES.find(part) in TrickRun.SWIPES:
-			if linked:
+## Read the banked combo in order. Two different rails must bracket a manual.
+static func rail_chain(run: TrickRun) -> bool:
+	var index := 0
+	var manual := false
+	for part in run.parts:
+		if part in ["Manual", "Nose Manual"] and index > 0:
+			manual = true
+		elif part in TrickRun.GRIND_NAMES:
+			if index >= run.rails.size():
+				return false
+			if manual and run.rails[index] != run.rails[index - 1]:
 				return true
-			trick = true
+			index += 1
+			manual = false
 	return false
 
 
 func observe(model: ParkModel, state: SimState, run: TrickRun, previous: Vector3,
-		wish: Vector2, flat_pop: bool, landed: bool, switched: bool, reverted: bool) -> void:
+		wish: Vector2, flat_pop: bool, landed: bool, switched: bool) -> void:
 	events = 0
 	grabs = 0
 	if state.falling or not state.alive:
@@ -70,17 +77,13 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous: Vector3
 		return
 	if switched:
 		changed_grind = true
-	if reverted:
-		events |= REVERT
 	if run.award > 0:
-		if "Revert" in run.parts:
-			events |= REVERT
+		if rail_chain(run):
+			events |= CHAIN
 		if run.best_combo >= COMBO_TARGET:
 			events |= COMBO
 		if run.score >= SCORE_TARGET:
 			events |= SCORE
-		if manual_combo(run.parts):
-			events |= MANUAL
 		if not landed:
 			landed_parts = 0
 	if flat_pop:
@@ -92,14 +95,7 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous: Vector3
 				events |= ROLL
 			roll = 0.0
 		else:
-			if roll == 0.0:
-				near_z = previous.y
-				far_z = previous.y
 			roll += dx
-			near_z = minf(near_z, state.position.y)
-			far_z = maxf(far_z, state.position.y)
-			if far_z - near_z >= model.cell_h:
-				events |= LANES
 	else:
 		roll = 0.0
 	if state.is_grinding():
@@ -107,6 +103,7 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous: Vector3
 	if not landed:
 		return
 	# A manual preserves earlier moves. Count only the newly landed segment.
+	var rail_exit := false
 	var flipped := false
 	var grabbed := false
 	for part in run.parts.slice(landed_parts):
@@ -115,12 +112,19 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous: Vector3
 		elif TrickRun.NAMES.find(part) in TrickRun.SWIPES:
 			flipped = true
 			events |= FLIP
+			if rail_exit:
+				events |= EXIT
 		elif part in TrickRun.GRAB_NAMES:
 			events |= GRAB
 			grabbed = true
 			grabs |= 1 << TrickRun.GRAB_NAMES.find(part)
 		elif part == "Slappy" or part in TrickRun.GRIND_NAMES:
 			events |= GRIND
+			rail_exit = true
+			if part == "Grind" and lesson == RAILS:
+				events |= FIFTY
+			elif part == "Boardslide":
+				events |= SLIDE
 			if changed_grind:
 				events |= CHANGE
 		elif part == "Spine":

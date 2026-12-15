@@ -7,14 +7,19 @@ var _path: String
 var completed := 0
 var grabs := 0
 var pinned := 0
+var _legacy_access := false
 
 
 func parks_open() -> bool:
-	return (completed & SchoolMissions.BASICS) == SchoolMissions.BASICS
+	return _legacy_access or (completed & SchoolMissions.BASICS) == SchoolMissions.BASICS
 
 
 func spines_open() -> bool:
 	return (completed & SchoolMissions.STREET) == SchoolMissions.STREET
+
+
+func rails_open() -> bool:
+	return spines_open() and (completed & SchoolMissions.AIR) == SchoolMissions.AIR
 
 
 func grab_count() -> int:
@@ -39,6 +44,8 @@ func complete(events: int, landed_grabs := 0) -> int:
 		if earned & pinned:
 			pinned = 0
 		_records.set_value(SchoolMissions.PARK, "missions_v1", completed)
+		if _legacy_access:
+			_records.set_value(SchoolMissions.PARK, "legacy_access", true)
 		_save()
 	return earned
 
@@ -49,6 +56,8 @@ func _init(path: String) -> void:
 		push_warning("Could not load park records. Leaving the existing file untouched.")
 		_path = ""
 	var saved := int(_records.get_value(SchoolMissions.PARK, "missions_v1", 0))
+	_legacy_access = (saved & SchoolMissions.LEGACY_BASICS) == SchoolMissions.LEGACY_BASICS \
+			or _records.get_value(SchoolMissions.PARK, "legacy_access", false)
 	for id in SchoolMissions.NAMES:
 		completed |= saved & id
 	grabs = int(_records.get_value(SchoolMissions.PARK, "grabs", 0)) & SchoolMissions.ALL_GRABS

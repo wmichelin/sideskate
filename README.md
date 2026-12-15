@@ -55,14 +55,13 @@ Touch and right stick use these directions in regular stance. Mirror left and ri
 
 Choose **Play** and swipe or press left and right to preview six parks. Start at **Rail School**. You can leave at any time and pick up where you left off.
 
-1. Roll on the flat and steer the other way to brake.
-2. Change lanes while rolling. Drag up on the left to go farther from the camera or down to come closer. Use W/S or the left stick on other devices.
-3. Hold Ollie, release and land on the flat.
-4. Land any swipe trick. Try holding on the right and swiping up for an impossible.
+Tap the hint in the upper right or choose **Missions** from Pause. Pin any hint or follow the suggestions. Every mission in the current lesson counts from the first push. Checkmarks appear below the hint, one for each completed mission.
 
-After braking, try lanes and ollies in either order. Finishing either opens the flip mission. All four basics open the other parks together. Pause to pin a mission or check your progress.
+1. **Street** — Roll and brake, land an Ollie, land a flip and steer up into the wall at speed. Those four basics open the other parks. Roll onto the yellow curb and change grinds to finish Street.
+2. **Spines** — Hold toward the next pipe through takeoff to transfer. Land a grab, spin at least 180°, try three distinct grabs and link a flip to a grab in one jump.
+3. **Rails** — Follow the dashed lane and release Ollie at the gold stripes. Hold again to catch the rail. Practice a 50-50, a boardslide and a flip out. For Rail to Rail, keep holding through the end for a manual, release at the next stripe, hold to catch and jump off to bank the line. Aim for 2,000 in one combo and 5,000 in one session.
 
-For extra practice, release Ollie at the gold stripes and hold again to grind any of the five rails. Try landing a grab, linking a flip and grab in one jump or transferring over the spine in the far lane. On approach, hold toward the opposite pipe through takeoff.
+Finish a lesson to open the next one. Pick a previous lesson from Missions at any time.
 
 The other five parks each have three medals. Pause to check their objectives. Medals, best scores and combos stay on this device.
 

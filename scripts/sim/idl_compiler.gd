@@ -34,7 +34,7 @@ static func compile_spec(spec: LevelSpec) -> ParkModel:
 	model.width = spec.width
 	if spec.challenge == "endless_line":
 		model.wrap_x = spec.width * 0.25
-	elif spec.challenge == "endless_spines":
+	elif spec.challenge in ["endless_spines", "endless_rails"]:
 		model.wrap_x = spec.width / 3.0
 	model.depth = spec.depth
 	model.spawn_x = spec.spawn_x

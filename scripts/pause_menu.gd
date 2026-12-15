@@ -56,7 +56,7 @@ func open_pause() -> void:
 		return
 	_open = true
 	_goals.text = ""
-	_missions.visible = GameSession.pending_level_path in [GameSession.RAIL_LEVEL, GameSession.SPINE_LEVEL]
+	_missions.visible = GameSession.pending_level_path in [GameSession.RAIL_LEVEL, GameSession.SPINE_LEVEL, GameSession.RAILS_LEVEL]
 	var player := get_node_or_null("../Player")
 	var sim: PlayerSim = player.get_sim() if player != null else null
 	if sim != null and sim.goals != null:
@@ -178,16 +178,17 @@ func _layout() -> void:
 func _objective(id: int, run: TrickRun) -> String:
 	match id:
 		M.ROLL: return "Roll, then brake to a stop"
-		M.LANES: return "Cross one lane in depth"
 		M.OLLIE: return "Jump and land on the flat"
 		M.FLIP: return "Land a swipe trick"
 		M.GRIND: return "Ride the curb, jump off"
 		M.GRAB: return "Land any grab"
 		M.LINK: return "Flip into a grab in one jump"
-		M.MANUAL: return "Trick → manual → trick"
+		M.FIFTY: return "Land a straight grind"
+		M.SLIDE: return "Catch the rail sideways"
+		M.EXIT: return "Flip off a rail and land"
+		M.CHAIN: return "Grind → manual → grind"
 		M.CHANGE: return "Switch trucks on the curb"
 		M.TRIO: return "Land 3 different grabs   %d/3" % mini(3, GameSession.progress.grab_count())
-		M.REVERT: return "Half-circle while rolling"
 		M.TRANSFER: return "Cross a spine and land"
 		M.SPIN: return "Land a half-turn in the air"
 		M.WALL: return "Ride the wall and land"
@@ -209,9 +210,9 @@ func _open_sheet() -> void:
 	var title := Label.new()
 	var sim: PlayerSim = $"../Player".get_sim()
 	var lesson := sim.school.lesson
-	var street := lesson == M.STREET
+	var labels := {M.STREET: "01   STREET", M.AIR: "02   SPINES", M.RAILS: "03   RAILS"}
 	title.text = "%s     %d / %d     ·     Pick a hint in any order" % [
-			"01   STREET" if street else "02   SPINES",
+			labels[lesson],
 			M.count(progress.completed & lesson), M.count(lesson)]
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", UiChrome.BOLD)
@@ -250,14 +251,18 @@ func _open_sheet() -> void:
 		button.add_theme_stylebox_override("disabled", UiChrome.button_style(Color("#211e1b"), Color("#433932")))
 		button.pressed.connect(_pin.bind(id))
 		grid.add_child(button)
-	var other := Button.new()
-	other.text = "Lesson 2   /   Spines" if street else "Lesson 1   /   Street"
-	if not progress.spines_open():
-		other.text += "\nFinish all 9 street missions"
-		other.disabled = true
-	UiChrome.apply_menu_button(other, 21, size)
-	other.pressed.connect(_change_lesson.bind(GameSession.SPINE_LEVEL if street else GameSession.RAIL_LEVEL))
-	grid.add_child(other)
+	var paths := {M.STREET: GameSession.RAIL_LEVEL, M.AIR: GameSession.SPINE_LEVEL, M.RAILS: GameSession.RAILS_LEVEL}
+	for id in paths:
+		if lesson == id:
+			continue
+		var other := Button.new()
+		other.text = labels[id]
+		if not GameSession.can_play(paths[id]):
+			other.text += "\nFinish Street" if id == M.AIR else "\nFinish Spines"
+			other.disabled = true
+		UiChrome.apply_menu_button(other, 21, size)
+		other.pressed.connect(_change_lesson.bind(paths[id]))
+		grid.add_child(other)
 	var back := Button.new()
 	back.text = "Back"
 	UiChrome.apply_menu_button(back, 24, size)

@@ -466,7 +466,7 @@ func manual_pivots() -> bool:
 		sim.tick()
 		if sim.tricks.nose_manual or sim.tricks.award == 0:
 			return false
-	return SchoolMissions.manual_combo(["Kickflip", "Nose Manual", "Pivot to Manual", "Indy"])
+	return true
 
 
 func flat_reverts() -> bool:

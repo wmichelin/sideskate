@@ -267,13 +267,13 @@ async function holdFor(page, milliseconds, frames) {
 
 async function finishSchool(page) {
   await page.keyboard.down('a');
-  await holdFor(page, 810, 7);
+  await holdFor(page, 1590, 15);
   await page.keyboard.up('a');
   await page.keyboard.down('w');
-  await holdFor(page, 1050, 10);
+  await holdFor(page, 2000, 16);
   await page.keyboard.up('w');
 
-  // Restart on the flat and verify that rolling and lane progress persist.
+  // Restart on the flat and verify that rolling and wallride progress persist.
   await quitLevel(page, 'first_line');
   await press(page, 'Enter', 450);
   await press(page, 'Enter', 1000);
@@ -326,9 +326,17 @@ async function desktopSmoke() {
     check(level + ':keyboard_movement_changes_world', movedDifference > 0.005, { changed_fraction: movedDifference });
     if (level === 'first_line') {
       await finishSchool(page);
-      const unlocked = await snapshot(page, 'desktop-unlocked');
-      const notice = pixelsIn(unlocked, [0.16, 0.03, 0.36, 0.08], accent);
-      check('desktop:basics_celebration', notice > 0.005, { notice });
+      // The unlock follows the flip checkmark in the upper-right toast queue.
+      let notice = 0;
+      let caption = 0;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const unlocked = await snapshot(page, 'desktop-unlocked-' + attempt);
+        notice = pixelsIn(unlocked, [0.665, 0.20, 0.70, 0.28], accent);
+        caption = pixelsIn(unlocked, [0.83, 0.20, 0.89, 0.28], (r, g, b) => Math.min(r,g,b) > 200);
+        if (notice > 0.015 && caption > 0.015) break;
+        await sleep(280);
+      }
+      check('desktop:basics_celebration', notice > 0.015 && caption > 0.015, { notice, caption });
       await quitLevel(page, level);
     }
     else await pauseCycle(page, level);
@@ -394,7 +402,7 @@ async function phoneTutorial() {
   const ready = await snapshot(page, 'phone-tutorial-ready');
   await snapshot(page, 'phone-full-viewport', true);
   const card = [0.78, 0.025, 0.99, 0.22];
-  const meter = [0.87, 0.11, 0.99, 0.23];
+  const meter = [0.755, 0.11, 0.96, 0.23];
   check('phone:locked_shortcut_opens_school', menuTitle(ready) < MENU_WORDMARK_FRACTION && difference(menu, ready) > 0.08);
   const ollie = await touchPoint(page, 1110, 560);
   await finger('touchStart', 290, 430);
@@ -411,7 +419,7 @@ async function phoneTutorial() {
   await tap(640, 341);
   const sheet = await snapshot(page, 'phone-missions');
   check('phone:checklist', difference(paused, sheet) > 0.06);
-  await tap(1030, 224); // Ollie, top right of the mission grid.
+  await tap(640, 285); // Ollie, top center of the street grid.
   const reset = await snapshot(page, 'phone-pinned');
   check('phone:pin_resumes_skating', difference(sheet, reset) > 0.3 && difference(reset, lanes, card) > 0.01);
   // Keep the frame that actually shows the full bar before releasing Ollie.

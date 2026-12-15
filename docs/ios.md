@@ -45,7 +45,7 @@ xcrun simctl install "$DEVICE" build/ios/DerivedData/Build/Products/Release-ipho
 xcrun simctl launch "$DEVICE" com.wmichelin.sideskate
 ```
 
-Check both landscape orientations. Scenery should fill the display with controls clear of the camera and home indicator. Tap the rider to edit, drag to spin, pinch to zoom and cancel. Choose **Play** and preview **Sunset Run**. A fresh profile starts in Rail School. Verify braking, lane changes, an ollie and a swipe trick, then return to Play and skate Sunset Run.
+Check both landscape orientations. Scenery should fill the display with controls clear of the camera and home indicator. Tap the rider to edit, drag to spin, pinch to zoom and cancel. Choose **Play** and preview **Sunset Run**. A fresh profile starts in Rail School. Verify braking, a wallride, an ollie and a swipe trick, then return to Play and skate Sunset Run.
 The Simulator uses the Compatibility renderer with reduced 3D resolution, smaller
 shadows and no MSAA to limit software rendering costs. These overrides only
 apply to the simulator export. Check graphics performance and

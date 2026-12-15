@@ -29,7 +29,7 @@ float stripe(float distance_to_line, float width) {
 // A 24-unit repeat in paint space. Sample the concrete with continuous UVs
 // so mip selection is identical on both sides of the simulation seam.
 vec3 school_finish(vec3 pos, vec3 rel) {
-	float x = -pos.x * (period > 30.0 ? 48.0 : 24.0) / period;
+	float x = -pos.x * (period > 60.0 ? 96.0 : (period > 30.0 ? 48.0 : 24.0)) / period;
 	float y = pos.y;
 	vec2 uv = vec2(x, surface == 3 || surface == 5 ? y : pos.z);
 	float grit = texture(paving, uv * 0.5).r;

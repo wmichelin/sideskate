@@ -54,13 +54,31 @@ func _rebuild() -> void:
 			var b := Vector3(pipe.coping_x_at(depths[i]), depths[i],
 				pipe.height_at_theta(depths[i], PI * 0.5) + 0.6)
 			_strip(paint, a, b, Vector3(2.2, 0, 0), color)
-	if not model.practice_rail_id.is_empty():
+	var endless_rails: bool = model.wrap_x > 0 and not model.rails.is_empty() and not model.rails.values()[0].curb
+	if endless_rails:
+		for rail: RailSurface in model.rails.values():
+			_rail_approach(paint, model, rail)
+	elif not model.practice_rail_id.is_empty():
 		for rail: RailSurface in model.rails.values():
 			_practice_paint(paint, model, rail)
-	if model.pipes.is_empty() and model.practice_rail_id.is_empty():
+	if model.pipes.is_empty() and model.practice_rail_id.is_empty() and not endless_rails:
 		mesh = null
 	else:
 		mesh = paint.commit()
+
+
+func _rail_approach(paint: SurfaceTool, model: ParkModel, rail: RailSurface) -> void:
+	var cw := model.cell_w
+	for direction in [-1.0, 1.0]:
+		var start := rail.x_min if direction > 0 else rail.x_max
+		var gate := Vector3(start - direction * 3.6 * cw, rail.z, rail.base_height + 0.55)
+		_takeoff(paint, gate, SimTolerances.RAIL_SNAP_RADIUS, direction)
+		for i in 11:
+			for side in [-1, 1]:
+				var dash := Vector3(start - direction * (i + 4.2) * cw,
+						rail.z + side * SimTolerances.RAIL_SNAP_RADIUS, gate.z)
+				_strip(paint, dash, dash - Vector3(direction * 0.56 * cw, 0, 0),
+						Vector3(0, 2.3, 0), CHALK)
 
 
 func _practice_paint(paint: SurfaceTool, model: ParkModel, rail: RailSurface) -> void:
@@ -97,16 +115,16 @@ func _practice_paint(paint: SurfaceTool, model: ParkModel, rail: RailSurface) ->
 					Vector3(3.0, 0, 0), MINT)
 
 
-func _takeoff(paint: SurfaceTool, center: Vector3, half_lane: float) -> void:
+func _takeoff(paint: SurfaceTool, center: Vector3, half_lane: float, direction := 1.0) -> void:
 	# High-contrast gate, with two arrows visible before the stripes reach the rider.
 	var span := Vector3(0, half_lane, 0)
 	for offset in [0.0, -11.0]:
-		var line := center + Vector3(offset, 0, 0)
+		var line := center + Vector3(offset * direction, 0, 0)
 		_strip(paint, line - span, line + span, Vector3(3.8, 0, 0), GOLD)
 	for offset in [-82.0, -51.0]:
-		var start := center + Vector3(offset, 0, 0)
+		var start := center + Vector3(offset * direction, 0, 0)
 		for side in [-1.0, 1.0]:
-			_strip(paint, start + Vector3(0, side * 27.0, 0), start + Vector3(17, 0, 0),
+			_strip(paint, start + Vector3(0, side * 27.0, 0), start + Vector3(17 * direction, 0, 0),
 					Vector3(4, 0, 0), GOLD)
 
 

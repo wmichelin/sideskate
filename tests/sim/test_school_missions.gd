@@ -4,7 +4,7 @@ const M = preload("res://scripts/sim/school_missions.gd")
 
 
 func cases() -> Array:
-	return ["profile", "rolling", "landings", "wall", "endless", "spines", "grab_collection", "manual_combo", "revert", "switch_grinds", "score_goals"]
+	return ["profile", "rolling", "landings", "wall", "endless", "spines", "grab_collection", "rail_chain", "legacy_access", "switch_grinds", "score_goals"]
 
 
 func run() -> bool:
@@ -26,11 +26,11 @@ func profile() -> bool:
 	var p := ParkProgress.new(path)
 	var ok := not p.parks_open() and p.completed & M.OLLIE and not p.completed & M.WALL
 	ok = ok and p.complete(M.CHANGE | M.GRIND) == (M.CHANGE | M.GRIND)
-	ok = ok and p.complete(M.FLIP | M.LANES) == (M.FLIP | M.LANES)
+	ok = ok and p.complete(M.FLIP | M.WALL) == (M.FLIP | M.WALL)
 	ok = ok and not p.parks_open() and p.complete(M.ROLL) == M.ROLL
 	p = ParkProgress.new(path)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	return ok and p.parks_open() and p.completed & M.CHANGE and not p.completed & M.WALL \
+	return ok and p.parks_open() and p.completed & M.CHANGE and p.completed & M.WALL \
 			and p.record(ParkGoals.SUNSET) == {"medals": 7, "score": 3460, "combo": 1680}
 
 
@@ -55,9 +55,7 @@ func rolling() -> bool:
 		return false
 	if _steer(sim, Vector2.LEFT, 33) != M.ROLL:
 		return false
-	# A diagonal input crosses one lane in 24 ticks at the default depth speed.
-	var diagonal := Vector2(1, 1).normalized()
-	return _steer(sim, diagonal, 23) == 0 and _steer(sim, diagonal, 1) == M.LANES
+	return _steer(sim, Vector2(1, 1).normalized(), 30) == 0
 
 
 func landings() -> bool:
@@ -187,33 +185,62 @@ func grab_collection() -> bool:
 	return ok and p.completed == (M.BASICS | M.GRAB | M.TRIO) and p.parks_open()
 
 
-func manual_combo() -> bool:
-	if M.manual_combo(["Ollie", "Manual", "Kickflip"]) or M.manual_combo(["Indy", "Manual", "Ollie"]):
+func legacy_access() -> bool:
+	var path := "user://legacy_%d.cfg" % OS.get_process_id()
+	var old := ConfigFile.new()
+	old.set_value(M.PARK, "missions_v1", M.LEGACY_BASICS | 1024 | 2048)
+	if old.save(path) != OK:
 		return false
-	var sim := _park()
-	for i in 18:
-		sim.set_input(Vector2.ZERO, false, false, true)
-		sim.tick()
-	for jump in 2:
-		for i in 85:
-			var trick := TrickRun.Kind.KICKFLIP if i == 0 else TrickRun.NONE
-			sim.set_input(Vector2.ZERO, false, false, jump == 0 and i > 1, i == 0,
-					false, false, false, false, 0, trick)
+	var p := ParkProgress.new(path)
+	p.complete(M.GRIND)
+	p = ParkProgress.new(path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	return p.parks_open() and not p.spines_open() and not p.completed & (M.CHAIN | M.WALL)
+
+
+func rail_chain() -> bool:
+	var run := TrickRun.new()
+	run.parts = ["Grind", "Manual", "Grind"]
+	run.rails = ["a", "a"]
+	if M.rail_chain(run):
+		return false
+	run.rails = ["a", "b"]
+	run.parts = ["Manual", "Grind", "Grind"]
+	if M.rail_chain(run):
+		return false
+	for dir in [1, -1]:
+		var sim := PlayerSim.new()
+		if not sim.setup_from_text(FileAccess.get_file_as_string(GameSession.RAILS_LEVEL)):
+			return false
+		var release := -20
+		var pops := 0
+		var wrapped := false
+		for i in 900:
+			if sim.state.is_grounded() and pops < 2:
+				for rail: RailSurface in sim.model.rails.values():
+					var dx := rail.x_min - sim.state.position.x if dir == 1 else sim.state.position.x - rail.x_max
+					if dx > 0 and dx <= 3.6 * sim.model.cell_w:
+						release = i
+						pops += 1
+			if pops == 2 and sim.state.is_grinding():
+				var current := sim.model.get_rail(sim.state.grind_rail_id)
+				var end := current.x_max if dir > 0 else current.x_min
+				if absf(end - sim.state.position.x) < 250:
+					release = i
+					pops += 1
+			var flip := TrickRun.Kind.KICKFLIP if pops == 3 and i == release else TrickRun.NONE
+			sim.set_input(Vector2(dir, 0), false, false, i - release > 3 and pops < 3,
+					i == release, false, false, false, false, 0.0, flip)
 			sim.tick()
-			if sim.school.events & M.MANUAL:
-				return jump == 1 and sim.tricks.award > 0 and sim.tricks.parts == ["Kickflip", "Manual", "Kickflip"]
-	return false
-
-
-func revert() -> bool:
-	var sim := _park()
-	_steer(sim, Vector2.RIGHT, 60)
-	sim.set_input(Vector2.ZERO, false, false)
-	sim.turn_just = 1
-	sim.tick()
-	if sim.school.events & M.REVERT:
-		return false
-	return _steer(sim, Vector2.ZERO, 45) & M.REVERT != 0
+			if sim.wrap_shift_x:
+				wrapped = sim.tricks.stance == TrickRun.Stance.MANUAL
+			if sim.tricks.award:
+				break
+			if sim.school.events & M.CHAIN or sim.state.falling:
+				return false
+		if not wrapped or (sim.school.events & (M.CHAIN | M.EXIT)) != (M.CHAIN | M.EXIT):
+			return false
+	return true
 
 
 func switch_grinds() -> bool:
@@ -253,13 +280,13 @@ func score_goals() -> bool:
 	var sim := _park()
 	var run := sim.tricks
 	var p := ParkProgress.new("")
-	p.completed = M.ROLL | M.OLLIE | M.LANES
+	p.completed = M.ROLL | M.OLLIE | M.WALL
 	for row in [[1999, 4999, 1999, 0], [2000, 4999, 0, 0], [2000, 4999, 2000, M.COMBO],
 			[2000, 5000, 1, M.SCORE], [2000, 5000, 1, 0]]:
 		run.best_combo = row[0]
 		run.score = row[1]
 		run.award = row[2]
-		sim.school.observe(sim.model, sim.state, run, sim.state.position, Vector2.ZERO, false, true, false, false)
+		sim.school.observe(sim.model, sim.state, run, sim.state.position, Vector2.ZERO, false, true, false)
 		if p.complete(sim.school.events) != row[3]:
 			return false
-	return p.completed == (M.ROLL | M.OLLIE | M.LANES | M.COMBO | M.SCORE)
+	return p.completed == (M.ROLL | M.OLLIE | M.WALL | M.COMBO | M.SCORE)

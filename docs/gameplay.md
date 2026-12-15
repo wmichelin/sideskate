@@ -19,15 +19,13 @@ Legacy projection helpers support debug/calibration queries.
 
 ## Tutorial and Rail School
 
-Play opens a six-park carousel. Rail School is the first playable park for every local profile. `SchoolMissions` observes the fixed tick and reports successful actions independently of saved progress. `ParkProgress` awards only missions available before that tick, stores them as `missions_v1` alongside records and leaves the other parks’ medals intact.
+Rail School is the first of six parks. It has three endless lessons. Each has its own set of missions that can be completed in any order. The picker opens the furthest available lesson and the Missions sheet lets players revisit earlier ones. A single gesture cue can be pinned by tapping the hint or choosing Missions from Pause. A queue shows each completed objective below it.
 
-Roll and brake to open lane changes and ollies. Either opens flips. Landing any swipe trick counts. Three basics open grinds and grabs. All four open the other parks and the remaining optional lessons. The first clean grind opens Switch Grinds. Change to a different held truck on the same rail and land safely. The first landed grab opens Grab Trio. Any three distinct grabs count, including the first and any saved Melon. Older profiles retain completed missions and start collecting grab names on the next ride.
+- Street teaches rolling and braking, an Ollie, a swipe flip, a wallride, a slappy and changing trucks on the curb. The first four open the other five parks. Players who previously completed the four basics keep park access.
+- Spines opens after Street. Transfer across a spine, land a grab, spin at least 180°, land three distinct grabs and combine a flip and a grab in one jump.
+- Rails opens after Spines. Approach either way between the dashes and release Ollie at the gold chevrons. Hold again to catch. Practice 50-50s, boardslides and flip exits. Rail to Rail requires banking one line with two distinct rails linked by a manual or nose manual. High Combo and High Score require a banked 2,000-point line and a 5,000-point session.
 
-Link It Up teaches a flip into a grab in one jump. Manual Combo requires a flip, grab or grind on both sides of a manual, then a clean bank. Revert requires holding through the turn into a manual on a transition. Transfer uses the far spine. High Combo and High Score track a banked 2,000-point combo and a 5,000-point session in Rail School. Fallen lines earn no points.
-
-After the basics the coach suggests a move based on the approach, airborne trick or landing stance. Flat-ground suggestions cycle and pinning takes priority. The HUD shows up to three available missions. Pause to pin a mission and resume skating. No mission restricts input or pauses the game.
-
-On the flat, use W/S, the left stick or a vertical drag on the left to move between marked lanes while rolling. Release Ollie at the gold stripes and hold again to catch one of the five rails. The optional spine sits beyond the rails in depth. Hold toward the next pipe through takeoff to transfer.
+`SchoolMissions` observes physics events before horizontal wrapping. `ParkProgress` saves only the current lesson's achievements to `missions_v1` and shares best scores across lessons. Saved grab collections, other park medals and matching missions survive the change. Bits 2, 1024 and 2048 from retired missions stay reserved.
 
 ## Simulation law
 
@@ -83,7 +81,7 @@ The jump charges **while grounded, grinding or wallriding**. Release pops up to 
 
 **Manual, nose manual and revert.** Hold Ollie on landing to carry the combo on the trailing wheels. Hold the right stick or right-side drag toward travel through contact to balance on the front wheels instead. Both diagonals toward travel count, including in switch. Keyboard players can hold J while rolling left or L while rolling right in the air. On a flat landing the rider lifts the free wheels during descent after any flip catch. A pipe, ramp or wall adds a ground half-turn before the manual. The board coasts without braking or the Ollie push. Depth steering stays active. The rider and deck lean up to 8.5° into grounded turns together, even when riding switch. Drag takes off 55 speed units per second and slopes still apply gravity. Release to pop again. Rolling to a stop or landing without holding banks the line.
 
-On flat ground, sweep a quick half-circle with the left stick, left thumb or movement keys. Either direction works. Center between turns. In a manual this pivots 180° on the loaded truck, switching between manual and nose manual while keeping the combo live. Each completed pivot adds one multiplier. Rolling on four wheels, the same motion does a flat revert worth 100 points. Holding Ollie keeps charging throughout a flat revert. Release to pop. The Rail School revert lesson still requires a transition.
+On flat ground, sweep a quick half-circle with the left stick, left thumb or movement keys. Either direction works. Center between turns. In a manual this pivots 180° on the loaded truck, switching between manual and nose manual while keeping the combo live. Each completed pivot adds one multiplier. Rolling on four wheels, the same motion does a flat revert worth 100 points. Holding Ollie keeps charging throughout a flat revert. Release to pop.
 
 **Slappies** — Roll onto a low yellow curb in Sunset Run from either end or steer onto it from the side. The trucks lock automatically. Use the same grind changes and exits as a high rail.
 

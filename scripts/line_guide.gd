@@ -20,9 +20,8 @@ var _active := 0
 var _queue: Array[String] = []
 var _remaining := 0.0
 var _direction := Vector2.ZERO
-var _arc := false
 var _phase := 0.0
-var _continue := false
+var _next_lesson := ""
 
 
 func _ready() -> void:
@@ -36,8 +35,8 @@ func _ready() -> void:
 
 
 func _choose() -> void:
-	if _continue:
-		GameSession.play_level(GameSession.SPINE_LEVEL)
+	if not _next_lesson.is_empty():
+		GameSession.play_level(_next_lesson)
 	else:
 		$"../PauseMenu".open_missions()
 
@@ -67,8 +66,13 @@ func _physics_process(delta: float) -> void:
 	if _active != next:
 		_phase = 0
 	_active = next
-	_continue = lesson == M.STREET and not choices
-	_card.visible = _active != 0 or _continue
+	_next_lesson = ""
+	if not choices:
+		if lesson == M.STREET:
+			_next_lesson = GameSession.SPINE_LEVEL
+		elif lesson == M.AIR:
+			_next_lesson = GameSession.RAILS_LEVEL
+	_card.visible = _active != 0 or not _next_lesson.is_empty()
 	missions.visible = _card.visible
 	visible = _card.visible or _remaining > 0 or not _queue.is_empty()
 	if not visible:
@@ -77,13 +81,16 @@ func _physics_process(delta: float) -> void:
 	var width := minf(424, safe.size.x * 0.37)
 	var corner := Vector2(safe.end.x - width - 18, safe.position.y + 16)
 	if _card.visible:
-		_arc = false
 		_direction = Vector2.ZERO
 		var count := M.count(_done & lesson)
-		_title.text = "NEXT   /   LESSON 2" if _continue else "%s   %d/%d    ›" % [
-				("★ " if p.pinned else "") + str(M.NAMES[_active]), count, M.count(lesson)]
-		_hint.text = "Tap for endless spines" if _continue else _instruction(sim)
-		_preview.visible = not _continue
+		_preview.visible = _active != 0
+		if _active:
+			_title.text = "%s   %d/%d    >" % [
+					("PIN   /   " if p.pinned else "") + str(M.NAMES[_active]), count, M.count(lesson)]
+			_hint.text = _instruction(sim)
+		else:
+			_title.text = "NEXT   /   LESSON 2" if lesson == M.STREET else "NEXT   /   LESSON 3"
+			_hint.text = "Tap for endless spines" if lesson == M.STREET else "Tap for endless rails"
 		_charge.visible = sim.ollie_charge > 0
 		_charge.value = sim.ollie_charge
 		_card.size = Vector2(width, 0)
@@ -126,10 +133,7 @@ func _draw_preview() -> void:
 	var tip := c + _direction * 30.0 * t
 	_preview.draw_circle(c, 36, Color("#39312b"), true, -1, true)
 	_preview.draw_circle(c, 36, Color("#9d8a74"), false, 2, true)
-	if _arc:
-		_preview.draw_arc(c, 25, PI, TAU, 30, UiChrome.highlight, 3, true)
-		tip = c + Vector2.LEFT.rotated(t * PI) * 25
-	elif _direction != Vector2.ZERO:
+	if _direction != Vector2.ZERO:
 		var end := c + _direction * 30
 		_preview.draw_line(c, end, UiChrome.highlight, 4, true)
 		for side in [-1, 1]:
@@ -148,8 +152,8 @@ func _suggest(sim: PlayerSim, choices: int) -> int:
 			return M.GRIND
 	if sim.state.is_wallriding() and choices & M.WALL:
 		return M.WALL
-	if sim.tricks.stance == TrickRun.Stance.MANUAL and choices & M.MANUAL:
-		return M.MANUAL
+	if sim.tricks.stance == TrickRun.Stance.MANUAL and choices & M.CHAIN and not sim.tricks.rails.is_empty():
+		return M.CHAIN
 	if sim.state.is_airborne() and sim.tricks.active > TrickRun.Kind.OLLIE and choices & M.LINK:
 		return M.LINK
 	for id in M.NAMES:
@@ -174,9 +178,6 @@ func _instruction(sim: PlayerSim) -> String:
 				return left + "   /   Reverse to brake"
 			_direction = Vector2.RIGHT
 			return left + "   /   Move right to roll"
-		M.LANES:
-			_direction = Vector2.DOWN if state.position.y > sim.model.spawn_z else Vector2.UP
-			return (left if touch or pad else "W / S") + "   /   Move in depth as you roll"
 		M.OLLIE:
 			return "Hold %s, then let go" % jump
 		M.FLIP, M.LINK:
@@ -191,7 +192,7 @@ func _instruction(sim: PlayerSim) -> String:
 			if state.is_wallriding():
 				return "Ride down or Ollie away"
 			_direction = Vector2.UP
-			return "Build speed, steer up into the wall" if touch or pad else "Build speed, then hold W"
+			return left + "   /   Steer up at speed" if touch or pad else "Build speed, hold W into wall"
 		M.GRIND, M.CHANGE:
 			if state.is_grinding():
 				if sim.school.changed_grind:
@@ -216,16 +217,29 @@ func _instruction(sim: PlayerSim) -> String:
 			var name_key: String = TrickRun.GRAB_NAMES[TrickRun.AIR_GRABS[sector]]
 			var action := right if touch or pad else "Tap %d" % (KeyboardFlips.SECTORS.find(sector) + 1)
 			return "%s in air for %s" % [action, name_key]
-		M.MANUAL:
-			if M.manual_combo(run.combo().names):
-				return "Release to bank your combo"
+		M.FIFTY, M.SLIDE, M.EXIT, M.CHAIN:
+			if state.is_grinding():
+				if _active == M.EXIT:
+					_direction = Vector2.DOWN
+					return "Flip near the end" if touch or pad else "Near end, tap 2 and release"
+				if _active == M.CHAIN and run.rails.size() < 2:
+					return "Keep holding %s to manual" % jump
+				return "Release %s near the end" % jump
 			if run.stance == TrickRun.Stance.MANUAL:
-				_direction = Vector2.DOWN
-				return "Flip out of the manual" if touch or pad else "Tap 2, release Space"
-			return "Flip, then hold %s to land" % jump
-		M.REVERT:
-			_arc = true
-			return left + "   /   Half-circle while rolling" if touch or pad else "Sweep A, W, D while rolling"
+				return "Release at gold, then hold again"
+			if state.is_airborne():
+				if state.grind_remount_cooldown > 0 or M.rail_chain(run):
+					return "Land clean to bank it"
+				if _active == M.SLIDE:
+					_direction = Vector2.LEFT
+					return "Turn 90° and hold %s" % jump
+				return "Hold %s to lock in" % jump
+			var rail: RailSurface = sim.model.rails.values()[0]
+			var gap := rail.z - state.position.y
+			if absf(gap) > SimTolerances.RAIL_SNAP_RADIUS:
+				_direction = Vector2.UP if gap > 0 else Vector2.DOWN
+				return "Steer between the dashes"
+			return "Hold %s, release at gold" % jump
 		M.TRANSFER:
 			_direction = Vector2.LEFT if state.facing == "l" else Vector2.RIGHT
 			return left + "   /   Hold past the lip"

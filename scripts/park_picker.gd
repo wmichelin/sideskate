@@ -102,7 +102,9 @@ func _refresh() -> void:
 	if path == GameSession.RAIL_LEVEL:
 		_record.text += "\n%d / %d missions" % [SchoolMissions.count(progress.completed), SchoolMissions.NAMES.size()]
 		_status.text = "All parks open" if progress.parks_open() else "%d / 4 basics to open all parks" % basics
-		if progress.spines_open():
+		if progress.rails_open():
+			_status.text = "Lesson 3   /   Endless rails"
+		elif progress.spines_open():
 			_status.text = "Lesson 2   /   Endless spines"
 	elif path in PARKS:
 		var medals := PackedStringArray()
@@ -120,7 +122,7 @@ func _refresh() -> void:
 func _launch() -> void:
 	var path: String = _paths[_index]
 	if path == GameSession.RAIL_LEVEL and GameSession.progress.spines_open():
-		path = GameSession.SPINE_LEVEL
+		path = GameSession.RAILS_LEVEL if GameSession.progress.rails_open() else GameSession.SPINE_LEVEL
 	GameSession.play_level(path if GameSession.can_play(path) else GameSession.RAIL_LEVEL)
 
 

@@ -118,8 +118,11 @@ func _finish_setup() -> bool:
 	grind = GrindSolver.new(model, query)
 	wrap_shift_x = 0.0
 	school = SchoolMissions.new() if model.name == SchoolMissions.PARK else null
-	if school != null and model.wrap_x > 0 and not model.pipes.is_empty():
-		school.lesson = SchoolMissions.AIR
+	if school != null and model.wrap_x > 0:
+		if not model.pipes.is_empty():
+			school.lesson = SchoolMissions.AIR
+		elif not model.rails.is_empty() and not model.rails.values()[0].curb:
+			school.lesson = SchoolMissions.RAILS
 	rail_line = RailLine.new(model.rails[model.practice_rail_id], model.rails) if not model.practice_rail_id.is_empty() else null
 	if rail_line != null:
 		air.rail_crashed.connect(rail_line.note_rail_crash)
@@ -422,7 +425,6 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 			start_turn = TrickRun.Turn.FLAT_REVERT
 		if start_turn != TrickRun.Turn.NONE:
 			state.begin_revert(turn_just * SimTolerances.SPIN_RATE)
-	var reverting := tricks.stance == TrickRun.Stance.REVERT
 	tricks.observe(state, pop_from_support, contact_yaw, flip_just, flip_direction, plan, swipe_kind, query,
 			previous_surface_id, rail_distance, landing_stance, nose_manual_input(), start_turn)
 	if state.is_airborne() and not state.falling and state.alive:
@@ -433,8 +435,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 				and state.grind_kind != SimState.Grind.FIFTY_FIFTY
 		school.observe(model, state, tricks, previous_position, wish,
 				pop_from_support and model.patches.has(previous_surface_id),
-				not started_supported and state.is_grounded(), switched,
-				reverting and tricks.stance == TrickRun.Stance.MANUAL)
+				not started_supported and state.is_grounded(), switched)
 	if goals != null:
 		goals.observe(model, state, tricks, previous_x, started_supported and state.is_airborne(), held_landing)
 	turn_just = 0

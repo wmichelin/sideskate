@@ -156,16 +156,16 @@ static func parse_text(
 	var err := _build_layered_geometry(spec, layers, cx, cz)
 	if err != "":
 		return _fail(label, err)
-	if spec.challenge == "endless_spines":
+	if spec.challenge in ["endless_spines", "endless_rails"]:
 		# Six identical bays, with joins on clear flat or the continuous rear wall.
 		var cells := spec.grid_w / 6
 		if layers.size() != 1 or cells < 40 or absf(spec.spawn_x - spec.width * 0.5) > spec.cell_w:
-			return _fail(label, "endless_spines needs six wide bays and a central spawn")
+			return _fail(label, "loop needs six wide bays and a central spawn")
 		for row: String in layers[0].rows:
 			var lane := row.replace("@", "=")
 			var bay := lane.left(cells)
 			if lane != bay.repeat(6) or (bay != "w".repeat(cells) and not (bay.begins_with("====") and bay.ends_with("===="))):
-				return _fail(label, "endless_spines bays must repeat and meet on clear flat or wall")
+				return _fail(label, "loop bays must repeat and meet on clear flat or wall")
 	elif spec.challenge == "endless_line":
 		# Rebase only on continuous supports. The outer bands provide camera overscan.
 		if layers.size() != 1 or spec.grid_w < 160 or absf(spec.spawn_x - spec.width * 0.5) > spec.width / 8.0:

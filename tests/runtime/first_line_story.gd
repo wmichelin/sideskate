@@ -99,14 +99,14 @@ func _ride() -> void:
 	var stopped: bool = await host._until(func(): return progress.completed == M.ROLL, 48)
 	_steer(0)
 	await host._ticks(2)
-	if not host._check(device + ":brake_suggests_lanes", stopped and guide._active == M.LANES, host._snapshot()):
+	if not host._check(device + ":brake_suggests_ollie", stopped and guide._active == M.OLLIE, host._snapshot()):
 		return
 	_charge(true)
 	await host._ticks(18)
 	host._check(device + ":meter", guide.get_node("%Charge").value == 1)
 	_charge(false)
 	await host._until(func(): return progress.completed & M.OLLIE, 80)
-	host._check(device + ":ollie_before_lanes", guide._active == M.LANES and progress.completed & M.OLLIE)
+	host._check(device + ":ollie_before_wall", guide._active == M.FLIP and progress.completed & M.OLLIE)
 	_charge(true)
 	await host._ticks(18)
 	if device == "touch":
@@ -118,14 +118,15 @@ func _ride() -> void:
 		_charge(false)
 		await _choose(null, KEY_F, JOY_BUTTON_X)
 	await host._until(func(): return progress.completed & M.FLIP, 80)
-	host._check(device + ":three_basics", guide._active == M.LANES and progress.completed & M.FLIP and not progress.parks_open())
-	_steer(-1, -1)
-	var open: bool = await host._until(func(): return progress.parks_open(), 90)
+	host._check(device + ":three_basics", guide._active == M.WALL and progress.completed & M.FLIP and not progress.parks_open())
+	_steer(-1)
+	await host._ticks(44)
+	_steer(0, -1)
+	var open: bool = await host._until(func(): return progress.parks_open(), 130)
 	_steer(0)
 	if not host._check(device + ":all_parks_open", open and ("5 Parks Unlocked!" in guide._queue or guide._message.text == "5 Parks Unlocked!")
 			and not host.get_tree().paused and guide._active == M.GRIND, host._snapshot()):
 		return
-	host._check(device + ":background_completion", "Ollie" in guide._queue or guide._message.text == "Ollie")
 	await host._capture(device + "-unlocked")
 	await _extras()
 	if device == "touch":
@@ -156,7 +157,7 @@ func _extras() -> void:
 			await _choose(guide.missions)
 			var grid := pause._sheet.get_child(1) as GridContainer
 			host._check("touch:checklist_hides_guide", not guide.visible)
-			host._check("touch:all_missions_fit", grid.get_child_count() == M.count(M.STREET) + 2
+			host._check("touch:all_missions_fit", grid.get_child_count() == M.count(M.STREET) + 3
 					and UiChrome.safe_area(host.get_viewport()).encloses(pause._sheet.get_global_rect()))
 			await host._capture("extra-missions")
 			await _choose(grid.get_child(M.NAMES.keys().find(M.CHANGE)))
@@ -196,11 +197,9 @@ func _extras() -> void:
 
 func _spines() -> void:
 	var progress := GameSession.progress
-	host._check("touch:spines_locked", not GameSession.can_play(GameSession.SPINE_LEVEL))
-	progress.complete(M.STREET)
 	await host._ticks(3)
 	var guide := host.get_tree().current_scene.get_node("LineGuide") as CanvasLayer
-	host._check("touch:next_lesson", guide._continue and GameSession.can_play(GameSession.SPINE_LEVEL))
+	host._check("touch:next_lesson", guide._next_lesson == GameSession.SPINE_LEVEL and GameSession.can_play(GameSession.SPINE_LEVEL))
 	host._stop_recording()
 	await _choose(guide.missions)
 	await host._until(func(): return host._sim() != null and host._sim().school.lesson == M.AIR, 90)
@@ -213,3 +212,45 @@ func _spines() -> void:
 	await host._until(func(): return progress.completed & M.TRANSFER, 80)
 	_steer(0)
 	host._check("touch:transfer", progress.completed & M.TRANSFER != 0)
+	host._check("touch:rails_locked", not GameSession.can_play(GameSession.RAILS_LEVEL))
+	progress.complete(M.AIR, 14)
+	await host._ticks(3)
+	guide = host.get_tree().current_scene.get_node("LineGuide")
+	host._stop_recording()
+	await _choose(guide.missions)
+	await host._until(func(): return host._sim() != null and host._sim().school.lesson == M.RAILS, 90)
+	if not host._check("touch:rails", host._sim() != null and host._sim().school.lesson == M.RAILS):
+		return
+	host._start_recording()
+	guide = host.get_tree().current_scene.get_node("LineGuide")
+	progress.pinned = M.CHAIN
+	_steer(1)
+	_charge(true)
+	await host._ticks(54)
+	_steer(0)
+	var sim: PlayerSim = host._sim()
+	_charge(false)
+	await host._ticks(4)
+	_charge(true)
+	await host._until(func(): return sim.state.is_grinding(), 60)
+	var first := sim.state.tick
+	await host._until(func(): return sim.tricks.stance == TrickRun.Stance.MANUAL, 300)
+	host._check("touch:long_grind", sim.state.tick - first >= 225 and sim.tricks.stance == TrickRun.Stance.MANUAL)
+	await host._ticks(32)
+	host._check("touch:other_mission_toast", guide._active == M.CHAIN and guide._toast.visible
+			and guide._message.text == M.NAMES[M.FIFTY] and guide._toast.position.y > guide._card.position.y)
+	await host._capture("manual-across-gap")
+	await host._until(func():
+		for rail: RailSurface in sim.model.rails.values():
+			if rail.x_min > sim.state.position.x and sim.state.position.x >= RailLine.takeoff_x(rail, sim.model.cell_w):
+				return true
+		return false, 120)
+	_charge(false)
+	await host._ticks(4)
+	_charge(true)
+	await host._until(func(): return sim.state.is_grinding(), 60)
+	await host._until(func():
+		return sim.state.is_grinding() and sim.model.get_rail(sim.state.grind_rail_id).x_max - sim.state.position.x < 240, 320)
+	_charge(false)
+	await host._until(func(): return progress.completed & M.CHAIN, 85)
+	host._check("touch:linked_rails", progress.completed & M.CHAIN != 0 and not progress.pinned)
