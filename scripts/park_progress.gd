@@ -13,6 +13,10 @@ func parks_open() -> bool:
 	return (completed & SchoolMissions.BASICS) == SchoolMissions.BASICS
 
 
+func spines_open() -> bool:
+	return (completed & SchoolMissions.STREET) == SchoolMissions.STREET
+
+
 func grab_count() -> int:
 	var total := 0
 	for i in TrickRun.GRAB_NAMES.size():

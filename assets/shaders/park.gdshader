@@ -29,7 +29,7 @@ float stripe(float distance_to_line, float width) {
 // A 24-unit repeat in paint space. Sample the concrete with continuous UVs
 // so mip selection is identical on both sides of the simulation seam.
 vec3 school_finish(vec3 pos, vec3 rel) {
-	float x = -pos.x * 24.0 / period;
+	float x = -pos.x * (period > 30.0 ? 48.0 : 24.0) / period;
 	float y = pos.y;
 	vec2 uv = vec2(x, surface == 3 || surface == 5 ? y : pos.z);
 	float grit = texture(paving, uv * 0.5).r;
@@ -37,7 +37,11 @@ vec3 school_finish(vec3 pos, vec3 rel) {
 	float worn = smoothstep(0.24, 0.54, grit);
 	float joint = abs(mod(x + 1.0, 2.0) - 1.0);
 	vec3 col = tint;
-	if (surface == 3) {
+	if (surface == 1 || surface == 2) {
+		float plank = mod(x + y, 0.25);
+		col *= 0.88 + 0.12 * smoothstep(0.0, 0.012, plank);
+		col += vec3(0.048) * sin((x + y) * 201.06193 + sin(pos.z * 7.0));
+	} else if (surface == 3) {
 		// Cast panels, tie holes, faded safety paint and a scuffed kick strip.
 		col = mix(vec3(0.085, 0.115, 0.14), vec3(0.48, 0.445, 0.39), smoothstep(0.23, 0.25, y));
 		float band = stripe(abs(y - 0.30), 0.017);

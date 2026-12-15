@@ -270,7 +270,7 @@ func _physics_process(_delta: float) -> void:
 		_pose_curr.logical_x += _sim.wrap_shift_x
 	if _sim.school != null:
 		if _sim.school.events:
-			GameSession.progress.complete(_sim.school.events, _sim.school.grabs)
+			GameSession.progress.complete(_sim.school.events & _sim.school.lesson, _sim.school.grabs)
 		if _sim.tricks.award > 0:
 			GameSession.progress.update(_sim.model.name, null, _sim.tricks)
 	if _sim.goals != null and (_sim.tricks.award > 0 or _sim.goals.medals != _last_medals):

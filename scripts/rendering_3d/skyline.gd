@@ -35,6 +35,7 @@ func _ready() -> void:
 
 func _set_palette() -> void:
 	var grades := {
+		GameSession.SPINE_LEVEL: Color("#99a6cb"),
 		GameSession.LAVA_LEVEL: Color("#ffac82"),
 		GameSession.BOWLS_LEVEL: Color("#6373a7"),
 		GameSession.HALFPIPE_LEVEL: Color("#ffd5bd"),

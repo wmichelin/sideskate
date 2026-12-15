@@ -3,19 +3,23 @@ extends RefCounted
 ## Actions demonstrated this tick. Profile eligibility never affects the replay.
 
 const PARK := "Rail School"
-enum { ROLL = 1, LANES = 2, OLLIE = 4, FLIP = 8, GRIND = 16, GRAB = 32, LINK = 64, # Bit 128 is the retired spine lesson. Never reuse saved flags.
-	WALL = 16384,
-	CHANGE = 256, TRIO = 512, MANUAL = 1024, REVERT = 2048, COMBO = 4096, SCORE = 8192 }
+enum { ROLL = 1, LANES = 2, OLLIE = 4, FLIP = 8, GRIND = 16, GRAB = 32, LINK = 64, TRANSFER = 128,
+	CHANGE = 256, TRIO = 512, MANUAL = 1024, REVERT = 2048, COMBO = 4096, SCORE = 8192,
+	WALL = 16384, SPIN = 32768 }
 const COMBO_TARGET := 2000
 const SCORE_TARGET := 5000
 const ALL_GRABS := 0x1ff # Eight current grabs and the saved Melon bit.
 const BASICS := ROLL | LANES | OLLIE | FLIP
+const STREET := BASICS | GRIND | CHANGE | WALL | REVERT | MANUAL
+const AIR := GRAB | SPIN | LINK | TRIO | TRANSFER | COMBO | SCORE
 const NAMES := {
 	ROLL: "Get Rolling", LANES: "Change Lanes", OLLIE: "Ollie", FLIP: "First Flip",
-	GRIND: "First Slappy", GRAB: "Grab Some Air", LINK: "Link It Up", MANUAL: "Manual Combo",
-	CHANGE: "Switch Grinds", TRIO: "Grab Trio", REVERT: "Flat Revert", WALL: "Wallride",
-	COMBO: "High Combo", SCORE: "High Score",
+	GRIND: "First Slappy", WALL: "Wallride", CHANGE: "Switch Grinds",
+	REVERT: "Flat Revert", MANUAL: "Manual Combo",
+	TRANSFER: "Spine Transfer", GRAB: "Grab Some Air", SPIN: "Spin 180",
+	TRIO: "Grab Trio", LINK: "Link It Up", COMBO: "High Combo", SCORE: "High Score",
 }
+var lesson := STREET
 const FIELDS := ["events", "roll", "near_z", "far_z", "ground_pop", "landed_parts",
 	"changed_grind", "grabs"]
 var changed_grind := false
@@ -37,10 +41,7 @@ static func count(done: int) -> int:
 
 
 static func available(done: int) -> int:
-	var open := 0
-	for id in NAMES:
-		open |= id
-	return open & ~done
+	return (STREET | AIR) & ~done
 
 
 ## An ollie alone does not add a multiplier. Require a trick on each side.
@@ -122,6 +123,10 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous: Vector3
 			events |= GRIND
 			if changed_grind:
 				events |= CHANGE
+		elif part == "Spine":
+			events |= TRANSFER
+		elif part.ends_with("°"):
+			events |= SPIN
 		elif part == "Wallride":
 			events |= WALL
 	changed_grind = false

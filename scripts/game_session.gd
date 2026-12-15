@@ -5,6 +5,7 @@ const GAMEPLAY_SCENE := "res://scenes/main.tscn"
 const MENU_SCENE := "res://scenes/start_menu.tscn"
 const WARM_UP_LEVEL := "res://levels/tutorial/warm_up.ssk"
 const RAIL_LEVEL := "res://levels/first_line.ssk"
+const SPINE_LEVEL := "res://levels/tutorial/spines.ssk"
 const AIR_OUT_LEVEL := "res://levels/tutorial/air_out.ssk"
 const HARBOR_LEVEL := "res://levels/harbor_yard.ssk"
 const LAVA_LEVEL := "res://levels/lava_loop.ssk"
@@ -66,13 +67,19 @@ func _input(event: InputEvent) -> void:
 
 
 func can_play(path: String) -> bool:
+	if path == SPINE_LEVEL:
+		return progress.spines_open()
 	return path == RAIL_LEVEL or path not in PARKS or progress.parks_open()
 
 
 func play_level(path: String) -> void:
 	if not can_play(path):
 		return
-	if path in PARKS:
+	if path in [RAIL_LEVEL, SPINE_LEVEL]:
+		selected_park = RAIL_LEVEL
+		if path != pending_level_path:
+			progress.pinned = 0
+	elif path in PARKS:
 		selected_park = path
 	_load_scene(path)
 

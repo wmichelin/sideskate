@@ -122,11 +122,14 @@ func _ride() -> void:
 	_steer(-1, -1)
 	var open: bool = await host._until(func(): return progress.parks_open(), 90)
 	_steer(0)
-	if not host._check(device + ":all_parks_open", open and "5 Parks Unlocked!" in guide.get_node("%Title").text
+	if not host._check(device + ":all_parks_open", open and ("5 Parks Unlocked!" in guide._queue or guide._message.text == "5 Parks Unlocked!")
 			and not host.get_tree().paused and guide._active == M.GRIND, host._snapshot()):
 		return
+	host._check(device + ":background_completion", "Ollie" in guide._queue or guide._message.text == "Ollie")
 	await host._capture(device + "-unlocked")
 	await _extras()
+	if device == "touch":
+		await _spines()
 	host._stop_recording()
 	GameSession.return_to_menu()
 	await host._scene_ready(GameSession.MENU_SCENE)
@@ -153,7 +156,7 @@ func _extras() -> void:
 			await _choose(guide.missions)
 			var grid := pause._sheet.get_child(1) as GridContainer
 			host._check("touch:checklist_hides_guide", not guide.visible)
-			host._check("touch:all_missions_fit", grid.get_child_count() == M.NAMES.size() + 1
+			host._check("touch:all_missions_fit", grid.get_child_count() == M.count(M.STREET) + 2
 					and UiChrome.safe_area(host.get_viewport()).encloses(pause._sheet.get_global_rect()))
 			await host._capture("extra-missions")
 			await _choose(grid.get_child(M.NAMES.keys().find(M.CHANGE)))
@@ -189,3 +192,24 @@ func _extras() -> void:
 		var landed: bool = await host._until(func(): return sim.state.is_grounded(), 95)
 		_steer(0)
 		host._check(device + ":land_" + M.NAMES[lesson], landed and progress.completed & lesson and progress.pinned == 0, host._snapshot())
+
+
+func _spines() -> void:
+	var progress := GameSession.progress
+	host._check("touch:spines_locked", not GameSession.can_play(GameSession.SPINE_LEVEL))
+	progress.complete(M.STREET)
+	await host._ticks(3)
+	var guide := host.get_tree().current_scene.get_node("LineGuide") as CanvasLayer
+	host._check("touch:next_lesson", guide._continue and GameSession.can_play(GameSession.SPINE_LEVEL))
+	host._stop_recording()
+	await _choose(guide.missions)
+	await host._until(func(): return host._sim() != null and host._sim().school.lesson == M.AIR, 90)
+	if not host._check("touch:spines", host._sim() != null and host._sim().school.lesson == M.AIR):
+		return
+	host._start_recording()
+	_steer(1)
+	await host._until(func(): return host._sim().state.is_airborne(), 150)
+	await host._capture("touch-spine", func(): return host._sim().state.is_airborne())
+	await host._until(func(): return progress.completed & M.TRANSFER, 80)
+	_steer(0)
+	host._check("touch:transfer", progress.completed & M.TRANSFER != 0)

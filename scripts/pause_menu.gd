@@ -56,7 +56,7 @@ func open_pause() -> void:
 		return
 	_open = true
 	_goals.text = ""
-	_missions.visible = GameSession.pending_level_path == GameSession.RAIL_LEVEL
+	_missions.visible = GameSession.pending_level_path in [GameSession.RAIL_LEVEL, GameSession.SPINE_LEVEL]
 	var player := get_node_or_null("../Player")
 	var sim: PlayerSim = player.get_sim() if player != null else null
 	if sim != null and sim.goals != null:
@@ -188,6 +188,8 @@ func _objective(id: int, run: TrickRun) -> String:
 		M.CHANGE: return "Switch trucks on the curb"
 		M.TRIO: return "Land 3 different grabs   %d/3" % mini(3, GameSession.progress.grab_count())
 		M.REVERT: return "Half-circle while rolling"
+		M.TRANSFER: return "Cross a spine and land"
+		M.SPIN: return "Land a half-turn in the air"
 		M.WALL: return "Ride the wall and land"
 		M.COMBO: return "Best combo   %d / %d" % [run.best_combo, M.COMBO_TARGET]
 		M.SCORE: return "Session   %d / %d" % [run.score, M.SCORE_TARGET]
@@ -205,7 +207,12 @@ func _open_sheet() -> void:
 		child.free()
 	var progress := GameSession.progress
 	var title := Label.new()
-	title.text = "RAIL SCHOOL    %d / %d     ·     Any order    /    Pick a hint" % [M.count(progress.completed), M.NAMES.size()]
+	var sim: PlayerSim = $"../Player".get_sim()
+	var lesson := sim.school.lesson
+	var street := lesson == M.STREET
+	title.text = "%s     %d / %d     ·     Pick a hint in any order" % [
+			"01   STREET" if street else "02   SPINES",
+			M.count(progress.completed & lesson), M.count(lesson)]
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", UiChrome.BOLD)
 	title.add_theme_font_size_override("font_size", 28)
@@ -216,10 +223,12 @@ func _open_sheet() -> void:
 	grid.add_theme_constant_override("v_separation", 12)
 	_sheet.add_child(grid)
 	var opened := M.available(progress.completed)
-	var run: TrickRun = $"../Player".get_sim().tricks
+	var run := sim.tricks
 	var height := UiChrome.touch_size(get_viewport())
 	var size := Vector2(374, maxf(84, height))
 	for id in M.NAMES:
+		if not id & lesson:
+			continue
 		var button := Button.new()
 		var label: String = M.NAMES[id]
 		var detail := _objective(id, run)
@@ -241,6 +250,14 @@ func _open_sheet() -> void:
 		button.add_theme_stylebox_override("disabled", UiChrome.button_style(Color("#211e1b"), Color("#433932")))
 		button.pressed.connect(_pin.bind(id))
 		grid.add_child(button)
+	var other := Button.new()
+	other.text = "Lesson 2   /   Spines" if street else "Lesson 1   /   Street"
+	if not progress.spines_open():
+		other.text += "\nFinish all 9 street missions"
+		other.disabled = true
+	UiChrome.apply_menu_button(other, 21, size)
+	other.pressed.connect(_change_lesson.bind(GameSession.SPINE_LEVEL if street else GameSession.RAIL_LEVEL))
+	grid.add_child(other)
 	var back := Button.new()
 	back.text = "Back"
 	UiChrome.apply_menu_button(back, 24, size)
@@ -249,6 +266,11 @@ func _open_sheet() -> void:
 	_sheet.show()
 	_layout()
 	back.grab_focus()
+
+
+func _change_lesson(path: String) -> void:
+	close_pause()
+	GameSession.play_level(path)
 
 
 func _pin(id: int) -> void:

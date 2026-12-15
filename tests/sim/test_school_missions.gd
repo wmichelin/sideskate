@@ -4,7 +4,7 @@ const M = preload("res://scripts/sim/school_missions.gd")
 
 
 func cases() -> Array:
-	return ["profile", "rolling", "landings", "wall", "endless", "grab_collection", "manual_combo", "revert", "switch_grinds", "score_goals"]
+	return ["profile", "rolling", "landings", "wall", "endless", "spines", "grab_collection", "manual_combo", "revert", "switch_grinds", "score_goals"]
 
 
 func run() -> bool:
@@ -129,6 +129,46 @@ func endless() -> bool:
 		if wraps < 5 or absf(travel - 1300 * absf(sim.state.grind_along) / 60) > 1.0:
 			return false
 		if sim.gameplay_hash() != replay.gameplay_hash():
+			return false
+	return true
+
+
+func spines() -> bool:
+	var p := ParkProgress.new("")
+	p.complete(M.STREET & ~M.WALL)
+	if p.spines_open():
+		return false
+	p.complete(M.WALL)
+	if not p.spines_open():
+		return false
+	for dir in [-1, 1]:
+		var sim := PlayerSim.new()
+		if not sim.setup_from_text(FileAccess.get_file_as_string(GameSession.SPINE_LEVEL)):
+			return false
+		var transfers := 0
+		var wraps := 0
+		var earned := 0
+		for i in 960:
+			var grab := TrickRun.Grab.INDY if sim.state.is_airborne() else TrickRun.NONE
+			sim.set_input(Vector2(dir, 0), true, false, false, false, false, true,
+					false, false, 0, TrickRun.NONE, Vector2.ZERO, grab)
+			sim.tick()
+			earned |= sim.school.events
+			if sim.school.events & M.TRANSFER:
+				transfers += 1
+			if sim.wrap_shift_x != 0:
+				wraps += 1
+			if sim.state.falling:
+				return false
+		if transfers < 4 or wraps < 2 or not earned & M.GRAB or sim.school.lesson != M.AIR:
+			return false
+		# Ordinary air is free to spin even when a transfer has a fixed trajectory.
+		sim.setup_from_text(FileAccess.get_file_as_string(GameSession.SPINE_LEVEL))
+		for i in 95:
+			sim.set_input(Vector2.ZERO, false, false, i < 18, i == 18, false, i > 18 and i < 48)
+			sim.tick()
+			earned |= sim.school.events
+		if not earned & M.SPIN:
 			return false
 	return true
 

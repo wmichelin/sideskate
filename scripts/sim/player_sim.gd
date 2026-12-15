@@ -118,6 +118,8 @@ func _finish_setup() -> bool:
 	grind = GrindSolver.new(model, query)
 	wrap_shift_x = 0.0
 	school = SchoolMissions.new() if model.name == SchoolMissions.PARK else null
+	if school != null and model.wrap_x > 0 and not model.pipes.is_empty():
+		school.lesson = SchoolMissions.AIR
 	rail_line = RailLine.new(model.rails[model.practice_rail_id], model.rails) if not model.practice_rail_id.is_empty() else null
 	if rail_line != null:
 		air.rail_crashed.connect(rail_line.note_rail_crash)

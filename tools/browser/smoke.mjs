@@ -273,9 +273,7 @@ async function finishSchool(page) {
   await holdFor(page, 1050, 10);
   await page.keyboard.up('w');
 
-  // Coasting has no friction. Re-enter through Play so screenshot latency
-  // cannot carry the two jumps onto a quarter pipe. This also checks that
-  // the rolling and lane missions persist across menu transitions.
+  // Restart on the flat and verify that rolling and lane progress persist.
   await quitLevel(page, 'first_line');
   await press(page, 'Enter', 450);
   await press(page, 'Enter', 1000);
@@ -395,7 +393,8 @@ async function phoneTutorial() {
   await waitForPark(page);
   const ready = await snapshot(page, 'phone-tutorial-ready');
   await snapshot(page, 'phone-full-viewport', true);
-  const card = [0.17, 0.02, 0.77, 0.19];
+  const card = [0.78, 0.025, 0.99, 0.22];
+  const meter = [0.87, 0.11, 0.99, 0.23];
   check('phone:locked_shortcut_opens_school', menuTitle(ready) < MENU_WORDMARK_FRACTION && difference(menu, ready) > 0.08);
   const ollie = await touchPoint(page, 1110, 560);
   await finger('touchStart', 290, 430);
@@ -406,18 +405,18 @@ async function phoneTutorial() {
   await finger('touchEnd');
   await sleep(2000);
   const lanes = await snapshot(page, 'phone-lanes');
-  check('phone:braking_reveals_lessons', difference(ready, lanes, card) > 0.025);
+  check('phone:braking_updates_hint', difference(ready, lanes, card) > 0.025);
   await tap(74, 75);
   const paused = await snapshot(page, 'phone-paused');
   await tap(640, 341);
   const sheet = await snapshot(page, 'phone-missions');
   check('phone:checklist', difference(paused, sheet) > 0.06);
-  await tap(1030, 185); // Ollie, top right of the mission grid.
+  await tap(1030, 224); // Ollie, top right of the mission grid.
   const reset = await snapshot(page, 'phone-pinned');
   check('phone:pin_resumes_skating', difference(sheet, reset) > 0.3 && difference(reset, lanes, card) > 0.01);
   // Keep the frame that actually shows the full bar before releasing Ollie.
   const brightGold = (r, g, b) => r > 195 && g > 125 && r > b * 1.6;
-  const idleGold = pixelsIn(reset, card, brightGold);
+  const idleGold = pixelsIn(reset, meter, brightGold);
   const field = playfieldIn(await page.locator('#canvas').boundingBox());
   let chargedFrame = null;
   let addedCharge = -Infinity;
@@ -433,13 +432,13 @@ async function phoneTutorial() {
     const frame = new PNG({ width: Math.round(field.width * scale), height: Math.round(field.height * scale) });
     if (x + frame.width > viewport.width || y + frame.height > viewport.height) return;
     PNG.bitblt(viewport, frame, x, y, frame.width, frame.height, 0, 0);
-    const added = pixelsIn(frame, card, brightGold) - idleGold;
+    const added = pixelsIn(frame, meter, brightGold) - idleGold;
     let fullBar = false;
     if (added > 0.012) {
       // The hint wraps to different heights. A full meter spans almost the
       // width of the card; its narrow gold row distinguishes it from the title.
-      for (let y = Math.ceil(card[1] * frame.height); y < card[3] * frame.height; y++) {
-        if (pixelsIn(frame, [card[0], y / frame.height, card[2], (y + 1) / frame.height], brightGold) > 0.9) {
+      for (let y = Math.ceil(meter[1] * frame.height); y < meter[3] * frame.height; y++) {
+        if (pixelsIn(frame, [meter[0], y / frame.height, meter[2], (y + 1) / frame.height], brightGold) > 0.9) {
           fullBar = true;
           fullFrames++;
           break;
