@@ -3,7 +3,8 @@ extends RefCounted
 ## Actions demonstrated this tick. Profile eligibility never affects the replay.
 
 const PARK := "Rail School"
-enum { ROLL = 1, LANES = 2, OLLIE = 4, FLIP = 8, GRIND = 16, GRAB = 32, LINK = 64, TRANSFER = 128,
+enum { ROLL = 1, LANES = 2, OLLIE = 4, FLIP = 8, GRIND = 16, GRAB = 32, LINK = 64, # Bit 128 is the retired spine lesson. Never reuse saved flags.
+	WALL = 16384,
 	CHANGE = 256, TRIO = 512, MANUAL = 1024, REVERT = 2048, COMBO = 4096, SCORE = 8192 }
 const COMBO_TARGET := 2000
 const SCORE_TARGET := 5000
@@ -11,8 +12,8 @@ const ALL_GRABS := 0x1ff # Eight current grabs and the saved Melon bit.
 const BASICS := ROLL | LANES | OLLIE | FLIP
 const NAMES := {
 	ROLL: "Get Rolling", LANES: "Change Lanes", OLLIE: "Ollie", FLIP: "First Flip",
-	GRIND: "First Grind", GRAB: "Grab Some Air", LINK: "Link It Up", MANUAL: "Manual Combo",
-	CHANGE: "Switch Grinds", TRIO: "Grab Trio", REVERT: "Revert", TRANSFER: "Transfer",
+	GRIND: "First Slappy", GRAB: "Grab Some Air", LINK: "Link It Up", MANUAL: "Manual Combo",
+	CHANGE: "Switch Grinds", TRIO: "Grab Trio", REVERT: "Flat Revert", WALL: "Wallride",
 	COMBO: "High Combo", SCORE: "High Score",
 }
 const FIELDS := ["events", "roll", "near_z", "far_z", "ground_pop", "landed_parts",
@@ -36,20 +37,9 @@ static func count(done: int) -> int:
 
 
 static func available(done: int) -> int:
-	var open := ROLL
-	if done & ROLL:
-		open |= LANES | OLLIE
-	var basics := count(done & BASICS)
-	if basics >= 2:
-		open |= FLIP
-	if basics >= 3:
-		open |= GRIND | GRAB
-		if done & GRIND:
-			open |= CHANGE
-		if done & GRAB:
-			open |= TRIO
-	if basics == 4:
-		open |= LINK | TRANSFER | MANUAL | REVERT | COMBO | SCORE
+	var open := 0
+	for id in NAMES:
+		open |= id
 	return open & ~done
 
 
@@ -60,7 +50,7 @@ static func manual_combo(parts: Array) -> bool:
 	for part in parts:
 		if part in ["Manual", "Nose Manual"] and trick:
 			linked = true
-		elif part in TrickRun.GRAB_NAMES or part in TrickRun.GRIND_NAMES or TrickRun.NAMES.find(part) in TrickRun.SWIPES:
+		elif part in TrickRun.GRAB_NAMES or part in ["Slappy", "Wallride"] or part in TrickRun.GRIND_NAMES or TrickRun.NAMES.find(part) in TrickRun.SWIPES:
 			if linked:
 				return true
 			trick = true
@@ -82,6 +72,8 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous: Vector3
 	if reverted:
 		events |= REVERT
 	if run.award > 0:
+		if "Revert" in run.parts:
+			events |= REVERT
 		if run.best_combo >= COMBO_TARGET:
 			events |= COMBO
 		if run.score >= SCORE_TARGET:
@@ -105,7 +97,7 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous: Vector3
 			roll += dx
 			near_z = minf(near_z, state.position.y)
 			far_z = maxf(far_z, state.position.y)
-			if far_z - near_z >= RailLine.depth_target(model) - model.spawn_z:
+			if far_z - near_z >= model.cell_h:
 				events |= LANES
 	else:
 		roll = 0.0
@@ -126,12 +118,12 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous: Vector3
 			events |= GRAB
 			grabbed = true
 			grabs |= 1 << TrickRun.GRAB_NAMES.find(part)
-		elif part in TrickRun.GRIND_NAMES:
+		elif part == "Slappy" or part in TrickRun.GRIND_NAMES:
 			events |= GRIND
 			if changed_grind:
 				events |= CHANGE
-		elif part == "Spine":
-			events |= TRANSFER
+		elif part == "Wallride":
+			events |= WALL
 	changed_grind = false
 	if flipped and grabbed:
 		events |= LINK

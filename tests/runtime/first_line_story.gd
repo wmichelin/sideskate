@@ -58,6 +58,7 @@ func _steer(x: int, y := 0) -> void:
 		host._key(KEY_D, x > 0)
 		host._key(KEY_A, x < 0)
 		host._key(KEY_W, y < 0)
+		host._key(KEY_S, y > 0)
 
 
 func _charge(down: bool) -> void:
@@ -88,7 +89,7 @@ func _ride() -> void:
 	var sim: PlayerSim = host._sim()
 	var progress := GameSession.progress
 	var guide := host.get_tree().current_scene.get_node("LineGuide") as CanvasLayer
-	if not host._check(device + ":first_mission", sim.school != null and guide.visible and guide._active == [M.ROLL]):
+	if not host._check(device + ":first_mission", sim.school != null and guide.visible and guide._active == M.ROLL):
 		return
 	host._start_recording()
 	await host._capture(device + "-rolling")
@@ -98,14 +99,14 @@ func _ride() -> void:
 	var stopped: bool = await host._until(func(): return progress.completed == M.ROLL, 48)
 	_steer(0)
 	await host._ticks(2)
-	if not host._check(device + ":brake_opens_two", stopped and guide._active == [M.LANES, M.OLLIE], host._snapshot()):
+	if not host._check(device + ":brake_suggests_lanes", stopped and guide._active == M.LANES, host._snapshot()):
 		return
 	_charge(true)
 	await host._ticks(18)
 	host._check(device + ":meter", guide.get_node("%Charge").value == 1)
 	_charge(false)
 	await host._until(func(): return progress.completed & M.OLLIE, 80)
-	host._check(device + ":ollie_before_lanes", guide._active == [M.LANES, M.FLIP])
+	host._check(device + ":ollie_before_lanes", guide._active == M.LANES and progress.completed & M.OLLIE)
 	_charge(true)
 	await host._ticks(18)
 	if device == "touch":
@@ -117,12 +118,12 @@ func _ride() -> void:
 		_charge(false)
 		await _choose(null, KEY_F, JOY_BUTTON_X)
 	await host._until(func(): return progress.completed & M.FLIP, 80)
-	host._check(device + ":three_basics", guide._active == [M.LANES, M.GRIND, M.GRAB] and not progress.parks_open())
+	host._check(device + ":three_basics", guide._active == M.LANES and progress.completed & M.FLIP and not progress.parks_open())
 	_steer(-1, -1)
 	var open: bool = await host._until(func(): return progress.parks_open(), 90)
 	_steer(0)
 	if not host._check(device + ":all_parks_open", open and "5 Parks Unlocked!" in guide.get_node("%Title").text
-			and not host.get_tree().paused and guide._active.size() == 3, host._snapshot()):
+			and not host.get_tree().paused and guide._active == M.GRIND, host._snapshot()):
 		return
 	await host._capture(device + "-unlocked")
 	await _extras()
@@ -144,13 +145,12 @@ func _extras() -> void:
 			return
 		var sim: PlayerSim = host._sim()
 		var guide := host.get_tree().current_scene.get_node("LineGuide") as CanvasLayer
-		var title := guide.get_node("%Title") as Label
+
 		await host._ticks(3)
-		host._check(device + ":live_targets", "Combo 0/2000" in title.text and "Score 0/5000" in title.text)
+		host._check(device + ":single_hint", guide.visible and guide._active != 0)
 		if device == "touch" and lesson == M.CHANGE:
 			var pause := host.get_tree().current_scene.get_node("PauseMenu") as CanvasLayer
-			await _choose(host.get_tree().current_scene.get_node("TouchControls")._root.pause)
-			await _choose(pause._missions)
+			await _choose(guide.missions)
 			var grid := pause._sheet.get_child(1) as GridContainer
 			host._check("touch:checklist_hides_guide", not guide.visible)
 			host._check("touch:all_missions_fit", grid.get_child_count() == M.NAMES.size() + 1
@@ -160,14 +160,11 @@ func _extras() -> void:
 			host._check("touch:pin_switch", progress.pinned == M.CHANGE and not host.get_tree().paused)
 		_steer(1)
 		_charge(true)
-		var stripe := RailLine.takeoff_x(sim.rail_line.rail, sim.model.cell_w)
-		await host._until(func(): return sim.state.position.x >= stripe, 150)
-		host._check(device + ":rail_cue", guide._active.front() == lesson)
-		_steer(0)
-		_charge(false)
-		await host._ticks(5)
-		_charge(true)
+		await host._ticks(62)
+		_steer(0, 1)
 		var mounted: bool = await host._until(func(): return sim.state.is_grinding(), 65)
+		_steer(0)
+		host._check(device + ":curb_cue", guide._active == lesson)
 		if not host._check(device + ":mount", mounted and sim.state.grind_kind == SimState.Grind.FIFTY_FIFTY, host._snapshot()):
 			_charge(false)
 			return
@@ -185,7 +182,10 @@ func _extras() -> void:
 			elif device == "pad":
 				host._hold_tweak(false, Vector2.ZERO)
 		else:
-			await host._until(func(): return not sim.state.is_grinding(), 70)
+			var wrap: bool = await host._until(func(): return sim.wrap_shift_x != 0, 240)
+			host._check(device + ":unbroken_curb", wrap and sim.state.is_grinding() and sim.tricks.parts == ["Slappy"])
 		_charge(false)
+		_steer(0, -1)
 		var landed: bool = await host._until(func(): return sim.state.is_grounded(), 95)
+		_steer(0)
 		host._check(device + ":land_" + M.NAMES[lesson], landed and progress.completed & lesson and progress.pinned == 0, host._snapshot())

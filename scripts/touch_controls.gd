@@ -162,10 +162,13 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 		else:
 			return false
 		return true
-	# The pause button keeps normal GUI routing. Once captured,
+	# The top buttons keep normal GUI routing. Once captured,
 	# a finger can cross UI or the midpoint without changing ownership.
 	var bounds := get_viewport().get_visible_rect()
 	if not bounds.has_point(pos) or _root.pause.get_global_rect().has_point(pos):
+		return false
+	var missions := get_node_or_null("../LineGuide/Missions") as Button
+	if missions != null and missions.is_visible_in_tree() and missions.get_global_rect().has_point(pos):
 		return false
 	if pos.x < bounds.get_center().x:
 		if _steering_finger == NO_FINGER:

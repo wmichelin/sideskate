@@ -1,6 +1,6 @@
 extends RefCounted
 
-const PRACTICE := "res://levels/first_line.ssk"
+const PRACTICE := "res://tests/levels/sim/rail_line.ssk"
 
 
 func cases() -> Array:

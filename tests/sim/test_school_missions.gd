@@ -4,7 +4,7 @@ const M = preload("res://scripts/sim/school_missions.gd")
 
 
 func cases() -> Array:
-	return ["profile", "rolling", "landings", "transfer", "grab_collection", "manual_combo", "revert", "switch_grinds", "score_goals"]
+	return ["profile", "rolling", "landings", "wall", "endless", "grab_collection", "manual_combo", "revert", "switch_grinds", "score_goals"]
 
 
 func run() -> bool:
@@ -20,17 +20,17 @@ func profile() -> bool:
 	old.set_value(ParkGoals.SUNSET, "medals", 7)
 	old.set_value(ParkGoals.SUNSET, "score", 3460)
 	old.set_value(ParkGoals.SUNSET, "combo", 1680)
+	old.set_value(M.PARK, "missions_v1", M.OLLIE | 128)
 	if old.save(path) != OK:
 		return false
 	var p := ParkProgress.new(path)
-	var ok := not p.parks_open() and p.complete(255) == M.ROLL
-	ok = ok and p.complete(M.OLLIE | M.FLIP) == M.OLLIE
-	p = ParkProgress.new(path)
-	ok = ok and p.complete(M.FLIP) == M.FLIP and p.complete(M.GRAB | M.LINK) == M.GRAB
-	ok = ok and not p.parks_open() and p.complete(M.LANES) == M.LANES
+	var ok := not p.parks_open() and p.completed & M.OLLIE and not p.completed & M.WALL
+	ok = ok and p.complete(M.CHANGE | M.GRIND) == (M.CHANGE | M.GRIND)
+	ok = ok and p.complete(M.FLIP | M.LANES) == (M.FLIP | M.LANES)
+	ok = ok and not p.parks_open() and p.complete(M.ROLL) == M.ROLL
 	p = ParkProgress.new(path)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	return ok and p.parks_open() and M.available(p.completed) == (M.GRIND | M.LINK | M.TRANSFER | M.MANUAL | M.REVERT | M.TRIO | M.COMBO | M.SCORE) \
+	return ok and p.parks_open() and p.completed & M.CHANGE and not p.completed & M.WALL \
 			and p.record(ParkGoals.SUNSET) == {"medals": 7, "score": 3460, "combo": 1680}
 
 
@@ -55,9 +55,9 @@ func rolling() -> bool:
 		return false
 	if _steer(sim, Vector2.LEFT, 33) != M.ROLL:
 		return false
-	# A diagonal input crosses one lane in 71 ticks at the default depth speed.
+	# A diagonal input crosses one lane in 24 ticks at the default depth speed.
 	var diagonal := Vector2(1, 1).normalized()
-	return _steer(sim, diagonal, 70) == 0 and _steer(sim, diagonal, 1) == M.LANES
+	return _steer(sim, diagonal, 23) == 0 and _steer(sim, diagonal, 1) == M.LANES
 
 
 func landings() -> bool:
@@ -82,10 +82,55 @@ func landings() -> bool:
 	return true
 
 
-func transfer() -> bool:
-	var sim := _park()
-	_steer(sim, Vector2.DOWN, 210)
-	return _steer(sim, Vector2.RIGHT, 200) & M.TRANSFER != 0
+func wall() -> bool:
+	for pop in [true, false]:
+		var sim := _park()
+		# Cross the seam halfway up the wall.
+		sim.state.position.x += sim.model.wrap_x * 0.5 - 290.0
+		sim.state.tangent_velocity.x = 350.0
+		var wrapped := false
+		var landed := false
+		for i in 160:
+			sim.set_input(Vector2.DOWN, false, false, pop and i < 58, pop and i == 58)
+			sim.tick()
+			if sim.wrap_shift_x:
+				wrapped = sim.state.is_wallriding()
+			if pop and i == 58 and (not sim.state.is_airborne() or sim.state.velocity.z <= 0):
+				return false
+			if not pop and sim.state.is_airborne() and sim.state.position.z > 0:
+				return false
+			if sim.school.events & M.WALL:
+				landed = sim.state.is_grounded()
+		if not wrapped or not landed or sim.state.is_wallriding() or sim.state.falling:
+			return false
+	return true
+
+
+func endless() -> bool:
+	for direction in [-1, 1]:
+		var sim := _park()
+		sim.state.tangent_velocity.x = direction * 610.0
+		_steer(sim, Vector2.UP, 36)
+		if not sim.state.is_grinding():
+			return false
+		var wraps := 0
+		var before := sim.tricks.grind_distance
+		var replay := _park()
+		if not replay.restore_snapshot(sim.gameplay_snapshot()):
+			return false
+		for i in 1300:
+			sim.tick()
+			replay.tick()
+			if sim.wrap_shift_x != 0.0:
+				wraps += 1
+			if not sim.state.is_grinding() or sim.tricks.parts != ["Slappy"]:
+				return false
+		var travel := sim.tricks.grind_distance - before
+		if wraps < 5 or absf(travel - 1300 * absf(sim.state.grind_along) / 60) > 1.0:
+			return false
+		if sim.gameplay_hash() != replay.gameplay_hash():
+			return false
+	return true
 
 
 func grab_collection() -> bool:
@@ -122,35 +167,28 @@ func manual_combo() -> bool:
 
 func revert() -> bool:
 	var sim := _park()
-	for i in 150:
-		_steer(sim, Vector2.LEFT, 1)
-		if sim.state.is_hanging():
-			break
-	var pivot := false
-	for i in 100:
-		sim.set_input(Vector2.ZERO, false, false, true)
-		sim.tick()
-		if sim.school.events & M.REVERT:
-			return pivot and sim.tricks.stance == TrickRun.Stance.MANUAL
-		pivot = pivot or sim.tricks.stance == TrickRun.Stance.REVERT
-	return false
+	_steer(sim, Vector2.RIGHT, 60)
+	sim.set_input(Vector2.ZERO, false, false)
+	sim.turn_just = 1
+	sim.tick()
+	if sim.school.events & M.REVERT:
+		return false
+	return _steer(sim, Vector2.ZERO, 45) & M.REVERT != 0
 
 
 func switch_grinds() -> bool:
 	for mode in ["entry", "change", "fall"]:
 		var sim := _park()
-		var stripe := RailLine.takeoff_x(sim.rail_line.rail, sim.model.cell_w)
-		for i in 150:
-			sim.set_input(Vector2.RIGHT, false, false, true)
-			sim.tick()
-			if sim.state.position.x >= stripe:
-				break
+		_steer(sim, Vector2.RIGHT, 50)
+		_steer(sim, Vector2.UP, 35)
+		if not sim.state.is_grinding():
+			return false
 		var earned := 0
 		var mounted := false
 		var restored := false
 		for i in 165:
-			var axis := Vector2.DOWN if mounted and mode != "entry" else Vector2.UP
-			sim.set_input(Vector2.ZERO, false, false, i > 0, i == 0, false, false, false, false, 0, TrickRun.NONE, axis)
+			var axis := Vector2.DOWN if mounted and mode != "entry" else Vector2.ZERO
+			sim.set_input(Vector2.DOWN, false, false, i < 24, i == 24, false, false, false, false, 0, TrickRun.NONE, axis)
 			sim.tick()
 			mounted = mounted or sim.state.is_grinding()
 			if sim.school.changed_grind and not restored:
@@ -176,9 +214,6 @@ func score_goals() -> bool:
 	var run := sim.tricks
 	var p := ParkProgress.new("")
 	p.completed = M.ROLL | M.OLLIE | M.LANES
-	if p.complete(M.COMBO | M.SCORE):
-		return false
-	p.complete(M.FLIP)
 	for row in [[1999, 4999, 1999, 0], [2000, 4999, 0, 0], [2000, 4999, 2000, M.COMBO],
 			[2000, 5000, 1, M.SCORE], [2000, 5000, 1, 0]]:
 		run.best_combo = row[0]
@@ -187,4 +222,4 @@ func score_goals() -> bool:
 		sim.school.observe(sim.model, sim.state, run, sim.state.position, Vector2.ZERO, false, true, false, false)
 		if p.complete(sim.school.events) != row[3]:
 			return false
-	return p.completed == (M.BASICS | M.COMBO | M.SCORE)
+	return p.completed == (M.ROLL | M.OLLIE | M.LANES | M.COMBO | M.SCORE)

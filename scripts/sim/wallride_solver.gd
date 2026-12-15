@@ -53,7 +53,8 @@ static func step(model: ParkModel, state: SimState, delta: float) -> void:
 	var t := minf(1.0, state.wall_time / DURATION)
 	var peak := minf(deck.height - 10.0, maxf(state.wall_entry + 20.0,
 			deck.base_height + absf(state.tangent_velocity.x) * 0.22))
-	var low := state.wall_entry if t < 0.5 else deck.base_height + 4.0
+	var floor_clearance := 0.0 if model.wrap_x > 0.0 else 4.0
+	var low := state.wall_entry if t < 0.5 else deck.base_height + floor_clearance
 	var arc := lerpf(low, peak, 4.0 * t * (1.0 - t))
 	# The wall can support the natural arc but cannot pull the board down.
 	# Carry its tangent into free air when the face ends or drops away.

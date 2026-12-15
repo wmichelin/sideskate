@@ -54,6 +54,7 @@ var swipe_kind := TrickRun.NONE
 var grind_tweak := Vector2.ZERO
 var grab_held := TrickRun.NONE
 var turn_just := 0
+var wrap_shift_x := 0.0 ## Presentation delta for this tick only.
 var school: SchoolMissions
 var rail_line: RailLine
 ## Presentation latch: set when an ollie impulse actually fires; consume via player.
@@ -115,6 +116,7 @@ func _finish_setup() -> bool:
 	air = AirSolver.new(model, query, planner, ground)
 	air.crash = crash
 	grind = GrindSolver.new(model, query)
+	wrap_shift_x = 0.0
 	school = SchoolMissions.new() if model.name == SchoolMissions.PARK else null
 	rail_line = RailLine.new(model.rails[model.practice_rail_id], model.rails) if not model.practice_rail_id.is_empty() else null
 	if rail_line != null:
@@ -265,6 +267,7 @@ func fall_anim_frac() -> float:
 
 
 func tick(delta: float = SimTolerances.FIXED_DT) -> void:
+	wrap_shift_x = 0.0
 	if state == null:
 		return
 	var event := trace.capture_event(self, "tick", delta) if trace != null else {}
@@ -438,6 +441,12 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	swipe_kind = TrickRun.NONE
 	if rail_line != null:
 		rail_line.observe(state, _is_checkpoint_surface(state.surface_id))
+	# Observe real travel first. Every point one period away has the same owner.
+	if model.wrap_x > 0.0 and state.alive and not state.falling:
+		var offset := state.position.x - model.width * 0.5
+		if absf(offset) > model.wrap_x * 0.5:
+			wrap_shift_x = -signf(offset) * model.wrap_x
+			state.position.x += wrap_shift_x
 	_note_checkpoint()
 	_assert_finite()
 	_assert_invariants(previous_surface_id, plan != null)
@@ -1313,6 +1322,7 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		return false
 	if rail_line != null and not rail_line.restore(checked.rail_line):
 		return false
+	wrap_shift_x = 0.0
 	if school != null:
 		SimSnapshot.restore_fields(school, checked.school, SchoolMissions.FIELDS)
 	tricks = restored_tricks

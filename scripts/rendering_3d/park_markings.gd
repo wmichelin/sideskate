@@ -29,9 +29,7 @@ func _rebuild() -> void:
 	paint.set_material(material)
 	var targets: Array = []
 	var crossing_z := model.spawn_z
-	if level.level_path == GameSession.RAIL_LEVEL:
-		crossing_z = (model.grid_h - 2.5) * model.cell_h
-	if level.level_path in [GameSession.AIR_OUT_LEVEL, GameSession.RAIL_LEVEL]:
+	if level.level_path == GameSession.AIR_OUT_LEVEL:
 		targets = SurfaceQuery.new(model).copings_in_direction(
 			model.spawn_x, crossing_z, model.spawn_height, 1.0, model.grid_w)
 	crossing_source = model.pipes.get(targets[0].coping.pipe_id) if targets.size() >= 2 else null

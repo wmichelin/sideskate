@@ -32,6 +32,8 @@ static func compile_spec(spec: LevelSpec) -> ParkModel:
 	model.grid_w = spec.grid_w
 	model.grid_h = spec.grid_h
 	model.width = spec.width
+	if spec.challenge == "endless_line":
+		model.wrap_x = spec.width * 0.25
 	model.depth = spec.depth
 	model.spawn_x = spec.spawn_x
 	model.spawn_z = spec.spawn_z
@@ -752,6 +754,8 @@ static func _hash_model(model: ParkModel) -> String:
 		"name", "cell_w", "cell_h", "grid_w", "grid_h", "width", "depth", "spawn_x", "spawn_z",
 		"spawn_height", "spawn_facing", "playable_mask",
 	])
+	if model.wrap_x > 0.0:
+		data["wrap_x"] = model.wrap_x
 	if not model.practice_rail_id.is_empty():
 		data["practice_rail"] = model.practice_rail_id
 	data["version"] = SimSnapshot.VERSION

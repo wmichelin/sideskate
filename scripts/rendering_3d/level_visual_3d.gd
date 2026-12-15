@@ -74,6 +74,8 @@ func rebuild() -> void:
 	mesh_count = 0
 	last_aabb = AABB()
 	source_model = _level.model
+	_materials.clear()
+	_fence.visible = source_model.wrap_x == 0.0
 	(_fence.mesh as QuadMesh).size = Vector2(WorldSpace.logic_to_meters(source_model.width), 0.88)
 	_fence.position = WorldSpace.logical_to_world(source_model.width * 0.5, source_model.depth + 1.0, 41.0)
 	_build_quay()
@@ -92,7 +94,7 @@ func rebuild() -> void:
 		mi.set_meta("mesh_part_meta", part.meta.duplicate(true))
 		mi.material_override = _material_for(str(part.material_key))
 		# Shadows over a 100m park are pure fill cost; analytical play needs none.
-		if part.material_key not in ["rail", "rail_post", "ramp_wall", "deck_wall"]:
+		if (source_model.wrap_x > 0 and part.material_key == "deck_wall") or part.material_key not in ["rail", "rail_post", "ramp_wall", "deck_wall"]:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_mesh_root.add_child(mi)
 		mesh_count += 1
@@ -144,6 +146,8 @@ func _material_for(key: String) -> ShaderMaterial:
 	if not _materials.has(key):
 		var mat := ShaderMaterial.new()
 		mat.shader = PARK
+		if source_model.wrap_x > 0.0:
+			mat.set_shader_parameter("period", WorldSpace.logic_to_meters(source_model.wrap_x))
 		var finish: Array = FINISHES[key]
 		mat.set_shader_parameter("paving", preload("res://assets/street/concrete.jpg"))
 		mat.set_shader_parameter("tint", Color(finish[0]))

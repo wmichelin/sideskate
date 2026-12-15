@@ -6,6 +6,7 @@ uniform vec3 tint : source_color;
 uniform int surface = 0; // concrete, transition, timber, wall, lava, steel
 uniform vec3 rider;
 uniform float lava_time;
+uniform float period = 0.0;
 varying vec3 world;
 varying vec3 normal_world;
 
@@ -25,6 +26,41 @@ float stripe(float distance_to_line, float width) {
 	return 1.0 - smoothstep(width, width + aa, distance_to_line);
 }
 
+// A 24-unit repeat in paint space. Sample the concrete with continuous UVs
+// so mip selection is identical on both sides of the simulation seam.
+vec3 school_finish(vec3 pos, vec3 rel) {
+	float x = -pos.x * 24.0 / period;
+	float y = pos.y;
+	vec2 uv = vec2(x, surface == 3 || surface == 5 ? y : pos.z);
+	float grit = texture(paving, uv * 0.5).r;
+	float wash = texture(paving, uv.yx * 0.125).g;
+	float worn = smoothstep(0.24, 0.54, grit);
+	float joint = abs(mod(x + 1.0, 2.0) - 1.0);
+	vec3 col = tint;
+	if (surface == 3) {
+		// Cast panels, tie holes, faded safety paint and a scuffed kick strip.
+		col = mix(vec3(0.085, 0.115, 0.14), vec3(0.48, 0.445, 0.39), smoothstep(0.23, 0.25, y));
+		float band = stripe(abs(y - 0.30), 0.017);
+		float slash = mod(x - y * 0.52 + 2.0, 6.0);
+		float bars = step(slash, 0.87) * step(mod(slash, 0.29), 0.15);
+		col = mix(col, vec3(0.78, 0.20, 0.048), max(bars, band) * worn * 0.85);
+		float hole = length(vec2(joint - 0.14, abs(y - 0.85) - 0.48));
+		col *= 1.0 - 0.63 * stripe(hole, 0.011);
+		col *= 0.83 + 0.46 * smoothstep(0.0, 0.34, y);
+	} else if (surface == 5) {
+		float chip = texture(paving, uv * vec2(1.5, 5.0)).g;
+		col = mix(vec3(0.9, 0.45, 0.015), vec3(0.16, 0.13, 0.10), smoothstep(0.52, 0.68, chip));
+		col += vec3(0.16) * max(0.0, normal_world.y);
+	} else {
+		joint = min(joint, abs(mod(pos.z + 0.75, 1.5) - 0.75));
+		vec2 mark = mod(uv, vec2(8.0, 6.0)) - vec2(4.0, 3.0);
+		col *= 1.0 - 0.17 * stripe(abs(abs(length(mark) - 1.65) - 0.024), 0.009);
+		col *= 1.0 - 0.53 * exp(-dot(rel.xz, rel.xz * vec2(20.0, 65.0))) * exp(-abs(rel.y) * 1.8);
+	}
+	col *= 1.0 - 0.45 * stripe(joint, 0.003);
+	return col * clamp(0.32 + grit * 1.25 + wash * 0.5, 0.59, 1.45);
+}
+
 void fragment() {
 	// Screen-door fade only between camera and rider. Keep depth writes
 	// and opaque sorting, including through stacked platforms.
@@ -41,7 +77,9 @@ void fragment() {
 	vec3 col = tint;
 	vec2 p = vec2(world.x + world.y * sign(normal_world.x), world.z);
 	float grain = hash(floor(p * 132.0)) - 0.5;
-	if (surface != 4) {
+	if (period > 0.0) {
+		col = school_finish(world, rel);
+	} else if (surface != 4) {
 		// Project onto the compiled geometry, including vertical faces.
 		vec2 face = surface == 3 || surface == 5 ? vec2(world.x + world.z, world.y) : p;
 		if (surface == 1) { face = vec2(world.x + world.y, world.z); }

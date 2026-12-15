@@ -50,6 +50,13 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 	if direction != 0.0:
 		_speed_time += delta
+	if sim.wrap_shift_x != 0.0:
+		var shift := Vector3.LEFT * WorldSpace.logic_to_meters(sim.wrap_shift_x)
+		_impact += shift
+		for i in _poses.size():
+			_poses[i].origin += shift
+		for spark in _sparks:
+			spark.origin += shift
 	_tick_sparks(sim.state, delta)
 	if sim.tricks.award > 0:
 		var p := sim.state.position

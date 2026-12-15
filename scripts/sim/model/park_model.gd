@@ -10,6 +10,7 @@ var cell_h: float = 47.0
 var grid_w: int = 0
 var grid_h: int = 0
 var width: float = 0.0
+var wrap_x := 0.0 ## Period in logical units, zero for bounded parks.
 var depth: float = 0.0
 var spawn_x: float = 0.0
 var spawn_z: float = 0.0

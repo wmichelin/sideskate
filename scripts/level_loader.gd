@@ -156,7 +156,15 @@ static func parse_text(
 	var err := _build_layered_geometry(spec, layers, cx, cz)
 	if err != "":
 		return _fail(label, err)
-	if not spec.challenge.is_empty():
+	if spec.challenge == "endless_line":
+		# Rebase only on continuous supports. The outer bands provide camera overscan.
+		if layers.size() != 1 or spec.grid_w < 160 or absf(spec.spawn_x - spec.width * 0.5) > spec.width / 8.0:
+			return _fail(label, "endless_line needs one wide layer and a central spawn")
+		for row: String in layers[0].rows:
+			var lane := row.replace("@", "=")
+			if lane[0] not in ["=", "c", "w"] or lane != lane[0].repeat(lane.length()):
+				return _fail(label, "endless_line needs continuous floor, wall or curb rows")
+	elif not spec.challenge.is_empty():
 		if spec.challenge != "rail_line":
 			return _fail(label, "unknown challenge '%s'" % spec.challenge)
 		if spec.rails.is_empty() or spec.spawn_facing != "r":

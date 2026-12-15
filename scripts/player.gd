@@ -265,6 +265,9 @@ func _physics_process(_delta: float) -> void:
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.
 	_sim.tick(SimTolerances.FIXED_DT)
+	if _sim.wrap_shift_x != 0.0 and _pose_curr != null:
+		# This sample becomes the previous endpoint of the interpolation.
+		_pose_curr.logical_x += _sim.wrap_shift_x
 	if _sim.school != null:
 		if _sim.school.events:
 			GameSession.progress.complete(_sim.school.events, _sim.school.grabs)

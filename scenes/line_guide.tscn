@@ -4,9 +4,9 @@
 [ext_resource type="FontFile" path="res://assets/fonts/DejaVuSans-Bold.ttf" id="2"]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
-bg_color = Color(0.063, 0.09, 0.18, 0.96)
+bg_color = Color(0.09, 0.08, 0.075, 0.93)
 border_width_left = 4
-border_color = Color(0.99, 0.76, 0.36, 1)
+border_color = Color(1, 0.36, 0.17, 1)
 corner_radius_top_left = 4
 corner_radius_bottom_left = 4
 corner_radius_top_right = 9
@@ -70,3 +70,6 @@ theme_override_styles/fill = SubResource("ChargeFill")
 max_value = 1.0
 step = 0.001
 show_percentage = false
+
+[node name="Missions" type="Button" parent="."]
+text = "Missions"

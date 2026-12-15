@@ -181,27 +181,22 @@ func _objective(id: int, run: TrickRun) -> String:
 		M.LANES: return "Cross one lane in depth"
 		M.OLLIE: return "Jump and land on the flat"
 		M.FLIP: return "Land a swipe trick"
-		M.GRIND: return "Grind, exit and land"
+		M.GRIND: return "Ride the curb, jump off"
 		M.GRAB: return "Land any grab"
 		M.LINK: return "Flip into a grab in one jump"
 		M.MANUAL: return "Trick → manual → trick"
-		M.CHANGE: return "Change grind on one rail"
+		M.CHANGE: return "Switch trucks on the curb"
 		M.TRIO: return "Land 3 different grabs   %d/3" % mini(3, GameSession.progress.grab_count())
-		M.REVERT: return "Turn into a pipe manual"
-		M.TRANSFER: return "Cross the far spine"
+		M.REVERT: return "Half-circle while rolling"
+		M.WALL: return "Ride the wall and land"
 		M.COMBO: return "Best combo   %d / %d" % [run.best_combo, M.COMBO_TARGET]
 		M.SCORE: return "Session   %d / %d" % [run.score, M.SCORE_TARGET]
 	return ""
 
 
-func _requires(id: int) -> String:
-	match id:
-		M.LANES, M.OLLIE: return "Finish Get Rolling"
-		M.FLIP: return "Change lanes or ollie"
-		M.GRIND, M.GRAB: return "Finish 3 basics"
-		M.CHANGE: return "Finish First Grind"
-		M.TRIO: return "Finish Grab Some Air"
-	return "Finish all 4 basics"
+func open_missions() -> void:
+	open_pause()
+	_open_sheet()
 
 
 func _open_sheet() -> void:
@@ -210,7 +205,7 @@ func _open_sheet() -> void:
 		child.free()
 	var progress := GameSession.progress
 	var title := Label.new()
-	title.text = "RAIL SCHOOL    %d / %d     ·     Choose a mission to pin" % [M.count(progress.completed), M.NAMES.size()]
+	title.text = "RAIL SCHOOL    %d / %d     ·     Any order    /    Pick a hint" % [M.count(progress.completed), M.NAMES.size()]
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", UiChrome.BOLD)
 	title.add_theme_font_size_override("font_size", 28)
@@ -233,8 +228,6 @@ func _open_sheet() -> void:
 			label = "✓  " + label
 			detail = "Complete"
 			color = UiChrome.accent
-		elif not id & opened:
-			detail = _requires(id)
 		elif id == progress.pinned:
 			label = "★  " + label
 		elif id & M.BASICS:
@@ -242,8 +235,10 @@ func _open_sheet() -> void:
 		button.text = label + "\n" + detail
 		button.disabled = not (id & opened)
 		UiChrome.apply_menu_button(button, 21, size)
+		if id & M.BASICS and not button.disabled:
+			button.add_theme_stylebox_override("normal", UiChrome.button_style(UiChrome.ink, UiChrome.accent))
 		button.add_theme_color_override("font_disabled_color", color)
-		button.add_theme_stylebox_override("disabled", UiChrome.button_style(Color("#151e37"), Color("#34415b")))
+		button.add_theme_stylebox_override("disabled", UiChrome.button_style(Color("#211e1b"), Color("#433932")))
 		button.pressed.connect(_pin.bind(id))
 		grid.add_child(button)
 	var back := Button.new()
