@@ -26,7 +26,7 @@ static func rows(mirrored := false) -> Array:
 		["F / Square (□)", "Kickflip on takeoff, Indy in air"],
 		["Next page", "Flip / Grab · Stick mirrors in switch"],
 	] + _wheel(false, mirrored) + [
-		["Hold Space / Cross", "Catch a rail or land in manual"],
+		["Tap Space / Cross in air", "Assist a rail landing. Hold to manual."],
 		["Hold stick ↑ / ↓ on rail", "Nosegrind / 5-0"],
 		["Hold ↖ / ↗ or J / L", "Crook / Overcrook"],
 		["Hold ↙ / ↘", "Smith / Feeble"],
@@ -56,7 +56,7 @@ static func touch_rows(mirrored := false) -> Array:
 		["Manual", "Keep holding as you land."],
 		["Next page", "Flip / Grab · Swipes mirror in switch"],
 	] + _wheel(true, mirrored) + [
-		["Grind", "Hold Ollie in air. Lift or swipe out."],
+		["Grind", "Land on top. Tap to pull onto rail."],
 		["Hold right drag ↑ / ↓", "Nosegrind / 5-0"],
 		["Hold ↖ / ↗", "Crook / Overcrook"],
 		["Hold ↙ / ↘", "Smith / Feeble"],

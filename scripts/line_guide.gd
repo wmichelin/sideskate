@@ -224,7 +224,9 @@ func _instruction(sim: PlayerSim) -> String:
 					return "Flip near the end" if touch or pad else "Near end, tap 2 and release"
 				if _active == M.CHAIN and run.rails.size() < 2:
 					return "Keep holding %s to manual" % jump
-				return "Release %s near the end" % jump
+				if sim.ollie_pressed:
+					return "Release %s near the end" % jump
+				return "Hold and release %s to exit" % jump
 			if run.stance == TrickRun.Stance.MANUAL:
 				return "Release at gold, then hold again"
 			if state.is_airborne():
@@ -232,8 +234,10 @@ func _instruction(sim: PlayerSim) -> String:
 					return "Land clean to bank it"
 				if _active == M.SLIDE:
 					_direction = Vector2.LEFT
-					return "Turn 90° and hold %s" % jump
-				return "Hold %s to lock in" % jump
+					return "Turn 90° onto the rail"
+				if _active == M.CHAIN:
+					return "Hold %s to link rails" % jump
+				return "Land on top or tap %s" % jump
 			var rail: RailSurface = sim.model.rails.values()[0]
 			var gap := rail.z - state.position.y
 			if absf(gap) > SimTolerances.RAIL_SNAP_RADIUS:

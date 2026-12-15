@@ -397,13 +397,14 @@ func _disposition_for_contact(
 	# Hang remount always mounts the retained edge.
 	if role == SimKinds.ContactRole.HANG_ANCHOR or kind == "hang_anchor":
 		return SimKinds.ContactDisposition.MOUNT
-	if kind == "curb":
-		if GrindSolver.can_land_curb(state, contact.surface_id):
+	if kind == "rail_top" or kind == "rail":
+		# The solid bar sweep can reach the top just before the exact crossing.
+		var rail: RailSurface = model.rails[contact.surface_id]
+		if from.z >= rail.top_height and rail.contains_x(at.x) and GrindSolver.can_land(state, rail):
 			return SimKinds.ContactDisposition.MOUNT
+		if kind == "rail":
+			return SimKinds.ContactDisposition.REJECT
 		return SimKinds.ContactDisposition.CORRIDOR
-	# Rails are solid barricades unless GrindSolver already mounted this tick.
-	if kind == "rail":
-		return SimKinds.ContactDisposition.REJECT
 	# Hang: remount retained source, or clear onto flat floor/deck/lava/void.
 	# Foreign lips/walls Corridor so opposite-layer coping never steals.
 	if state.is_hanging():
@@ -666,7 +667,7 @@ func _mount_air_contact(state: SimState, contact: Dictionary, from_height: float
 	var owner_id := str(contact.get("owner_id", contact.get("surface_id", "")))
 	var was_hanging := state.is_hanging()
 	var mounted := false
-	if kind == "curb":
+	if kind == "rail_top" or kind == "rail":
 		state.position = contact.point
 		GrindSolver.mount_air(state, model.rails[owner_id], grind_tweak)
 		return true

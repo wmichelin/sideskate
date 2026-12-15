@@ -46,6 +46,8 @@ var rotate_left: bool = false
 var rotate_right: bool = false
 ## Retained for recordings made with the former separate grind input.
 var grind_held: bool = false
+## Briefly remember a tap in flight, then consume its release on the rail.
+var rail_tap_ticks := 0
 var tricks := TrickRun.new()
 var goals: ParkGoals
 var flip_just := false
@@ -116,6 +118,7 @@ func _finish_setup() -> bool:
 	air = AirSolver.new(model, query, planner, ground)
 	air.crash = crash
 	grind = GrindSolver.new(model, query)
+	rail_tap_ticks = 0
 	wrap_shift_x = 0.0
 	school = SchoolMissions.new() if model.name == SchoolMissions.PARK else null
 	if school != null and model.wrap_x > 0:
@@ -289,6 +292,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	var pivot_started := state.spin_settling or state.spin_pending_rebase
 	var rail_distance := 0.0
 	var started_supported := state.has_support()
+	var air_tap := state.is_airborne() and ollie_just_released and ollie_charge == 0.0
 	var pop_from_support := false
 	state.tick += 1
 	var falling := state.falling
@@ -369,16 +373,25 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		air.transfer_pending = transfer_hold_eligible > 0.0
 		state.tick_grind_remount_cooldown(delta)
 		if not falling and grind != null:
-			# A fresh hold in flight can catch a rail. The jump release itself cannot.
-			var catch_rail := grind_held or (ollie_pressed and not ollie_just_released)
-			if catch_rail:
-				grind.try_mount(state, catch_rail, grind_tweak)
+			# A touch can start and end between physics ticks. Launch releases never count.
+			if air_tap:
+				rail_tap_ticks = SimTolerances.RAIL_TAP_TICKS
+			var held := grind_held or (ollie_pressed and not ollie_just_released)
+			if held or (rail_tap_ticks > 0 and state.velocity.z <= 0):
+				if not grind.try_mount(state, true, grind_tweak):
+					grind.pull_down(state)
 			elif rail_line != null and rail_line.phase == RailLine.Phase.POPPED and state.velocity.x > 0.0:
 				rail_line.note_unheld_mount(grind.mount_candidate(state))
 		if state.is_airborne():
 			if state.wall_push > 0.0:
 				wish.y = -state.wall_side * 0.60
 			air.step(state, wish, delta, max_speed, max_speed_z)
+	if state.is_grinding() and not started_supported and ollie_pressed and not ollie_just_released:
+		rail_tap_ticks = SimTolerances.RAIL_TAP_TICKS
+	elif state.falling or (state.has_support() and not (state.is_grinding() and ollie_pressed)):
+		rail_tap_ticks = 0
+	else:
+		rail_tap_ticks = maxi(0, rail_tap_ticks - 1)
 	var contact_yaw := previous_yaw if state.is_grinding() or state.is_wallriding() else state.spin_yaw
 	# Show the true contact angle for one tick before advancing the pivot.
 	if pivot_started and not falling and not state.falling:
@@ -572,6 +585,9 @@ func _try_ollie_jump() -> void:
 		WallrideSolver.leave(state, _up_speed_for_height(frac * ollie_height_flat))
 		ollie_available = false
 		ollie_just_popped = true
+		return
+	# Finishing the tap that caught the rail must not immediately pop off.
+	if state.is_grinding() and rail_tap_ticks > 0 and swipe_kind == TrickRun.NONE and not flip_just and frac < 1.0:
 		return
 	# Grind ollie-out: pop off the rail into free air.
 	if state != null and state.is_grinding() and grind != null:
@@ -1022,6 +1038,7 @@ func _assert_invariants(previous_surface_id: String, planned_surface_change: boo
 ## Soft restore to oldest floor/deck checkpoint (lava respawn + fall recovery).
 ## Does not touch `alive` or death UI — callers own that.
 func _restore_to_checkpoint() -> void:
+	rail_tap_ticks = 0
 	if model == null or query == null or ground == null:
 		return
 	tricks.cancel()
@@ -1124,6 +1141,7 @@ const TUNING_FIELDS := [
 
 
 const SNAPSHOT_FIELDS := [
+	"rail_tap_ticks",
 	"manual_stopped",
 	"transfer_hold_eligible",
 	"ollie_just_popped",
@@ -1235,6 +1253,8 @@ static func snapshot_hash(snapshot: Dictionary) -> String:
 	if identity.input.get("grind_tweak") == Vector2.ZERO:
 		identity.input.erase("grind_tweak")
 	identity.sim.erase("ollie_just_popped")
+	if identity.sim.get("rail_tap_ticks", 0) == 0:
+		identity.sim.erase("rail_tap_ticks")
 	if not identity.sim.get("manual_stopped", false):
 		identity.sim.erase("manual_stopped")
 	# Preserve v2 hashes when the flip direction is implied by movement.
@@ -1273,6 +1293,9 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		return false
 	if checked.get("sim") is Dictionary:
 		checked.sim.get_or_add("manual_stopped", false)
+		var taps: Variant = checked.sim.get_or_add("rail_tap_ticks", 0)
+		if not taps is int or taps < 0 or taps > SimTolerances.RAIL_TAP_TICKS:
+			return false
 	var plan: Variant = checked.state.get("maneuver")
 	if plan != null and (not plan is Dictionary \
 			or not SimSnapshot.same_shape(plan, ManeuverPlan.new().to_dict()) \

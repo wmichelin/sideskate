@@ -4,7 +4,7 @@ extends RefCounted
 
 
 const Grind := SimState.Grind
-const SLAPPY_MIN_SPEED := 30.0
+const AUTO_GRIND_MIN_SPEED := 30.0
 # Clockwise from up, in screen coordinates. Perpendicular landings alone slide.
 const TWEAKS := [Grind.NOSEGRIND, Grind.OVERCROOK, Grind.FIFTY_FIFTY, Grind.FEEBLE,
 	Grind.FIVE_O, Grind.SMITH, Grind.FIFTY_FIFTY, Grind.CROOK]
@@ -27,7 +27,7 @@ static func held_grind(tweak: Vector2) -> int:
 ## Crossing a curb footprint at rolling speed catches either end or the side.
 func try_slappy(state: SimState, previous: Vector3, tweak: Vector2) -> void:
 	var speed := state.tangent_velocity.x
-	if absf(speed) < SLAPPY_MIN_SPEED or state.falling or state.request_fall or not state.alive:
+	if absf(speed) < AUTO_GRIND_MIN_SPEED or state.falling or state.request_fall or not state.alive:
 		return
 	for id in model.all_rail_ids():
 		var rail: RailSurface = model.rails[id]
@@ -56,10 +56,29 @@ func try_mount(state: SimState, grind_held: bool, tweak := Vector2.ZERO) -> bool
 
 
 ## An unheld exit must still let the player leave an endless curb.
-static func can_land_curb(state: SimState, id: String) -> bool:
-	return state.air_launch_surface_id != id and absf(state.velocity.x) >= SLAPPY_MIN_SPEED \
-			and state.grind_remount_cooldown <= 0.0 and state.alive and not state.falling \
-			and not state.request_fall and not state.is_hanging() and not state.has_maneuver()
+static func can_land(state: SimState, rail: RailSurface) -> bool:
+	return (not rail.curb or state.air_launch_surface_id != rail.id) \
+			and absf(state.velocity.x) >= AUTO_GRIND_MIN_SPEED and state.velocity.z <= 0 \
+			and _eligible(state)
+
+
+static func _eligible(state: SimState) -> bool:
+	return state.is_airborne() and state.alive and not state.falling and not state.request_fall \
+			and not state.is_hanging() and not state.has_maneuver() and state.grind_remount_cooldown <= 0.0
+
+
+## Accelerate only the descent directly over a rail. Keep the usual air sweep.
+func pull_down(state: SimState) -> void:
+	if not _eligible(state) or state.velocity.z > 0 or state.velocity.z <= -SimTolerances.RAIL_PULL_SPEED:
+		return
+	for id in model.all_rail_ids():
+		var rail: RailSurface = model.rails[id]
+		var above := state.position.z - rail.top_height
+		if above <= 0 or above > SimTolerances.RAIL_PULL_HEIGHT:
+			continue
+		if rail.contains_x(state.position.x) and absf(state.position.y - rail.z) <= SimTolerances.RAIL_SNAP_RADIUS:
+			state.velocity.z = -SimTolerances.RAIL_PULL_SPEED
+			return
 
 
 static func mount_air(state: SimState, rail: RailSurface, tweak: Vector2) -> void:
@@ -75,11 +94,7 @@ static func mount_air(state: SimState, rail: RailSurface, tweak: Vector2) -> voi
 func mount_candidate(state: SimState) -> String:
 	if state == null or model == null:
 		return ""
-	if not state.is_airborne() or state.falling or not state.alive:
-		return ""
-	if state.has_maneuver() or state.is_hanging():
-		return ""
-	if state.grind_remount_cooldown > 0.0:
+	if not _eligible(state):
 		return ""
 	var best_id := ""
 	var best_d := INF
@@ -88,7 +103,7 @@ func mount_candidate(state: SimState) -> String:
 		# Past either end: do not remount.
 		if not rail.contains_x(state.position.x, SimTolerances.CONTACT_EPS):
 			continue
-		if rail.curb and (state.velocity.z > 0.0 or absf(state.position.y - rail.z) > RailSurface.CURB_CATCH):
+		if rail.curb and state.velocity.z > 0.0:
 			continue
 		var d := rail.distance_to_pose(state.position)
 		if d < best_d:

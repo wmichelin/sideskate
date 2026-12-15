@@ -23,7 +23,7 @@ Rail School is the first of six parks. It has three endless lessons. Each has it
 
 - Street teaches rolling and braking, an Ollie, a swipe flip, a wallride, a slappy and changing trucks on the curb. The first four open the other five parks. Players who previously completed the four basics keep park access.
 - Spines opens after Street. Transfer across a spine, land a grab, spin at least 180°, land three distinct grabs and combine a flip and a grab in one jump.
-- Rails opens after Spines. Approach either way between the dashes and release Ollie at the gold chevrons. Hold again to catch. Practice 50-50s, boardslides and flip exits. Rail to Rail requires banking one line with two distinct rails linked by a manual or nose manual. High Combo and High Score require a banked 2,000-point line and a 5,000-point session.
+- Rails opens after Spines. Approach either way between the dashes and release Ollie at the gold chevrons. Land on top or tap to pull onto the rail. Practice 50-50s, boardslides and flip exits. Rail to Rail requires banking one line with two distinct rails linked by a manual or nose manual. High Combo and High Score require a banked 2,000-point line and a 5,000-point session.
 
 `SchoolMissions` observes physics events before horizontal wrapping. `ParkProgress` saves only the current lesson's achievements to `missions_v1` and shares best scores across lessons. Saved grab collections, other park medals and matching missions survive the change. Bits 2, 1024 and 2048 from retired missions stay reserved.
 
@@ -88,8 +88,7 @@ On flat ground, sweep a quick half-circle with the left stick, left thumb or mov
 **Wallrides** — Steer in depth toward a tall side face while rolling at speed or in free air. Try the first raised bank in Harbor Yard or the long freestanding wall in Sunset Run. The sides of quarterpipes and banks that meet the deck flush are part of the same wallride. Try crossing both curved ends of the first deck in Moonlit Bowls. The board climbs and returns automatically on a long wall. When the wall drops away under the board, the skater continues into the air. Release a charged Ollie or flick a flip to leave early. Each ride adds 150 points to the line. Center the stick before catching the same wall again.
 
 **Rail grind:** glyph `-` (along-X), represented by `SimState.Mode.GRINDING`.
-Hold **Ollie** (Space / Cross) again in the air to catch a nearby rail when no hang, transfer, fall or remount
-cooldown is active. Retain signed entry `vx`; depth and height stay on the rail.
+Land directly on the rail at rolling speed to grind. Tap **Ollie** (Space / Cross) while descending for a wider catch and a quick pull down. A brief tap leaves you grinding. Hold and release to jump off. Hangs, transfers, falls and the remount cooldown prevent catches. The rail retains signed entry `vx` and locks depth and height.
 Steering does not disturb the grind. Charge begins on rail contact.
 Hold the right stick or a right-thumb drag on approach or during the grind.
 On the rail, keyboard players can hold J, K or L for Crook, Nosegrind or Overcrook. Centering the hold returns to a 50-50. Landing within 20° of perpendicular
@@ -250,7 +249,7 @@ On mobile, **Controls** in either menu lists the gestures.
 | Flip | Swipe at takeoff. See the [direction table](../README.md#trick-directions). |
 | Grab | Swipe in the air. Hold to extend the grab. |
 | Spin | Drag horizontally on the left in the air. Lift or center to stop. |
-| Grind | Hold the right side in the air near a rail. Drag and hold to choose a grind. Lift to jump off. |
+| Grind | Land on top or tap the right side on descent for help. Drag and hold to choose a grind. Hold and release to jump off. |
 | Manual | Hold on the right through landing to coast. Drag up or down on the left to change lanes. A transition adds a revert. |
 | Transfer | Hold toward the next pipe before takeoff. Lift once the transfer begins. |
 

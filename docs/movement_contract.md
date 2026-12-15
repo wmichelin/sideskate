@@ -131,7 +131,7 @@ A transition occurs only via:
 | Flat or free air | Wallriding | Steer toward an exposed deck side with at least 160 units/s along X and 36 units of face ahead. Minimum deck rise is 60. A flush quarterpipe or ramp endcap shares the deck owner when its base, top and exposed edge match. Preserve signed speed, time and one award across the seam. If the face drops below the natural arc, release to free air with the arc’s vertical velocity and the same signed X speed. |
 | Wallriding | Free air | After 0.78 s, the end of the face or an early Ollie/flip, push away for 0.15 s. A continuous hold cannot mount the same face again. |
 | Grounded (flat) | Grinding | Cross into a curb footprint at its base with at least 30 units/s along X. Both directions and side entries auto-lock without a button. |
-| Airborne (free) | Grinding | Descend through a curb top within truck width at 30 units/s or more along X in either direction. Auto-catch excludes the launch curb, falls, hangs, maneuvers and remount cooldown. |
+| Airborne (free) | Grinding | Descend onto a rail at 30 units/s or more along X in either direction. Truck reach is 10 units on bars and 14 on curbs. Auto-catch excludes the launch curb, falls, hangs, maneuvers and remount cooldown. |
 | Airborne (free) | Grinding | Hold Ollie within `RAIL_SNAP_RADIUS`; alive, no fall/plan/hang, and remount cooldown expired |
 | Grinding | Airborne (free) | Charged ollie release or ride past either rail end; preserve signed `grind_along` as world `vx` |
 | Any | Death overlay | Grounded lava only |
@@ -189,7 +189,7 @@ returns a stable feature / owner id, surface, projection, normal, and time.
 | `ACID_COPING_CELLS` | `4` | Maximum acid cast range in cells. Remaining airtime can shorten the reach. |
 | `VOID_FLOOR` | `-200` | Invisible safety floor under the park AABB |
 | `RAIL_OFFSET` | `56` | Rail top above its layer base |
-| `RAIL_SNAP_RADIUS` | `36` | Maximum distance for an eligible airborne grind mount |
+| `RAIL_SNAP_RADIUS` | `36` | Maximum distance for an assisted airborne grind mount |
 
 No other magic epsilons in solvers.
 
@@ -248,7 +248,7 @@ Facing never changes velocity, spin classification or trick credit.
 | Fly-out / deck-out | Same action. X-dominant outward stick (−X left pipe / +X right pipe) while rising in `FLY_OUT_ABOVE` on `OPEN` / `SHARED_SPINE` or while air-out. Cross-story wall tops gate height on the connected upper lip, but outward stick stays with the source pipe that climbed the wall. Clears hang, seeds outward free-air X, and resets presentation lean upright. |
 | Spine / Acid | Tap transfer on support with a candidate, or hold from support through `transfer_hold_delay` of continuous eligibility. Target must be in the facing half-plane, opposite-facing, and below the skater at its effective hang lip. Both use `ManeuverPlan.Kind.TRANSFER`; descending transfer is acid. |
 | Rail pose | Sample signed spin before alignment. Within 20° of either perpendicular, lock a boardslide until exit. Otherwise sample the held tweak at mount and each rail tick. Center and horizontal select 50-50. |
-| Grind | Hold Ollie while airborne near an eligible rail to mount. Release on the rail to ollie off or keep holding to ride off the end. |
+| Grind | Land on top to grind. Tap or hold Ollie for a 36-unit catch. On descent within 72 units above a rail, assisted downward speed is at least 680 units/s. Buffer a tap for 8 ticks. Releasing a short catch tap keeps the grind. Hold and release to ollie off or swipe to flip out. |
 | Fall | `fall` input starts the same soft fall bout as a classified crash; gameplay input stays ignored until checkpoint recovery. |
 
 ## Tie-breaks

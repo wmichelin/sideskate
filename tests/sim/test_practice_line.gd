@@ -6,7 +6,7 @@ const PRACTICE := "res://tests/levels/sim/rail_line.ssk"
 func cases() -> Array:
 	return [
 		"parallel_lanes", "quarter_pipe_returns", "clean_line_replays_from_rail", "interrupted_line_stays_missed",
-		"short_landing_resets_on_next_pop", "unheld_mount_window_replays_through_impact",
+		"short_landing_resets_on_next_pop", "direct_landing_replays_into_grind",
 		"off_center_landing", "steering_keeps_rail_locked", "early_exit_misses_runout",
 		"rolling_past_without_popping", "legacy_recording_preserves_approach_checkpoints",
 		"legacy_instant_recovery_allows_second_pop", "snapshot_reason_validation",
@@ -153,7 +153,7 @@ func short_landing_resets_on_next_pop() -> bool:
 	return sim.rail_line.phase == RailLine.Phase.POPPED and sim.rail_line.miss_reason == RailLine.MissReason.NONE
 
 
-func unheld_mount_window_replays_through_impact() -> bool:
+func direct_landing_replays_into_grind() -> bool:
 	var sim := _practice()
 	if sim == null:
 		return false
@@ -174,10 +174,11 @@ func unheld_mount_window_replays_through_impact() -> bool:
 		return false
 	for tick in 90:
 		_tick(sim)
-		if sim.rail_line.phase == RailLine.Phase.MISSED:
+		if sim.rail_line.phase == RailLine.Phase.GRIND:
 			break
 	var replay := SimTrace.replay(sim.stop_recording(), target)
-	return sim.state.falling and sim.rail_line.miss_reason == RailLine.MissReason.GRIND_NOT_HELD \
+	return sim.state.is_grinding() and sim.state.grind_rail_id == sim.rail_line.rail.id \
+			and sim.rail_line.phase == RailLine.Phase.GRIND and not sim.state.falling \
 			and replay.get("ok", false) and target.gameplay_hash() == sim.gameplay_hash()
 
 

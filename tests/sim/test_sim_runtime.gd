@@ -101,7 +101,9 @@ func cases() -> PackedStringArray:
 		"_air_spin_hold_through_land_uses_contact_angle",
 		"_air_spin_exact_180_faces_momentum",
 		"_rail_mount_air_hold_ollie",
-		"_rail_no_hold_rejects",
+		"_rail_no_speed_rejects",
+		"_rail_direct_landing",
+		"_rail_tap_assist",
 		"_rail_grounded_ollie_no_mount",
 		"_rail_ignores_steering",
 		"_rail_end_eject_no_fall",
@@ -8080,18 +8082,71 @@ func _rail_mount_air_hold_ollie() -> bool:
 	return false
 
 
-func _rail_no_hold_rejects() -> bool:
+func _rail_direct_landing() -> bool:
+	for shift in [0, 8, 20]:
+		var sim := _rail_setup_air_over_rail()
+		var rail: RailSurface = sim.model.rails.values()[0]
+		sim.state.position.y += shift
+		sim.state.velocity = Vector3(-300, 0, -800)
+		sim.state.spin_yaw = PI / 2
+		sim.tick()
+		if shift == 20:
+			if not sim.state.is_airborne() or sim.state.falling:
+				return false
+		elif not sim.state.is_grinding() or sim.state.grind_along != -300 \
+				or sim.state.grind_kind != SimState.Grind.BOARDSLIDE or sim.state.position.z != rail.top_height:
+			return false
+	return true
+
+
+func _rail_tap_assist() -> bool:
+	for gap in [12, 68, 140]:
+		var sim := _rail_setup_air_over_rail()
+		var rail: RailSurface = sim.model.rails.values()[0]
+		sim.state.position.y += 22
+		sim.state.position.z = rail.top_height + gap
+		sim.ollie_available = false
+		sim.set_input(Vector2.ZERO, false, false, true)
+		sim.tick()
+		if gap == 68 and sim.state.velocity.z > -600:
+			return false
+		if gap == 12 and not sim.state.is_grinding():
+			return false
+		var restored := PlayerSim.new()
+		if not restored.setup_from_model(sim.model) or not restored.restore_snapshot(sim.gameplay_snapshot()):
+			return false
+		for tick in 14:
+			for rider in [sim, restored]:
+				rider.set_input(Vector2.ZERO, false, false, false, tick == 0)
+				rider.tick()
+		if sim.gameplay_hash() != restored.gameplay_hash() or sim.state.is_grinding() != (gap != 140):
+			return false
+		if gap == 140:
+			continue
+		if sim.ollie_charge != 0 or sim.state.grind_along != 200:
+			return false
+		# A new press after a tap still charges a normal rail jump.
+		sim.set_input(Vector2.ZERO, false, false, true)
+		sim.tick()
+		sim.set_input(Vector2.ZERO, false, false, false, true)
+		sim.tick()
+		if not sim.state.is_airborne() or sim.state.velocity.z <= 0:
+			return false
+	return true
+
+
+func _rail_no_speed_rejects() -> bool:
 	var sim := _rail_setup_air_over_rail()
 	if sim == null:
 		push_error("rail reject: setup")
 		return false
-	# Dive into the bar without Ollie — expect fall (Reject crash), never grind.
+	# A stationary drop cannot start a moving grind.
 	sim.state.velocity = Vector3(0.0, 0.0, -200.0)
 	for _i in range(45):
 		sim.set_input(Vector2.ZERO, false, false, false, false, false, false, false)
 		sim.tick()
 		if sim.state.is_grinding():
-			push_error("rail reject: mounted without Ollie")
+			push_error("rail reject: mounted at zero speed")
 			return false
 		if sim.state.falling:
 			return true

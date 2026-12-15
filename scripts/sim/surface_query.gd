@@ -1041,16 +1041,17 @@ func collect_air_contacts(
 		out.append(annotated)
 	# 2) Support-top crossings along the segment (ride surfaces).
 	_append_support_top_crossings(from, to, out)
-	# The curb has no solid side. Only its top can catch descending trucks.
+	# Catch descending trucks even when a fast tick skips across a thin bar.
 	if to.z < from.z and hang_edge_id.is_empty():
 		for id in model.all_rail_ids():
 			var rail: RailSurface = model.rails[id]
-			if not rail.curb or from.z < rail.top_height or to.z > rail.top_height:
+			if from.z < rail.top_height or to.z > rail.top_height:
 				continue
 			var t := inverse_lerp(from.z, to.z, rail.top_height)
 			var at := from.lerp(to, t)
-			if rail.contains_x(at.x) and absf(at.y - rail.z) <= RailSurface.CURB_CATCH:
-				out.append({"kind": "curb", "surface_id": id, "owner_id": id, "point": at, "t": t})
+			var reach := RailSurface.CURB_CATCH if rail.curb else SimTolerances.RAIL_TRUCK_REACH
+			if rail.contains_x(at.x) and absf(at.y - rail.z) <= reach:
+				out.append({"kind": "rail_top", "surface_id": id, "owner_id": id, "point": at, "t": t})
 	# 3) Hang anchor lip crossing (real remount edge only — not synthetic gaps).
 	if not hang_edge_id.is_empty():
 		var edge: TopologyEdge = model.edges.get(hang_edge_id)

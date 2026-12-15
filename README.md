@@ -28,13 +28,13 @@ Choose a hairstyle and a hat independently. Regular puts your left foot forward 
 | Hold Space / Cross (×) through landing | Coast in a manual. Transitions add a revert. Release to pop again before the board slows to a stop. |
 | Hold right stick or right drag toward travel in the air | Land a nose manual. Use J when moving left or L when moving right on keyboard. |
 | Quick half-circle on left stick, left touch area or WASD | Pivot a manual into a nose manual or back. On four wheels, revert on flat ground. Center between turns. |
-| Hold Space / Cross (×) in the air | Catch a rail. Release to ollie off or keep holding to ride to the end. |
+| Tap Space / Cross (×) in the air | Land directly on a rail to grind or tap as you descend for a wider catch. Hold and release to ollie off. |
 | Esc / Options | Pause (Return to Main Menu from pause) |
 | Y | Fall |
 
 On a keyboard, hold **Space**, tap **1**, release **Space**, then tap **2** in the air for a kickflip into Indy. Skip the first number for a plain ollie.
 
-On touch, drag on the left to steer or spin. Hold on the right to charge. Lift to ollie or swipe to flip. Start a fresh swipe in flight for a short grab or hold to extend it. Keep holding on landing for a manual or over a rail to grind. Swipe from the held position to flip out of a grind or manual.
+On touch, drag on the left to steer or spin. Hold on the right to charge. Lift to ollie or swipe to flip. Start a fresh swipe in flight for a short grab or hold to extend it. Land on a rail to grind or tap the right side for help catching it. Hold through landing for a manual. Swipe from the held position to flip out of a grind or manual.
 
 ### Trick directions
 
@@ -59,7 +59,7 @@ Tap the hint in the upper right or choose **Missions** from Pause. Pin any hint 
 
 1. **Street** — Roll and brake, land an Ollie, land a flip and steer up into the wall at speed. Those four basics open the other parks. Roll onto the yellow curb and change grinds to finish Street.
 2. **Spines** — Hold toward the next pipe through takeoff to transfer. Land a grab, spin at least 180°, try three distinct grabs and link a flip to a grab in one jump.
-3. **Rails** — Follow the dashed lane and release Ollie at the gold stripes. Hold again to catch the rail. Practice a 50-50, a boardslide and a flip out. For Rail to Rail, keep holding through the end for a manual, release at the next stripe, hold to catch and jump off to bank the line. Aim for 2,000 in one combo and 5,000 in one session.
+3. **Rails** — Follow the dashed lane and release Ollie at the gold stripes. Land on top or tap to pull onto the rail. Practice a 50-50, a boardslide and a flip out. For Rail to Rail, keep holding through the end for a manual, release at the next stripe, hold to catch and jump off to bank the line. Aim for 2,000 in one combo and 5,000 in one session.
 
 Finish a lesson to open the next one. Pick a previous lesson from Missions at any time.
 

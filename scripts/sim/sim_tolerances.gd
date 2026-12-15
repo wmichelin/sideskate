@@ -51,6 +51,12 @@ static var SPIN_LAND_SETTLE: float = 0.32
 const RAIL_OFFSET: float = 56.0
 ## Vertical bar thickness (logical); debug slider syncs this.
 static var RAIL_THICKNESS: float = 4.0
+## Half the truck span for unassisted rail landings.
+const RAIL_TRUCK_REACH := 10.0
+## Tap or hold to draw the board down over a nearby rail.
+const RAIL_PULL_HEIGHT := 72.0
+const RAIL_PULL_SPEED := 680.0
+const RAIL_TAP_TICKS := 8
 ## Airborne + Ollie mount proximity to rail top/centerline.
 const RAIL_SNAP_RADIUS: float = 36.0
 const BOARDSLIDE_WINDOW := deg_to_rad(20.0)
