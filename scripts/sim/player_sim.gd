@@ -363,6 +363,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		if state.is_grounded() and not pivot_started and _is_checkpoint_surface(state.surface_id):
 			grind.try_slappy(state, previous_position, grind_tweak)
 	else:
+		air.grind_tweak = grind_tweak
 		air.rotate_left = rotate_left
 		air.rotate_right = rotate_right
 		air.transfer_pending = transfer_hold_eligible > 0.0

@@ -13,15 +13,84 @@ height 0
 
 
 func cases() -> Array:
-	return ["slappy", "wall_arc", "wall_pop", "wall_guards", "connected_sides", "endcap_guards"]
+	return ["slappy", "curb_landing", "curb_contact", "wall_arc", "wall_pop", "wall_guards", "connected_sides", "endcap_guards"]
 
 
 func run() -> bool:
-	return slappy() and wall_arc() and wall_pop() and wall_guards() and connected_sides() and endcap_guards()
+	return slappy() and curb_landing() and curb_contact() and wall_arc() and wall_pop() and wall_guards() and connected_sides() and endcap_guards()
 
 
 func slappy() -> bool:
 	return _roll(1) and _roll(-1) and _approach()
+
+
+func curb_landing() -> bool:
+	for direction in [-1, 1]:
+		var sim := PlayerSim.new()
+		if not sim.setup_from_text(FileAccess.get_file_as_string(GameSession.RAIL_LEVEL)):
+			return false
+		var curb: RailSurface = sim.model.rails.values()[0]
+		sim.state.tangent_velocity.x = direction * 350.0
+		sim.state.face_momentum(sim.state.tangent_velocity.x)
+		for i in 18:
+			sim.set_input(Vector2.ZERO, false, false, true)
+			sim.tick()
+		# Release once and steer from spawn onto yellow. Never press again in air.
+		for i in 65:
+			var steer := Vector2.UP if absf(sim.state.position.y - curb.z) > 2 else Vector2.ZERO
+			sim.set_input(steer, false, false, false, i == 0)
+			sim.tick()
+			if sim.state.has_support():
+				break
+		if not sim.state.is_grinding() or sim.state.surface_id != curb.id \
+				or sim.state.position.z != curb.top_height or sim.state.grind_along * direction < 300:
+			return false
+		# Jump straight off the endless curb without being pulled back onto it.
+		for i in 18:
+			sim.set_input(Vector2.ZERO, false, false, true)
+			sim.tick()
+		if "Slappy" not in sim.tricks.parts:
+			return false
+		for i in 65:
+			sim.set_input(Vector2.ZERO, false, false, false, i == 0)
+			sim.tick()
+			if sim.state.has_support():
+				break
+		if not sim.state.is_grounded() or sim.tricks.award <= 0:
+			return false
+	return true
+
+
+func curb_contact() -> bool:
+	# A fast descent crosses the curb and the floor in a single tick.
+	for test in ["slide", "tweak", "wide", "past_end", "slow", "cooldown", "rising"]:
+		var sim := PlayerSim.new()
+		if not sim.setup_from_text(CURBS, "curb_contact"):
+			return false
+		var curb: RailSurface = sim.model.rails[sim.model.all_rail_ids()[1]]
+		var state := sim.state
+		state.mode = SimState.Mode.AIRBORNE
+		state.surface_id = ""
+		state.position = Vector3(curb.x_min + 30, curb.z, curb.top_height + 1)
+		state.velocity = Vector3(300, 0, -900)
+		match test:
+			"slide": state.spin_yaw = PI / 2
+			"wide": state.position.y += RailSurface.CURB_CATCH + 1
+			"past_end": state.position.x = curb.x_max + 1
+			"slow": state.velocity.x = 20
+			"cooldown": state.grind_remount_cooldown = 0.2
+			"rising":
+				state.position.z = curb.top_height - 1
+				state.velocity.z = 300
+		sim.grind_tweak = Vector2.UP
+		sim.tick()
+		if test in ["slide", "tweak"]:
+			var expected := SimState.Grind.BOARDSLIDE if test == "slide" else SimState.Grind.NOSEGRIND
+			if not state.is_grinding() or state.grind_kind != expected:
+				return false
+		elif state.is_grinding():
+			return false
+	return true
 
 
 func _roll(direction: int) -> bool:

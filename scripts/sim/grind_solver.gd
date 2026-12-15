@@ -4,6 +4,7 @@ extends RefCounted
 
 
 const Grind := SimState.Grind
+const SLAPPY_MIN_SPEED := 30.0
 # Clockwise from up, in screen coordinates. Perpendicular landings alone slide.
 const TWEAKS := [Grind.NOSEGRIND, Grind.OVERCROOK, Grind.FIFTY_FIFTY, Grind.FEEBLE,
 	Grind.FIVE_O, Grind.SMITH, Grind.FIFTY_FIFTY, Grind.CROOK]
@@ -26,7 +27,7 @@ static func held_grind(tweak: Vector2) -> int:
 ## Crossing a curb footprint at rolling speed catches either end or the side.
 func try_slappy(state: SimState, previous: Vector3, tweak: Vector2) -> void:
 	var speed := state.tangent_velocity.x
-	if absf(speed) < 30.0 or state.falling or state.request_fall or not state.alive:
+	if absf(speed) < SLAPPY_MIN_SPEED or state.falling or state.request_fall or not state.alive:
 		return
 	for id in model.all_rail_ids():
 		var rail: RailSurface = model.rails[id]
@@ -39,7 +40,7 @@ func try_slappy(state: SimState, previous: Vector3, tweak: Vector2) -> void:
 		if rail.contains_x(previous.x) and absf(previous.y - rail.z) <= RailSurface.CURB_CATCH:
 			continue
 		state.grind_kind = held_grind(tweak)
-		_enter_grind(state, id, speed)
+		_enter_grind(state, rail, speed)
 		return
 
 
@@ -50,13 +51,24 @@ func try_mount(state: SimState, grind_held: bool, tweak := Vector2.ZERO) -> bool
 	var candidate := mount_candidate(state)
 	if candidate.is_empty():
 		return false
+	mount_air(state, model.rails[candidate], tweak)
+	return true
+
+
+## An unheld exit must still let the player leave an endless curb.
+static func can_land_curb(state: SimState, id: String) -> bool:
+	return state.air_launch_surface_id != id and absf(state.velocity.x) >= SLAPPY_MIN_SPEED \
+			and state.grind_remount_cooldown <= 0.0 and state.alive and not state.falling \
+			and not state.request_fall and not state.is_hanging() and not state.has_maneuver()
+
+
+static func mount_air(state: SimState, rail: RailSurface, tweak: Vector2) -> void:
 	# Sample the board before aligning to the rail. Either end can lead.
 	if absf(cos(state.spin_yaw)) <= sin(SimTolerances.BOARDSLIDE_WINDOW):
 		state.grind_kind = Grind.BOARDSLIDE
 	else:
 		state.grind_kind = held_grind(tweak)
-	_enter_grind(state, candidate, state.velocity.x)
-	return true
+	_enter_grind(state, rail, state.velocity.x)
 
 
 ## The mount the current physics pose would accept if Ollie were held.
@@ -87,13 +99,12 @@ func mount_candidate(state: SimState) -> String:
 	return best_id
 
 
-func _enter_grind(state: SimState, rail_id: String, speed: float) -> void:
-	var rail: RailSurface = model.rails[rail_id]
+static func _enter_grind(state: SimState, rail: RailSurface, speed: float) -> void:
 	state.clear_hang()
 	state.maneuver = null
 	state.mode = SimState.Mode.GRINDING
-	state.surface_id = rail_id
-	state.grind_rail_id = rail_id
+	state.surface_id = rail.id
+	state.grind_rail_id = rail.id
 	state.grind_along = speed
 	state.grind_balance = 0.0
 	state.grind_remount_cooldown = 0.0

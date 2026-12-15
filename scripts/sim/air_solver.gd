@@ -15,7 +15,8 @@ var _max_speed: float = SimTolerances.DEFAULT_MAX_SPEED
 var _max_speed_z: float = SimTolerances.DEFAULT_MAX_SPEED_Z
 ## `air_launch_surface_id` at the start of this air tick (reentry along seeding).
 var _bout_launch_id: String = ""
-## Rotate hold from PlayerSim this tick.
+## Landing tweak and rotation from PlayerSim this tick.
+var grind_tweak := Vector2.ZERO
 var rotate_left: bool = false
 var rotate_right: bool = false
 ## A reachable acid needs its hold delay before turning back into the pipe.
@@ -396,6 +397,10 @@ func _disposition_for_contact(
 	# Hang remount always mounts the retained edge.
 	if role == SimKinds.ContactRole.HANG_ANCHOR or kind == "hang_anchor":
 		return SimKinds.ContactDisposition.MOUNT
+	if kind == "curb":
+		if GrindSolver.can_land_curb(state, contact.surface_id):
+			return SimKinds.ContactDisposition.MOUNT
+		return SimKinds.ContactDisposition.CORRIDOR
 	# Rails are solid barricades unless GrindSolver already mounted this tick.
 	if kind == "rail":
 		return SimKinds.ContactDisposition.REJECT
@@ -661,6 +666,10 @@ func _mount_air_contact(state: SimState, contact: Dictionary, from_height: float
 	var owner_id := str(contact.get("owner_id", contact.get("surface_id", "")))
 	var was_hanging := state.is_hanging()
 	var mounted := false
+	if kind == "curb":
+		state.position = contact.point
+		GrindSolver.mount_air(state, model.rails[owner_id], grind_tweak)
+		return true
 	# Hang anchor remount.
 	if role == SimKinds.ContactRole.HANG_ANCHOR or kind == "hang_anchor":
 		mounted = _try_return_to_anchor(state, from_height)
