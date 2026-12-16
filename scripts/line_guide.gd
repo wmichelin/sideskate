@@ -196,13 +196,13 @@ func _instruction(sim: PlayerSim) -> String:
 		M.GRIND, M.CHANGE:
 			if state.is_grinding():
 				if sim.school.changed_grind:
-					return "Grind switched! Ollie off"
+					return "Grind switched! Jump and steer off"
 				if _active == M.GRIND or state.grind_kind == SimState.Grind.BOARDSLIDE:
-					return "Hold and release %s to exit" % jump
+					return "Release %s and steer off" % jump
 				_direction = Vector2.DOWN if state.grind_kind == SimState.Grind.NOSEGRIND else Vector2.UP
 				return right + "   /   Hold to switch" if touch or pad else "Hold Space and J or K"
 			if state.is_airborne() and not run.rails.is_empty():
-				return "Steer clear and land"
+				return "Steer up or down to exit"
 			var curb: RailSurface = sim.model.rails.values()[0]
 			_direction = Vector2.UP if state.position.y < curb.z else Vector2.DOWN
 			return (left if touch or pad else "W / S") + "   /   Roll onto yellow"
@@ -226,7 +226,7 @@ func _instruction(sim: PlayerSim) -> String:
 					return "Keep holding %s to manual" % jump
 				if sim.ollie_pressed:
 					return "Release %s near the end" % jump
-				return "Hold and release %s to exit" % jump
+				return "Release %s and steer off" % jump
 			if run.stance == TrickRun.Stance.MANUAL:
 				return "Release at gold, then hold again"
 			if state.is_airborne():

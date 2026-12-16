@@ -83,7 +83,7 @@ The jump charges **while grounded, grinding or wallriding**. Release pops up to 
 
 On flat ground, sweep a quick half-circle with the left stick, left thumb or movement keys. Either direction works. Center between turns. In a manual this pivots 180° on the loaded truck, switching between manual and nose manual while keeping the combo live. Each completed pivot adds one multiplier. Rolling on four wheels, the same motion does a flat revert worth 100 points. Holding Ollie keeps charging throughout a flat revert. Release to pop.
 
-**Slappies** — Roll onto a low yellow curb from either end, steer in from the side or land an Ollie on top at rolling speed. The trucks lock automatically. After jumping off, hold Ollie again to catch the same curb. Use the same grind changes and exits as a high rail.
+**Slappies** — Roll onto a low yellow curb from either end, steer in from the side or land an Ollie on top at rolling speed. The trucks lock automatically. Jump straight up to grind the same curb again. Steer toward or away from the camera in the air to exit. Use the same grind changes and exits as a high rail.
 
 **Wallrides** — Steer in depth toward a tall side face while rolling at speed or in free air. Try the first raised bank in Harbor Yard or the long freestanding wall in Sunset Run. The sides of quarterpipes and banks that meet the deck flush are part of the same wallride. Try crossing both curved ends of the first deck in Moonlit Bowls. The board climbs and returns automatically on a long wall. When the wall drops away under the board, the skater continues into the air. Release a charged Ollie or flick a flip to leave early. Each ride adds 150 points to the line. Center the stick before catching the same wall again.
 

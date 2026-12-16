@@ -40,7 +40,7 @@ static func rows(mirrored := false) -> Array:
 		["Balance", "The same wheels stay down as you turn."],
 		["Flat revert", "Same arc on four wheels, even crouched."],
 		["Wallride", "Steer into a tall side wall at speed."],
-		["Slappy", "Roll or Ollie onto a yellow curb."],
+		["Slappy", "Ride on. Jump and steer off."],
 		["Engine credits", "godotengine.org/license"],
 	]
 
@@ -70,6 +70,6 @@ static func touch_rows(mirrored := false) -> Array:
 		["Balance", "The same wheels stay down as you turn."],
 		["Flat revert", "Same arc on four wheels, even crouched."],
 		["Wallride", "Steer into a tall side wall at speed."],
-		["Slappy", "Roll or Ollie onto a yellow curb."],
+		["Slappy", "Ride on. Jump and steer off."],
 		["Engine credits", "godotengine.org/license"],
 	]

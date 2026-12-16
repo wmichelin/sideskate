@@ -59,7 +59,7 @@ Choose **Training** for Rail School. Each visit starts on Street with a fresh ch
 
 Tap the hint in the upper right or choose **Missions** from Pause. Pin any hint or follow the suggestions. Every mission in the current lesson counts from the first push. Checkmarks appear below the hint, one for each completed mission.
 
-1. **Street** — Roll and brake, land an Ollie, land a flip and steer up into the wall at speed. Roll onto the yellow curb and change grinds to finish Street.
+1. **Street** — Roll and brake, land an Ollie, land a flip and steer up into the wall at speed. Roll onto the yellow curb and change grinds. Jump straight up to keep grinding, or steer up or down in the air to land on the flat.
 2. **Spines** — Hold toward the next pipe through takeoff to transfer. Land a grab, spin at least 180°, try three distinct grabs and link a flip to a grab in one jump.
 3. **Rails** — Follow the dashed lane and release Ollie at the gold stripes. Land on top or tap to pull onto the rail. Practice a 50-50, a boardslide and a flip out. For Rail to Rail, keep holding through the end for a manual, release at the next stripe, hold to catch and jump off to bank the line. Aim for 2,000 in one combo and 5,000 in one session.
 

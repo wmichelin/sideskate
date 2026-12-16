@@ -45,19 +45,27 @@ func curb_landing() -> bool:
 		if not sim.state.is_grinding() or sim.state.surface_id != curb.id \
 				or sim.state.position.z != curb.top_height or sim.state.grind_along * direction < 300:
 			return false
-		# Jump straight off the endless curb without being pulled back onto it.
-		for i in 18:
-			sim.set_input(Vector2.ZERO, false, false, true)
-			sim.tick()
-		if "Slappy" not in sim.tricks.parts:
-			return false
-		for i in 65:
-			sim.set_input(Vector2.ZERO, false, false, false, i == 0)
-			sim.tick()
-			if sim.state.has_support():
-				break
-		if not sim.state.is_grounded() or sim.tricks.award <= 0:
-			return false
+		# Straight hops keep the line alive. Steering clear banks it.
+		for steer in [Vector2.ZERO, Vector2.ZERO, Vector2.DOWN]:
+			for i in 18:
+				sim.set_input(Vector2.ZERO, false, false, true)
+				sim.tick()
+			if "Slappy" not in sim.tricks.parts:
+				return false
+			for i in 65:
+				sim.set_input(steer, false, false, false, i == 0)
+				sim.tick()
+				if i == 0 and not sim.state.is_airborne():
+					return false
+				if sim.state.has_support():
+					break
+			if steer == Vector2.ZERO:
+				if not sim.state.is_grinding() or sim.state.surface_id != curb.id \
+						or sim.state.position.z != curb.top_height or sim.state.grind_along * direction < 300:
+					return false
+			elif not sim.state.is_grounded() or sim.tricks.award <= 0 \
+					or absf(sim.state.position.y - curb.z) <= RailSurface.CURB_CATCH:
+				return false
 	return true
 
 

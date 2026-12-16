@@ -400,7 +400,7 @@ func _disposition_for_contact(
 	if kind == "rail_top" or kind == "rail":
 		# The solid bar sweep can reach the top just before the exact crossing.
 		var rail: RailSurface = model.rails[contact.surface_id]
-		if from.z >= rail.top_height and rail.contains_x(at.x) and GrindSolver.can_land(state, rail):
+		if from.z >= rail.top_height and rail.contains_x(at.x) and GrindSolver.can_land(state):
 			return SimKinds.ContactDisposition.MOUNT
 		if kind == "rail":
 			return SimKinds.ContactDisposition.REJECT

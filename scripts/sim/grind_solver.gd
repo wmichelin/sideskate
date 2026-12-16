@@ -55,11 +55,9 @@ func try_mount(state: SimState, grind_held: bool, tweak := Vector2.ZERO) -> bool
 	return true
 
 
-## An unheld exit must still let the player leave an endless curb.
-static func can_land(state: SimState, rail: RailSurface) -> bool:
-	return (not rail.curb or state.air_launch_surface_id != rail.id) \
-			and absf(state.velocity.x) >= AUTO_GRIND_MIN_SPEED and state.velocity.z <= 0 \
-			and _eligible(state)
+## A new descent can land on the launch curb once the pop cooldown expires.
+static func can_land(state: SimState) -> bool:
+	return absf(state.velocity.x) >= AUTO_GRIND_MIN_SPEED and state.velocity.z <= 0 and _eligible(state)
 
 
 static func _eligible(state: SimState) -> bool:
