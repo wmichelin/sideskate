@@ -2,11 +2,11 @@ extends RefCounted
 ## Ride the shipped center lines with the same inputs as a player.
 
 func cases() -> Array:
-	return ["districts", "endless_alley", "harbor_grind", "lava_jumps", "linked_spines", "halfpipe_coast"]
+	return ["separate_lines", "new_york_combo", "districts", "endless_alley", "harbor_grind", "lava_jumps", "linked_spines", "halfpipe_coast"]
 
 
 func run() -> bool:
-	return districts() and endless_alley() and harbor_grind() and lava_jumps() and linked_spines() and halfpipe_coast()
+	return separate_lines() and new_york_combo() and districts() and endless_alley() and harbor_grind() and lava_jumps() and linked_spines() and halfpipe_coast()
 
 
 func _park(path: String) -> PlayerSim:
@@ -52,12 +52,16 @@ func lava_jumps() -> bool:
 
 
 func linked_spines() -> bool:
-	var sim := _park("res://tests/levels/legacy/moonlit_bowls.ssk")
+	return _cross_bowls(GameSession.PARK_LEVEL) and _cross_bowls("res://tests/levels/legacy/moonlit_bowls.ssk")
+
+
+func _cross_bowls(path: String) -> bool:
+	var sim := _park(path)
 	if sim == null:
 		return false
 	var landings := {}
 	var target := ""
-	for tick in 350:
+	for tick in 650:
 		var push := sim.state.is_grounded() and (sim.state.u < 0.70 or sim.state.tangent_velocity.x < 0.0)
 		sim.set_input(Vector2.RIGHT if push else Vector2.ZERO, true, tick == 0)
 		sim.tick()
@@ -110,13 +114,13 @@ func districts() -> bool:
 		# Ride the central line from spawn into its first obstacle.
 		var reached := false
 		for tick in 140:
-			var rail: bool = file in ["school_yard", "skate_park", "new_york"]
+			var rail: bool = file in ["school_yard", "new_york"]
 			sim.set_input(Vector2.RIGHT, false, false, rail and tick < 20,
 					rail and tick == 20, false, false, rail and tick > 20)
 			sim.tick()
 			if sim.state.falling or not sim.state.alive:
 				return false
-			if sim.state.is_grinding() or sim.model.ramps.has(sim.state.surface_id):
+			if sim.state.is_grinding() or sim.model.ramps.has(sim.state.surface_id) or (file == "skate_park" and sim.model.pipes.has(sim.state.surface_id)):
 				reached = true
 				break
 		if not reached:
@@ -143,3 +147,31 @@ func endless_alley() -> bool:
 		if sim.state.is_grounded():
 			break
 	return sim.goals.medals & 1 != 0 and sim.tricks.score > 0
+
+
+func separate_lines() -> bool:
+	# Even when the camera lines up two lanes, their bars must read separately.
+	for path in GameSession.PARKS:
+		var model := _park(path).model
+		for rail: RailSurface in model.rails.values():
+			for other: RailSurface in model.rails.values():
+				if rail != other and maxf(rail.x_min, other.x_min) - minf(rail.x_max, other.x_max) < 5 * model.cell_w:
+					return false
+	return true
+
+
+func new_york_combo() -> bool:
+	var sim := _park(GameSession.NYC_LEVEL)
+	var jumped := {}
+	for tick in 650:
+		var release := false
+		for rail: RailSurface in sim.model.rails.values():
+			if rail.id not in jumped and sim.state.position.x >= rail.x_min - 270:
+				jumped[rail.id] = true
+				release = true
+		var hold := not release and sim.state.position.x < 107 * sim.model.cell_w
+		sim.set_input(Vector2.RIGHT, false, false, hold, release, false, false, hold)
+		sim.tick()
+		if sim.goals.medals == 7:
+			return true
+	return false

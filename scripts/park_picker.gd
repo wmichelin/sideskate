@@ -8,11 +8,11 @@ const PINK := Color("#ff388a")
 const WIDTH := 714
 const PARKS := {
 	GameSession.ALLEY_LEVEL: [ParkGoals.ALLEY, "Endless curb   /   Wallrides", preload("res://assets/street/endless_alley.jpg")],
-	GameSession.YARD_LEVEL: [ParkGoals.YARD, "School banks   /   Grind lines", preload("res://assets/street/school_yard.jpg")],
-	GameSession.MALL_LEVEL: [ParkGoals.MALL, "Plaza curbs   /   Rails", preload("res://assets/street/shopping_mall.jpg")],
-	GameSession.PARK_LEVEL: [ParkGoals.PARK, "Spine transfers   /   Big airs", preload("res://assets/street/skate_park.jpg")],
-	GameSession.MEXICO_LEVEL: [ParkGoals.MEXICO, "Ramps   /   Combo lines", preload("res://assets/street/mexico.jpg")],
-	GameSession.NYC_LEVEL: [ParkGoals.NYC, "Street wall   /   Triple rails", preload("res://assets/street/new_york.jpg")],
+	GameSession.YARD_LEVEL: [ParkGoals.YARD, "Court rails   /   Split banks", preload("res://assets/street/school_yard.jpg")],
+	GameSession.MALL_LEVEL: [ParkGoals.MALL, "Curb to rail   /   Twin banks", preload("res://assets/street/shopping_mall.jpg")],
+	GameSession.PARK_LEVEL: [ParkGoals.PARK, "Three bowls   /   Transfers", preload("res://assets/street/skate_park.jpg")],
+	GameSession.MEXICO_LEVEL: [ParkGoals.MEXICO, "Triple jump   /   Side spines", preload("res://assets/street/mexico.jpg")],
+	GameSession.NYC_LEVEL: [ParkGoals.NYC, "Triple rail   /   Wallrides", preload("res://assets/street/new_york.jpg")],
 }
 
 var _paths := GameSession.PARKS.duplicate()
