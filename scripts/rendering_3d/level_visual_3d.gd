@@ -8,16 +8,23 @@ extends Node3D
 const PARK := preload("res://assets/shaders/park.gdshader")
 # Material key → pigment and shader surface type.
 const FINISHES := {
-	"floor": ["#99857b", 0],
-	"pipe_ride": ["#887b70", 1],
-	"ramp_ride": ["#ad8263", 1],
-	"deck": ["#ba9268", 2],
-	"deck_wall": ["#403934", 3],
-	"pipe_wall": ["#443e37", 3],
-	"ramp_wall": ["#4b4141", 3],
+	"floor": ["#8795b2", 0],
+	"pipe_ride": ["#36b7b7", 1],
+	"ramp_ride": ["#ec8560", 1],
+	"deck": ["#e3af79", 2],
+	"deck_wall": ["#384366", 3],
+	"pipe_wall": ["#2a3559", 3],
+	"ramp_wall": ["#40436c", 3],
 	"lava": ["#fa301a", 4],
-	"rail": ["#de942a", 5],
-	"rail_post": ["#473f3d", 5],
+	"rail": ["#ffb931", 5],
+	"rail_post": ["#394361", 5],
+}
+const PIGMENTS := {
+	ParkGoals.MALL: {"floor": "#9183bf", "pipe_ride": "#ed5ba6", "deck": "#69daca"},
+	ParkGoals.NYC: {"floor": "#707dae", "pipe_ride": "#6355b9", "ramp_ride": "#dc5464"},
+	ParkGoals.MEXICO: {"floor": "#dba28e", "pipe_ride": "#169dab", "ramp_ride": "#fa5480"},
+	ParkGoals.YARD: {"floor": "#9f91a5", "pipe_ride": "#5671cd"},
+	ParkGoals.ALLEY: {"floor": "#806fa9"},
 }
 
 @export var level_path: NodePath = NodePath("../../RampLevel")
@@ -46,10 +53,6 @@ func _ready() -> void:
 	_fence.mesh = QuadMesh.new()
 	var finish := ShaderMaterial.new()
 	finish.shader = preload("res://assets/shaders/boundary.gdshader")
-	finish.set_shader_parameter("steel", Color("#332e2c"))
-	finish.set_shader_parameter("paint", Color("#524a47"))
-	finish.set_shader_parameter("mint", Color("#be873a"))
-	finish.set_shader_parameter("amber", Color("#a17035"))
 	_fence.material_override = finish
 	_fence.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_fence)
@@ -150,7 +153,8 @@ func _material_for(key: String) -> ShaderMaterial:
 			mat.set_shader_parameter("period", WorldSpace.logic_to_meters(source_model.wrap_x))
 		var finish: Array = FINISHES[key]
 		mat.set_shader_parameter("paving", preload("res://assets/street/concrete.jpg"))
-		mat.set_shader_parameter("tint", Color(finish[0]))
+		var pigments: Dictionary = PIGMENTS.get(source_model.name, {})
+		mat.set_shader_parameter("tint", Color(pigments.get(key, finish[0])))
 		mat.set_shader_parameter("surface", finish[1])
 		_materials[key] = mat
 	return _materials[key]

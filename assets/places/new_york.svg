@@ -1,0 +1,23 @@
+<svg width="1600" height="380" viewBox="0 0 1600 380" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<defs>
+<g id="bridge" fill="#30255a">
+ <path fill-rule="evenodd" d="M-86 355V67H-74V38H74V67H86V355H-86ZM-62 310H-12V144Q-12 107 -37 84Q-62 107 -62 144ZM12 310H62V144Q62 107 37 84Q12 107 12 144Z"/>
+ <path fill="#7767a6" d="M-86 67H-71V355H-86ZM-74 38H-56V67H-74Z"/>
+ <path stroke="#ff7da7" stroke-width="4" d="M-78 37H78M-90 68H90"/>
+</g>
+<g id="tank">
+ <path fill="#26204e" d="M0 0L55 -32L110 0H102V79H11V0ZM16 79H22V135H16ZM88 79H94V135H88Z"/>
+ <path stroke="#33285c" stroke-width="5" d="M17 79L93 129M17 129L93 79"/>
+ <path fill="#a15a8c" d="M2 0L55 -32L39 0ZM11 5H29V71H11Z"/>
+</g>
+</defs>
+<path fill="none" stroke="#403071" stroke-width="7" d="M0 203Q138 169 334 54Q800 385 1266 54Q1460 169 1600 203"/>
+<g stroke="#46336f" stroke-width="3">
+<path d="M15 200V226M73 183V226M137 157V226M205 125V226M263 95V226M410 101V226M475 139V226M540 169V226M605 191V226M670 208V226M735 216V226M800 219V226M865 216V226M930 208V226M995 191V226M1060 169V226M1125 139V226M1190 101V226M1330 95V226M1395 125V226M1463 157V226M1527 183V226M1585 200V226"/>
+</g>
+<use xlink:href="#bridge" x="334"/><use xlink:href="#bridge" x="1266"/>
+<path stroke="#272352" stroke-width="28" d="M0 240H1600"/><path stroke="#ff998e" stroke-width="5" d="M0 224H1600"/>
+<use xlink:href="#tank" x="91" y="97"/><use xlink:href="#tank" x="1430" y="97"/>
+<path fill="#24204c" d="M0 188H204V248H240V310H466V291H600V380H0ZM1040 380V309H1311V265H1371V217H1410V188H1600V380Z"/>
+<path stroke="#ffc378" stroke-width="12" stroke-dasharray="12 9 12 51" d="M0 215H202M0 246H202M1410 215H1600M1410 264H1600"/>
+</svg>

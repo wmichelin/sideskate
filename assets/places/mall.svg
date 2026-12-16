@@ -1,0 +1,25 @@
+<svg width="1600" height="380" viewBox="0 0 1600 380" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<defs>
+<g id="shop">
+ <path fill="#33215e" d="M0 40H320V380H0Z"/>
+ <path fill="#604898" d="M10 60H305V163H10ZM12 208H304V350H12Z"/>
+ <path fill="#ae69cb" d="M12 208H89V350H12ZM226 208H303V350H226Z"/>
+ <path fill="#20215a" d="M118 228H199V350H118Z"/>
+ <path fill="#ecc3ff" opacity=".4" d="M159 60L70 162H26L115 60ZM275 212L226 271V246L254 212Z"/>
+ <path fill="#ff67bc" d="M0 40H320V51H0ZM28 183H292V195H28Z"/>
+ <path stroke="#73f6ff" stroke-width="5" d="M0 130H320M0 158H320M34 129V160M106 129V160M189 129V160M278 129V160"/>
+ <path fill="#58539a" d="M-13 10H13V350H-13Z"/>
+ <path fill="#9ffff4" d="M-14 24H14V32H-14ZM-9 53H-4V329H-9Z"/>
+</g>
+<g id="stairs">
+ <path fill="#30245d" d="M0 160H94L317 291H393V325H299L79 193H0Z"/>
+ <path fill="none" stroke="#54ffd7" stroke-width="6" d="M0 158H94L317 289H393"/>
+ <path fill="none" stroke="#f28ed4" stroke-width="4" d="M0 184H83L302 315H393"/>
+</g>
+</defs>
+<path fill="#353276" d="M0 29H1600V44H0Z"/>
+<use xlink:href="#shop"/><use xlink:href="#shop" x="320"/><use xlink:href="#shop" x="640"/><use xlink:href="#shop" x="960"/><use xlink:href="#shop" x="1280"/>
+<use xlink:href="#stairs" x="160"/><use xlink:href="#stairs" transform="translate(1440 0) scale(-1 1)"/>
+<path fill="#272657" stroke="#f766ae" stroke-width="6" d="M641 52H959L932 151H612Z"/>
+<path fill="none" stroke="#fff2a5" stroke-width="10" stroke-linejoin="round" d="M659 131L675 75L688 112L723 75L707 131M728 131L770 75L778 131M742 114H773M814 74L798 128H836M870 74L854 128H895"/>
+</svg>

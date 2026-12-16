@@ -1,0 +1,19 @@
+<svg width="1600" height="380" viewBox="0 0 1600 380" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<defs>
+<g id="p" fill="#282459">
+ <path d="M0 0Q-45 170 -31 346H-5Q-35 169 0 0M0 0Q-58 -76 -135 -10L-90 -24L-96 -36L-77 -25Q-40 -24 0 0M0 0Q-48 -7 -99 83L-66 60L-61 38L-60 54Z"/>
+ <path d="M0 0Q35 -92 126 -53L82 -51L65 -62L72 -47Q18 -33 0 0M0 0Q85 -50 124 52L85 23L82 7L75 17Q31 -3 0 0M0 0Q54 9 48 92L22 59L24 41L13 52Z"/>
+ <path d="M0 0Q-10 -85 -82 -98L-41 -57L-30 -61L-35 -47Z"/>
+</g>
+<g id="lamp">
+ <path fill="#262652" d="M-5 0H5V315H-5Z"/>
+ <rect x="-56" y="-12" width="112" height="47" fill="#262652"/>
+ <path stroke="#fff6bc" stroke-width="13" stroke-dasharray="13 8" d="M-48 2H52M-48 21H52"/>
+</g>
+</defs>
+<path fill="#463c82" d="M0 280Q90 265 134 232T268 234L507 258Q660 233 764 256T1140 262L1460 230L1600 280V380H0Z"/>
+<use xlink:href="#lamp" x="490" y="104"/><use xlink:href="#lamp" x="1160" y="104"/>
+<use xlink:href="#p" x="225" y="105"/><use xlink:href="#p" transform="translate(363 175) scale(-.66 .65)"/>
+<use xlink:href="#p" transform="translate(1255 157) scale(.72)"/><use xlink:href="#p" transform="translate(1400 103) scale(-1 1)"/>
+<path fill="#272254" d="M0 310L150 293L270 284L516 317L828 301L1120 308L1480 276L1600 310V380H0Z"/>
+</svg>

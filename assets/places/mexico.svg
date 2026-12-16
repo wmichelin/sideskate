@@ -1,0 +1,33 @@
+<svg width="1600" height="380" viewBox="0 0 1600 380" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<defs>
+<g id="house">
+ <path fill="#d05987" d="M0 0H120V180H0Z"/><path fill="#ffb15a" d="M0 0H91V180H0Z"/>
+ <path fill="#613676" d="M12 27H30V62H12ZM50 27H68V62H50ZM25 106A18 18 0 0 1 61 106V180H25Z"/>
+ <path stroke="#7f3b77" stroke-width="7" d="M-4 7H124"/>
+ <path fill="#29c5bc" d="M114 34H239V192H114Z"/><path fill="#206695" d="M204 34H239V192H204Z"/>
+ <path fill="#503a7f" d="M128 61H152V98H128ZM170 61H190V98H170Z"/>
+</g>
+<g id="tower">
+ <path fill="#aa3771" d="M-44 120H44V380H-44Z"/><path fill="#ff995a" d="M-45 120H24V380H-45Z"/>
+ <path fill="#464079" d="M-27 164A18 18 0 0 1 9 164V201H-27Z"/>
+ <path fill="#357f9a" d="M-43 126Q-45 80 0 44Q45 80 43 126Z"/>
+ <path fill="#66e3c8" d="M-38 118Q-38 89 0 48Q-22 90 -15 118Z"/>
+ <path stroke="#fadd71" stroke-width="11" d="M-53 125H52M-52 216H53"/>
+ <path stroke="#663879" stroke-width="6" d="M0 10V48M-13 25H13"/>
+</g>
+<g id="flags">
+ <path fill="none" stroke="#57336d" stroke-width="3" d="M0 15Q200 125 400 15"/>
+ <path fill="#ff448a" d="M28 30L76 49L67 78L43 82L19 63Z"/>
+ <path fill="#25d8c5" d="M100 56L148 66L140 96L114 102L95 87Z"/>
+ <path fill="#ffe673" d="M176 69H224V102L200 111L176 102Z"/>
+ <path fill="#ff448a" d="M252 66L300 56L306 88L285 103L260 96Z"/>
+ <path fill="#2ddad4" d="M324 49L372 30L383 62L358 83L334 79Z"/>
+</g>
+</defs>
+<path fill="#9e5494" d="M0 240L227 129L382 186L562 141L714 238L1131 102L1244 150L1330 115L1600 240V380H0Z"/>
+<use xlink:href="#house" x="0" y="195"/><use xlink:href="#house" x="232" y="167"/><use xlink:href="#house" x="464" y="184"/>
+<path fill="#e86462" d="M657 380V218L797 137L943 218V380Z"/><circle cx="800" cy="227" r="40" fill="#743879" stroke="#ffbf62" stroke-width="11"/>
+<use xlink:href="#tower" x="690"/><use xlink:href="#tower" x="908"/>
+<use xlink:href="#house" x="950" y="190"/><use xlink:href="#house" x="1180" y="171"/><use xlink:href="#house" x="1410" y="205"/>
+<use xlink:href="#flags"/><use xlink:href="#flags" x="400"/><use xlink:href="#flags" x="800"/><use xlink:href="#flags" x="1200"/>
+</svg>

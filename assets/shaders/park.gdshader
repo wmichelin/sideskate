@@ -43,11 +43,11 @@ vec3 school_finish(vec3 pos, vec3 rel) {
 		col += vec3(0.048) * sin((x + y) * 201.06193 + sin(pos.z * 7.0));
 	} else if (surface == 3) {
 		// Cast panels, tie holes, faded safety paint and a scuffed kick strip.
-		col = mix(vec3(0.085, 0.115, 0.14), vec3(0.48, 0.445, 0.39), smoothstep(0.23, 0.25, y));
+		col = mix(vec3(0.085, 0.115, 0.14), vec3(0.19, 0.155, 0.405), smoothstep(0.23, 0.25, y));
 		float band = stripe(abs(y - 0.30), 0.017);
 		float slash = mod(x - y * 0.52 + 2.0, 6.0);
 		float bars = step(slash, 0.87) * step(mod(slash, 0.29), 0.15);
-		col = mix(col, vec3(0.78, 0.20, 0.048), max(bars, band) * worn * 0.85);
+		col = mix(col, mix(vec3(0.08, 0.94, 0.83), vec3(1.0, 0.12, 0.49), bars), max(bars, band) * worn * 0.85);
 		float hole = length(vec2(joint - 0.14, abs(y - 0.85) - 0.48));
 		col *= 1.0 - 0.63 * stripe(hole, 0.011);
 		col *= 0.83 + 0.46 * smoothstep(0.0, 0.34, y);
@@ -114,7 +114,7 @@ void fragment() {
 			float plank = fract((face.x + face.y * 0.42) / 0.24);
 			col *= 0.63 + 0.37 * step(0.04, plank);
 			float band = step(0.85, plank) * step(0.82, fract(world.y / 0.40));
-			col = mix(col, vec3(0.44, 0.12, 0.042), band * smoothstep(0.37, 0.66, grit));
+			col = mix(col, vec3(0.96, 0.11, 0.42), band * smoothstep(0.37, 0.66, grit));
 		} else {
 			float chip = texture(paving, face * 3.5).g;
 			col = mix(col, vec3(0.13, 0.105, 0.09), smoothstep(0.58, 0.7, chip));
