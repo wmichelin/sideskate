@@ -24,8 +24,8 @@ function argumentsFrom(argv) {
   if (!['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) || url.protocol !== 'http:') {
     throw new Error('--url must be a loopback HTTP server');
   }
-  if (!args.out || !/^\d+$/.test(args.timeout) || !Number.isSafeInteger(Number(args.timeout)) || Number(args.timeout) < 1000 || Number(args.timeout) > 600000) {
-    throw new Error('--out and --timeout in [1000, 600000] milliseconds are required');
+  if (!args.out || !/^\d+$/.test(args.timeout) || !Number.isSafeInteger(Number(args.timeout)) || Number(args.timeout) < 1000 || Number(args.timeout) > 3600000) {
+    throw new Error('--out and --timeout in [1000, 3600000] milliseconds are required');
   }
   return { url: url.href, out: resolve(args.out), timeout: Number(args.timeout) };
 }
@@ -128,7 +128,7 @@ async function snapshot(page, name, includeBars = false) {
   // The canvas already fills the viewport. Capture its rendered pixels without
   // element scrolling/stability waits across extra costly SwiftShader frames.
   // Playwright preserves viewport/device emulation for desktop and touch.
-  const buffer = await page.screenshot({ clip: box, scale: 'css', timeout: 20000 });
+  const buffer = await page.screenshot({ clip: box, scale: 'css', timeout: 60000 });
   const image = PNG.sync.read(buffer);
   if (image.width !== Math.round(box.width) || image.height !== Math.round(box.height)) {
     throw new Error('Screenshot dimensions do not match the game canvas');
@@ -158,12 +158,22 @@ async function menuReady(page, label) {
 }
 
 // The first frame of a park may need to compile materials in SwiftShader.
-async function waitForPark(page) {
-  const until = performance.now() + 12000;
+async function waitForPark(page, name) {
+  const until = performance.now() + 90000;
   while (performance.now() < until) {
     const frame = await snapshot(page);
-    if (menuTitle(frame) < MENU_WORDMARK_FRACTION &&
-      pixelsIn(frame, [0.65, 0.68, 0.92, 0.76], (r,g,b) => r > 230 && g > 180 && b < 125) < 0.25) return;
+    // Reject the solid indigo loading cover as well as the picker and home.
+    const cover = pixelsIn(frame, [0.15, 0.68, 0.85, 0.85],
+      (r, g, b) => Math.abs(r - 16) + Math.abs(g - 14) + Math.abs(b - 43) < 12);
+    if (cover < 0.9 && menuTitle(frame) < MENU_WORDMARK_FRACTION &&
+        pixelsIn(frame, [0.65, 0.68, 0.92, 0.76], (r,g,b) => r > 230 && g > 180 && b < 125) < 0.25) {
+      if (name) {
+        const path = join(args.out, name + '.png');
+        await writeFile(path, PNG.sync.write(frame));
+        report.screenshots.push({ name, path, width: frame.width, height: frame.height });
+      }
+      return frame;
+    }
     await sleep(100);
   }
   throw new Error("Park did not replace the menu after selection");
@@ -304,7 +314,7 @@ async function finishSchool(page) {
       await page.keyboard.up('Space');
       if (!flip) await holdFor(page, 1200, 11);
     }
-    const until = Date.now() + 8000;
+    const until = Date.now() + 45000;
     while (!toast && Date.now() < until) await sleep(60);
   } finally {
     await session.send('Page.stopScreencast');
@@ -343,7 +353,7 @@ async function desktopSmoke() {
       if (index === 1) await press(page, 'ArrowLeft', 460);
     }
     await press(page, 'Enter', 1000);
-    const spawn = await snapshot(page, level + '-spawn');
+    const spawn = await waitForPark(page, level + '-spawn');
     mapFrames.push(spawn);
     const debugInk = pixelsIn(spawn, [12 / 1280, 684 / 720, 120 / 1280, 708 / 720], (r, g, b) => r > 190 && g > 190 && b > 190);
     check(level + ':release_fps_hud_absent', debugInk < 0.002, { bright_fraction_in_fps_label: debugInk });
@@ -364,6 +374,7 @@ async function desktopSmoke() {
       // Restart at a standstill so other movement cannot satisfy the jump check.
       await press(page, 'Enter', 450);
       await press(page, 'Enter', 1000);
+      await waitForPark(page);
       const shot = await observeOllie(page, 'keyboard', held => held ? page.keyboard.down('Space') : page.keyboard.up('Space'), check, args.out);
       if (shot) report.screenshots.push(shot);
       await quitLevel(page, level + '-ollie');
@@ -482,7 +493,7 @@ async function phoneTutorial() {
   try {
     await cdp.send('Page.startScreencast', { format: 'png', maxWidth: 844, maxHeight: 390 });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...ollie, id: 0 }] });
-    const until = Date.now() + 5000;
+    const until = Date.now() + 30000;
     while (fullFrames < 2 && Date.now() < until) await sleep(30);
   } finally {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });

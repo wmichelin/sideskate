@@ -43,7 +43,7 @@ jobs:
 
   replay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -71,7 +71,7 @@ jobs:
 
   web:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -92,15 +92,15 @@ jobs:
       - run: ./tools/check.sh setup --web
       - run: npm ci --prefix tools/browser
       - run: npm run --prefix tools/browser install-browser -- --with-deps
-      # Hosted SwiftShader reached touch ollie at 238s; allow the remaining
-      # pause/menu assertions while keeping the browser workload bounded.
+      # Software rendering on hosted Linux can take several seconds per
+      # screenshot. Keep coverage of every park, tablet and phone bounded.
       - name: Seed private-file export canaries
         run: |
           cp icon.svg release-package-canary.svg
           cp levels/sunset.ssk release-package-canary.ssk
           printf '[gd_scene format=3]\n\n[node name="LocalOnly" type="Node"]\n' > scenes/release-package-canary.tscn
           printf 'class_name ReleasePackageCanary\nextends RefCounted\n' > scripts/release-package-canary.gd
-      - run: ./tools/check.sh web --timeout 600
+      - run: ./tools/check.sh web --timeout 3000
       - uses: actions/upload-artifact@v4
         if: always()
         with:

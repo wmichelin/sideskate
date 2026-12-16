@@ -70,7 +70,7 @@ export async function observeOllie(page, label, setHeld, check, out) {
   };
   try {
     await session.send('Page.startScreencast', { format: 'png', maxWidth: 400, maxHeight: 240 });
-    const settleBy = Date.now() + 6000;
+    const settleBy = Date.now() + 30000;
     while (gaps.length < 4 && Date.now() < settleBy) await page.waitForTimeout(50);
     check(label + ':omitted_ollie_stays_grounded',
       gaps.length > 1 && baseline > 0.95 && gaps.every(gap => Math.abs(gap) < 0.30), { resting_distance: baseline, lift_in_stance_widths: gaps.slice() });
@@ -83,7 +83,7 @@ export async function observeOllie(page, label, setHeld, check, out) {
       page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))),
     ]);
     await setHeld(false);
-    const until = Date.now() + 5000;
+    const until = Date.now() + 45000;
     while (Date.now() < until && !completedJump()) await page.waitForTimeout(40);
     check(label + ':ollie_lifts_and_lands', completedJump(), { resting_distance: baseline, lift_in_stance_widths: gaps.slice() });
     if (airborne && peak > 0.95) {
