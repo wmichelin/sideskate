@@ -53,17 +53,19 @@ Touch and right stick use these directions in regular stance. Mirror left and ri
 
 ## Levels
 
-Choose **Play** and swipe or press left and right to preview six parks. Start at **Rail School**. You can leave at any time and pick up where you left off.
+Choose **Play** to skate any of eleven parks. Swipe, press left or right, or choose **All parks** for a grid. **Endless Alley** gives the wall and slappy curb their own records and medals. Try School Yard, Shopping Mall, Skate Park, Mexico and New York for five more lines.
+
+Choose **Training** for Rail School. Each visit starts on Street with a fresh checklist. The Missions screen still lets you jump to lessons earned on previous visits.
 
 Tap the hint in the upper right or choose **Missions** from Pause. Pin any hint or follow the suggestions. Every mission in the current lesson counts from the first push. Checkmarks appear below the hint, one for each completed mission.
 
-1. **Street** — Roll and brake, land an Ollie, land a flip and steer up into the wall at speed. Those four basics open the other parks. Roll onto the yellow curb and change grinds to finish Street.
+1. **Street** — Roll and brake, land an Ollie, land a flip and steer up into the wall at speed. Roll onto the yellow curb and change grinds to finish Street.
 2. **Spines** — Hold toward the next pipe through takeoff to transfer. Land a grab, spin at least 180°, try three distinct grabs and link a flip to a grab in one jump.
 3. **Rails** — Follow the dashed lane and release Ollie at the gold stripes. Land on top or tap to pull onto the rail. Practice a 50-50, a boardslide and a flip out. For Rail to Rail, keep holding through the end for a manual, release at the next stripe, hold to catch and jump off to bank the line. Aim for 2,000 in one combo and 5,000 in one session.
 
 Finish a lesson to open the next one. Pick a previous lesson from Missions at any time.
 
-The other five parks each have three medals. Pause to check their objectives. Medals, best scores and combos stay on this device.
+All eleven parks each have three medals. Pause to check their objectives. Medals, best scores and combos stay on this device.
 
 **Dawn Halfpipe** is one uninterrupted halfpipe. Push left or right up to speed,
 then let go and coast between the walls. Swipe before clearing the coping to flip.
@@ -90,7 +92,7 @@ On a quarter pipe, coast through the lip and swipe right during the rise to
 grab Indy in regular stance. For a fly-out, steer outward at the lip and
 swipe right while rising. Both work without charging an ollie.
 
-Playable parks live at the top of `levels/`. The retired tutorial maps remain as geometry fixtures in `levels/tutorial/`. Layers and Offset Demo remain available as `layered_demo`
+Playable parks live at the top of `levels/`. Training uses `first_line.ssk` and the Spines and Rails maps in `levels/tutorial/`. Layers and Offset Demo remain available as `layered_demo`
 and `offset_demo` in `debug_levels/` with debug tools enabled.
 Format: [docs/level_format.md](docs/level_format.md).
 

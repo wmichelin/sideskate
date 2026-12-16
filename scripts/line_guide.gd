@@ -26,7 +26,7 @@ var _next_lesson := ""
 
 func _ready() -> void:
 	process_physics_priority = 5
-	_done = GameSession.progress.completed
+	_done = GameSession.training.completed
 	missions.pressed.connect(_choose)
 	_preview.draw.connect(_draw_preview)
 	_toast.draw.connect(_draw_check)
@@ -51,15 +51,15 @@ func _physics_process(delta: float) -> void:
 	if sim == null or sim.school == null:
 		hide()
 		return
-	var p := GameSession.progress
+	var p := GameSession.training
 	var lesson := sim.school.lesson
 	if p.completed != _done:
 		var earned := p.completed & ~_done
 		for id in M.NAMES:
 			if earned & id:
 				_queue.append(M.NAMES[id])
-		if p.parks_open() and earned & M.BASICS:
-			_queue.append("%d Parks Unlocked!" % (GameSession.PARKS.size() - 1))
+		if p.basics_complete() and earned & M.BASICS:
+			_queue.append("Basics complete!")
 		_done = p.completed
 	var choices := M.available(_done) & lesson
 	var next := p.pinned if choices & p.pinned else _suggest(sim, choices)
@@ -210,7 +210,7 @@ func _instruction(sim: PlayerSim) -> String:
 			var sector := 0
 			if _active == M.TRIO:
 				for i in TrickRun.AIR_GRABS.size():
-					if not GameSession.progress.grabs & (1 << TrickRun.AIR_GRABS[i]):
+					if not GameSession.training.grabs & (1 << TrickRun.AIR_GRABS[i]):
 						sector = i
 						break
 			_direction = Vector2.UP.rotated(TrickRun.orient_sector(sector, mirror) * PI / 4)

@@ -24,13 +24,13 @@ func profile() -> bool:
 	if old.save(path) != OK:
 		return false
 	var p := ParkProgress.new(path)
-	var ok := not p.parks_open() and p.completed & M.OLLIE and not p.completed & M.WALL
+	var ok := not p.basics_complete() and p.completed & M.OLLIE and not p.completed & M.WALL
 	ok = ok and p.complete(M.CHANGE | M.GRIND) == (M.CHANGE | M.GRIND)
 	ok = ok and p.complete(M.FLIP | M.WALL) == (M.FLIP | M.WALL)
-	ok = ok and not p.parks_open() and p.complete(M.ROLL) == M.ROLL
+	ok = ok and not p.basics_complete() and p.complete(M.ROLL) == M.ROLL
 	p = ParkProgress.new(path)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	return ok and p.parks_open() and p.completed & M.CHANGE and p.completed & M.WALL \
+	return ok and p.basics_complete() and p.completed & M.CHANGE and p.completed & M.WALL \
 			and p.record(ParkGoals.SUNSET) == {"medals": 7, "score": 3460, "combo": 1680}
 
 
@@ -182,7 +182,7 @@ func grab_collection() -> bool:
 	ok = ok and p.grabs == 5 and p.complete(M.GRAB, 2) == M.TRIO
 	p = ParkProgress.new(path)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	return ok and p.completed == (M.BASICS | M.GRAB | M.TRIO) and p.parks_open()
+	return ok and p.completed == (M.BASICS | M.GRAB | M.TRIO) and p.basics_complete()
 
 
 func legacy_access() -> bool:
@@ -195,7 +195,7 @@ func legacy_access() -> bool:
 	p.complete(M.GRIND)
 	p = ParkProgress.new(path)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	return p.parks_open() and not p.spines_open() and not p.completed & (M.CHAIN | M.WALL)
+	return p.basics_complete() and not p.spines_open() and not p.completed & (M.CHAIN | M.WALL)
 
 
 func rail_chain() -> bool:

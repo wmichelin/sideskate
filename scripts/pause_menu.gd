@@ -188,7 +188,7 @@ func _objective(id: int, run: TrickRun) -> String:
 		M.EXIT: return "Flip off a rail and land"
 		M.CHAIN: return "Grind → manual → grind"
 		M.CHANGE: return "Switch trucks on the curb"
-		M.TRIO: return "Land 3 different grabs   %d/3" % mini(3, GameSession.progress.grab_count())
+		M.TRIO: return "Land 3 different grabs   %d/3" % mini(3, GameSession.training.grab_count())
 		M.TRANSFER: return "Cross a spine and land"
 		M.SPIN: return "Land a half-turn in the air"
 		M.WALL: return "Ride the wall and land"
@@ -206,7 +206,7 @@ func _open_sheet() -> void:
 	_pause_box.hide()
 	for child in _sheet.get_children():
 		child.free()
-	var progress := GameSession.progress
+	var progress := GameSession.training
 	var title := Label.new()
 	var sim: PlayerSim = $"../Player".get_sim()
 	var lesson := sim.school.lesson
@@ -279,7 +279,7 @@ func _change_lesson(path: String) -> void:
 
 
 func _pin(id: int) -> void:
-	GameSession.progress.pinned = 0 if GameSession.progress.pinned == id else id
+	GameSession.training.pinned = 0 if GameSession.training.pinned == id else id
 	close_pause()
 
 

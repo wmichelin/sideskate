@@ -523,7 +523,8 @@ func _style_story() -> void:
 	_stop_recording()
 	GameSession.return_to_menu()
 	await _scene_ready(GameSession.MENU_SCENE)
-	_check("styles:home_actions", get_tree().current_scene._home.size() == 3)
+	_check("styles:home_actions", get_tree().current_scene._home.size() == 4)
+	GameSession.selected_park = GameSession.ALLEY_LEVEL
 	await _click_at(Vector2(148, 310))
 	await _ticks(4)
 	var menu := get_tree().current_scene
@@ -533,8 +534,13 @@ func _style_story() -> void:
 		var texture: Texture2D = menu._picker._preview.texture
 		_check("styles:preview:" + path, texture != null and texture.resource_path == "res://assets/street/" + path.get_file().get_basename() + ".jpg")
 		if path == GameSession.HARBOR_LEVEL:
+			await _ticks(24)
 			await _capture("picker-street")
 		await _click_at(Vector2(707, 645))
+	await _click_at(Vector2(904, 80))
+	_check("styles:grid", menu._picker._grid.visible and menu._picker._grid.get_child_count() == GameSession.PARKS.size())
+	await _click_at(Vector2(788, 405))
+	_check("styles:jump", GameSession.selected_park == GameSession.NYC_LEVEL and menu._picker._page.visible)
 	await _click_at(Vector2(1120, 72))
 	await _creator_story()
 

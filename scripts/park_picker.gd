@@ -3,26 +3,40 @@ extends Control
 
 signal closed
 
+const DISPLAY := preload("res://assets/street/Anton-Regular.ttf")
+const PINK := Color("#ff388a")
+const WIDTH := 714
 const PARKS := {
-	GameSession.RAIL_LEVEL: [SchoolMissions.PARK, "Endless flat   /   Slappy curb   /   Wallrides", preload("res://assets/street/first_line.jpg")],
-	GameSession.SUNSET_LEVEL: [ParkGoals.SUNSET, "Slappy curbs   /   Long wall", preload("res://assets/street/sunset.jpg")],
-	GameSession.HARBOR_LEVEL: [ParkGoals.HARBOR, "Street rails   /   Wallrides", preload("res://assets/street/harbor_yard.jpg")],
-	GameSession.LAVA_LEVEL: [ParkGoals.LAVA, "Lava gaps   /   Ramp jumps", preload("res://assets/street/lava_loop.jpg")],
-	GameSession.BOWLS_LEVEL: [ParkGoals.BOWLS, "Twin spines   /   Transfers", preload("res://assets/street/moonlit_bowls.jpg")],
-	GameSession.HALFPIPE_LEVEL: [ParkGoals.HALFPIPE, "Wall to wall   /   Big airs", preload("res://assets/street/dawn_halfpipe.jpg")],
+	GameSession.ALLEY_LEVEL: [ParkGoals.ALLEY, "Endless curb   /   Wallrides"],
+	GameSession.SUNSET_LEVEL: [ParkGoals.SUNSET, "Slappy curbs   /   Long wall"],
+	GameSession.YARD_LEVEL: [ParkGoals.YARD, "School banks   /   Grind lines"],
+	GameSession.MALL_LEVEL: [ParkGoals.MALL, "Plaza curbs   /   Rails"],
+	GameSession.PARK_LEVEL: [ParkGoals.PARK, "Spine transfers   /   Big airs"],
+	GameSession.MEXICO_LEVEL: [ParkGoals.MEXICO, "Ramps   /   Combo lines"],
+	GameSession.NYC_LEVEL: [ParkGoals.NYC, "Street wall   /   Triple rails"],
+	GameSession.HARBOR_LEVEL: [ParkGoals.HARBOR, "Street rails   /   Wallrides"],
+	GameSession.LAVA_LEVEL: [ParkGoals.LAVA, "Lava gaps   /   Ramp jumps"],
+	GameSession.BOWLS_LEVEL: [ParkGoals.BOWLS, "Twin spines   /   Transfers"],
+	GameSession.HALFPIPE_LEVEL: [ParkGoals.HALFPIPE, "Wall to wall   /   Big airs"],
 }
 
 var _paths := GameSession.PARKS.duplicate()
+var _page := Control.new()
+var _grid := Control.new()
 var _preview := TextureRect.new()
+var _slides := [TextureRect.new(), _preview, TextureRect.new()]
+var _strip := Control.new()
 var _title := Label.new()
 var _features := Label.new()
 var _record := Label.new()
 var _status := Label.new()
 var _skate := Button.new()
+var _back := Button.new()
 var _index := 0
 var _finger := -1
 var _start := Vector2.ZERO
 var _input_buttons: Array[Button] = []
+var _slide: Tween
 
 
 func _ready() -> void:
@@ -32,124 +46,191 @@ func _ready() -> void:
 			if file.ends_with(".ssk") and not file.begins_with("_"):
 				_paths.append("res://debug_levels/" + file)
 	_index = maxi(0, _paths.find(GameSession.selected_park))
-	_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_preview.position = Vector2(54, 168)
-	_preview.size = Vector2(714, 402)
-	_preview.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(_preview)
-	_label(Label.new(), Vector2(58, 45), 48, "CHOOSE A PARK", Color.WHITE)
-	_label(_title, Vector2(808, 176), 45, "", UiChrome.highlight)
-	_label(_features, Vector2(810, 248), 21)
-	_label(_record, Vector2(810, 314), 23)
-	_label(_status, Vector2(810, 404), 23, "", UiChrome.accent)
-	_button(Button.new(), "Back", Rect2(1034, 36, 190, 94), closed.emit)
-	_button(Button.new(), "‹", Rect2(54, 592, 120, 96), _turn.bind(-1), 48)
-	_button(Button.new(), "›", Rect2(648, 592, 120, 96), _turn.bind(1), 48)
-	_button(_skate, "", Rect2(808, 474, 416, 96), _launch)
+	for panel in [_page, _grid]:
+		panel.size = size
+		panel.mouse_filter = MOUSE_FILTER_IGNORE
+		add_child(panel)
+	_grid.hide()
+	var window := Control.new()
+	window.position = Vector2(54, 168)
+	window.size = Vector2(WIDTH, 402)
+	window.clip_contents = true
+	window.mouse_filter = MOUSE_FILTER_IGNORE
+	_page.add_child(window)
+	window.add_child(_strip)
+	for i in _slides.size():
+		_image(_strip, _slides[i], Rect2(Vector2((i-1)*WIDTH, 0), window.size))
+	_label(_title, Vector2(808, 162), 55, Color.WHITE, DISPLAY)
+	_label(_features, Vector2(810, 250), 22, UiChrome.accent)
+	_label(_record, Vector2(810, 320), 25)
+	_label(_status, Vector2(810, 395), 23, UiChrome.highlight)
+	_button(self, _back, "Back", Rect2(1034, 36, 190, 94), _return)
+	_button(_page, Button.new(), "All parks", Rect2(808, 36, 206, 94), _show_grid)
+	_button(_page, Button.new(), "‹", Rect2(54, 592, 120, 96), _turn.bind(-1), 48)
+	_button(_page, Button.new(), "›", Rect2(648, 592, 120, 96), _turn.bind(1), 48)
+	_button(_page, _skate, "SKATE", Rect2(808, 474, 416, 96), _launch, 40)
+	_skate.add_theme_font_override("font", DISPLAY)
 	_refresh()
 
 
+func _image(parent: Control, image: TextureRect, rect: Rect2) -> void:
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	image.position = rect.position
+	image.size = rect.size
+	image.mouse_filter = MOUSE_FILTER_IGNORE
+	parent.add_child(image)
+
+
 func _draw() -> void:
-	draw_rect((get_global_transform().affine_inverse() * get_viewport_rect()).grow(2), UiChrome.ink)
-	draw_rect(Rect2(54, 136, 110, 6), UiChrome.accent)
-	draw_rect(Rect2(54, 168, 714, 402), UiChrome.panel)
-	draw_rect(Rect2(54, 570, 714, 5), UiChrome.highlight)
+	var view := (get_global_transform().affine_inverse() * get_viewport_rect()).grow(2)
+	draw_rect(view, UiChrome.ink)
+	for x in range(int(view.position.x), int(view.end.x + view.size.y), 44):
+		draw_line(Vector2(x, view.position.y), Vector2(x - view.size.y * 0.48, view.end.y), Color("#1a163b"), 2)
+	for i in 3:
+		var at := Vector2(68 + 22*i, 55)
+		draw_line(at, at + Vector2(-21, 61), [PINK, UiChrome.highlight, UiChrome.accent][i], 14, true)
+	draw_string(DISPLAY, Vector2(138, 114), "SELECT PARK", HORIZONTAL_ALIGNMENT_LEFT, -1, 65)
+	if _grid.visible:
+		return
+	draw_rect(Rect2(54, 168, WIDTH, 402), UiChrome.panel)
+	draw_rect(Rect2(54, 163, WIDTH, 5), PINK)
+	draw_rect(Rect2(54, 570, WIDTH, 5), UiChrome.accent)
+	draw_line(Vector2(810, 297), Vector2(1224, 297), Color("#474275"), 2)
 	if _index < PARKS.size():
+		draw_string(UiChrome.BOLD, Vector2(539, 100), "%02d  /  %02d" % [_index + 1, PARKS.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UiChrome.accent)
 		for i in PARKS.size():
 			draw_circle(Vector2(411 + 38 * (i - (PARKS.size() - 1) * 0.5), 640), 10 if i == _index else 7,
-					UiChrome.highlight if i == _index else Color("#657592"), true, -1, true)
+					UiChrome.highlight if i == _index else Color("#7364a4"), true, -1, true)
 	else:
 		draw_string(UiChrome.BOLD, Vector2(235, 650), "DEBUG   /   %d" % (_index - PARKS.size() + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 24)
 
 
-func _button(button: Button, caption: String, rect: Rect2, action: Callable, font_size := 28) -> void:
+func _button(parent: Control, button: Button, caption: String, rect: Rect2, action: Callable, font_size := 28) -> void:
 	UiChrome.apply_menu_button(button, font_size, rect.size)
 	button.text = caption
 	button.position = rect.position
 	button.size = rect.size
 	button.pressed.connect(action)
-	add_child(button)
+	parent.add_child(button)
 	_input_buttons.append(button)
 
 
-func _label(label: Label, at: Vector2, font_size: int, text: String = "", color := Color.WHITE) -> void:
+func _label(label: Label, at: Vector2, font_size: int, color := Color.WHITE, font := UiChrome.BOLD) -> void:
 	label.position = at
-	label.text = text
 	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_font_override("font", UiChrome.BOLD)
+	label.add_theme_font_override("font", font)
 	label.modulate = color
 	label.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(label)
+	_page.add_child(label)
+
+
+func _photo(path: String) -> Texture2D:
+	if path not in PARKS:
+		return null
+	return load("res://assets/street/" + path.get_file().get_basename() + ".jpg")
+
+
+func _show_grid() -> void:
+	_finger = -1
+	_page.hide()
+	if not _grid.get_child_count():
+		for i in PARKS.size():
+			var tile := Button.new()
+			var path: String = _paths[i]
+			var point := Vector2(54 + (i % 4) * 296, 152 + floori(i / 4.0) * 180)
+			_button(_grid, tile, PARKS[path][0], Rect2(point, Vector2(282, 166)), _pick.bind(i), 23)
+			tile.add_theme_constant_override("outline_size", 0)
+			for state in ["normal", "focus", "hover", "pressed", "hover_pressed"]:
+				tile.get_theme_stylebox(state).content_margin_top = 123
+			_image(tile, TextureRect.new(), Rect2(5, 5, 272, 113))
+			(tile.get_child(0) as TextureRect).texture = _photo(path)
+	_grid.show()
+	(_grid.get_child(_index if _index < PARKS.size() else 0) as Button).grab_focus()
+	queue_redraw()
+
+
+func _pick(index: int) -> void:
+	_grid.hide()
+	_page.show()
+	_turn(index - _index)
+
+
+func _return() -> void:
+	if _grid.visible:
+		_pick(_index)
+	else:
+		closed.emit()
 
 
 func _turn(step: int) -> void:
+	if _slide:
+		_slide.kill()
 	_index = posmod(_index + step, _paths.size())
 	_refresh()
+	if step:
+		_strip.position.x = signi(step) * WIDTH + clampf(_strip.position.x, -WIDTH, WIDTH)
+		if absi(step) > 1 or absf(_strip.position.x) > WIDTH:
+			_strip.position.x = signi(step) * WIDTH
+	_slide = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	_slide.tween_property(_strip, "position:x", 0.0, 0.29)
 
 
 func _refresh() -> void:
 	var path: String = _paths[_index]
 	GameSession.selected_park = path
 	var park: Array = PARKS.get(path, [path.get_file().get_basename(), "Debug park"])
-	_title.text = park[0]
+	_title.text = park[0].to_upper()
 	_features.text = park[1]
-	_preview.texture = park[2] if path in PARKS else null
-	var progress := GameSession.progress
-	var stats := progress.record(park[0])
-	var basics := SchoolMissions.count(progress.completed & SchoolMissions.BASICS)
+	for i in _slides.size():
+		_slides[i].texture = _photo(_paths[posmod(_index + i - 1, _paths.size())])
+	var stats := GameSession.progress.record(park[0])
 	_record.text = "BEST  %d     COMBO  %d" % [stats.score, stats.combo]
-	if path == GameSession.RAIL_LEVEL:
-		_record.text += "\n%d / %d missions" % [SchoolMissions.count(progress.completed), SchoolMissions.NAMES.size()]
-		_status.text = "All parks open" if progress.parks_open() else "%d / 4 basics to open all parks" % basics
-		if progress.rails_open():
-			_status.text = "Lesson 3   /   Endless rails"
-		elif progress.spines_open():
-			_status.text = "Lesson 2   /   Endless spines"
-	elif path in PARKS:
-		var medals := PackedStringArray()
-		for i in 3:
-			medals.append(("● " if stats.medals & (1 << i) else "○ ") + ParkGoals.MEDALS[i])
-		_record.text += "\n" + "   ".join(medals)
-		_status.text = "Open" if progress.parks_open() else "Locked   ·   %d / 4 basics" % basics
-	else:
-		_status.text = ""
-	_skate.text = "Skate" if GameSession.can_play(path) else "Go to Rail School"
+	var medals := PackedStringArray()
+	for i in 3:
+		medals.append(("● " if stats.medals & (1 << i) else "○ ") + ParkGoals.MEDALS[i])
+	_status.text = "   ".join(medals) if path in PARKS else ""
 	_skate.grab_focus()
 	queue_redraw()
 
 
 func _launch() -> void:
-	var path: String = _paths[_index]
-	if path == GameSession.RAIL_LEVEL and GameSession.progress.spines_open():
-		path = GameSession.RAILS_LEVEL if GameSession.progress.rails_open() else GameSession.SPINE_LEVEL
-	GameSession.play_level(path if GameSession.can_play(path) else GameSession.RAIL_LEVEL)
+	GameSession.play_level(_paths[_index])
 
 
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu_back"):
-		closed.emit()
+		_return()
+	elif _grid.visible:
+		return
 	elif event.is_action_pressed("ui_left") or event.is_action_pressed("move_left"):
 		_turn(-1)
 	elif event.is_action_pressed("ui_right") or event.is_action_pressed("move_right"):
 		_turn(1)
+	elif event is InputEventScreenDrag or event is InputEventMouseMotion:
+		if _finger != (event.index if event is InputEventScreenDrag else -2):
+			return
+		_strip.position.x = clampf((make_canvas_position_local(event.position) - _start).x, -WIDTH, WIDTH)
 	elif event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.device != InputEvent.DEVICE_ID_EMULATION):
 		var id: int = event.index if event is InputEventScreenTouch else -2
+		var point := make_canvas_position_local(event.position)
 		if event.pressed:
 			if _finger != -1:
 				return
 			for button in _input_buttons:
-				if button.get_global_rect().has_point(event.position):
+				if button.is_visible_in_tree() and button.get_global_rect().has_point(event.position):
 					return
+			if _slide:
+				_slide.kill()
 			_finger = id
-			_start = event.position
+			_start = point
 		elif _finger == id:
 			_finger = -1
-			var distance: Vector2 = event.position - _start
-			if not event.canceled and absf(distance.x) > maxf(65, absf(distance.y)):
-				_turn(-signi(int(distance.x)))
+			var distance := point - _start
+			var swipe: bool = not event.canceled and absf(distance.x) > maxf(65, absf(distance.y))
+			_turn(-signi(int(distance.x)) if swipe else 0)
 		else:
 			return
 	else:
@@ -158,5 +239,6 @@ func _input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and _finger != -1:
 		_finger = -1
+		_turn(0)

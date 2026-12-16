@@ -2,9 +2,18 @@
 
 [ext_resource type="Script" uid="uid://bbgyme7hy8511" path="res://scripts/start_menu.gd" id="1_menu"]
 [ext_resource type="FontFile" uid="uid://w7jdnx8g3kuy" path="res://assets/fonts/DejaVuSans-Bold.ttf" id="2_bold"]
-[ext_resource type="Texture2D" path="res://assets/street/home.jpg" id="3_home"]
+[ext_resource type="Shader" path="res://assets/shaders/home_wave.gdshader" id="3_home"]
 [ext_resource type="PackedScene" path="res://scenes/title_rider.tscn" id="4_rider"]
 [ext_resource type="Script" path="res://scripts/title_art.gd" id="5_art"]
+
+[sub_resource type="ShaderMaterial" id="wave"]
+shader = ExtResource("3_home")
+shader_parameter/horizon = 0.71
+shader_parameter/low_sky = Color(1, 0.72, 0.23, 1)
+shader_parameter/mid_sky = Color(1, 0.19, 0.53, 1)
+shader_parameter/high_sky = Color(0.15, 0.11, 0.52, 1)
+shader_parameter/distant = Color(0.6, 0.2, 0.55, 1)
+shader_parameter/sun_scale = 2.75
 
 [node name="StartMenu" type="Control"]
 anchors_preset = 15
@@ -12,10 +21,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_menu")
 
-[node name="Backdrop" type="TextureRect" parent="."]
-texture = ExtResource("3_home")
-expand_mode = 1
-stretch_mode = 6
+[node name="Backdrop" type="ColorRect" parent="."]
+material = SubResource("wave")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -45,9 +52,9 @@ mouse_filter = 2
 
 [node name="Center" type="VBoxContainer" parent="Stage"]
 offset_left = 76.0
-offset_top = 247.0
+offset_top = 232.0
 offset_right = 548.0
-offset_bottom = 601.0
+offset_bottom = 648.0
 alignment = 1
 theme_override_constants/separation = 18
 
@@ -62,6 +69,10 @@ text = "My Skater"
 [node name="ControlsButton" type="Button" parent="Stage/Center"]
 unique_name_in_owner = true
 text = "Controls"
+
+[node name="TrainingButton" type="Button" parent="Stage/Center"]
+unique_name_in_owner = true
+text = "Training"
 
 [node name="ResetView" type="Button" parent="Stage"]
 unique_name_in_owner = true

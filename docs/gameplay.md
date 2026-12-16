@@ -1,4 +1,4 @@
-# SideSkate — gameplay & systems
+# slashFM skateboarding — gameplay & systems
 
 Intent brief for humans and agents. Motion law lives in [`movement_contract.md`](movement_contract.md) — if this file disagrees, the contract wins. ASCII IDL: [`level_format.md`](level_format.md).
 
@@ -19,9 +19,9 @@ Legacy projection helpers support debug/calibration queries.
 
 ## Tutorial and Rail School
 
-Rail School is the first of six parks. It has three endless lessons. Each has its own set of missions that can be completed in any order. The picker opens the furthest available lesson and the Missions sheet lets players revisit earlier ones. A single gesture cue can be pinned by tapping the hint or choosing Missions from Pause. A queue shows each completed objective below it.
+Play opens all eleven parks immediately. Endless Alley shares the Street layout with independent medals and records. Training opens Rail School on Street with a fresh checklist on every entry. It has three endless lessons. Each has its own set of missions that can be completed in any order. The Missions sheet lets players switch between earned lessons. GameSession.training tracks this visit and GameSession.progress stores lifetime accomplishments. A single gesture cue can be pinned by tapping the hint or choosing Missions from Pause. A queue shows each completed objective below it.
 
-- Street teaches rolling and braking, an Ollie, a swipe flip, a wallride, a slappy and changing trucks on the curb. The first four open the other five parks. Players who previously completed the four basics keep park access.
+- Street teaches rolling and braking, an Ollie, a swipe flip, a wallride, a slappy and changing trucks on the curb.
 - Spines opens after Street. Transfer across a spine, land a grab, spin at least 180°, land three distinct grabs and combine a flip and a grab in one jump.
 - Rails opens after Spines. Approach either way between the dashes and release Ollie at the gold chevrons. Land on top or tap to pull onto the rail. Practice 50-50s, boardslides and flip exits. Rail to Rail requires banking one line with two distinct rails linked by a manual or nose manual. High Combo and High Score require a banked 2,000-point line and a 5,000-point session.
 

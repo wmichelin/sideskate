@@ -3,10 +3,10 @@ extends RefCounted
 ## Shared flat button / panel styles for menus and in-park feedback.
 
 const BOLD := preload("res://assets/fonts/DejaVuSans-Bold.ttf")
-const ink := Color("#171514")
-const accent := Color("#ff7850")
-const highlight := Color("#ffe4c0")
-const panel := Color("#2e2926")
+const ink := Color("#100e2b")
+const accent := Color("#62ffda")
+const highlight := Color("#ffd85c")
+const panel := Color("#25204e")
 
 
 static func button_style(bg: Color, border: Color) -> StyleBoxFlat:
@@ -29,7 +29,7 @@ static func apply_menu_button(
 	btn.focus_mode = Control.FOCUS_ALL
 	btn.add_theme_font_override("font", BOLD)
 	btn.add_theme_font_size_override("font_size", font_size)
-	btn.add_theme_stylebox_override("normal", button_style(panel, Color("#63584c")))
+	btn.add_theme_stylebox_override("normal", button_style(panel, Color("#645598")))
 	btn.add_theme_color_override("font_color", Color("#fffbed"))
 	for state in ["hover", "pressed", "focus", "hover_pressed"]:
 		var bg := highlight if state in ["pressed", "focus"] else accent

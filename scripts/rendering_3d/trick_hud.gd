@@ -30,7 +30,7 @@ func _ready() -> void:
 	style.set_border_width_all(0)
 	style.set_corner_radius_all(0)
 	style.border_width_bottom = 4
-	style.border_color = Color("#df4022")
+	style.border_color = UiChrome.accent
 	style.skew = Vector2(0.16, 0)
 	style.content_margin_top = 3
 	style.content_margin_bottom = 3

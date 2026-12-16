@@ -23,9 +23,9 @@ func _initialize() -> void:
 	for level in expected_levels:
 		var path := "res://levels/" + level
 		_check("packaged:" + path, FileAccess.file_exists(path) and not FileAccess.get_file_as_string(path).is_empty())
-	for path in ["res://scenes/start_menu.tscn", "res://scenes/main.tscn", "res://scripts/sim/player_sim.gd", "res://scenes/controls_panel.tscn", "res://assets/fonts/DejaVuSans.ttf", "res://assets/fonts/DejaVuSans-Bold.ttf", "res://assets/street/street_skater.glb", "res://assets/slashfm.svg", "res://assets/street/home.jpg", "res://assets/street/harbor.jpg", "res://assets/street/Anton-Regular.ttf"]:
+	for path in ["res://scenes/start_menu.tscn", "res://scenes/main.tscn", "res://scripts/sim/player_sim.gd", "res://scenes/controls_panel.tscn", "res://assets/fonts/DejaVuSans.ttf", "res://assets/fonts/DejaVuSans-Bold.ttf", "res://assets/street/street_skater.glb", "res://assets/slashfm.svg", "res://assets/shaders/home_wave.gdshader", "res://assets/street/Anton-Regular.ttf"]:
 		_check("packaged:" + path, ResourceLoader.exists(path))
-	for name in ["first_line", "sunset", "harbor_yard", "lava_loop", "moonlit_bowls", "dawn_halfpipe"]:
+	for name in ["endless_alley", "school_yard", "shopping_mall", "skate_park", "mexico", "new_york", "sunset", "harbor_yard", "lava_loop", "moonlit_bowls", "dawn_halfpipe"]:
 		var path := "res://assets/street/%s.jpg" % name
 		_check("preview:" + name, ResourceLoader.exists(path))
 	_check("font_license", FileAccess.file_exists("res://assets/street/OFL.txt"))

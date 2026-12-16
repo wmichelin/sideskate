@@ -2,6 +2,7 @@
 uniform float cloud_drift = 0.0;
 uniform float travel = 0.0;
 uniform float horizon = 0.32;
+uniform float sun_scale = 1.0;
 uniform float sun_x = 0.72;
 uniform vec4 low_sky : source_color = vec4(1.0, 0.73, 0.49, 1.0);
 uniform vec4 mid_sky : source_color = vec4(1.0, 0.46, 0.47, 1.0);
@@ -44,7 +45,7 @@ vec3 skyline(vec2 uv, float aspect) {
 	float high = max(0.0, p.y / horizon);
 	vec3 col = mix(low_sky.rgb, mid_sky.rgb, smoothstep(0.08, 0.68, high));
 	col = mix(col, high_sky.rgb, smoothstep(0.52, 1.19, high));
-	vec2 offset = p - vec2(aspect * sun_x, horizon * 0.56);
+	vec2 offset = (p - vec2(aspect * sun_x, horizon * 0.56)) / sun_scale;
 	float d = length(offset);
 	float disk = 1.0 - smoothstep(0.085, 0.087, d);
 	if (moonlit) {

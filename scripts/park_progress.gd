@@ -10,7 +10,7 @@ var pinned := 0
 var _legacy_access := false
 
 
-func parks_open() -> bool:
+func basics_complete() -> bool:
 	return _legacy_access or (completed & SchoolMissions.BASICS) == SchoolMissions.BASICS
 
 

@@ -5,7 +5,7 @@ const CONTROLS_SCENE := preload("res://scenes/controls_panel.tscn")
 @onready var _stage: Control = $Stage
 @onready var _center: VBoxContainer = $Stage/Center
 @onready var _rider: TitleRider = $Stage/Portrait/Showcase/Rider
-@onready var _home: Array[Button] = [%PlayButton, %SkaterButton, %ControlsButton]
+@onready var _home: Array[Button] = [%PlayButton, %SkaterButton, %ControlsButton, %TrainingButton]
 @onready var _reset: Button = %ResetView
 
 var _creator: SkaterCreator
@@ -23,6 +23,7 @@ func _ready() -> void:
 		UiChrome.apply_menu_button(button, 32, Vector2(470, 96))
 	_style_home()
 	%PlayButton.pressed.connect(_play)
+	%TrainingButton.pressed.connect(GameSession.start_training)
 	%ControlsButton.pressed.connect(_open_controls)
 	%SkaterButton.pressed.connect(_open_creator)
 	UiChrome.apply_menu_button(_reset, 23, Vector2(220, 88))
@@ -32,20 +33,16 @@ func _ready() -> void:
 
 
 func _style_home() -> void:
-	var ink := ShaderMaterial.new()
-	ink.shader = preload("res://assets/street/print.gdshader")
-	$Stage/TitleArt.material = ink
 	_center.add_theme_constant_override("separation", 5)
 	for button in _home:
-		button.material = ink
 		button.text = button.text.to_upper()
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.add_theme_font_override("font", preload("res://assets/street/Anton-Regular.ttf"))
-		button.add_theme_font_size_override("font_size", 64)
+		button.add_theme_font_size_override("font_size", 56)
 		for state in ["normal", "focus", "hover", "pressed", "hover_pressed"]:
 			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-			button.add_theme_color_override("font_" + state + "_color", Color("#ffe5c8"))
-		button.add_theme_color_override("font_color", Color("#ffe5c8"))
+			button.add_theme_color_override("font_" + state + "_color", Color("#fff9f6"))
+		button.add_theme_color_override("font_color", Color("#fff9f6"))
 		button.draw.connect(_underline.bind(button))
 		button.focus_entered.connect(button.queue_redraw)
 		button.focus_exited.connect(button.queue_redraw)
@@ -54,12 +51,12 @@ func _style_home() -> void:
 func _underline(button: Button) -> void:
 	if not button.has_focus() and not button.is_hovered():
 		return
-	var w := button.get_theme_font("font").get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
+	var w := button.get_theme_font("font").get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
 	var y := button.size.y - 4
 	button.draw_colored_polygon(PackedVector2Array([
 		Vector2(-12, y), Vector2(25, y-6), Vector2(w, y-10), Vector2(w+32, y-6),
 		Vector2(w+13, y-5), Vector2(w+24, y-2), Vector2(51, y+4), Vector2(-6, y+9),
-		Vector2(0, y+4)]), Color("#ea3f21"))
+		Vector2(0, y+4)]), UiChrome.accent)
 
 
 func _process(_delta: float) -> void:
@@ -72,6 +69,8 @@ func _layout() -> void:
 	var fit := minf(_safe.size.x / 1280.0, _safe.size.y / 720.0)
 	_stage.scale = Vector2.ONE * fit
 	_stage.position = _safe.get_center() - _stage.size * fit / 2
+	var center := _stage.position + Vector2(936, 0) * fit
+	$Backdrop.material.set_shader_parameter("sun_x", center.x / get_viewport_rect().size.x)
 	$Stage/TitleArt.queue_redraw()
 	if _picker != null:
 		_picker.queue_redraw()

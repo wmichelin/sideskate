@@ -12,7 +12,9 @@ function stanceToFence(image) {
     for (let x = Math.floor(width * 0.39); x < width * 0.91; x++) {
       const i = 4 * (y * width + x);
       const r = data[i], g = data[i + 1], b = data[i + 2];
-      if (b <= r + 10 || b <= g + 4 || b <= 32) continue;
+      // The blue paving is much lighter than the denim. Restrict detection
+      // to the centered rider so the indigo fence posts cannot extend the stance.
+      if (x < width * 0.44 || x > width * 0.56 || r > 69 || b <= r + 10 || b <= g + 4 || b <= 32) continue;
       denim++;
       left = Math.min(left, x);
       right = Math.max(right, x);

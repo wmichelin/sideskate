@@ -85,10 +85,10 @@ function difference(a, b, region = [0, 0, 1, 1]) {
 }
 
 function menuRows(image) {
-  // Count contiguous bands of cream lettering, independent of the photo behind them.
+  // Count contiguous bands of bright lettering on the title wedge.
   const rows = [];
   let first = 0;
-  for (let y = Math.floor(image.height * 0.34); y < image.height * 0.85; y++) {
+  for (let y = Math.floor(image.height * 0.34); y < image.height * 0.95; y++) {
     const ink = pixelsIn(image, [0.06, (y + 0.5) / image.height, 0.285, (y + 1.5) / image.height],
       (r, g, b) => r > 180 && g > 155 && b > 125);
     if (ink > 0.045) {
@@ -101,7 +101,7 @@ function menuRows(image) {
   return rows;
 }
 
-const accent = (r, g, b) => r > 185 && g > 78 && g < 155 && b < 115 && r > g * 1.65;
+const accent = (r, g, b) => g > 180 && b > 145 && r < g * 0.72;
 
 // The short lesson headings can also occupy this region. The large slashFM
 // wordmark fills over a fifth of it on desktop and phone.
@@ -273,11 +273,11 @@ async function finishSchool(page) {
   await holdFor(page, 2000, 16);
   await page.keyboard.up('w');
 
-  // Restart on the flat and verify that rolling and wallride progress persist.
-  await quitLevel(page, 'first_line');
-  await press(page, 'Enter', 450);
-  await press(page, 'Enter', 1000);
-  await waitForPark(page);
+  // Let the wallride finish and push away from the wall on the same run.
+  await holdFor(page, 1050, 8);
+  await page.keyboard.down('s');
+  await holdFor(page, 330, 4);
+  await page.keyboard.up('s');
   for (const flip of [false, true]) {
     await page.keyboard.down('Space');
     await holdFor(page, 380, 4);
@@ -301,16 +301,19 @@ async function desktopSmoke() {
   const bolt = pixelsIn(originalMenu, [0.305, 0.035, 0.368, 0.235],
     (r, g, b) => r > 190 && g > 138 && b < 108);
   check('desktop:lightning_bolt', bolt > 0.16, { bolt });
-  check('desktop:three_home_actions', menuRows(originalMenu).length === 3);
+  check('desktop:four_home_actions', menuRows(originalMenu).length === 4);
   const mapFrames = [];
   for (const [index, level] of levels.entries()) {
-    await press(page, 'Enter', 450);
-    const picker = await snapshot(page, level + '-picker');
-    await press(page, 'ArrowRight');
-    const focused = await snapshot(page, level + '-preview');
-    check(level + ':keyboard_browses_parks', difference(picker, focused, [0.04, 0.23, 0.59, 0.79]) > 0.08);
-    // First visit uses the locked preview's Rail School shortcut. After each
-    // park, the picker reopens on the last selection.
+    if (level === 'first_line') {
+      await press(page, 'ArrowUp'); // Training wraps above Play.
+    } else {
+      await press(page, 'Enter', 450);
+      const picker = await snapshot(page, level + '-picker');
+      await press(page, 'ArrowRight', 460);
+      const focused = await snapshot(page, level + '-preview');
+      check(level + ':keyboard_browses_parks', difference(picker, focused, [0.04, 0.23, 0.59, 0.79]) > 0.08);
+      if (index === 1) await press(page, 'ArrowLeft', 460);
+    }
     await press(page, 'Enter', 1000);
     const spawn = await snapshot(page, level + '-spawn');
     mapFrames.push(spawn);
@@ -326,7 +329,7 @@ async function desktopSmoke() {
     check(level + ':keyboard_movement_changes_world', movedDifference > 0.005, { changed_fraction: movedDifference });
     if (level === 'first_line') {
       await finishSchool(page);
-      // The unlock follows the flip checkmark in the upper-right toast queue.
+      // The basics celebration follows the flip checkmark in the upper-right toast queue.
       let notice = 0;
       let caption = 0;
       for (let attempt = 0; attempt < 5; attempt++) {
@@ -375,7 +378,7 @@ async function phoneTutorial() {
   const page = await boot(context, 'phone');
   const menu = await snapshot(page);
   const rows = menuRows(menu);
-  check('phone:three_home_actions', rows.length === 3, { rows });
+  check('phone:four_home_actions', rows.length === 4, { rows });
   const cdp = await context.newCDPSession(page);
   const tap = async (x, y) => {
     const point = await touchPoint(page, x, y);
@@ -395,15 +398,16 @@ async function phoneTutorial() {
   await finger('touchMove', 325, 300);
   await finger('touchEnd');
   await sleep(500);
-  const locked = await snapshot(page, 'phone-locked');
-  check('phone:swipe_preview', difference(parks, locked, [0.04, 0.23, 0.59, 0.79]) > 0.08);
-  await tap(1010, 518);
+  const sunset = await snapshot(page, 'phone-sunset');
+  check('phone:swipe_preview', difference(parks, sunset, [0.04, 0.23, 0.59, 0.79]) > 0.08);
+  await tap(1120, 72);
+  await tap(300, 590);
   await waitForPark(page);
   const ready = await snapshot(page, 'phone-tutorial-ready');
   await snapshot(page, 'phone-full-viewport', true);
   const card = [0.78, 0.025, 0.99, 0.22];
   const meter = [0.755, 0.11, 0.96, 0.23];
-  check('phone:locked_shortcut_opens_school', menuTitle(ready) < MENU_WORDMARK_FRACTION && difference(menu, ready) > 0.08);
+  check('phone:training_opens_school', menuTitle(ready) < MENU_WORDMARK_FRACTION && difference(menu, ready) > 0.08);
   const ollie = await touchPoint(page, 1110, 560);
   await finger('touchStart', 290, 430);
   await finger('touchMove', 430, 430);
@@ -486,11 +490,8 @@ async function touchSmoke() {
   const page = await boot(context, 'touch');
   const button = await touchPoint(page, 316, 307);
   const skate = await touchPoint(page, 1010, 518);
-  const enter = async () => {
-    await page.touchscreen.tap(button.x, button.y);
-    await sleep(500);
-    await page.touchscreen.tap(skate.x, skate.y);
-  };
+  const training = await touchPoint(page, 300, 590);
+  const enter = () => page.touchscreen.tap(training.x, training.y);
   await enter();
   await waitForPark(page);
   const spawn = await snapshot(page, 'touch-spawn');
@@ -531,24 +532,17 @@ async function touchSmoke() {
   await sleep(300);
   await menuReady(page, 'touch:return_to_menu');
   await snapshot(page, 'touch-returned-menu');
-  await enter();
-  await waitForPark(page);
-  // Use the same Sunset Run runway as the desktop fence measurement.
-  await page.keyboard.down('d');
-  await holdFor(page, 460, 5);
-  await page.keyboard.up('d');
-  await finishSchool(page);
-  await quitLevel(page, 'first_line');
+  // Play is independent of mission progress.
   await page.touchscreen.tap(button.x, button.y);
   await sleep(500);
   const next = await touchPoint(page, 701, 640);
   await page.touchscreen.tap(next.x, next.y);
   await sleep(500);
-  const unlocked = await snapshot(page, 'touch-sunset-unlocked');
+  const unlocked = await snapshot(page, 'touch-sunset-preview');
   await page.touchscreen.tap(skate.x, skate.y);
   await waitForPark(page);
   const runway = await snapshot(page, 'touch-sunset');
-  check('touch:open_sunset_after_basics', difference(unlocked, runway) > 0.3 && difference(spawn, runway) > 0.08);
+  check('touch:open_sunset_without_training', difference(unlocked, runway) > 0.3 && difference(spawn, runway) > 0.08);
   const ollie = await touchPoint(page, 832, 410);
   const shot = await observeOllie(page, 'touch', held => cdp.send('Input.dispatchTouchEvent',
     held ? { type: 'touchStart', touchPoints: [{ ...ollie, id: 0 }] } : { type: 'touchEnd', touchPoints: [] }), check, args.out);
@@ -560,7 +554,7 @@ try {
   args = argumentsFrom(process.argv.slice(2));
   levels = (await readdir(new URL('../../levels/', import.meta.url)))
     .filter(name => name.endsWith('.ssk') && !name.startsWith('_')).sort().map(name => name.slice(0, -4));
-  const order = ['first_line', 'sunset', 'harbor_yard', 'lava_loop', 'moonlit_bowls', 'dawn_halfpipe'];
+  const order = ['first_line', 'endless_alley', 'sunset', 'school_yard', 'shopping_mall', 'skate_park', 'mexico', 'new_york', 'harbor_yard', 'lava_loop', 'moonlit_bowls', 'dawn_halfpipe'];
   if (levels.join() !== [...order].sort().join()) throw new Error('Unexpected shipped park catalog');
   levels = order;
   await mkdir(args.out, { recursive: true });

@@ -11,12 +11,14 @@ func run(driver, input_device: String) -> void:
 	device = input_device
 	var previous_mobile: Variant = PlatformCaps.mobile_os_override
 	var saved := GameSession.progress
+	var prior := GameSession.training
 	PlatformCaps.mobile_os_override = device == "touch"
 	GameSession.progress = ParkProgress.new("")
-	GameSession.selected_park = GameSession.RAIL_LEVEL
+	GameSession.selected_park = GameSession.ALLEY_LEVEL
 	await _ride()
 	GameSession.progress = saved
-	GameSession.selected_park = GameSession.RAIL_LEVEL
+	GameSession.training = prior
+	GameSession.selected_park = GameSession.ALLEY_LEVEL
 	PlatformCaps.mobile_os_override = previous_mobile
 
 
@@ -70,6 +72,12 @@ func _charge(down: bool) -> void:
 		host._key(KEY_SPACE, down)
 
 
+func _training(menu: Control) -> void:
+	if device != "touch":
+		await _choose(null, KEY_UP, JOY_BUTTON_DPAD_UP)
+	await _choose(menu.get_node("%TrainingButton"))
+
+
 func _ride() -> void:
 	await host._release_all()
 	host._stop_recording()
@@ -81,13 +89,15 @@ func _ride() -> void:
 	if not host._check(device + ":picker", menu._picker != null and menu._picker._index == 0):
 		return
 	await _right()
-	host._check(device + ":locked_preview", menu._picker._index == 1 and not GameSession.can_play(GameSession.SUNSET_LEVEL))
-	await host._capture(device + "-locked")
-	await _choose(menu._picker._skate)
+	host._check(device + ":free_play", menu._picker._index == 1 and GameSession.PARKS.all(GameSession.can_play))
+	await host._ticks(20)
+	await host._capture(device + "-picker")
+	await _choose(menu._picker._back, KEY_ESCAPE, JOY_BUTTON_B)
+	await _training(menu)
 	if not await host._scene_ready(GameSession.GAMEPLAY_SCENE):
 		return
 	var sim: PlayerSim = host._sim()
-	var progress := GameSession.progress
+	var progress := GameSession.training
 	var guide := host.get_tree().current_scene.get_node("LineGuide") as CanvasLayer
 	if not host._check(device + ":first_mission", sim.school != null and guide.visible and guide._active == M.ROLL):
 		return
@@ -118,13 +128,13 @@ func _ride() -> void:
 		_charge(false)
 		await _choose(null, KEY_F, JOY_BUTTON_X)
 	await host._until(func(): return progress.completed & M.FLIP, 80)
-	host._check(device + ":three_basics", guide._active == M.WALL and progress.completed & M.FLIP and not progress.parks_open())
+	host._check(device + ":three_basics", guide._active == M.WALL and progress.completed & M.FLIP and not progress.basics_complete())
 	_steer(-1)
 	await host._ticks(44)
 	_steer(0, -1)
-	var open: bool = await host._until(func(): return progress.parks_open(), 130)
+	var open: bool = await host._until(func(): return progress.basics_complete(), 130)
 	_steer(0)
-	if not host._check(device + ":all_parks_open", open and ("5 Parks Unlocked!" in guide._queue or guide._message.text == "5 Parks Unlocked!")
+	if not host._check(device + ":basics_celebration", open and ("Basics complete!" in guide._queue or guide._message.text == "Basics complete!")
 			and not host.get_tree().paused and guide._active == M.GRIND, host._snapshot()):
 		return
 	await host._capture(device + "-unlocked")
@@ -135,15 +145,23 @@ func _ride() -> void:
 	GameSession.return_to_menu()
 	await host._scene_ready(GameSession.MENU_SCENE)
 	menu = host.get_tree().current_scene
+	await _training(menu)
+	if not await host._scene_ready(GameSession.GAMEPLAY_SCENE):
+		return
+	host._check(device + ":fresh_training", GameSession.training.completed == 0 and GameSession.progress.spines_open()
+			and GameSession.can_play(GameSession.SPINE_LEVEL) and GameSession.pending_level_path == GameSession.RAIL_LEVEL)
+	GameSession.return_to_menu()
+	await host._scene_ready(GameSession.MENU_SCENE)
+	menu = host.get_tree().current_scene
 	await _choose(menu.get_node("%PlayButton"))
-	await _right()
+	host._check(device + ":remember_park", menu._picker._index == 1)
 	await _choose(menu._picker._skate)
 	await host._scene_ready(GameSession.GAMEPLAY_SCENE)
 	host._check(device + ":sunset", GameSession.pending_level_path == GameSession.SUNSET_LEVEL)
 
 
 func _extras() -> void:
-	var progress := GameSession.progress
+	var progress := GameSession.training
 	for lesson in [M.GRIND, M.CHANGE]:
 		if not await host._load_level(GameSession.RAIL_LEVEL):
 			return
@@ -196,7 +214,7 @@ func _extras() -> void:
 
 
 func _spines() -> void:
-	var progress := GameSession.progress
+	var progress := GameSession.training
 	await host._ticks(3)
 	var guide := host.get_tree().current_scene.get_node("LineGuide") as CanvasLayer
 	host._check("touch:next_lesson", guide._next_lesson == GameSession.SPINE_LEVEL and GameSession.can_play(GameSession.SPINE_LEVEL))

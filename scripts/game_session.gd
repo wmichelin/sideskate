@@ -14,8 +14,18 @@ const BOWLS_LEVEL := "res://levels/moonlit_bowls.ssk"
 const HALFPIPE_LEVEL := "res://levels/dawn_halfpipe.ssk"
 const SUNSET_LEVEL := "res://levels/sunset.ssk"
 
-const PARKS := [RAIL_LEVEL, SUNSET_LEVEL, HARBOR_LEVEL, LAVA_LEVEL, BOWLS_LEVEL, HALFPIPE_LEVEL]
-var selected_park := RAIL_LEVEL
+const ALLEY_LEVEL := "res://levels/endless_alley.ssk"
+const YARD_LEVEL := "res://levels/school_yard.ssk"
+const MALL_LEVEL := "res://levels/shopping_mall.ssk"
+const PARK_LEVEL := "res://levels/skate_park.ssk"
+const MEXICO_LEVEL := "res://levels/mexico.ssk"
+const NYC_LEVEL := "res://levels/new_york.ssk"
+
+const PARKS := [ALLEY_LEVEL, SUNSET_LEVEL, YARD_LEVEL, MALL_LEVEL, PARK_LEVEL, MEXICO_LEVEL,
+		NYC_LEVEL, HARBOR_LEVEL, LAVA_LEVEL, BOWLS_LEVEL, HALFPIPE_LEVEL]
+var selected_park := ALLEY_LEVEL
+# Reset the checklist on explicit entry only. Switching lessons retains the run.
+var training := ParkProgress.new("")
 
 const _WEB_FULLSCREEN_JS := """
 (function () {
@@ -69,19 +79,23 @@ func _input(event: InputEvent) -> void:
 
 func can_play(path: String) -> bool:
 	if path == RAILS_LEVEL:
-		return progress.rails_open()
+		return training.rails_open() or progress.rails_open()
 	if path == SPINE_LEVEL:
-		return progress.spines_open()
-	return path == RAIL_LEVEL or path not in PARKS or progress.parks_open()
+		return training.spines_open() or progress.spines_open()
+	return true
+
+
+func start_training() -> void:
+	training = ParkProgress.new("")
+	play_level(RAIL_LEVEL)
 
 
 func play_level(path: String) -> void:
 	if not can_play(path):
 		return
 	if path in [RAIL_LEVEL, SPINE_LEVEL, RAILS_LEVEL]:
-		selected_park = RAIL_LEVEL
 		if path != pending_level_path:
-			progress.pinned = 0
+			training.pinned = 0
 	elif path in PARKS:
 		selected_park = path
 	_load_scene(path)
