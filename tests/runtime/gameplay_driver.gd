@@ -188,7 +188,7 @@ func _load_level(path: String) -> bool:
 	await _release_all()
 	_stop_recording()
 	var previous := _sim()
-	GameSession._load_scene(path) # Fixture launcher. Menu stories use the public gate.
+	GameSession._load_scene.call_deferred(path) # Fixture launcher. Menu stories use the public gate.
 	for _i in range(180):
 		await _ticks(1)
 		if _sim() != null and _sim() != previous and GameSession.pending_level_path == path:
@@ -2128,7 +2128,8 @@ func _scene_ready(path: String) -> bool:
 	for _i in range(180):
 		await _ticks(1)
 		var scene := get_tree().current_scene
-		if scene != null and scene.scene_file_path == path and (path != GameSession.GAMEPLAY_SCENE or _sim() != null):
+		if scene != null and scene.scene_file_path == path and not GameSession._loading.visible \
+				and (path != GameSession.GAMEPLAY_SCENE or _sim() != null):
 			await _frames(2)
 			return true
 	return _check("scene_ready:" + path, false)

@@ -93,9 +93,13 @@ func _ride() -> void:
 	await host._ticks(20)
 	await host._capture(device + "-picker")
 	await _choose(menu._picker._back, KEY_ESCAPE, JOY_BUTTON_B)
+	var cover_seen := [false]
+	var on_swap := func(): cover_seen[0] = GameSession._loading.visible
+	host.get_tree().scene_changed.connect(on_swap, CONNECT_ONE_SHOT)
 	await _training(menu)
 	if not await host._scene_ready(GameSession.GAMEPLAY_SCENE):
 		return
+	host._check(device + ":covered_scene_swap", cover_seen[0] and not GameSession._loading.visible)
 	var sim: PlayerSim = host._sim()
 	var progress := GameSession.training
 	var guide := host.get_tree().current_scene.get_node("LineGuide") as CanvasLayer

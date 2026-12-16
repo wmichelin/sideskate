@@ -24,6 +24,7 @@ const NYC_LEVEL := "res://levels/new_york.ssk"
 const PARKS := [ALLEY_LEVEL, SUNSET_LEVEL, YARD_LEVEL, MALL_LEVEL, PARK_LEVEL, MEXICO_LEVEL,
 		NYC_LEVEL, HARBOR_LEVEL, LAVA_LEVEL, BOWLS_LEVEL, HALFPIPE_LEVEL]
 var selected_park := ALLEY_LEVEL
+var _loading := preload("res://scripts/park_loading.gd").new()
 # Reset the checklist on explicit entry only. Switching lessons retains the run.
 var training := ParkProgress.new("")
 
@@ -47,6 +48,7 @@ var _web_fullscreen_done: bool = false
 
 
 func _ready() -> void:
+	add_child(_loading)
 	KeyboardFlips.register_actions()
 	var testing := "--report" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless"
 	if testing:
@@ -86,25 +88,43 @@ func can_play(path: String) -> bool:
 
 
 func start_training() -> void:
+	if _loading.visible:
+		return
 	training = ParkProgress.new("")
 	play_level(RAIL_LEVEL)
 
 
 func play_level(path: String) -> void:
-	if not can_play(path):
+	if _loading.visible or not can_play(path):
 		return
 	if path in [RAIL_LEVEL, SPINE_LEVEL, RAILS_LEVEL]:
 		if path != pending_level_path:
 			training.pinned = 0
 	elif path in PARKS:
 		selected_park = path
-	_load_scene(path)
+	_try_web_fullscreen(true)
+	_loading.show()
+	# Present the cover before synchronous resource loading can block rendering.
+	await RenderingServer.frame_post_draw
+	_load_scene.call_deferred(path)
 
 
 func _load_scene(path: String) -> void:
-	_try_web_fullscreen(true)
+	var tree := get_tree()
 	pending_level_path = path
-	_change_scene_deferred(GAMEPLAY_SCENE)
+	var err := tree.change_scene_to_file(GAMEPLAY_SCENE)
+	if err != OK:
+		_loading.hide()
+		push_error("Could not open park %s (%s)" % [path, error_string(err)])
+		return
+	if not _loading.visible:
+		return
+	await tree.scene_changed
+	# CameraRig3D follows the interpolated rider in _process. Scene readiness
+	# alone can expose an unpositioned camera for one frame.
+	await tree.process_frame
+	await RenderingServer.frame_post_draw
+	_loading.hide()
 
 
 func return_to_menu() -> void:
