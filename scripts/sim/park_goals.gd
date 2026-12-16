@@ -7,8 +7,20 @@ const HARBOR := "Harbor Yard"
 const LAVA := "Lava Loop"
 const BOWLS := "Moonlit Bowls"
 const HALFPIPE := "Dawn Halfpipe"
+const ALLEY := "Endless Alley"
+const YARD := "School Yard"
+const MALL := "Shopping Mall"
+const PARK := "Skate Park"
+const MEXICO := "Mexico"
+const NYC := "New York"
 const MEDALS := ["Bronze", "Silver", "Gold"]
 const TASKS := {
+	ALLEY: ["Grind the curb", "Land a wallride", "Link the curb and wall in one combo"],
+	YARD: ["Land a heelflip", "Grind two different obstacles", "Flip out of a grind"],
+	MALL: ["Grind a curb", "Land a boardslide", "Link two obstacles in a combo"],
+	PARK: ["Land a grab", "Transfer a spine", "Link a grab and 360° spin"],
+	MEXICO: ["Land a 180° spin", "Link a flip and grab", "Bank a 2,500 point combo"],
+	NYC: ["Grind a raised rail", "Grind three different rails", "Link three rails in one combo"],
 	HALFPIPE: ["Land a flip on a wall", "Land flips on both walls", "Land a flip with a 360° spin on a wall"],
 	SUNSET: ["Land a kickflip", "Land a 360° spin", "Score 2,000 in one combo"],
 	HARBOR: ["Grind a rail", "Grind all three rails", "Link two rails in one combo"],
@@ -55,6 +67,43 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous_x: float
 		_observe_gaps(state, run, previous_x, launched)
 	elif run.award > 0 or held_landing:
 		match model.name:
+			ALLEY:
+				_earn(0, not run.rails.is_empty())
+				_earn(1, "Wallride" in run.parts)
+				_earn(2, not run.rails.is_empty() and "Wallride" in run.parts)
+			YARD, MALL, NYC:
+				var distinct := {}
+				var curb := false
+				for id in run.rails:
+					if model.rails[id].curb:
+						curb = true
+						if model.name == NYC:
+							continue
+					distinct[id] = true
+					if id not in visited:
+						visited.append(id)
+				if model.name == YARD:
+					_earn(0, "Heelflip" in run.parts)
+					_earn(1, visited.size() >= 2)
+					_earn(2, not run.rails.is_empty() and run.landed > TrickRun.Kind.OLLIE)
+				elif model.name == MALL:
+					_earn(0, curb)
+					_earn(1, "Boardslide" in run.parts)
+					_earn(2, distinct.size() >= 2)
+				else:
+					_earn(0, not visited.is_empty())
+					_earn(1, visited.size() >= 3)
+					_earn(2, distinct.size() >= 3)
+			PARK, MEXICO:
+				var grabbed := run.parts.any(func(part): return part in TrickRun.GRAB_NAMES)
+				if model.name == PARK:
+					_earn(0, grabbed)
+					_earn(1, "Spine" in run.parts)
+					_earn(2, grabbed and run.half_turns >= 2)
+				else:
+					_earn(0, run.half_turns >= 1)
+					_earn(1, grabbed and run.parts.any(func(part): return TrickRun.NAMES.find(part) in TrickRun.SWIPES))
+					_earn(2, run.award >= 2500)
 			HALFPIPE:
 				if model.pipes.has(state.surface_id) and run.landed > TrickRun.Kind.OLLIE:
 					if state.surface_id not in visited:
