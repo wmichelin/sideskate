@@ -10,7 +10,7 @@ func run() -> bool:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return false
-	GameSession.pending_level_path = GameSession.SUNSET_LEVEL
+	GameSession.pending_level_path = GameSession.YARD_LEVEL
 	var main: Node = packed.instantiate()
 	tree.root.add_child(main)
 	var pause: Node = main.get_node_or_null("PauseMenu")

@@ -8,11 +8,6 @@ const RAIL_LEVEL := "res://levels/first_line.ssk"
 const RAILS_LEVEL := "res://levels/tutorial/rails.ssk"
 const SPINE_LEVEL := "res://levels/tutorial/spines.ssk"
 const AIR_OUT_LEVEL := "res://levels/tutorial/air_out.ssk"
-const HARBOR_LEVEL := "res://levels/harbor_yard.ssk"
-const LAVA_LEVEL := "res://levels/lava_loop.ssk"
-const BOWLS_LEVEL := "res://levels/moonlit_bowls.ssk"
-const HALFPIPE_LEVEL := "res://levels/dawn_halfpipe.ssk"
-const SUNSET_LEVEL := "res://levels/sunset.ssk"
 
 const ALLEY_LEVEL := "res://levels/endless_alley.ssk"
 const YARD_LEVEL := "res://levels/school_yard.ssk"
@@ -21,8 +16,7 @@ const PARK_LEVEL := "res://levels/skate_park.ssk"
 const MEXICO_LEVEL := "res://levels/mexico.ssk"
 const NYC_LEVEL := "res://levels/new_york.ssk"
 
-const PARKS := [ALLEY_LEVEL, SUNSET_LEVEL, YARD_LEVEL, MALL_LEVEL, PARK_LEVEL, MEXICO_LEVEL,
-		NYC_LEVEL, HARBOR_LEVEL, LAVA_LEVEL, BOWLS_LEVEL, HALFPIPE_LEVEL]
+const PARKS := [ALLEY_LEVEL, YARD_LEVEL, MALL_LEVEL, PARK_LEVEL, MEXICO_LEVEL, NYC_LEVEL]
 var selected_park := ALLEY_LEVEL
 var _loading := preload("res://scripts/park_loading.gd").new()
 # Reset the checklist on explicit entry only. Switching lessons retains the run.
@@ -119,6 +113,8 @@ func _load_scene(path: String) -> void:
 		_loading.hide()
 		push_error("Could not open park %s (%s)" % [path, error_string(err)])
 		return
+	# Level Select can launch from a paused run. Resume only after removing it.
+	tree.paused = false
 	if not _loading.visible:
 		return
 	await tree.scene_changed

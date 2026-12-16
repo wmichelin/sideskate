@@ -347,6 +347,12 @@ func _pause_cycle() -> void:
 	await _capture("controls")
 	await _tap(KEY_ESCAPE)
 	_check("controls_back_stays_paused", get_tree().paused and (pause._controls_panel == null or not pause._controls_panel.visible))
+	pause.get_node("%LevelSelectButton").grab_focus()
+	await _tap(KEY_ENTER)
+	_check("pause_picker_open", get_tree().paused and pause._picker != null)
+	await _tap(KEY_RIGHT)
+	await _tap(KEY_ESCAPE)
+	_check("picker_back_stays_paused", get_tree().paused and pause._picker == null and _sim() == sim)
 	pause.get_node("%QuitButton").grab_focus()
 	await _tap(KEY_ENTER)
 	await _scene_ready(GameSession.MENU_SCENE)
@@ -356,6 +362,16 @@ func _pause_cycle() -> void:
 	await _tap(KEY_ENTER)
 	await _scene_ready(GameSession.GAMEPLAY_SCENE)
 	_check("menu_reload", _sim() != null)
+	var loaded := _sim()
+	await _tap(KEY_ESCAPE)
+	get_tree().current_scene.get_node("PauseMenu/%LevelSelectButton").grab_focus()
+	await _tap(KEY_ENTER)
+	await _tap(KEY_RIGHT)
+	var target := GameSession.selected_park
+	await _tap(KEY_ENTER)
+	await _scene_ready(GameSession.GAMEPLAY_SCENE)
+	_check("pause_launches_park", _sim() != loaded and _sim() != null and not get_tree().paused
+			and GameSession.pending_level_path == target)
 
 
 func _story(story: String) -> void:
@@ -426,7 +442,7 @@ func _story(story: String) -> void:
 
 
 func _speed_story() -> void:
-	if not await _load_level(GameSession.SUNSET_LEVEL):
+	if not await _load_level("res://tests/levels/legacy/sunset.ssk"):
 		return
 	var sim := _sim()
 	var effects := get_tree().current_scene.get_node("TrickEffects")
@@ -533,14 +549,14 @@ func _style_story() -> void:
 			return
 		var texture: Texture2D = menu._picker._preview.texture
 		_check("styles:preview:" + path, texture != null and texture.resource_path == "res://assets/street/" + path.get_file().get_basename() + ".jpg")
-		if path == GameSession.HARBOR_LEVEL:
+		if path == GameSession.NYC_LEVEL:
 			await _ticks(24)
 			await _capture("picker-street")
 		await _click_at(Vector2(707, 645))
 		await _frames(2)
 	await _click_at(Vector2(904, 80))
 	_check("styles:grid", menu._picker._grid.visible and menu._picker._grid.get_child_count() == GameSession.PARKS.size())
-	await _click_at(Vector2(788, 405))
+	await _click_at(Vector2(1024, 490))
 	_check("styles:jump", GameSession.selected_park == GameSession.NYC_LEVEL and menu._picker._page.visible)
 	await _click_at(Vector2(1120, 72))
 	await _creator_story()
@@ -567,7 +583,7 @@ func _street_story() -> void:
 	_check("street:rotate_returns", menu._creator == null and absf(menu._rider._yaw) < 0.01, {"yaw": menu._rider._yaw})
 	await _click_at(Vector2(955, 670))
 	await _ticks(20)
-	if not await _load_level(GameSession.HARBOR_LEVEL):
+	if not await _load_level("res://tests/levels/legacy/harbor_yard.ssk"):
 		return
 	_axis(JOY_AXIS_LEFT_X, 1.0)
 	_pad(JOY_BUTTON_A, true)
@@ -651,7 +667,7 @@ func _creator_story() -> void:
 	await _click_at(Vector2(440, 653))
 	var look := GameSession.skater_look
 	_check("creator:saved", look.goofy and look.choices.Cut == 4 and look.choices.Hat == 0, look.choices)
-	if await _load_level(GameSession.SUNSET_LEVEL):
+	if await _load_level("res://tests/levels/legacy/sunset.ssk"):
 		_key(KEY_SPACE, true)
 		await _ticks(18)
 		_key(KEY_SPACE, false)
@@ -670,7 +686,7 @@ func _creator_story() -> void:
 
 
 func _manual_story() -> void:
-	if not await _load_level(GameSession.SUNSET_LEVEL):
+	if not await _load_level("res://tests/levels/legacy/sunset.ssk"):
 		return
 	var sim := _sim()
 	_key(KEY_SPACE, true)
@@ -716,7 +732,7 @@ func _manual_story() -> void:
 	_check("manual:unheld_lands_level", is_zero_approx(player._pose_curr.manual_pitch))
 	await _ticks(20)
 
-	if not await _load_level(GameSession.SUNSET_LEVEL):
+	if not await _load_level("res://tests/levels/legacy/sunset.ssk"):
 		return
 	sim = _sim()
 	_key(KEY_A, true)
@@ -921,7 +937,7 @@ func _skater_pose(label: String, expected: StringName) -> bool:
 
 
 func _flip_story() -> void:
-	if not await _load_level(GameSession.SUNSET_LEVEL):
+	if not await _load_level("res://tests/levels/legacy/sunset.ssk"):
 		return
 	var sim := _sim()
 	var score := 0
@@ -1032,7 +1048,7 @@ func _stick_tricks_story() -> void:
 
 func _pipe_flip_story() -> void:
 	for fly_out in [false, true]:
-		if not await _load_level(GameSession.SUNSET_LEVEL):
+		if not await _load_level("res://tests/levels/legacy/sunset.ssk"):
 			return
 		var sim := _sim()
 		var label := "fly-out-indy" if fly_out else "air-out-indy"
@@ -1347,7 +1363,7 @@ func _complete_transfer_story(story: String, rising: bool) -> void:
 
 
 func _halfpipe_story() -> void:
-	if not await _load_level(GameSession.HALFPIPE_LEVEL):
+	if not await _load_level("res://tests/levels/legacy/dawn_halfpipe.ssk"):
 		return
 	var sim := _sim()
 	_check("halfpipe:unbroken", sim.model.pipes.size() == 2 and sim.model.rails.is_empty()
@@ -1507,7 +1523,7 @@ func _grabs_story() -> void:
 		var kind: int = TrickRun.AIR_GRABS[sector]
 		var touch := sector % 2 == 0
 		PlatformCaps.mobile_os_override = touch
-		if not await _load_level(GameSession.SUNSET_LEVEL):
+		if not await _load_level("res://tests/levels/legacy/sunset.ssk"):
 			return
 		var sim := _sim()
 		var label: String = TrickRun.GRAB_NAMES[kind]
@@ -1637,7 +1653,7 @@ func _grinds_story() -> void:
 
 func _grind_story() -> void:
 	for hold_direction in [false, true]:
-		var path := FIXTURES + "rail.ssk" if hold_direction else GameSession.SUNSET_LEVEL
+		var path := FIXTURES + "rail.ssk" if hold_direction else "res://tests/levels/legacy/sunset.ssk"
 		if not await _load_level(path):
 			return
 		var sim := _sim()
@@ -1705,7 +1721,7 @@ func _grind_story() -> void:
 
 
 func _swipe_story() -> void:
-	if not await _load_level(GameSession.SUNSET_LEVEL):
+	if not await _load_level("res://tests/levels/legacy/sunset.ssk"):
 		return
 	var sim := _sim()
 	await _ticks(12)
@@ -1717,7 +1733,7 @@ func _swipe_story() -> void:
 	await _until(func(): return sim.state.is_grounded(), 65)
 	_check("swipe:instant_caught", sim.tricks.landed == TrickRun.Kind.IMPOSSIBLE)
 	for sector in 8:
-		if not await _load_level(GameSession.SUNSET_LEVEL):
+		if not await _load_level("res://tests/levels/legacy/sunset.ssk"):
 			return
 		sim = _sim()
 		var kind: int = TrickRun.TOUCH_FLIPS[sector]
@@ -1737,7 +1753,7 @@ func _swipe_story() -> void:
 				and sim.tricks.score == before + TrickRun.POINTS[kind], _snapshot())
 		await _ticks(19)
 	for sector in 8:
-		if not await _load_level(GameSession.SUNSET_LEVEL):
+		if not await _load_level("res://tests/levels/legacy/sunset.ssk"):
 			return
 		sim = _sim()
 		var kind: int = TrickRun.AIR_GRABS[sector]
@@ -1828,7 +1844,7 @@ func _touch_tricks_story() -> void:
 			and not spine.query.transfer_candidates(spine.state, spine.max_speed).is_empty()
 			and spine.state.hang_edge_id == source and not spine.state.has_maneuver(), _snapshot())
 	for carry in [true, false]:
-		if not await _load_level(GameSession.SUNSET_LEVEL):
+		if not await _load_level("res://tests/levels/legacy/sunset.ssk"):
 			return
 		var pipe_sim := _sim()
 		_touch("Steering", true, 0)
@@ -1845,7 +1861,7 @@ func _touch_tricks_story() -> void:
 		_check("touch:deck_out" if carry else "touch:vertical_spin", climbed and rising
 				and pipe_sim.state.spin_yaw > 0.5 and pipe_sim.state.free_air_upright == carry
 				and pipe_sim.state.is_hanging() != carry, _snapshot())
-	if not await _load_level(GameSession.SUNSET_LEVEL):
+	if not await _load_level("res://tests/levels/legacy/sunset.ssk"):
 		return
 	var sim := _sim()
 	await _ticks(10)

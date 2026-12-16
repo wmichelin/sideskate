@@ -45,7 +45,7 @@ func run() -> bool:
 	if packed_main == null:
 		push_error("main.tscn missing")
 		return false
-	GameSession.pending_level_path = GameSession.SUNSET_LEVEL
+	GameSession.pending_level_path = GameSession.YARD_LEVEL
 	var main: Node = packed_main.instantiate()
 	tree.root.add_child(main)
 	var touch := main.get_node_or_null("TouchControls")

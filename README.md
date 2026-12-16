@@ -53,7 +53,7 @@ Touch and right stick use these directions in regular stance. Mirror left and ri
 
 ## Levels
 
-Choose **Play** to skate any of eleven parks. Swipe, press left or right, or choose **All parks** for a grid. **Endless Alley** gives the wall and slappy curb their own records and medals. Try School Yard, Shopping Mall, Skate Park, Mexico and New York for five more lines.
+Choose **Play** to skate any of six parks. Swipe, press left or right, or choose **All parks** for a grid. **Endless Alley** gives the wall and slappy curb their own records and medals. Try School Yard, Shopping Mall, Skate Park, Mexico and New York for five more lines.
 
 Choose **Training** for Rail School. Each visit starts on Street with a fresh checklist. The Missions screen still lets you jump to lessons earned on previous visits.
 
@@ -65,28 +65,9 @@ Tap the hint in the upper right or choose **Missions** from Pause. Pin any hint 
 
 Finish a lesson to open the next one. Pick a previous lesson from Missions at any time.
 
-All eleven parks each have three medals. Pause to check their objectives. Medals, best scores and combos stay on this device.
+All six parks each have three medals. Pause to check their objectives. Medals, best scores and combos stay on this device.
 
-**Dawn Halfpipe** is one uninterrupted halfpipe. Push left or right up to speed,
-then let go and coast between the walls. Swipe before clearing the coping to flip.
-For more airtime, charge an ollie and release high on the wall.
-
-**Harbor Yard** starts in line with a long rail. Grind it, drift toward the fence
-for the second rail and cut back toward the camera for the last one. The banks
-along the edges give you another way across.
-
-**Lava Loop** has three ramp jumps. Build speed on the straight and ride up each
-ramp to clear the lava. To go around the gaps, take the near lane, then the
-fence lane, then the near lane again. Watch for the rails on those routes.
-
-**Moonlit Bowls** links three bowls with two spines. Get up to speed and
-hold toward the next pipe through both crossings. Skate
-around the first spine near the camera or the second along the fence.
-
-**Sunset Run** has a flat runway between two quarter pipes. Skate right and
-slightly toward the fence to find the gold rail. The starting lane stays clear
-for flips. Hold Space or Cross for a quarter second, release for an ollie, then
-tap 2 or Square during the rise for Indy. Hold ← or → to spin. Release to stop. Land at any angle. The rider and board pivot together to the nearest half-turn.
+Choose **Level Select** in Pause to switch parks. Back returns to your paused run.
 
 On a quarter pipe, coast through the lip and swipe right during the rise to
 grab Indy in regular stance. For a fly-out, steer outward at the lip and
@@ -127,7 +108,7 @@ For focused iteration:
 ./tools/check.sh gameplay --scenario all
 ./tools/check.sh gameplay --scenario tutorial  # menu, missions and park access with all three input devices
 ./tools/check.sh replay       # compare 30/60/120 FPS and replay every recording
-./tools/check.sh gameplay --level res://levels/sunset.ssk --scenario spawn
+./tools/check.sh gameplay --level res://levels/school_yard.ssk --scenario spawn
 ./tools/check.sh render --level plaza_default
 ./tools/render_iteration.sh plaza_default spawn pair
 ```

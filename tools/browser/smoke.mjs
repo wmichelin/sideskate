@@ -236,6 +236,7 @@ async function press(page, key, delay = 250) {
 async function quitLevel(page, label) {
   await press(page, 'Escape', 200);
   if (label === 'first_line') await press(page, 'Tab', 100);
+  await press(page, 'Tab', 100); // Level Select
   await press(page, 'Tab', 100);
   await press(page, 'Tab', 100);
   await press(page, 'Enter', 300);
@@ -370,7 +371,7 @@ async function desktopSmoke() {
       await quitLevel(page, level);
     }
     else await pauseCycle(page, level);
-    if (level === 'sunset') {
+    if (level === 'school_yard') {
       // Restart at a standstill so other movement cannot satisfy the jump check.
       await press(page, 'Enter', 450);
       await press(page, 'Enter', 1000);
@@ -426,8 +427,8 @@ async function phoneTutorial() {
   await finger('touchMove', 325, 300);
   await finger('touchEnd');
   await sleep(500);
-  const sunset = await snapshot(page, 'phone-sunset');
-  check('phone:swipe_preview', difference(parks, sunset, [0.04, 0.23, 0.59, 0.79]) > 0.08);
+  const schoolYard = await snapshot(page, 'phone-school_yard');
+  check('phone:swipe_preview', difference(parks, schoolYard, [0.04, 0.23, 0.59, 0.79]) > 0.08);
   await tap(1120, 72);
   await tap(300, 590);
   await waitForPark(page);
@@ -448,7 +449,7 @@ async function phoneTutorial() {
   check('phone:braking_updates_hint', difference(ready, lanes, card) > 0.025);
   await tap(74, 75);
   const paused = await snapshot(page, 'phone-paused');
-  await tap(640, 341);
+  await tap(640, 287);
   const sheet = await snapshot(page, 'phone-missions');
   check('phone:checklist', difference(paused, sheet) > 0.06);
   await tap(640, 285); // Ollie, top center of the street grid.
@@ -545,7 +546,7 @@ async function touchSmoke() {
   check('touch:pause_button_changes_ui', difference(moved, paused) > 0.03);
   await sleep(500);
   check('touch:pause_frame_stable', difference(paused, await snapshot(page)) < 0.001);
-  const controls = await touchPoint(page, 640, 447);
+  const controls = await touchPoint(page, 640, 396);
   await page.touchscreen.tap(controls.x, controls.y);
   await holdFor(page, 460, 5);
   const guide = await snapshot(page, 'touch-controls-guide');
@@ -555,7 +556,15 @@ async function touchSmoke() {
   await page.touchscreen.tap(back.x, back.y);
   await holdFor(page, 460, 5);
   check('touch:guide_back_to_pause', difference(paused, await snapshot(page), [0.1, 0.02, 0.9, 0.22]) < 0.005);
-  const quit = await touchPoint(page, 640, 556);
+  const select = await touchPoint(page, 640, 505);
+  await page.touchscreen.tap(select.x, select.y);
+  await holdFor(page, 450, 5);
+  check('touch:level_select', difference(paused, await snapshot(page, 'touch-level-select')) > 0.25);
+  const close = await touchPoint(page, 1130, 75);
+  await page.touchscreen.tap(close.x, close.y);
+  await holdFor(page, 350, 4);
+  check('touch:level_select_back', difference(paused, await snapshot(page), [0.1, 0.02, 0.9, 0.22]) < 0.005);
+  const quit = await touchPoint(page, 640, 612);
   await page.touchscreen.tap(quit.x, quit.y);
   await sleep(300);
   await menuReady(page, 'touch:return_to_menu');
@@ -566,11 +575,11 @@ async function touchSmoke() {
   const next = await touchPoint(page, 701, 640);
   await page.touchscreen.tap(next.x, next.y);
   await sleep(500);
-  const unlocked = await snapshot(page, 'touch-sunset-preview');
+  const unlocked = await snapshot(page, 'touch-school_yard-preview');
   await page.touchscreen.tap(skate.x, skate.y);
   await waitForPark(page);
-  const runway = await snapshot(page, 'touch-sunset');
-  check('touch:open_sunset_without_training', difference(unlocked, runway) > 0.3 && difference(spawn, runway) > 0.08);
+  const runway = await snapshot(page, 'touch-school_yard');
+  check('touch:open_school_yard_without_training', difference(unlocked, runway) > 0.3 && difference(spawn, runway) > 0.08);
   const ollie = await touchPoint(page, 832, 410);
   const shot = await observeOllie(page, 'touch', held => cdp.send('Input.dispatchTouchEvent',
     held ? { type: 'touchStart', touchPoints: [{ ...ollie, id: 0 }] } : { type: 'touchEnd', touchPoints: [] }), check, args.out);
@@ -582,7 +591,7 @@ try {
   args = argumentsFrom(process.argv.slice(2));
   levels = (await readdir(new URL('../../levels/', import.meta.url)))
     .filter(name => name.endsWith('.ssk') && !name.startsWith('_')).sort().map(name => name.slice(0, -4));
-  const order = ['first_line', 'endless_alley', 'sunset', 'school_yard', 'shopping_mall', 'skate_park', 'mexico', 'new_york', 'harbor_yard', 'lava_loop', 'moonlit_bowls', 'dawn_halfpipe'];
+  const order = ['first_line', 'endless_alley', 'school_yard', 'shopping_mall', 'skate_park', 'mexico', 'new_york'];
   if (levels.join() !== [...order].sort().join()) throw new Error('Unexpected shipped park catalog');
   levels = order;
   await mkdir(args.out, { recursive: true });

@@ -161,7 +161,7 @@ func _ride() -> void:
 	host._check(device + ":remember_park", menu._picker._index == 1)
 	await _choose(menu._picker._skate)
 	await host._scene_ready(GameSession.GAMEPLAY_SCENE)
-	host._check(device + ":sunset", GameSession.pending_level_path == GameSession.SUNSET_LEVEL)
+	host._check(device + ":school_yard", GameSession.pending_level_path == GameSession.YARD_LEVEL)
 
 
 func _extras() -> void:

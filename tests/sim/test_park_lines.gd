@@ -15,7 +15,7 @@ func _park(path: String) -> PlayerSim:
 
 
 func harbor_grind() -> bool:
-	var sim := _park(GameSession.HARBOR_LEVEL)
+	var sim := _park("res://tests/levels/legacy/harbor_yard.ssk")
 	if sim == null:
 		return false
 	var mounted := false
@@ -34,7 +34,7 @@ func harbor_grind() -> bool:
 
 
 func lava_jumps() -> bool:
-	var sim := _park(GameSession.LAVA_LEVEL)
+	var sim := _park("res://tests/levels/legacy/lava_loop.ssk")
 	if sim == null:
 		return false
 	var launches := {}
@@ -52,7 +52,7 @@ func lava_jumps() -> bool:
 
 
 func linked_spines() -> bool:
-	var sim := _park(GameSession.BOWLS_LEVEL)
+	var sim := _park("res://tests/levels/legacy/moonlit_bowls.ssk")
 	if sim == null:
 		return false
 	var landings := {}
@@ -78,7 +78,7 @@ func halfpipe_coast() -> bool:
 	# A short push in either direction should sustain alternating air-outs,
 	# including when the skater changes depth in the air.
 	for direction in [-1, 1]:
-		var sim := _park(GameSession.HALFPIPE_LEVEL)
+		var sim := _park("res://tests/levels/legacy/dawn_halfpipe.ssk")
 		if sim == null or sim.goals == null:
 			return false
 		var returns := 0

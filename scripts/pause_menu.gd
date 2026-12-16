@@ -13,6 +13,9 @@ const CONTROLS_SCENE := preload("res://scenes/controls_panel.tscn")
 @onready var _controls: Button = %ControlsButton
 @onready var _quit: Button = %QuitButton
 
+@onready var _select: Button = %LevelSelectButton
+var _picker: ParkPicker
+var _prior_selection := ""
 var _controls_panel: Control = null
 var _goals := Label.new()
 var _missions := Button.new()
@@ -44,6 +47,7 @@ func _ready() -> void:
 	_resume.pressed.connect(close_pause)
 	_controls.pressed.connect(_open_controls)
 	_quit.pressed.connect(_on_quit)
+	_select.pressed.connect(_open_picker)
 	hide()
 
 
@@ -81,6 +85,7 @@ func open_pause() -> void:
 func close_pause() -> void:
 	if not _open:
 		return
+	_close_picker()
 	_close_controls_panel()
 	_sheet.hide()
 	_open = false
@@ -92,7 +97,32 @@ func close_pause() -> void:
 	resumed.emit()
 
 
+func _open_picker() -> void:
+	_pause_box.hide()
+	_goals.hide()
+	_prior_selection = GameSession.selected_park
+	_picker = ParkPicker.new()
+	_root.add_child(_picker)
+	_picker.closed.connect(_close_picker)
+	_layout()
+
+
+func _close_picker() -> void:
+	if _picker == null:
+		return
+	_picker.hide()
+	_picker.queue_free()
+	_picker = null
+	GameSession.selected_park = _prior_selection
+	_show_pause_root()
+	_layout()
+	_select.grab_focus()
+
+
 func toggle_pause() -> void:
+	if _picker != null:
+		_close_picker()
+		return
 	if _sheet.visible:
 		_close_sheet()
 		return
@@ -145,6 +175,7 @@ func _close_controls_panel() -> void:
 
 
 func _on_quit() -> void:
+	_close_picker()
 	_close_controls_panel()
 	_sheet.hide()
 	_open = false
@@ -163,8 +194,14 @@ func _process(_delta: float) -> void:
 
 func _layout() -> void:
 	_safe = UiChrome.safe_area(get_viewport())
+	if _picker != null:
+		var fit := minf(_safe.size.x / 1280.0, _safe.size.y / 720.0)
+		_picker.scale = Vector2.ONE * fit
+		_picker.position = _safe.get_center() - _picker.size * fit / 2
+		_picker.queue_redraw()
+		return
 	var height := UiChrome.touch_size(get_viewport(), 48)
-	for button in [_resume, _controls, _missions, _quit]:
+	for button in [_resume, _controls, _missions, _select, _quit]:
 		UiChrome.apply_menu_button(button, 26, Vector2(500, height))
 	_goals.reset_size()
 	_pause_box.reset_size()

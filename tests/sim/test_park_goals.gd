@@ -11,7 +11,7 @@ func run() -> bool:
 
 func _park(file: String) -> PlayerSim:
 	var sim := PlayerSim.new()
-	sim.setup_from_text(FileAccess.get_file_as_string("res://levels/" + file + ".ssk"))
+	sim.setup_from_text(FileAccess.get_file_as_string("res://tests/levels/legacy/" + file + ".ssk"))
 	return sim
 
 

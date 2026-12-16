@@ -8,16 +8,11 @@ const PINK := Color("#ff388a")
 const WIDTH := 714
 const PARKS := {
 	GameSession.ALLEY_LEVEL: [ParkGoals.ALLEY, "Endless curb   /   Wallrides", preload("res://assets/street/endless_alley.jpg")],
-	GameSession.SUNSET_LEVEL: [ParkGoals.SUNSET, "Slappy curbs   /   Long wall", preload("res://assets/street/sunset.jpg")],
 	GameSession.YARD_LEVEL: [ParkGoals.YARD, "School banks   /   Grind lines", preload("res://assets/street/school_yard.jpg")],
 	GameSession.MALL_LEVEL: [ParkGoals.MALL, "Plaza curbs   /   Rails", preload("res://assets/street/shopping_mall.jpg")],
 	GameSession.PARK_LEVEL: [ParkGoals.PARK, "Spine transfers   /   Big airs", preload("res://assets/street/skate_park.jpg")],
 	GameSession.MEXICO_LEVEL: [ParkGoals.MEXICO, "Ramps   /   Combo lines", preload("res://assets/street/mexico.jpg")],
 	GameSession.NYC_LEVEL: [ParkGoals.NYC, "Street wall   /   Triple rails", preload("res://assets/street/new_york.jpg")],
-	GameSession.HARBOR_LEVEL: [ParkGoals.HARBOR, "Street rails   /   Wallrides", preload("res://assets/street/harbor_yard.jpg")],
-	GameSession.LAVA_LEVEL: [ParkGoals.LAVA, "Lava gaps   /   Ramp jumps", preload("res://assets/street/lava_loop.jpg")],
-	GameSession.BOWLS_LEVEL: [ParkGoals.BOWLS, "Twin spines   /   Transfers", preload("res://assets/street/moonlit_bowls.jpg")],
-	GameSession.HALFPIPE_LEVEL: [ParkGoals.HALFPIPE, "Wall to wall   /   Big airs", preload("res://assets/street/dawn_halfpipe.jpg")],
 }
 
 var _paths := GameSession.PARKS.duplicate()
@@ -138,13 +133,13 @@ func _show_grid() -> void:
 		for i in PARKS.size():
 			var tile := Button.new()
 			var path: String = _paths[i]
-			var point := Vector2(54 + (i % 4) * 296, 152 + floori(i / 4.0) * 180)
-			_button(_grid, tile, PARKS[path][0], Rect2(point, Vector2(282, 166)), _pick.bind(i), 23)
+			var point := Vector2(54 + (i % 3) * 396, 148 + floori(i / 3.0) * 275)
+			_button(_grid, tile, PARKS[path][0], Rect2(point, Vector2(378, 257)), _pick.bind(i), 26)
 			for state in ["normal", "focus", "hover", "pressed", "hover_pressed"]:
-				tile.get_theme_stylebox(state).content_margin_top = 123
+				tile.get_theme_stylebox(state).content_margin_top = 205
 			var photo := TextureRect.new()
 			photo.texture = _photo(path)
-			_image(tile, photo, Rect2(5, 5, 272, 113))
+			_image(tile, photo, Rect2(5, 5, 368, 200))
 	_grid.show()
 	(_grid.get_child(_index if _index < PARKS.size() else 0) as Button).grab_focus()
 	queue_redraw()
