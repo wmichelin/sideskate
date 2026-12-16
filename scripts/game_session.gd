@@ -103,9 +103,11 @@ func play_level(path: String) -> void:
 	elif path in PARKS:
 		selected_park = path
 	_try_web_fullscreen(true)
-	_loading.show()
-	# Present the cover before synchronous resource loading can block rendering.
-	await RenderingServer.frame_post_draw
+	# A headless scene has no rendered frames to wait for.
+	if DisplayServer.get_name() != "headless":
+		_loading.show()
+		# Present the cover before synchronous resource loading can block rendering.
+		await RenderingServer.frame_post_draw
 	_load_scene.call_deferred(path)
 
 
