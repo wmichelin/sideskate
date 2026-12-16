@@ -248,7 +248,7 @@ func _open_sheet() -> void:
 		if id & M.BASICS and not button.disabled:
 			button.add_theme_stylebox_override("normal", UiChrome.button_style(UiChrome.ink, UiChrome.accent))
 		button.add_theme_color_override("font_disabled_color", color)
-		button.add_theme_stylebox_override("disabled", UiChrome.button_style(Color("#211e1b"), Color("#433932")))
+		button.add_theme_stylebox_override("disabled", UiChrome.button_style(Color("#181335"), Color("#474275")))
 		button.pressed.connect(_pin.bind(id))
 		grid.add_child(button)
 	var paths := {M.STREET: GameSession.RAIL_LEVEL, M.AIR: GameSession.SPINE_LEVEL, M.RAILS: GameSession.RAILS_LEVEL}

@@ -537,6 +537,7 @@ func _style_story() -> void:
 			await _ticks(24)
 			await _capture("picker-street")
 		await _click_at(Vector2(707, 645))
+		await _frames(2)
 	await _click_at(Vector2(904, 80))
 	_check("styles:grid", menu._picker._grid.visible and menu._picker._grid.get_child_count() == GameSession.PARKS.size())
 	await _click_at(Vector2(788, 405))

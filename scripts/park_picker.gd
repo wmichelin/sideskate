@@ -7,17 +7,17 @@ const DISPLAY := preload("res://assets/street/Anton-Regular.ttf")
 const PINK := Color("#ff388a")
 const WIDTH := 714
 const PARKS := {
-	GameSession.ALLEY_LEVEL: [ParkGoals.ALLEY, "Endless curb   /   Wallrides"],
-	GameSession.SUNSET_LEVEL: [ParkGoals.SUNSET, "Slappy curbs   /   Long wall"],
-	GameSession.YARD_LEVEL: [ParkGoals.YARD, "School banks   /   Grind lines"],
-	GameSession.MALL_LEVEL: [ParkGoals.MALL, "Plaza curbs   /   Rails"],
-	GameSession.PARK_LEVEL: [ParkGoals.PARK, "Spine transfers   /   Big airs"],
-	GameSession.MEXICO_LEVEL: [ParkGoals.MEXICO, "Ramps   /   Combo lines"],
-	GameSession.NYC_LEVEL: [ParkGoals.NYC, "Street wall   /   Triple rails"],
-	GameSession.HARBOR_LEVEL: [ParkGoals.HARBOR, "Street rails   /   Wallrides"],
-	GameSession.LAVA_LEVEL: [ParkGoals.LAVA, "Lava gaps   /   Ramp jumps"],
-	GameSession.BOWLS_LEVEL: [ParkGoals.BOWLS, "Twin spines   /   Transfers"],
-	GameSession.HALFPIPE_LEVEL: [ParkGoals.HALFPIPE, "Wall to wall   /   Big airs"],
+	GameSession.ALLEY_LEVEL: [ParkGoals.ALLEY, "Endless curb   /   Wallrides", preload("res://assets/street/endless_alley.jpg")],
+	GameSession.SUNSET_LEVEL: [ParkGoals.SUNSET, "Slappy curbs   /   Long wall", preload("res://assets/street/sunset.jpg")],
+	GameSession.YARD_LEVEL: [ParkGoals.YARD, "School banks   /   Grind lines", preload("res://assets/street/school_yard.jpg")],
+	GameSession.MALL_LEVEL: [ParkGoals.MALL, "Plaza curbs   /   Rails", preload("res://assets/street/shopping_mall.jpg")],
+	GameSession.PARK_LEVEL: [ParkGoals.PARK, "Spine transfers   /   Big airs", preload("res://assets/street/skate_park.jpg")],
+	GameSession.MEXICO_LEVEL: [ParkGoals.MEXICO, "Ramps   /   Combo lines", preload("res://assets/street/mexico.jpg")],
+	GameSession.NYC_LEVEL: [ParkGoals.NYC, "Street wall   /   Triple rails", preload("res://assets/street/new_york.jpg")],
+	GameSession.HARBOR_LEVEL: [ParkGoals.HARBOR, "Street rails   /   Wallrides", preload("res://assets/street/harbor_yard.jpg")],
+	GameSession.LAVA_LEVEL: [ParkGoals.LAVA, "Lava gaps   /   Ramp jumps", preload("res://assets/street/lava_loop.jpg")],
+	GameSession.BOWLS_LEVEL: [ParkGoals.BOWLS, "Twin spines   /   Transfers", preload("res://assets/street/moonlit_bowls.jpg")],
+	GameSession.HALFPIPE_LEVEL: [ParkGoals.HALFPIPE, "Wall to wall   /   Big airs", preload("res://assets/street/dawn_halfpipe.jpg")],
 }
 
 var _paths := GameSession.PARKS.duplicate()
@@ -128,7 +128,7 @@ func _label(label: Label, at: Vector2, font_size: int, color := Color.WHITE, fon
 func _photo(path: String) -> Texture2D:
 	if path not in PARKS:
 		return null
-	return load("res://assets/street/" + path.get_file().get_basename() + ".jpg")
+	return PARKS[path][2]
 
 
 func _show_grid() -> void:
@@ -140,11 +140,11 @@ func _show_grid() -> void:
 			var path: String = _paths[i]
 			var point := Vector2(54 + (i % 4) * 296, 152 + floori(i / 4.0) * 180)
 			_button(_grid, tile, PARKS[path][0], Rect2(point, Vector2(282, 166)), _pick.bind(i), 23)
-			tile.add_theme_constant_override("outline_size", 0)
 			for state in ["normal", "focus", "hover", "pressed", "hover_pressed"]:
 				tile.get_theme_stylebox(state).content_margin_top = 123
-			_image(tile, TextureRect.new(), Rect2(5, 5, 272, 113))
-			(tile.get_child(0) as TextureRect).texture = _photo(path)
+			var photo := TextureRect.new()
+			photo.texture = _photo(path)
+			_image(tile, photo, Rect2(5, 5, 272, 113))
 	_grid.show()
 	(_grid.get_child(_index if _index < PARKS.size() else 0) as Button).grab_focus()
 	queue_redraw()
@@ -153,7 +153,12 @@ func _show_grid() -> void:
 func _pick(index: int) -> void:
 	_grid.hide()
 	_page.show()
-	_turn(index - _index)
+	# A grid jump can skip several parks. Reveal only the selected thumbnail.
+	_index = index
+	_strip.position.x = 0
+	_turn(0)
+	_page.modulate.a = 0.4
+	_slide.parallel().tween_property(_page, "modulate:a", 1.0, 0.18)
 
 
 func _return() -> void:
@@ -166,11 +171,12 @@ func _return() -> void:
 func _turn(step: int) -> void:
 	if _slide:
 		_slide.kill()
+	_page.modulate.a = 1.0
 	_index = posmod(_index + step, _paths.size())
 	_refresh()
 	if step:
 		_strip.position.x = signi(step) * WIDTH + clampf(_strip.position.x, -WIDTH, WIDTH)
-		if absi(step) > 1 or absf(_strip.position.x) > WIDTH:
+		if absf(_strip.position.x) > WIDTH:
 			_strip.position.x = signi(step) * WIDTH
 	_slide = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	_slide.tween_property(_strip, "position:x", 0.0, 0.29)
@@ -224,6 +230,7 @@ func _input(event: InputEvent) -> void:
 					return
 			if _slide:
 				_slide.kill()
+			_page.modulate.a = 1.0
 			_finger = id
 			_start = point
 		elif _finger == id:

@@ -131,8 +131,8 @@ func _draw_preview() -> void:
 	var c := _preview.size / 2
 	var t := smoothstep(0.08, 0.65, _phase)
 	var tip := c + _direction * 30.0 * t
-	_preview.draw_circle(c, 36, Color("#39312b"), true, -1, true)
-	_preview.draw_circle(c, 36, Color("#9d8a74"), false, 2, true)
+	_preview.draw_circle(c, 36, Color("#302961"), true, -1, true)
+	_preview.draw_circle(c, 36, Color("#9283d2"), false, 2, true)
 	if _direction != Vector2.ZERO:
 		var end := c + _direction * 30
 		_preview.draw_line(c, end, UiChrome.highlight, 4, true)
