@@ -2,11 +2,10 @@ The browser smoke checks the exported release through ordinary browser keyboard
 and touch events. It saves screenshots, within-run pixel comparisons, console and
 network logs, and a completion report. Exact simulation assertions and replay
 checks run in the native gameplay driver. The Web ollie check starts at rest on
-Sunset Run, observes the painted board relative to the far edge of the plaza,
+Sunset Run, observes the skater’s legs relative to the far edge of the plaza,
 checks stability with no input, then demands a visible rise and landing after a real
-keyboard or touch release. A landscape phone also taps the first Tutorial choice,
-releases Ollie early, taps Retry to restore the first lesson, and holds Ollie
-to fill the visible charge meter on the fresh attempt. The phone check uses an 844×390 CSS viewport at
+keyboard or touch release. A landscape phone swipes through Play, opens Training, pins the Ollie mission
+and holds Ollie to fill the visible charge meter. The phone check uses an 844×390 CSS viewport at
 3× pixel density and maps touches inside the letterboxed playfield.
 
 Install the pinned dependencies and matching Chromium once:

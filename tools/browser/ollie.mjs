@@ -8,13 +8,13 @@ import { join } from 'node:path';
 function stanceToFence(image) {
   const { width, height, data } = image;
   let left = width, right = -1, bottom = -1, denim = 0;
-  for (let y = Math.floor(height * 0.45); y < height * 0.87; y++) {
-    for (let x = Math.floor(width * 0.39); x < width * 0.91; x++) {
+  for (let y = Math.floor(height * 0.45); y < height * 0.625; y++) {
+    for (let x = Math.floor(width * 0.44); x < width * 0.56; x++) {
       const i = 4 * (y * width + x);
       const r = data[i], g = data[i + 1], b = data[i + 2];
       // The blue paving is much lighter than the denim. Restrict detection
       // to the centered rider so the indigo fence posts cannot extend the stance.
-      if (x < width * 0.44 || x > width * 0.56 || r > 69 || b <= r + 10 || b <= g + 4 || b <= 32) continue;
+      if (r > 69 || b <= r * 1.5 || b <= g + 4 || b <= 32) continue;
       denim++;
       left = Math.min(left, x);
       right = Math.max(right, x);
@@ -70,7 +70,8 @@ export async function observeOllie(page, label, setHeld, check, out) {
   };
   try {
     await session.send('Page.startScreencast', { format: 'png', maxWidth: 400, maxHeight: 240 });
-    await page.waitForTimeout(1000);
+    const settleBy = Date.now() + 6000;
+    while (gaps.length < 4 && Date.now() < settleBy) await page.waitForTimeout(50);
     check(label + ':omitted_ollie_stays_grounded',
       gaps.length > 1 && baseline > 0.95 && gaps.every(gap => Math.abs(gap) < 0.30), { resting_distance: baseline, lift_in_stance_widths: gaps.slice() });
     gaps = [];

@@ -108,7 +108,7 @@ const accent = (r, g, b) => g > 180 && b > 145 && r < g * 0.72;
 const MENU_WORDMARK_FRACTION = 0.14;
 
 function menuTitle(image) {
-  return pixelsIn(image, [0.06, 0.10, 0.48, 0.20], (r, g, b) => r > 180 && g > 180 && b > 170);
+  return pixelsIn(image, [0.06, 0.10, 0.48, 0.20], (r, g, b) => r > 215 && g > 180 && b > 160 && r >= b);
 }
 
 // Godot keeps the 16:9 playfield inside the browser canvas. Wider landscape
@@ -278,16 +278,44 @@ async function finishSchool(page) {
   await page.keyboard.down('s');
   await holdFor(page, 330, 4);
   await page.keyboard.up('s');
-  for (const flip of [false, true]) {
-    await page.keyboard.down('Space');
-    await holdFor(page, 380, 4);
-    if (flip) {
-      await page.keyboard.down('1');
-      await holdFor(page, 80, 2);
-      await page.keyboard.up('1');
+  // Capture through landing. Waiting a fixed number of frames can miss
+  // both checkmarks when SwiftShader runs well below the physics rate.
+  const session = await page.context().newCDPSession(page);
+  let notice = 0, caption = 0, toast;
+  session.on('Page.screencastFrame', ({ data, sessionId }) => {
+    session.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+    if (toast) return;
+    const buffer = Buffer.from(data, 'base64');
+    const frame = PNG.sync.read(buffer);
+    notice = pixelsIn(frame, [0.665, 0.20, 0.70, 0.28], accent);
+    caption = pixelsIn(frame, [0.83, 0.20, 0.89, 0.28], (r, g, b) => Math.min(r, g, b) > 200);
+    if (notice > 0.015 && caption > 0.015) toast = { buffer, width: frame.width, height: frame.height };
+  });
+  try {
+    for (const flip of [false, true]) {
+      await page.keyboard.down('Space');
+      await holdFor(page, 380, 4);
+      if (flip) {
+        await session.send('Page.startScreencast', { format: 'png', maxWidth: 960, maxHeight: 540 });
+        await page.keyboard.down('1');
+        await holdFor(page, 80, 2);
+        await page.keyboard.up('1');
+      }
+      await page.keyboard.up('Space');
+      if (!flip) await holdFor(page, 1200, 11);
     }
-    await page.keyboard.up('Space');
-    await holdFor(page, 1200, 11);
+    const until = Date.now() + 8000;
+    while (!toast && Date.now() < until) await sleep(60);
+  } finally {
+    await session.send('Page.stopScreencast');
+    await session.detach();
+  }
+  check('desktop:basics_celebration', !!toast, { notice, caption });
+  if (toast) {
+    const name = 'desktop-basics';
+    const path = join(args.out, name + '.png');
+    await writeFile(path, toast.buffer);
+    report.screenshots.push({ name, path, width: toast.width, height: toast.height });
   }
 }
 
@@ -329,17 +357,6 @@ async function desktopSmoke() {
     check(level + ':keyboard_movement_changes_world', movedDifference > 0.005, { changed_fraction: movedDifference });
     if (level === 'first_line') {
       await finishSchool(page);
-      // The basics celebration follows the flip checkmark in the upper-right toast queue.
-      let notice = 0;
-      let caption = 0;
-      for (let attempt = 0; attempt < 5; attempt++) {
-        const unlocked = await snapshot(page, 'desktop-unlocked-' + attempt);
-        notice = pixelsIn(unlocked, [0.665, 0.20, 0.70, 0.28], accent);
-        caption = pixelsIn(unlocked, [0.83, 0.20, 0.89, 0.28], (r, g, b) => Math.min(r,g,b) > 200);
-        if (notice > 0.015 && caption > 0.015) break;
-        await sleep(280);
-      }
-      check('desktop:basics_celebration', notice > 0.015 && caption > 0.015, { notice, caption });
       await quitLevel(page, level);
     }
     else await pauseCycle(page, level);
@@ -560,7 +577,7 @@ try {
   await mkdir(args.out, { recursive: true });
   await writeFile(join(args.out, 'report.json'), JSON.stringify(report, null, 2));
   report.url = args.url;
-  browser = await chromium.launch({ headless: true, timeout: Math.min(args.timeout, 30000), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-vulkan'] });
+  browser = await chromium.launch({ headless: true, timeout: Math.min(args.timeout, 30000), args: ['--window-size=1280,720', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-vulkan'] });
   report.browser = browser.version();
   let timer;
   try {

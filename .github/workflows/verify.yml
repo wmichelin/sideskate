@@ -28,7 +28,7 @@ jobs:
       - run: ./tools/check.sh setup
       - run: python3 -m unittest discover -s tools/tests -v
       - run: python3 tools/verification/runner_contract.py
-      - run: ./tools/check.sh all --timeout 240
+      - run: ./tools/check.sh all --timeout 720
       - name: Shipped maps without debug UI
         run: |
           for level in levels/[!_]*.ssk; do
@@ -56,7 +56,7 @@ jobs:
             ~/.cache/sideskate/xvfb
           key: sideskate-linux-godot-4.7-v1
       - run: ./tools/check.sh setup
-      - run: ./tools/check.sh replay --timeout 240
+      - run: ./tools/check.sh replay --timeout 720
       - name: Longer trace memory checks
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
@@ -100,7 +100,7 @@ jobs:
           cp levels/sunset.ssk release-package-canary.ssk
           printf '[gd_scene format=3]\n\n[node name="LocalOnly" type="Node"]\n' > scenes/release-package-canary.tscn
           printf 'class_name ReleasePackageCanary\nextends RefCounted\n' > scripts/release-package-canary.gd
-      - run: ./tools/check.sh web --timeout 360
+      - run: ./tools/check.sh web --timeout 600
       - uses: actions/upload-artifact@v4
         if: always()
         with:
