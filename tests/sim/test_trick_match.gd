@@ -1,0 +1,176 @@
+extends RefCounted
+
+
+func cases() -> Array:
+	return ["level_pools", "immediate_clock", "clean_landings", "same_jump", "grind_changes",
+			"manual_chain", "wallride_and_spine", "match_replay"]
+
+
+func run() -> bool:
+	for method in cases():
+		if not call(method):
+			return false
+	return true
+
+
+func _park(path := GameSession.ALLEY_LEVEL) -> PlayerSim:
+	var sim := PlayerSim.new()
+	sim.setup_from_text(FileAccess.get_file_as_string(path))
+	sim.trick_match = TrickMatch.new(sim.model, 17)
+	return sim
+
+
+func level_pools() -> bool:
+	for path in GameSession.PARKS:
+		var sim := _park(path)
+		var game := sim.trick_match
+		var pool := game.obstacles
+		if ("Spine" in pool) != (path in [GameSession.PARK_LEVEL, GameSession.MEXICO_LEVEL]) \
+				or ("Air-out" in pool) != (path != GameSession.ALLEY_LEVEL) \
+				or ("Rail grind" in pool) != (path != GameSession.ALLEY_LEVEL) \
+				or ("Slappy" in pool) != (path != GameSession.NYC_LEVEL) \
+				or "Wallride" not in pool or "Boardslide" not in pool:
+			print(path, pool)
+			return false
+		var other := TrickMatch.new(sim.model, game.run_seed)
+		for i in 150:
+			sim.state.facing = "l"
+			sim.state.position.x += 55
+			if game.prompt(i) != other.prompt(i) or game.prompt(i) == game.prompt(i + 1):
+				return false
+	var flat := ParkModel.new()
+	return TrickMatch.new(flat, 2).obstacles.is_empty()
+
+
+func immediate_clock() -> bool:
+	var sim := _park()
+	var game := sim.trick_match
+	sim.tick()
+	if game.ticks_left != 3599:
+		return false
+	sim.begin_fall()
+	for i in 3599:
+		sim.tick()
+	var last := sim.gameplay_hash()
+	sim.tick()
+	return game.ticks_left == 0 and sim.gameplay_hash() == last and game.cleared == 0
+
+
+func _pop(sim: PlayerSim, kind: int, hold := false) -> void:
+	for i in 16:
+		sim.set_input(Vector2.ZERO, false, false, true)
+		sim.tick()
+	sim.set_input(Vector2.ZERO, false, false, false, true, false, false, false, false, 0, kind)
+	sim.tick()
+	for i in 65:
+		sim.set_input(Vector2.ZERO, false, false, hold)
+		sim.tick()
+		if sim.state.is_grounded():
+			return
+
+
+func clean_landings() -> bool:
+	var sim := _park()
+	var game := sim.trick_match
+	_pop(sim, TrickRun.Kind.HEELFLIP)
+	if game.cleared != 0 or game.prompt() != "Kickflip":
+		return false
+	_pop(sim, TrickRun.Kind.KICKFLIP, true)
+	if game.cleared != 0 or game.pending != 1 or game.prompt() != "Heelflip":
+		return false
+	_pop(sim, TrickRun.Kind.HEELFLIP)
+	return game.cleared == 2 and game.pending == 0 and game.prompt() == "Pop shuv-it"
+
+
+func same_jump() -> bool:
+	var sim := _park()
+	var game := sim.trick_match
+	game._sequence[0] = "Kickflip + Indy + 180°"
+	var run := sim.tricks
+	run.stance = TrickRun.Stance.MANUAL
+	run.parts = ["Kickflip", "Manual"]
+	game.observe(sim.model, sim.state, run, -1)
+	run.parts.append_array(["Indy", "180°"])
+	run.stance = TrickRun.Stance.RIDE
+	game.observe(sim.model, sim.state, run, -1)
+	if game.cleared:
+		return false
+	run.parts = ["Kickflip", "Indy", "180°"]
+	game.ticks_left = 1
+	game.observe(sim.model, sim.state, run, -1)
+	return game.cleared == 1 and game.ticks_left == 0
+
+
+func grind_changes() -> bool:
+	var sim := _park()
+	var game := sim.trick_match
+	game._sequence[0] = "Kickflip → 50-50 → Nosegrind → Heelflip + Indy"
+	sim.state.mode = SimState.Mode.GRINDING
+	sim.state.grind_rail_id = sim.model.all_rail_ids()[0]
+	sim.tricks.parts = ["Kickflip"]
+	game.observe(sim.model, sim.state, sim.tricks, -1)
+	if game.step != 2:
+		return false
+	sim.state.grind_kind = SimState.Grind.NOSEGRIND
+	sim.tricks.parts.append("Nosegrind")
+	game.observe(sim.model, sim.state, sim.tricks, SimState.Grind.FIFTY_FIFTY)
+	if game.step != 3 or game.cleared:
+		return false
+	sim.state.mode = SimState.Mode.GROUNDED
+	sim.tricks.parts.append_array(["Heelflip", "Indy", "180°"])
+	game.observe(sim.model, sim.state, sim.tricks, SimState.Grind.NOSEGRIND)
+	return game.cleared == 1
+
+
+func manual_chain() -> bool:
+	var sim := _park()
+	var game := sim.trick_match
+	game._sequence[0] = "Kickflip → Manual → Heelflip"
+	_pop(sim, TrickRun.Kind.KICKFLIP, true)
+	if game.step != 2:
+		return false
+	sim.begin_fall()
+	if game.step or game.pending or game.cleared:
+		return false
+	for i in 130:
+		sim.tick()
+	_pop(sim, TrickRun.Kind.KICKFLIP, true)
+	_pop(sim, TrickRun.Kind.HEELFLIP)
+	return game.cleared == 1
+
+
+func wallride_and_spine() -> bool:
+	var sim := _park(GameSession.PARK_LEVEL)
+	var game := sim.trick_match
+	game._sequence[0] = "Wallride → Kickflip"
+	sim.state.mode = SimState.Mode.WALLRIDE
+	sim.tricks.parts = ["Wallride"]
+	game.observe(sim.model, sim.state, sim.tricks, -1)
+	sim.state.mode = SimState.Mode.GROUNDED
+	sim.tricks.parts.append("Kickflip")
+	game.observe(sim.model, sim.state, sim.tricks, -1)
+	game._sequence[1] = "Spine + Indy"
+	sim.state.mode = SimState.Mode.AIRBORNE
+	sim.tricks.parts = ["Spine"]
+	game.observe(sim.model, sim.state, sim.tricks, -1)
+	sim.state.mode = SimState.Mode.GROUNDED
+	sim.tricks.parts.append("Indy")
+	game.observe(sim.model, sim.state, sim.tricks, -1)
+	return game.cleared == 2
+
+
+func match_replay() -> bool:
+	var sim := _park()
+	_pop(sim, TrickRun.Kind.KICKFLIP, true)
+	if not sim.start_recording():
+		return false
+	_pop(sim, TrickRun.Kind.HEELFLIP)
+	var data := sim.stop_recording()
+	var copy := PlayerSim.new()
+	copy.setup_from_model(sim.model)
+	var result := SimTrace.replay(data, copy)
+	if not result.ok or sim.gameplay_hash() != copy.gameplay_hash():
+		return false
+	var broken := sim.gameplay_snapshot()
+	broken.trick_match.step = 12
+	return not copy.restore_snapshot(broken) and sim.gameplay_hash() == copy.gameplay_hash()

@@ -50,6 +50,7 @@ var grind_held: bool = false
 var rail_tap_ticks := 0
 var tricks := TrickRun.new()
 var goals: ParkGoals
+var trick_match: TrickMatch
 var flip_just := false
 var flip_direction := 0.0
 var swipe_kind := TrickRun.NONE
@@ -132,6 +133,7 @@ func _finish_setup() -> bool:
 		air.rail_crashed.connect(rail_line.note_rail_crash)
 	tricks = TrickRun.new()
 	manual_stopped = false
+	trick_match = null
 	goals = ParkGoals.new(model) if model.name in ParkGoals.TASKS else null
 	flip_just = false
 	flip_direction = 0.0
@@ -200,6 +202,8 @@ func _begin_fall() -> void:
 	if state == null or not state.alive or state.falling:
 		return
 	tricks.cancel()
+	if trick_match != null:
+		trick_match.cancel_line()
 	state.clear_hang()
 	if state.is_wallriding():
 		WallrideSolver.leave(state)
@@ -281,10 +285,12 @@ func fall_anim_frac() -> float:
 
 func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	wrap_shift_x = 0.0
-	if state == null:
+	if state == null or (trick_match != null and trick_match.ticks_left == 0):
 		return
 	var event := trace.capture_event(self, "tick", delta) if trace != null else {}
 	if not state.alive:
+		if trick_match != null:
+			trick_match.observe(model, state, tricks, -1)
 		if trace != null:
 			trace.record(self, event)
 		return
@@ -455,6 +461,8 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		school.observe(model, state, tricks, previous_position, wish,
 				pop_from_support and model.patches.has(previous_surface_id),
 				not started_supported and state.is_grounded(), switched)
+	if trick_match != null:
+		trick_match.observe(model, state, tricks, previous_grind)
 	if goals != null:
 		goals.observe(model, state, tricks, previous_x, started_supported and state.is_airborne(), held_landing)
 	turn_just = 0
@@ -1047,6 +1055,8 @@ func _restore_to_checkpoint() -> void:
 	if model == null or query == null or ground == null:
 		return
 	tricks.cancel()
+	if trick_match != null:
+		trick_match.cancel_line()
 	_sync_checkpoint_mirror()
 	var sid := checkpoint_surface_id
 	var pos := checkpoint_position
@@ -1230,6 +1240,8 @@ func gameplay_snapshot() -> Dictionary:
 		snapshot["rail_line"] = rail_line.snapshot()
 	if goals != null:
 		snapshot["goals"] = SimSnapshot.fields(goals, ParkGoals.FIELDS)
+	if trick_match != null:
+		snapshot["trick_match"] = SimSnapshot.fields(trick_match, TrickMatch.FIELDS)
 	return snapshot
 
 
@@ -1341,6 +1353,11 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		checked.get_or_add("goals", SimSnapshot.fields(restored_goals, ParkGoals.FIELDS))
 		if not checked.goals is Dictionary or not restored_goals.restore(checked.goals):
 			return false
+	var restored_match: TrickMatch
+	expected.erase("trick_match")
+	if checked.has("trick_match"):
+		restored_match = TrickMatch.new(model, 0)
+		expected["trick_match"] = SimSnapshot.fields(restored_match, TrickMatch.FIELDS)
 	if not SimSnapshot.same_shape(checked, expected):
 		return false
 	# The only nonfinite gameplay value is the documented "no air peak" sentinel.
@@ -1357,12 +1374,15 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	var restored_tricks := TrickRun.new()
 	if not restored_tricks.restore(checked.tricks):
 		return false
+	if restored_match != null and not restored_match.restore(checked.trick_match, restored_tricks.parts.size()):
+		return false
 	if rail_line != null and not rail_line.restore(checked.rail_line):
 		return false
 	wrap_shift_x = 0.0
 	if school != null:
 		SimSnapshot.restore_fields(school, checked.school, SchoolMissions.FIELDS)
 	tricks = restored_tricks
+	trick_match = restored_match
 	goals = restored_goals
 	state = SimState.from_dict(snapshot.state)
 	restore_input(snapshot.input)
