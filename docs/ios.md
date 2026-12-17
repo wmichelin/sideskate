@@ -60,28 +60,67 @@ produces an unsigned archive that cannot be installed or uploaded.
 python3 tools/ios.py archive
 ```
 
-For distribution, sign in to **Xcode → Settings → Apple Accounts** with an
-active [Apple Developer Program](https://developer.apple.com/programs/enroll/)
-team. Register the explicit bundle ID under that team, then create the matching
-iOS app in [App Store Connect](https://appstoreconnect.apple.com/apps).
-Use the registered identifier for every build of the same app.
+### Release from the command line
 
-The following command creates a fresh signed device archive and **uploads it to
-Apple**. Set `TEAM_ID` to the team's ten-character ID. Choose an unused,
-increasing build number and pass `--bundle-id` if you changed the identifier.
-Xcode automatic signing can create signing assets on the selected team.
+Use `tools/testflight.py` for this game's two-group release. It uses a local
+Apple Distribution identity and the **slashFM TestFlight CLI** App Store
+provisioning profile. The login Keychain must be unlocked and allow codesign
+to use that identity. Xcode command-line tools and Python's `cryptography`
+package are required. Safari and Xcode Organizer can stay closed.
+
+The App Store Connect team key needs the App Manager role. Keep the key
+outside the repository at `~/.appstoreconnect/private_keys/AuthKey_<keyID>.p8`
+and the corresponding `keyID` and `issuerID` in
+`~/.appstoreconnect/slashfm-testflight.json`. Keep both files owner-only.
+The key has team-wide permissions. The script targets only the registered
+iOS app, the two named groups and TestFlight Beta App Review.
+
+Follow AGENTS.md for validation and Git publication. From the repository
+root, set `sha` to the reviewed full commit on main, `build` to the next
+unused positive integer and `notes` to the English What to Test text.
+Check existing builds and processing uploads before choosing a number.
+The status command is read-only. Deploy signs and uploads to Apple.
 
 ```sh
-python3 tools/ios.py testflight --team "$TEAM_ID" --build 1
+build=$(python3 tools/testflight.py next)
+python3 tools/testflight.py deploy "$build" --sha "$sha" --notes "$notes"
 ```
 
-Each run keeps its archive and logs under `build/ios/archives/`. If the upload
-times out, check [build status](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/)
-before retrying. After processing, complete any required export compliance
-questions and add the build to the intended [TestFlight group](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/).
-The script does not invite testers or submit an App Store release.
+Deploy verifies HEAD and origin/main, builds a clean Git archive and keeps
+its logs in `build/ios/archives/testflight-<build>-<short-sha>/`. It checks
+the signed IPA against the archive, checks for an existing upload again,
+then verifies remote main immediately before uploading. If main moved,
+rebuild from the newly reviewed revision. Never reuse an ambiguous delivery.
 
-### When the command line cannot see the signing account
+For an accepted upload, resume with the same build number and notes. This
+command does not upload. It checks processing, sets the notes, adds missing
+groups, submits for beta review when necessary and verifies Apple's response.
+
+```sh
+python3 tools/testflight.py distribute "$build" --notes "$notes"
+python3 tools/testflight.py status "$build"
+```
+
+If a different build is awaiting review, leave it in place and resume later.
+Report pending review separately from active external testing. The command
+does not change the roster or submit a public App Store release. Renew the
+signing certificate and matching provisioning profile before they expire.
+
+To test Keychain access after setup or renewal, sign a temporary copy of
+an existing archive. This discards the test IPA and never uploads it.
+If macOS requests approval, verify the prompt names codesign and the intended
+Apple Distribution key before allowing access.
+
+```sh
+python3 tools/testflight.py check-signing "$release_directory"
+```
+
+### Legacy account-based signing and recovery
+
+The older Xcode account flow is a fallback for signing failures. Use the
+verified clean release archive and check Apple's upload history first.
+
+#### When the command line cannot see the signing account
 
 Xcode Organizer can still use an active Apple account when `xcodebuild` reports
 `Failed to Use Accounts` or Xcode preferences show an empty account list. We
@@ -129,7 +168,7 @@ The recovery command verifies the distribution signature, signing team, bundle
 ID, version, build, executable UUID, game pack and symbols. Keep the delivery
 UUID. Verify processing, What to Test, and access for SideSkate Internal and
 SideSkate Beta separately. An API key can upload and assign internal testers
-while receiving HTTP 403 for external assignment. Use the authorized App Store
-Connect web session to add the existing external group and submit Beta App
-Review. A web sign-in prompt at this stage concerns the browser only. Keep the
-existing tester roster and public link unchanged.
+while receiving HTTP 403 for external assignment. Use the App Manager key with
+`tools/testflight.py distribute` after recovery. If that key is unavailable,
+use the authorized Safari session to add the existing external group and
+submit Beta App Review. Keep the existing tester roster and public link unchanged.
