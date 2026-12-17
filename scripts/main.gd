@@ -7,6 +7,10 @@ extends Node
 
 func _ready() -> void:
 	_setup_environment()
+	if GameSession.timed_run:
+		var hud := TrickMatchHud.new()
+		hud.name = "TrickMatchHud"
+		add_child(hud)
 	if _pause_menu != null:
 		_pause_menu.quit_to_menu.connect(_on_quit_to_menu)
 

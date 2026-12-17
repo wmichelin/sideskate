@@ -3,7 +3,7 @@ extends RefCounted
 
 func cases() -> Array:
 	return ["level_pools", "immediate_clock", "clean_landings", "same_jump", "grind_changes",
-			"manual_chain", "wallride_and_spine", "match_replay"]
+			"manual_chain", "wallride_and_spine", "match_replay", "hints", "records"]
 
 
 func run() -> bool:
@@ -174,3 +174,36 @@ func match_replay() -> bool:
 	var broken := sim.gameplay_snapshot()
 	broken.trick_match.step = 12
 	return not copy.restore_snapshot(broken) and sim.gameplay_hash() == copy.gameplay_hash()
+
+
+func hints() -> bool:
+	var sim := _park()
+	for mirror in [true, false]:
+		for left in [true, false]:
+			var arrow := "↑" if left == mirror else "↓"
+			if TrickHints.current(sim, mirror, left, true, false) != "Right stick " + arrow \
+					or TrickHints.current(sim, mirror, left, false, true) != "Swipe " + arrow:
+				return false
+	var game := sim.trick_match
+	for prompt in game.singles + game.obstacles + game.pairs + game.lines:
+		game._sequence[0] = prompt
+		for index in prompt.split(TrickMatch.LINK).size():
+			game.step = index
+			for device in 3:
+				var cue := TrickHints.current(sim, false, false, device == 1, device == 2)
+				if cue == "Land clean to bank" or cue.is_empty():
+					return false
+	game._sequence[0] = "Kickflip → Manual → Heelflip"
+	game.step = 0
+	sim.state.mode = SimState.Mode.AIRBORNE
+	sim.tricks.active = TrickRun.Kind.KICKFLIP
+	return TrickHints.current(sim, false, false, false, false) == "Hold Space through landing"
+
+
+func records() -> bool:
+	var path := "user://match_%d.cfg" % OS.get_process_id()
+	var progress := ParkProgress.new(path)
+	var ok := progress.finish_match("A", 5) and not progress.finish_match("A", 4)
+	progress = ParkProgress.new(path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	return ok and progress.match_best("A") == 5 and progress.match_best("B") == 0 and progress.record("A").score == 0

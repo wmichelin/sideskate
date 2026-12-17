@@ -10,6 +10,18 @@ Open the project in Godot **4.7** and play. Choose **Play** to browse the parks.
 For a fresh checkout, the unattended setup below installs the pinned engine and
 imports are handled by the check commands.
 
+## Trick Match
+
+Choose **Play**, pick a park and start **Trick Match**. The clock starts as soon as the park loads. Match as many challenges as you can in 60 seconds. Free Skate is the untimed choice on the same screen. Training stays separate.
+
+Start with Kickflip, Heelflip, Pop shuv-it and Impossible. After that, the game mixes in spins, grabs, balance tricks and lines drawn from the park's obstacles. The current hint follows your controls and stance. The next two challenges stay in view. You can turn around or skate to another obstacle without changing the list.
+
+- **+** means do the moves in one jump. **→** connects steps in one continuous combo. Extra moves are fine.
+- For **Kickflip → Manual → Heelflip**, land the Kickflip with Ollie held, then flip out of the manual and land clean.
+- For **50-50 → Nosegrind**, change the hold on the rail. Jump or ride off and land clean.
+- One combo can finish several challenges. Land before time runs out to bank them. Falling loses pending matches. A missed challenge stays up for another attempt.
+- Pause stops the clock. Results show matches, score and best combo. Each park saves its own best match count on this device.
+
 ## My skater
 
 Choose a hairstyle and a hat independently. Regular puts your left foot forward and Goofy puts your right foot forward. Tap the rider at home to edit. Drag to spin and pinch or scroll to zoom on either screen. **Save look** keeps your choices on this device.
@@ -108,6 +120,7 @@ For focused iteration:
 ./tools/check.sh tests --test test_sim_replay.gd
 ./tools/check.sh tests --test test_sim_replay.gd --sim-soak --no-debug-tools
 ./tools/check.sh gameplay --scenario all
+./tools/check.sh gameplay --scenario trick-match  # full minute, replay, retry and Free Skate
 ./tools/check.sh gameplay --scenario tutorial  # menu, missions and park access with all three input devices
 ./tools/check.sh replay       # compare 30/60/120 FPS and replay every recording
 ./tools/check.sh gameplay --level res://levels/school_yard.ssk --scenario spawn

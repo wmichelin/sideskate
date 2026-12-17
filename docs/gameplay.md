@@ -17,6 +17,16 @@ distance, pitch, yaw and field of view control the view. World dimensions remain
 The 3D park contains floors, decks, elliptical pipe ribbons, ramps, rails and walls.
 Legacy projection helpers support debug/calibration queries.
 
+## Trick Match
+
+Play and Level Select focus the 60-second Trick Match button for the six regular parks. Free Skate, Training and debug levels run untimed. The first playable physics tick spends the first of 3,600 ticks, even with no input. Falls consume time, pausing freezes it and the last tick can still bank a line.
+
+`TrickMatch` builds its pools once from the compiled park, including curb and rail types, wallride faces, open copings and shared spines. The queue starts with the four cardinal flips. A seeded rotation of obstacle, two-move, single and longer challenges continues indefinitely. Its only inputs are the level, seed and challenge index. Position, travel and stance never filter or reroll a prompt.
+
+`PlayerSim` observes new landed elements separately from rail pose transitions. Each + group requires one contact. Arrows join steps within an unbroken combo. The HUD previews provisional matches while a manual, grind or wallride keeps the line live. Clean ground contact banks all completed prompts and resets partial progress. A fall or time expiry discards unbanked matches. Recording snapshots include the seed, clock, counts and partial line. The saved park best stays outside simulation identity.
+
+`TrickHints` uses the same board sectors as touch, controller and Controls. `TrickMatchHud` presents the current step, device hint, next two challenges and end screen. The existing score HUD moves below the rider.
+
 ## Tutorial and Rail School
 
 Play opens all six parks immediately. Pause → Level Select uses the same picker and keeps the current run frozen until you start another park. Endless Alley shares the Street layout with independent medals and records. Training opens Rail School on Street with a fresh checklist on every entry. It has three endless lessons. Each has its own set of missions that can be completed in any order. The Missions sheet lets players switch between earned lessons. GameSession.training tracks this visit and GameSession.progress stores lifetime accomplishments. A single gesture cue can be pinned by tapping the hint or choosing Missions from Pause. A queue shows each completed objective below it.

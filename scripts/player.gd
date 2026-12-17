@@ -134,6 +134,8 @@ func _boot_sim() -> void:
 		push_error("PlayerSim failed to use the compiled level")
 		_sim = null
 		return
+	if GameSession.timed_run:
+		_sim.trick_match = TrickMatch.new(_sim.model, randi())
 	_model_hash = _sim.model.model_hash
 	_assert_presentation_hash()
 	_sync_from_sim()
@@ -177,8 +179,12 @@ func trick_axis(local: int) -> Vector2:
 func _physics_process(_delta: float) -> void:
 	if _sim == null or _sim.state == null:
 		return
+	if _sim.trick_match != null and (GameSession._loading.visible or _sim.trick_match.ticks_left == 0):
+		return
 	var swipe := _touch.consume_swipe() if _touch != null else TrickRun.NONE
 	if _death_busy:
+		if _sim.trick_match != null:
+			_sim.tick()
 		_death_ticks_remaining -= 1
 		if _death_ticks_remaining <= 0:
 			_finish_death()

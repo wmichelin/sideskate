@@ -10,7 +10,7 @@ const STORIES := [
 	"grind", "grinds", "grabs", "fall", "lava", "animation", "flips", "pipe-flips", "spin-landing", "manual", "reverts", "wall-return", "touch-tricks", "swipes",
 	"ramp-ride", "park-load", "halfpipe", "tutorial", "creator", "speed",
 ]
-const SCENARIOS := ["spawn", "gameplay", "all", "practice", "street", "styles"] + STORIES
+const SCENARIOS := ["spawn", "gameplay", "all", "practice", "street", "styles", "trick-match"] + STORIES
 const FIXTURES := "res://tests/levels/runtime/"
 
 var report: Dictionary = {"schema_version": 1, "completed": false, "checks": [], "errors": [], "screenshots": [], "scenarios": [], "checkpoints": {}, "failure_traces": [], "recordings": []}
@@ -238,7 +238,7 @@ func _gameplay() -> void:
 	_check("keyboard_park_picker", get_tree().current_scene._picker != null)
 	await _tap(KEY_ENTER)
 	await _scene_ready(GameSession.GAMEPLAY_SCENE)
-	_check("keyboard_menu_confirmation", _sim() != null)
+	_check("keyboard_menu_confirmation", _sim() != null and _sim().trick_match != null)
 	if _sim() == null:
 		return
 	await _load_level(FIXTURES + "flat.ssk")
@@ -377,6 +377,8 @@ func _pause_cycle() -> void:
 func _story(story: String) -> void:
 	report.scenarios.append(story)
 	match story:
+		"trick-match":
+			await _match_story()
 		"speed":
 			await _speed_story()
 		"air-out", "fly-out", "spine":
@@ -439,6 +441,69 @@ func _story(story: String) -> void:
 			else:
 				await _touch_tricks_story()
 			PlatformCaps.clear_overrides()
+
+
+func _match_story() -> void:
+	await _release_all()
+	_stop_recording()
+	GameSession.selected_park = GameSession.ALLEY_LEVEL
+	GameSession.return_to_menu()
+	await _scene_ready(GameSession.MENU_SCENE)
+	await _tap(KEY_ENTER)
+	await _capture("match-picker")
+	await _tap(KEY_ENTER)
+	await _scene_ready(GameSession.GAMEPLAY_SCENE)
+	var sim := _sim()
+	if not _check("match:default", sim != null and sim.trick_match != null):
+		return
+	var game := sim.trick_match
+	_start_recording()
+	await _ticks(6)
+	_check("match:clock_before_input", game.ticks_left == 3600 - sim.state.tick and game.ticks_left < 3600)
+	await _capture("match-start")
+	await _tap(KEY_ESCAPE)
+	var remaining := game.ticks_left
+	await _ticks(12)
+	_check("match:pause", get_tree().paused and game.ticks_left == remaining)
+	await _tap(KEY_ESCAPE)
+	_axis(JOY_AXIS_RIGHT_Y, -1.0)
+	await _ticks(2)
+	_axis(JOY_AXIS_RIGHT_Y, 0.0)
+	_check("match:stick_up", sim.tricks.active == TrickRun.Kind.KICKFLIP)
+	_check("match:land", await _until(func(): return game.cleared == 1, 60))
+	await _ticks(4)
+	await _capture("match-pad")
+	PlatformCaps.mobile_os_override = true
+	await _ticks(3)
+	_touch("TrickButton", true, 1)
+	_touch("TrickButton", false, 1, Vector2.DOWN * 90)
+	_check("match:touch_down", await _until(func(): return game.cleared == 2, 60))
+	await _ticks(2)
+	await _capture("match-touch")
+	PlatformCaps.clear_overrides()
+	for key in [KEY_4, KEY_3]:
+		_key(KEY_SPACE, true)
+		await _ticks(16)
+		await _tap(key)
+		_key(KEY_SPACE, false)
+		await _ticks(60)
+	_check("match:park_prompt", game.cleared == 4 and game.prompt() in game.obstacles)
+	await _capture("match-obstacle")
+	await _ticks(game.ticks_left + 2)
+	_check("match:results", get_tree().paused and game.ticks_left == 0 and sim.state.tick == 3600
+			and GameSession.progress.match_best(sim.model.name) == 4)
+	await _capture("match-results")
+	_stop_recording()
+	await _tap(KEY_ENTER)
+	await _scene_ready(GameSession.GAMEPLAY_SCENE)
+	_check("match:retry", not get_tree().paused and _sim() != sim and _sim().trick_match.cleared == 0)
+	GameSession.return_to_menu()
+	await _scene_ready(GameSession.MENU_SCENE)
+	await _tap(KEY_ENTER)
+	await _tap(KEY_DOWN)
+	await _tap(KEY_ENTER)
+	await _scene_ready(GameSession.GAMEPLAY_SCENE)
+	_check("match:free_skate", _sim() != null and _sim().trick_match == null)
 
 
 func _speed_story() -> void:

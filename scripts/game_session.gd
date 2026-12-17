@@ -18,6 +18,7 @@ const NYC_LEVEL := "res://levels/new_york.ssk"
 
 const PARKS := [ALLEY_LEVEL, YARD_LEVEL, MALL_LEVEL, PARK_LEVEL, MEXICO_LEVEL, NYC_LEVEL]
 var selected_park := ALLEY_LEVEL
+var timed_run := false
 var _loading := preload("res://scripts/park_loading.gd").new()
 # Reset the checklist on explicit entry only. Switching lessons retains the run.
 var training := ParkProgress.new("")
@@ -99,7 +100,7 @@ func start_training() -> void:
 	play_level(RAIL_LEVEL)
 
 
-func play_level(path: String) -> void:
+func play_level(path: String, timed := true) -> void:
 	if _loading.visible or not can_play(path):
 		return
 	if path in [RAIL_LEVEL, SPINE_LEVEL, RAILS_LEVEL]:
@@ -113,11 +114,12 @@ func play_level(path: String) -> void:
 		_loading.show()
 		# Present the cover before synchronous resource loading can block rendering.
 		await RenderingServer.frame_post_draw
-	_load_scene.call_deferred(path)
+	_load_scene.call_deferred(path, timed)
 
 
-func _load_scene(path: String) -> void:
+func _load_scene(path: String, timed := false) -> void:
 	var tree := get_tree()
+	timed_run = timed and path in PARKS
 	pending_level_path = path
 	var err := tree.change_scene_to_file(GAMEPLAY_SCENE)
 	if err != OK:
@@ -137,6 +139,7 @@ func _load_scene(path: String) -> void:
 
 
 func return_to_menu() -> void:
+	timed_run = false
 	pending_level_path = ""
 	var tree := get_tree()
 	if tree != null:

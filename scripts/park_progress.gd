@@ -83,6 +83,18 @@ func update(park: String, goals: ParkGoals, run: TrickRun) -> int:
 	return earned
 
 
+func match_best(park: String) -> int:
+	return int(_records.get_value(park, "trick_match", 0))
+
+
+func finish_match(park: String, count: int) -> bool:
+	if count <= match_best(park):
+		return false
+	_records.set_value(park, "trick_match", count)
+	_save()
+	return true
+
+
 func _save() -> void:
 	if not _path.is_empty() and _records.save(_path) != OK:
 		push_warning("Could not save park records on this device.")

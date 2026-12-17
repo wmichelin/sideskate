@@ -71,7 +71,7 @@ func _physics_process(delta: float) -> void:
 	_score.text = "SCORE   %05d" % run.score
 	if _medal_time > 0.0:
 		_score.text += "     " + _medal_text
-	elif sim.goals != null and _feedback <= 0 and sim.state.is_grounded() and not sim.ollie_charge:
+	elif sim.trick_match == null and sim.goals != null and _feedback <= 0 and sim.state.is_grounded() and not sim.ollie_charge:
 		if _objective.is_empty():
 			_objective = "All medals earned"
 			var flags: int = GameSession.progress.record(sim.model.name).medals
@@ -85,7 +85,7 @@ func _physics_process(delta: float) -> void:
 		_feedback = 0
 		return
 	var mobile := touch.is_overlay_active()
-	if mobile or GameSession.using_gamepad or guide.visible:
+	if mobile or GameSession.using_gamepad or guide.visible or sim.trick_match != null:
 		_keys.hide()
 	else:
 		_keys.show_keys(sim, player.keyboard_flips.selected)
@@ -129,7 +129,7 @@ func _physics_process(delta: float) -> void:
 	_caption.custom_minimum_size.x = limit if width > limit else 0.0
 	_card.reset_size()
 	_card.position.x = safe.get_center().x - _card.size.x * 0.5
-	_card.position.y = safe.end.y - _card.size.y - 22 if guide.visible else safe.position.y + 22
+	_card.position.y = safe.end.y - _card.size.y - 22 if guide.visible or sim.trick_match != null else safe.position.y + 22
 	_card.visible = not guide.visible or not _caption.text.is_empty() or run.score > 0
 	_charge.visible = not guide.visible
 	_card.pivot_offset = _card.size * 0.5

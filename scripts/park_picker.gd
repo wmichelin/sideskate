@@ -26,6 +26,7 @@ var _features := Label.new()
 var _record := Label.new()
 var _status := Label.new()
 var _skate := Button.new()
+var _free := Button.new()
 var _back := Button.new()
 var _index := 0
 var _finger := -1
@@ -57,13 +58,14 @@ func _ready() -> void:
 		_image(_strip, _slides[i], Rect2(Vector2((i-1)*WIDTH, 0), window.size))
 	_label(_title, Vector2(808, 162), 55, Color.WHITE, DISPLAY)
 	_label(_features, Vector2(810, 250), 22, UiChrome.accent)
-	_label(_record, Vector2(810, 320), 25)
+	_label(_record, Vector2(810, 320), 20)
 	_label(_status, Vector2(810, 395), 23, UiChrome.highlight)
 	_button(self, _back, "Back", Rect2(1034, 36, 190, 94), _return)
 	_button(_page, Button.new(), "All parks", Rect2(808, 36, 206, 94), _show_grid)
 	_button(_page, Button.new(), "‹", Rect2(54, 592, 120, 96), _turn.bind(-1), 48)
 	_button(_page, Button.new(), "›", Rect2(648, 592, 120, 96), _turn.bind(1), 48)
 	_button(_page, _skate, "SKATE", Rect2(808, 474, 416, 96), _launch, 40)
+	_button(_page, _free, "Free Skate", Rect2(808, 592, 416, 96), _launch.bind(false))
 	_skate.add_theme_font_override("font", DISPLAY)
 	_refresh()
 
@@ -186,7 +188,11 @@ func _refresh() -> void:
 	for i in _slides.size():
 		_slides[i].texture = _photo(_paths[posmod(_index + i - 1, _paths.size())])
 	var stats := GameSession.progress.record(park[0])
-	_record.text = "BEST  %d     COMBO  %d" % [stats.score, stats.combo]
+	_free.visible = path in PARKS
+	_skate.text = "TRICK MATCH   /   60s" if path in PARKS else "SKATE"
+	_record.text = "BEST   %d MATCHES" % GameSession.progress.match_best(park[0]) if path in PARKS else ""
+	if path in PARKS:
+		_record.text += "\nScore  %d     Combo  %d" % [stats.score, stats.combo]
 	var medals := PackedStringArray()
 	for i in 3:
 		medals.append(("● " if stats.medals & (1 << i) else "○ ") + ParkGoals.MEDALS[i])
@@ -195,8 +201,8 @@ func _refresh() -> void:
 	queue_redraw()
 
 
-func _launch() -> void:
-	GameSession.play_level(_paths[_index])
+func _launch(timed := true) -> void:
+	GameSession.play_level(_paths[_index], timed)
 
 
 func _input(event: InputEvent) -> void:

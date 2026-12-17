@@ -198,7 +198,7 @@ func _extras() -> void:
 			if device == "keyboard":
 				host._key(KEY_K, true)
 			else:
-				host._hold_tweak(device == "touch", Vector2.UP)
+				host._hold_tweak(device == "touch", Vector2.RIGHT)
 			await host._ticks(17)
 			host._check(device + ":switch_pending", sim.school.changed_grind and sim.state.grind_kind == SimState.Grind.NOSEGRIND
 					and not progress.completed & M.CHANGE and "switched" in guide.get_node("%Hint").text, host._snapshot())
