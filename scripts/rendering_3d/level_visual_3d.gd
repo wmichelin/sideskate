@@ -16,14 +16,18 @@ const FINISHES := {
 	"pipe_wall": ["#2a3559", 3],
 	"ramp_wall": ["#40436c", 3],
 	"lava": ["#fa301a", 4],
-	"rail": ["#ffb931", 5],
+	"curb": ["#ffb931", 5],
+	"rail": ["#79faff", 5],
 	"rail_post": ["#394361", 5],
 }
+# The shader uses these indices for surface paint in world space.
+const PLACES := [ParkGoals.YARD, ParkGoals.MALL, ParkGoals.PARK, ParkGoals.MEXICO, ParkGoals.NYC, ParkGoals.ALLEY]
 const PIGMENTS := {
-	ParkGoals.MALL: {"floor": "#9183bf", "pipe_ride": "#ed5ba6", "deck": "#69daca"},
-	ParkGoals.NYC: {"floor": "#707dae", "pipe_ride": "#6355b9", "ramp_ride": "#dc5464"},
-	ParkGoals.MEXICO: {"floor": "#dba28e", "pipe_ride": "#169dab", "ramp_ride": "#fa5480"},
-	ParkGoals.YARD: {"floor": "#9f91a5", "pipe_ride": "#5671cd"},
+	ParkGoals.YARD: {"floor": "#3176a0", "pipe_ride": "#5373bd", "deck": "#ef9c5d", "ramp_ride": "#ef7669"},
+	ParkGoals.MALL: {"floor": "#8588b6", "pipe_ride": "#ed5ba6", "ramp_ride": "#29abae", "deck_wall": "#9065af", "ramp_wall": "#62538d", "deck": "#d791ca", "rail": "#ff61d8"},
+	ParkGoals.PARK: {"floor": "#55c8c4", "pipe_ride": "#48bbbf", "deck": "#ffbe65"},
+	ParkGoals.MEXICO: {"floor": "#e29865", "pipe_ride": "#159cab", "ramp_ride": "#f45569", "deck": "#ffce68"},
+	ParkGoals.NYC: {"floor": "#4c5577", "pipe_ride": "#5863ad", "ramp_ride": "#ce495e", "rail": "#a6fdff"},
 	ParkGoals.ALLEY: {"floor": "#806fa9"},
 }
 
@@ -78,7 +82,7 @@ func rebuild() -> void:
 	last_aabb = AABB()
 	source_model = _level.model
 	_materials.clear()
-	_fence.visible = source_model.wrap_x == 0.0
+	_fence.visible = source_model.wrap_x == 0.0 and source_model.name not in [ParkGoals.MALL, ParkGoals.MEXICO, ParkGoals.PARK]
 	(_fence.mesh as QuadMesh).size = Vector2(WorldSpace.logic_to_meters(source_model.width), 0.88)
 	_fence.position = WorldSpace.logical_to_world(source_model.width * 0.5, source_model.depth + 1.0, 41.0)
 	_build_quay()
@@ -95,7 +99,10 @@ func rebuild() -> void:
 		mi.name = "%s_L%s" % [str(part.material_key), str(part.layer)]
 		mi.mesh = mesh
 		mi.set_meta("mesh_part_meta", part.meta.duplicate(true))
-		mi.material_override = _material_for(str(part.material_key))
+		var finish := str(part.material_key)
+		if finish == "rail" and source_model.rails[part.meta.surface_id].curb:
+			finish = "curb"
+		mi.material_override = _material_for(finish)
 		# Shadows over a 100m park are pure fill cost; analytical play needs none.
 		if (source_model.wrap_x > 0 and part.material_key == "deck_wall") or part.material_key not in ["rail", "rail_post", "ramp_wall", "deck_wall"]:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -149,6 +156,8 @@ func _material_for(key: String) -> ShaderMaterial:
 	if not _materials.has(key):
 		var mat := ShaderMaterial.new()
 		mat.shader = PARK
+		mat.set_shader_parameter("place", PLACES.find(source_model.name))
+		mat.set_shader_parameter("mid_lane", WorldSpace.logic_to_meters(source_model.depth) * 0.5)
 		if source_model.wrap_x > 0.0:
 			mat.set_shader_parameter("period", WorldSpace.logic_to_meters(source_model.wrap_x))
 		var finish: Array = FINISHES[key]

@@ -18,7 +18,7 @@ const PALETTES := {
 	ParkGoals.MALL: ["#ff92cf", "#9343bf", "#23245f", "#83439e"],
 	ParkGoals.PARK: ["#ffee93", "#ff6583", "#7549ba", "#b95699"],
 	ParkGoals.MEXICO: ["#ffffa2", "#4eebe2", "#2376cb", "#41b1bd"],
-	ParkGoals.NYC: ["#ffa58f", "#855acd", "#212c74", "#764baa"],
+	ParkGoals.NYC: ["#93dcff", "#3251b3", "#0b1042", "#274a95"],
 	ParkGoals.ALLEY: ["#ffc563", "#ff408b", "#442b9f", "#ae4887"],
 }
 var _drift := 0.0
@@ -59,7 +59,9 @@ func _set_palette() -> void:
 	var keys := ["low_sky", "mid_sky", "high_sky", "distant"]
 	for i in keys.size():
 		_sky.set_shader_parameter(keys[i], Color(palette[i]) if not palette.is_empty() else null)
-	_sky.set_shader_parameter("moonlit", place == ParkGoals.BOWLS)
+	_sky.set_shader_parameter("moonlit", place in [ParkGoals.BOWLS, ParkGoals.NYC])
+	_sky.set_shader_parameter("sun_x", 0.57 if place == ParkGoals.NYC else 0.72)
+	_sky.set_shader_parameter("sun_scale", 1.52 if place == ParkGoals.PARK else 1.0)
 	_sky.set_shader_parameter("has_venue", PLACES.has(place))
 	_sky.set_shader_parameter("venue", PLACES.get(place))
 

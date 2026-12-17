@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 // The follow camera keeps the rider nearly centered during the jump. Track
-// the lower edge of the denim against the far fence on Sunset Run. Both
+// the lower edge of the denim against the far fence on School Yard. Both
 // remain visible when the rider's shadow leaves the cropped screencast.
 function stanceToFence(image) {
   const { width, height, data } = image;
@@ -12,9 +12,9 @@ function stanceToFence(image) {
     for (let x = Math.floor(width * 0.44); x < width * 0.56; x++) {
       const i = 4 * (y * width + x);
       const r = data[i], g = data[i + 1], b = data[i + 2];
-      // The blue paving is much lighter than the denim. Restrict detection
+      // The court has much more green than the denim. Restrict detection
       // to the centered rider so the indigo fence posts cannot extend the stance.
-      if (r > 69 || b <= r * 1.5 || b <= g + 4 || b <= 32) continue;
+      if (r > 69 || g > 64 || b <= r * 1.5 || b <= g + 4 || b <= 32) continue;
       denim++;
       left = Math.min(left, x);
       right = Math.max(right, x);
