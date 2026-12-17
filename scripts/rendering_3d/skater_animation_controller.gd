@@ -184,9 +184,9 @@ func board_rotation(authored: Basis) -> Basis:
 			if not _caught_shove:
 				yaw = 0.5 if _trick == TrickRun.Kind.HARDFLIP else -0.5
 		TrickRun.Kind.TRE_FLIP, TrickRun.Kind.INWARD_HEEL_360:
-			yaw = 1
-		TrickRun.Kind.LASER_FLIP, TrickRun.Kind.HARD_FLIP_360:
 			yaw = -1
+		TrickRun.Kind.LASER_FLIP, TrickRun.Kind.HARD_FLIP_360:
+			yaw = 1
 	return Basis(Vector3.UP, yaw * turn) * authored * Basis(Vector3.RIGHT, roll * turn) * facing
 
 

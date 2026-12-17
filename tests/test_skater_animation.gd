@@ -260,6 +260,18 @@ func kickflip_roll_and_catch() -> bool:
 
 
 func airborne_flip_rotations() -> bool:
+	# Signed turns in regular stance: roll (kick negative), yaw (backside negative).
+	const ROTATIONS := {
+		TrickRun.Kind.OLLIE: Vector2i(0, 0),
+		TrickRun.Kind.KICKFLIP: Vector2i(-1, 0),
+		TrickRun.Kind.HEELFLIP: Vector2i(1, 0),
+		TrickRun.Kind.DOUBLE_KICKFLIP: Vector2i(-2, 0),
+		TrickRun.Kind.DOUBLE_HEELFLIP: Vector2i(2, 0),
+		TrickRun.Kind.TRE_FLIP: Vector2i(-1, -1),
+		TrickRun.Kind.LASER_FLIP: Vector2i(1, 1),
+		TrickRun.Kind.HARD_FLIP_360: Vector2i(-1, 1),
+		TrickRun.Kind.INWARD_HEEL_360: Vector2i(1, -1),
+	}
 	var f := _fixture()
 	var controller: SkaterAnimationController = f.controller
 	var skeleton: Skeleton3D = f.skeleton
@@ -310,9 +322,8 @@ func airborne_flip_rotations() -> bool:
 			ok = _check(absf(yaw - PI * direction) < 0.08 and absf(roll + TAU * direction) < 0.08
 					and deck.y.y > 0.99, "Hardflip and inward heel require opposite half-turns and full rolls") and ok
 			continue
-		var rolls: int = [0, 1, 1, 2, -1, -2, -1, 1, -1][kind]
-		var turns: int = [0, 0, 1, 0, 0, 0, -1, -1, 1][kind]
-		ok = _check(absf(roll + TAU * rolls) < 0.08 and absf(yaw - TAU * turns) < 0.08
+		var turns: Vector2i = ROTATIONS[kind]
+		ok = _check(absf(roll - TAU * turns.x) < 0.08 and absf(yaw - TAU * turns.y) < 0.08
 				and deck.y.y > 0.99, "%s roll %.2f, yaw %.2f, must finish upright" % [
 					TrickRun.NAMES[kind], roll, yaw]) and ok
 	f.node.free()
