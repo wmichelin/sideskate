@@ -224,7 +224,8 @@ func _airborne() -> bool:
 
 
 func _aimed_sector() -> int:
-	return TrickRun.orient_sector(_root.sector, _player != null and _player.mirrored_tricks())
+	return TrickRun.board_sector(_root.sector, _player != null and _player.mirrored_tricks(),
+			_player != null and _player.tricks_left())
 
 
 func aimed_grab() -> int:
@@ -369,7 +370,7 @@ func _clear_all_actions() -> void:
 
 
 func _is_gameplay_key(event: InputEventKey) -> bool:
-	for action: StringName in GAMEPLAY_ACTIONS + KeyboardFlips.actions + KeyboardFlips.GRABS:
+	for action: StringName in GAMEPLAY_ACTIONS + KeyboardFlips.actions + KeyboardFlips.TRUCKS:
 		if event.is_action(action):
 			return true
 	return false

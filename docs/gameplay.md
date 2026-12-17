@@ -91,17 +91,12 @@ On flat ground, sweep a quick half-circle with the left stick, left thumb or mov
 Land directly on the rail at rolling speed to grind. Tap **Ollie** (Space / Cross) while descending for a wider catch and a quick pull down. A brief tap leaves you grinding. Hold and release to jump off. Hangs, transfers, falls and the remount cooldown prevent catches. The rail retains signed entry `vx` and locks depth and height.
 Steering does not disturb the grind. Charge begins on rail contact.
 Hold the right stick or a right-thumb drag on approach or during the grind.
-On the rail, keyboard players can hold J, K or L for Crook, Nosegrind or Overcrook. Centering the hold returns to a 50-50. Landing within 20° of perpendicular
+On the rail, hold Space and J, K or L for Crook, Nosegrind or Overcrook. U, I and O give Smith, 5-0 and Feeble. Centering the hold returns to a 50-50. Landing within 20° of perpendicular
 locks a boardslide for that rail, even while holding a tweak. Other approach
 angles without a tweak give a 50-50. Sparks follow the contacting trucks or deck.
 Changing the hold changes the pose and combo label while keeping a single rail multiplier.
 
-| Held direction | Grind |
-| --- | --- |
-| ↑ / ↓ | Nosegrind / 5-0 |
-| ↖ / ↗ | Crook / Overcrook |
-| ↙ / ↘ | Smith / Feeble |
-| Center / horizontal | 50-50 |
+The [direction table](../README.md#trick-directions) covers all rail poses. Toward travel selects Nosegrind, back selects 5-0 and the diagonals select the angled poses.
 
 Release to jump off or keep holding to ride past the end. Riding off clears the rail
 charge so lifting just after the end cannot trigger a midair jump. Both exits
@@ -149,7 +144,7 @@ Physics ticks publish `_pose_prev` / `_pose_curr`; `LogicalPosePresenter3D` and
 `SkaterAnimationController` observes completed physics ticks and blends riding,
 charge crouch, successful ollie pop, airborne, landing and grind clips. The fall clip serves as a fallback for rigs without the crash joints.
 Holding Ollie lowers the rider into a crouch. A hold started in midair begins charging on the landing tick, including when mounting a rail. Release after landing for the next ollie.
-See the [eight-direction controls](../README.md#trick-directions). A right-side swipe or right-stick flick on a surface launches a flip. On a rail or in a manual, flick from the held position to exit. A stick used for launch must center before a grab. Goofy and switch each reflect the horizontal axis once.
+See the [eight-direction controls](../README.md#trick-directions). A right-side swipe or right-stick flick on a surface launches a flip. On a rail or in a manual, flick from the held position to exit. A stick used for launch must center before a grab. The nose points along travel. Goofy and switch each reflect the lateral axis once. Midair inputs use takeoff facing.
 
 On keyboard hold **Space**, tap a number, then release **Space**. F or Square launches a kickflip from support. Swipes get at least 20% jump charge, including gestures between physics ticks. The flick and catch take up to 0.40 seconds.
 

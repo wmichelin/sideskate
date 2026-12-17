@@ -165,7 +165,6 @@ func _suggest(sim: PlayerSim, choices: int) -> int:
 func _instruction(sim: PlayerSim) -> String:
 	var pad := GameSession.using_gamepad
 	var touch := _touch.is_overlay_active() and not pad
-	var mirror: bool = _player.mirrored_tricks()
 	var left := "Left thumb" if touch else ("Left stick" if pad else "A / D")
 	var right := "Right thumb" if touch else "Right stick"
 	var jump := "right side" if touch else ("Cross" if pad else "Space")
@@ -182,9 +181,9 @@ func _instruction(sim: PlayerSim) -> String:
 			return "Hold %s, then let go" % jump
 		M.FLIP, M.LINK:
 			if _active == M.LINK and run.active > TrickRun.Kind.OLLIE:
-				_direction = Vector2.UP
-				return right + "   /   Swipe up in air" if touch or pad else "Tap 3 in the air"
-			_direction = Vector2.RIGHT if mirror else Vector2.LEFT
+				_direction = _player.trick_axis(0)
+				return right + "   /   Nosegrab in air" if touch or pad else "Tap 3 in the air"
+			_direction = _player.trick_axis(6)
 			if not touch and not pad:
 				return "Hold Space, tap 1, release Space"
 			return right + ("   /   Flip, then grab" if _active == M.LINK else "   /   Flick to kickflip")
@@ -199,7 +198,7 @@ func _instruction(sim: PlayerSim) -> String:
 					return "Grind switched! Jump and steer off"
 				if _active == M.GRIND or state.grind_kind == SimState.Grind.BOARDSLIDE:
 					return "Release %s and steer off" % jump
-				_direction = Vector2.DOWN if state.grind_kind == SimState.Grind.NOSEGRIND else Vector2.UP
+				_direction = _player.trick_axis(4 if state.grind_kind == SimState.Grind.NOSEGRIND else 0)
 				return right + "   /   Hold to switch" if touch or pad else "Hold Space and J or K"
 			if state.is_airborne() and not run.rails.is_empty():
 				return "Steer up or down to exit"
@@ -213,14 +212,14 @@ func _instruction(sim: PlayerSim) -> String:
 					if not GameSession.training.grabs & (1 << TrickRun.AIR_GRABS[i]):
 						sector = i
 						break
-			_direction = Vector2.UP.rotated(TrickRun.orient_sector(sector, mirror) * PI / 4)
+			_direction = _player.trick_axis(sector)
 			var name_key: String = TrickRun.GRAB_NAMES[TrickRun.AIR_GRABS[sector]]
 			var action := right if touch or pad else "Tap %d" % (KeyboardFlips.SECTORS.find(sector) + 1)
 			return "%s in air for %s" % [action, name_key]
 		M.FIFTY, M.SLIDE, M.EXIT, M.CHAIN:
 			if state.is_grinding():
 				if _active == M.EXIT:
-					_direction = Vector2.DOWN
+					_direction = _player.trick_axis(2)
 					return "Flip near the end" if touch or pad else "Near end, tap 2 and release"
 				if _active == M.CHAIN and run.rails.size() < 2:
 					return "Keep holding %s to manual" % jump

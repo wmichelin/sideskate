@@ -3,10 +3,10 @@ extends RefCounted
 ## Eight rows per page in the home and pause menus.
 
 
-static func _wheel(touch: bool, mirrored: bool) -> Array:
+static func _wheel(touch: bool, mirrored: bool, left: bool) -> Array:
 	var entries := []
 	for i in TrickRun.DIRECTIONS.size():
-		var sector := TrickRun.orient_sector(i, mirrored)
+		var sector := TrickRun.board_sector(i, mirrored, left)
 		var label: String = TrickRun.DIRECTIONS[i]
 		if not touch:
 			label += "    Stick  /  %d" % (KeyboardFlips.SECTORS.find(sector) + 1)
@@ -15,7 +15,11 @@ static func _wheel(touch: bool, mirrored: bool) -> Array:
 	return entries
 
 
-static func rows(mirrored := false) -> Array:
+static func _pair(a: int, b: int, mirrored: bool, left: bool) -> String:
+	return TrickRun.direction(a, mirrored, left) + " / " + TrickRun.direction(b, mirrored, left)
+
+
+static func rows(mirrored := false, left := false) -> Array:
 	return [
 		["W / S · ↑ / ↓", "Change lanes. Up moves farther away."],
 		["A / D · ← → · Left stick", "Steer on ground, spin in air"],
@@ -24,12 +28,12 @@ static func rows(mirrored := false) -> Array:
 		["Right stick", "Flick to flip on takeoff or grab in air"],
 		["1–8 in the air", "Tap to grab. Hold to extend."],
 		["F / Square (□)", "Kickflip on takeoff, Indy in air"],
-		["Next page", "Flip / Grab · Stick mirrors in switch"],
-	] + _wheel(false, mirrored) + [
+		["Next page", "Flip / Grab · Riding %s" % ("left" if left else "right")],
+	] + _wheel(false, mirrored, left) + [
 		["Tap Space / Cross in air", "Assist a rail landing. Hold to manual."],
-		["Hold stick ↑ / ↓ on rail", "Nosegrind / 5-0"],
-		["Hold ↖ / ↗ or J / L", "Crook / Overcrook"],
-		["Hold ↙ / ↘", "Smith / Feeble"],
+		["Hold %s or K / I" % _pair(0, 4, mirrored, left), "Nosegrind / 5-0"],
+		["Hold %s or J / L" % _pair(7, 1, mirrored, left), "Crook / Overcrook"],
+		["Hold %s or U / O" % _pair(5, 3, mirrored, left), "Smith / Feeble"],
 		["Land sideways on rail", "Boardslide"],
 		["P / T / R2", "Hold before takeoff to transfer"],
 		["Esc / Options", "Pause / back"],
@@ -45,7 +49,7 @@ static func rows(mirrored := false) -> Array:
 	]
 
 
-static func touch_rows(mirrored := false) -> Array:
+static func touch_rows(mirrored := false, left := false) -> Array:
 	return [
 		["Left half", "Drag to steer or spin. Lift to coast."],
 		["Change lanes", "Drag up or down on the left."],
@@ -54,12 +58,12 @@ static func touch_rows(mirrored := false) -> Array:
 		["Grab in the air", "Swipe briefly or hold to extend."],
 		["Link it up", "Flip, then swipe again in the air."],
 		["Manual", "Keep holding as you land."],
-		["Next page", "Flip / Grab · Swipes mirror in switch"],
-	] + _wheel(true, mirrored) + [
+		["Next page", "Flip / Grab · Riding %s" % ("left" if left else "right")],
+	] + _wheel(true, mirrored, left) + [
 		["Grind", "Land on top. Tap to pull onto rail."],
-		["Hold right drag ↑ / ↓", "Nosegrind / 5-0"],
-		["Hold ↖ / ↗", "Crook / Overcrook"],
-		["Hold ↙ / ↘", "Smith / Feeble"],
+		["Hold %s" % _pair(0, 4, mirrored, left), "Nosegrind / 5-0"],
+		["Hold %s" % _pair(7, 1, mirrored, left), "Crook / Overcrook"],
+		["Hold %s" % _pair(5, 3, mirrored, left), "Smith / Feeble"],
 		["Land sideways on rail", "Boardslide"],
 		["Transfer", "Hold toward the next pipe before takeoff."],
 		["Deck out", "Hold out with no pipe to cross to."],

@@ -38,18 +38,20 @@ On touch, drag on the left to steer or spin. Hold on the right to charge. Lift t
 
 ### Trick directions
 
-Touch and right stick use these directions in regular stance. Mirror left and right for goofy or switch. Goofy riding switch uses the regular directions. Number keys always select the named move.
+Right stick and touch below are for regular riding right. Rotate the arrows 180° when riding left. Goofy and switch each exchange up and down, including the diagonals. A jump keeps its takeoff directions through spins. The number keys always select the same flip and grab.
 
-| Swipe or stick | Number | Ground, ramp, rail or manual | Air |
-|---|---|---|---|
-| ↑ | 3 | Impossible | Nosegrab |
-| ↗ | 8 | Inward heel | Shifty mute |
-| → | 2 | Heelflip | Indy |
-| ↘ | 6 | Laser flip | One-foot tailgrab |
-| ↓ | 4 | Pop shuv-it | Tailgrab |
-| ↙ | 5 | 360 flip | Crossbone |
-| ← | 1 | Kickflip | Method |
-| ↖ | 7 | Hardflip | Benihana |
+| Stick or swipe | Number | Flip on support | Grab in air | Hold on a rail with Ollie |
+|---|---|---|---|---|
+| ↑ | 1 | Kickflip | Method | 50-50 |
+| ↗ | 7 | Hardflip | Benihana | Crook (J) |
+| → | 3 | Impossible | Nosegrab | Nosegrind (K) |
+| ↘ | 8 | Inward heel | Shifty mute | Overcrook (L) |
+| ↓ | 2 | Heelflip | Indy | 50-50 |
+| ↙ | 6 | Laser flip | One-foot tailgrab | Feeble (O) |
+| ← | 4 | Pop shuv-it | Tailgrab | 5-0 (I) |
+| ↖ | 5 | 360 flip | Crossbone | Smith (U) |
+
+Center for a 50-50. Land sideways for a boardslide. Hold toward travel on flat contact for a nose manual.
 
 ## Levels
 
@@ -69,9 +71,9 @@ All six parks each have three medals. Pause to check their objectives. Medals, b
 
 Choose **Level Select** in Pause to switch parks. Back returns to your paused run.
 
-On a quarter pipe, coast through the lip and swipe right during the rise to
-grab Indy in regular stance. For a fly-out, steer outward at the lip and
-swipe right while rising. Both work without charging an ollie.
+On a quarter pipe, coast through the lip and swipe down during the rise to
+grab Indy in regular stance riding right. Swipe up when riding left.
+For a fly-out, steer outward through the lip before the grab.
 
 Playable parks live at the top of `levels/`. Training uses `first_line.ssk` and the Spines and Rails maps in `levels/tutorial/`. Layers and Offset Demo remain available as `layered_demo`
 and `offset_demo` in `debug_levels/` with debug tools enabled.

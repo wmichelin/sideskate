@@ -163,6 +163,17 @@ func mirrored_tricks() -> bool:
 	return GameSession.skater_look.goofy != _riding_switch
 
 
+func tricks_left() -> bool:
+	if _sim == null or _sim.state == null:
+		return false
+	var state := _sim.state
+	return (state.spin_takeoff_facing if state.is_airborne() else state.facing) == "l"
+
+
+func trick_axis(local: int) -> Vector2:
+	return Vector2.UP.rotated(TrickRun.screen_sector(local, mirrored_tricks(), tricks_left()) * PI / 4)
+
+
 func _physics_process(_delta: float) -> void:
 	if _sim == null or _sim.state == null:
 		return
@@ -219,17 +230,23 @@ func _physics_process(_delta: float) -> void:
 	var rot_r := Input.is_action_pressed("rotate_right") or (airborne and stick_x > 0.25)
 	var axis := Input.get_vector("flip_left", "flip_right", "flip_up", "flip_down", 0.0)
 	var raw_sector := TrickRun.sector(axis)
-	var sector := TrickRun.orient_sector(raw_sector, mirrored_tricks())
+	var sector := TrickRun.board_sector(raw_sector, mirrored_tricks(), tricks_left())
 	var balancing := _sim.tricks.stance != TrickRun.Stance.RIDE
 	var key_grab := keyboard_flips.air_grab(airborne, balancing)
 	var grab := _touch.consume_grab() if _touch != null else TrickRun.NONE
 	var tweak := axis if (airborne and (ollie_down or not _stick_launched)) or (ollie_down and is_grinding()) else Vector2.ZERO
 	if _touch != null and _touch.grind_tweak != Vector2.ZERO and ollie_down:
 		tweak = _touch.grind_tweak
-	if (is_grinding() and ollie_down) or (airborne and key_grab != TrickRun.NONE):
-		for i in KeyboardFlips.GRABS.size():
-			if Input.is_action_pressed(KeyboardFlips.GRABS[i]):
-				tweak = Vector2(i - 1, -1).normalized()
+	# Rail poses use board space. Nose manuals still use the physical direction of travel.
+	var manual_axis := tweak.x
+	var truck := TrickRun.board_sector(TrickRun.sector(tweak), mirrored_tricks(), tricks_left())
+	tweak = Vector2.UP.rotated(truck * PI / 4) if truck >= 0 else Vector2.ZERO
+	if (is_grinding() and ollie_down) or airborne:
+		for i in KeyboardFlips.TRUCKS.size():
+			if Input.is_action_pressed(KeyboardFlips.TRUCKS[i]):
+				tweak = Vector2.UP.rotated(KeyboardFlips.TRUCK_SECTORS[i] * PI / 4)
+				manual_axis = float(i % 3 - 1)
+				break
 	# Resolve the gesture on support. A stick used for launch must return
 	# to neutral before it can also request a grab on the same jump.
 	var fresh := sector != TrickRun.NONE and raw_sector != _stick_sector
@@ -261,7 +278,7 @@ func _physics_process(_delta: float) -> void:
 		_sim.begin_fall()
 	_sim.set_input(
 		wish, action_down, action_edge, ollie_down, ollie_released, rot_l, rot_r, false,
-		false, 0.0, swipe, tweak, grab, turn,
+		false, 0.0, swipe, tweak, grab, turn, manual_axis,
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.
 	_sim.tick(SimTolerances.FIXED_DT)

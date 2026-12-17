@@ -229,6 +229,8 @@ static func _replay_events(data: Dictionary, sim: PlayerSim, legacy_line: bool) 
 			expected.erase("turn_just")
 		elif event.input.turn_just not in [-1, 0, 1]:
 			return {"ok": false, "index": index, "error": "Invalid ground turn"}
+		if not event.input.has("manual_axis"):
+			expected.erase("manual_axis")
 		if not event.input.has("grind_tweak"):
 			expected.erase("grind_tweak")
 		if not event.input.has("grab_held"):

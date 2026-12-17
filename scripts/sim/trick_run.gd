@@ -18,7 +18,7 @@ const POINTS := [50, 100, 250, 300, 100, 300, 250, 250, 250, 150, 300, 150, 200,
 const SWIPES := [Kind.KICKFLIP, Kind.TRE_FLIP, Kind.DOUBLE_KICKFLIP, Kind.HARD_FLIP_360,
 	Kind.HEELFLIP, Kind.INWARD_HEEL_360, Kind.DOUBLE_HEELFLIP, Kind.LASER_FLIP,
 	Kind.FS_SHOVE, Kind.IMPOSSIBLE, Kind.BS_SHOVE, Kind.INWARD_HEEL, Kind.POP_SHUV, Kind.HARDFLIP]
-# Clockwise from up. The stance reflection is applied once at input.
+# Clockwise from the nose in board space. Keyboard numbers keep their original slots.
 const TOUCH_FLIPS := [Kind.IMPOSSIBLE, Kind.INWARD_HEEL, Kind.HEELFLIP, Kind.LASER_FLIP,
 	Kind.POP_SHUV, Kind.TRE_FLIP, Kind.KICKFLIP, Kind.HARDFLIP]
 const AIR_GRABS := [Grab.NOSEGRAB, Grab.SHIFTY_MUTE, Grab.INDY, Grab.ONE_FOOT_TAIL,
@@ -100,14 +100,25 @@ func cancel() -> void:
 	_reset_air()
 
 
-static func sector(axis: Vector2, mirrored := false) -> int:
+static func sector(axis: Vector2) -> int:
 	if axis.length_squared() < 0.55 * 0.55:
 		return NONE
-	return orient_sector(posmod(roundi(Vector2.UP.angle_to(axis) / (TAU / 8.0)), 8), mirrored)
+	return posmod(roundi(Vector2.UP.angle_to(axis) / (TAU / 8.0)), 8)
 
 
-static func orient_sector(index: int, mirrored: bool) -> int:
-	return posmod(-index, 8) if mirrored and index >= 0 else index
+static func board_sector(screen: int, mirrored := false, left := false) -> int:
+	if screen == NONE:
+		return NONE
+	var local := screen - (6 if left else 2)
+	return posmod(-local if mirrored else local, 8)
+
+
+static func screen_sector(local: int, mirrored := false, left := false) -> int:
+	return posmod((6 if left else 2) + (-local if mirrored else local), 8)
+
+
+static func direction(local: int, mirrored := false, left := false) -> String:
+	return DIRECTIONS[screen_sector(local, mirrored, left)]
 
 
 func hold_grab(kind: int) -> void:

@@ -64,7 +64,8 @@ func _refresh_controls() -> void:
 	_rows.add_theme_constant_override("separation", 8)
 	var player := get_tree().current_scene.get_node_or_null("Player")
 	var mirrored: bool = player.mirrored_tricks() if player else GameSession.skater_look.goofy
-	var entries := ControlsCatalog.touch_rows(mirrored) if touch else ControlsCatalog.rows(mirrored)
+	var rolling_left: bool = player != null and player.tricks_left()
+	var entries := ControlsCatalog.touch_rows(mirrored, rolling_left) if touch else ControlsCatalog.rows(mirrored, rolling_left)
 	var pages := ceili(entries.size() / 8.0)
 	_page = posmod(_page, pages)
 	$Center/Title.text = "Controls    %d / %d" % [_page + 1, pages]

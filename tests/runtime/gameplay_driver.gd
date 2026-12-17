@@ -1021,7 +1021,6 @@ func _stick_tricks_story() -> void:
 	for flick: Vector2 in [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 		var label := "sticks:" + str(flick)
 		var player := get_tree().current_scene.get_node("Player")
-		var kind: int = TrickRun.AIR_GRABS[TrickRun.sector(flick, player.mirrored_tricks())]
 		var side := flick.x + flick.y
 		_axis(JOY_AXIS_LEFT_X, side)
 		_pad(JOY_BUTTON_A, true)
@@ -1029,6 +1028,7 @@ func _stick_tricks_story() -> void:
 		_check(label + ":steer", sim.last_wish.x == side, _snapshot())
 		_pad(JOY_BUTTON_A, false)
 		await _ticks(3)
+		var kind: int = TrickRun.AIR_GRABS[TrickRun.board_sector(TrickRun.sector(flick), player.mirrored_tricks(), side < 0)]
 		_axis(JOY_AXIS_RIGHT_X, flick.x)
 		_axis(JOY_AXIS_RIGHT_Y, flick.y)
 		await _ticks(2)
@@ -1532,7 +1532,7 @@ func _grabs_story() -> void:
 			return
 		var sim := _sim()
 		var label: String = TrickRun.GRAB_NAMES[kind]
-		var axis := Vector2.UP.rotated(sector * PI / 4)
+		var axis := Vector2.RIGHT.rotated(sector * PI / 4)
 		if touch:
 			_touch("TrickButton", true, 1)
 		else:
@@ -1590,8 +1590,8 @@ func _grabs_story() -> void:
 
 func _grinds_story() -> void:
 	const Grind := SimState.Grind
-	var directions := [Vector2.ZERO, Vector2.UP, Vector2.DOWN, Vector2(-1, -1),
-			Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]
+	var directions := [Vector2.ZERO, Vector2.RIGHT, Vector2.LEFT, Vector2(1, -1),
+			Vector2(1, 1), Vector2(-1, -1), Vector2(-1, 1)]
 	for mode: String in ["pad", "touch", "slide"]:
 		PlatformCaps.mobile_os_override = mode == "touch"
 		if not await _load_level(FIXTURES + "rail.ssk"):
@@ -1734,15 +1734,15 @@ func _swipe_story() -> void:
 	_touch("TrickButton", true, 1)
 	_touch("TrickButton", false, 1, Vector2.UP * 36)
 	await _ticks(1)
-	_check("swipe:instant_up", sim.state.is_airborne() and sim.tricks.active == TrickRun.Kind.IMPOSSIBLE, _snapshot())
+	_check("swipe:instant_up", sim.state.is_airborne() and sim.tricks.active == TrickRun.Kind.KICKFLIP, _snapshot())
 	await _until(func(): return sim.state.is_grounded(), 65)
-	_check("swipe:instant_caught", sim.tricks.landed == TrickRun.Kind.IMPOSSIBLE)
+	_check("swipe:instant_caught", sim.tricks.landed == TrickRun.Kind.KICKFLIP)
 	for sector in 8:
 		if not await _load_level("res://tests/levels/legacy/sunset.ssk"):
 			return
 		sim = _sim()
 		var kind: int = TrickRun.TOUCH_FLIPS[sector]
-		var axis := Vector2.UP.rotated(sector * TAU / 8)
+		var axis := Vector2.RIGHT.rotated(sector * TAU / 8)
 		var label: String = "flat:" + TrickRun.NAMES[kind]
 		var before := sim.tricks.score
 		_touch("TrickButton", true, 1)
@@ -1765,15 +1765,15 @@ func _swipe_story() -> void:
 		var label: String = "swipe:" + TrickRun.GRAB_NAMES[kind]
 		_touch("TrickButton", true, 1)
 		await _ticks(21)
-		_drag_to_button("TrickButton", 1, Vector2.LEFT * 65)
+		_drag_to_button("TrickButton", 1, Vector2.UP * 65)
 		await _ticks(4)
-		_drag_to_button("TrickButton", 1, Vector2.LEFT * 170)
+		_drag_to_button("TrickButton", 1, Vector2.UP * 170)
 		await _ticks(2)
 		_check(label + ":still_charging", sim.ollie_charge == 1.0 and not sim.grind_held and not sim.action_held)
-		_touch("TrickButton", false, 1, Vector2.LEFT * 170)
+		_touch("TrickButton", false, 1, Vector2.UP * 170)
 		await _ticks(5)
 		_check(label + ":launch", sim.tricks.active == TrickRun.Kind.KICKFLIP, _snapshot())
-		var axis := Vector2.UP.rotated(sector * TAU / 8)
+		var axis := Vector2.RIGHT.rotated(sector * TAU / 8)
 		_touch("TrickButton", true, 1)
 		_touch("TrickButton", false, 1, axis * 90)
 		await _ticks(1)
@@ -1801,7 +1801,7 @@ func _rail_swipe(sector: int) -> void:
 	_drag_to_button("Steering", 0, Vector2.UP * 85)
 	await _ticks(3)
 	_touch("TrickButton", true, 1)
-	var rest := Vector2.UP * 85 if sector <= 1 else Vector2.ZERO
+	var rest := Vector2.RIGHT * 85 if sector <= 1 else Vector2.ZERO
 	_drag_to_button("TrickButton", 1, rest)
 	await _ticks(9)
 	_touch("Steering", false, 0)
@@ -1812,7 +1812,7 @@ func _rail_swipe(sector: int) -> void:
 	await _ticks(25)
 	var kind := SimState.Grind.NOSEGRIND if sector <= 1 else SimState.Grind.FIFTY_FIFTY
 	_check(label + ":hold", sim.state.grind_kind == kind and sim.ollie_charge == 1.0, _snapshot())
-	var axis := Vector2.UP.rotated(sector * TAU / 8) if sector >= 0 else Vector2.ZERO
+	var axis := Vector2.RIGHT.rotated(sector * TAU / 8) if sector >= 0 else Vector2.ZERO
 	_drag_to_button("TrickButton", 1, rest + axis * 64)
 	await _ticks(3)
 	_touch("TrickButton", false, 1, rest + axis * 80)
@@ -1883,7 +1883,7 @@ func _touch_tricks_story() -> void:
 	await _ticks(1)
 	_check("touch:tap_keeps_ollie", sim.tricks.active == TrickRun.Kind.OLLIE, _snapshot())
 	_touch("TrickButton", true, 1)
-	_touch("TrickButton", false, 1, Vector2.RIGHT * 80)
+	_touch("TrickButton", false, 1, Vector2.DOWN * 80)
 	await _ticks(1)
 	_check("touch:swipe_to_grab", sim.state.is_airborne() and sim.tricks.grab == TrickRun.Grab.INDY, _snapshot())
 	var touch := get_tree().current_scene.get_node("TouchControls") as TouchControls
@@ -1941,7 +1941,7 @@ func _touch_tricks_story() -> void:
 	await _ticks(6)
 	_touch("TrickButton", true, 3)
 	await _ticks(2)
-	_touch("TrickButton", false, 3, Vector2.RIGHT * 75)
+	_touch("TrickButton", false, 3, Vector2.DOWN * 75)
 	await _ticks(2)
 	_skater_pose("touch_rail_grab", SkaterAnimationController.GRABS[TrickRun.Grab.INDY])
 
@@ -1957,7 +1957,7 @@ func _touch_tricks_story() -> void:
 		_touch("Steering", true, 0)
 		_drag_to_button("Steering", 0, Vector2(-direction * 105, 0))
 		_touch("TrickButton", true, 1)
-		var axis := Vector2.RIGHT if direction > 0 else Vector2.DOWN
+		var axis := Vector2.DOWN if direction > 0 else Vector2.LEFT
 		_drag_to_button("TrickButton", 1, axis * 70)
 		_touch("TrickButton", false, 1, axis * 80)
 		await _ticks(2)

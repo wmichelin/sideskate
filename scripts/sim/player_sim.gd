@@ -54,6 +54,7 @@ var flip_just := false
 var flip_direction := 0.0
 var swipe_kind := TrickRun.NONE
 var grind_tweak := Vector2.ZERO
+var manual_axis := 0.0
 var grab_held := TrickRun.NONE
 var turn_just := 0
 var wrap_shift_x := 0.0 ## Presentation delta for this tick only.
@@ -136,6 +137,7 @@ func _finish_setup() -> bool:
 	flip_direction = 0.0
 	swipe_kind = TrickRun.NONE
 	grind_tweak = Vector2.ZERO
+	manual_axis = 0.0
 	grab_held = TrickRun.NONE
 	turn_just = 0
 	state = ground.spawn_state()
@@ -165,6 +167,7 @@ func set_input(
 	tweak := Vector2.ZERO,
 	grab: int = TrickRun.NONE,
 	turn_direction := 0,
+	manual_x := NAN,
 ) -> void:
 	last_wish = wish
 	action_held = action_down
@@ -176,6 +179,7 @@ func set_input(
 	grind_held = grind_down
 	swipe_kind = swipe
 	grind_tweak = tweak
+	manual_axis = tweak.x if is_nan(manual_x) else manual_x
 	grab_held = grab
 	turn_just = signi(turn_direction)
 	flip_just = flip_edge
@@ -218,6 +222,7 @@ func _begin_fall() -> void:
 	rotate_right = false
 	grind_held = false
 	grind_tweak = Vector2.ZERO
+	manual_axis = 0.0
 	grab_held = TrickRun.NONE
 	turn_just = 0
 	transfer_hold_eligible = 0.0
@@ -730,7 +735,7 @@ func _apply_lava_kill() -> void:
 ## The physical stick follows travel, independent of trick mirroring.
 func nose_manual_input() -> bool:
 	var speed := ground.roll_momentum_x(state) if state.is_grounded() else state.velocity.x
-	return absf(speed) > SimTolerances.FACING_SPEED_EPS and grind_tweak.x * signf(speed) > 0.15
+	return absf(speed) > SimTolerances.FACING_SPEED_EPS and manual_axis * signf(speed) > 0.15
 
 
 ## Visual lead-in only. Actual contact still decides between rail, revert and manual.
@@ -1116,6 +1121,7 @@ const INPUT_FIELDS := [
 	"flip_direction",
 	"swipe_kind",
 	"grind_tweak",
+	"manual_axis",
 	"grab_held",
 	"turn_just",
 ]
@@ -1170,7 +1176,7 @@ func restore_input(data: Dictionary) -> void:
 		data.ollie_pressed, data.ollie_just_released,
 		data.rotate_left, data.rotate_right, data.grind_held, data.flip_just,
 		data.get("flip_direction", data.last_wish.y), data.get("swipe_kind", TrickRun.NONE),
-		data.get("grind_tweak", Vector2.ZERO), data.get("grab_held", TrickRun.NONE), data.get("turn_just", 0),
+		data.get("grind_tweak", Vector2.ZERO), data.get("grab_held", TrickRun.NONE), data.get("turn_just", 0), data.get("manual_axis", NAN),
 	)
 
 
@@ -1250,6 +1256,8 @@ static func snapshot_hash(snapshot: Dictionary) -> String:
 		identity.input.erase("turn_just")
 	if identity.input.get("grab_held") == TrickRun.NONE:
 		identity.input.erase("grab_held")
+	if identity.input.has("manual_axis") and identity.input.manual_axis == identity.input.grind_tweak.x:
+		identity.input.erase("manual_axis")
 	if identity.input.get("grind_tweak") == Vector2.ZERO:
 		identity.input.erase("grind_tweak")
 	identity.sim.erase("ollie_just_popped")
@@ -1311,7 +1319,9 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	if checked.get("input") is Dictionary and not checked.input.has("flip_direction"):
 		expected.input.erase("flip_direction")
 	if checked.get("input") is Dictionary:
-		checked.input.get_or_add("grind_tweak", Vector2.ZERO)
+		if not checked.input.get_or_add("grind_tweak", Vector2.ZERO) is Vector2:
+			return false
+		checked.input.get_or_add("manual_axis", checked.input.grind_tweak.x)
 		if checked.input.get_or_add("turn_just", 0) not in [-1, 0, 1]:
 			return false
 		checked.input.get_or_add("grab_held", TrickRun.NONE)

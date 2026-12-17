@@ -11,6 +11,9 @@ const TRICKS := [
 	TrickRun.Kind.HARDFLIP, TrickRun.Kind.INWARD_HEEL,
 ]
 const GRABS := [&"grab_melon", &"grab_nose", &"grab_indy"]
+const TRUCKS := [&"grab_melon", &"grab_nose", &"grab_indy", &"smith", &"five_o", &"feeble"]
+const TRUCK_KEYS := ["J", "K", "L", "U", "I", "O"]
+const TRUCK_SECTORS := [7, 0, 1, 5, 4, 3]
 static var actions: Array[StringName] = []
 var selected := TrickRun.NONE
 var _held_action: StringName
@@ -18,11 +21,11 @@ var _held_grab := TrickRun.NONE
 
 
 static func register_actions() -> void:
-	for i in GRABS.size():
+	for i in TRUCKS.size():
 		var key := InputEventKey.new()
-		key.physical_keycode = [KEY_J, KEY_K, KEY_L][i]
-		InputMap.add_action(GRABS[i])
-		InputMap.action_add_event(GRABS[i], key)
+		key.physical_keycode = [KEY_J, KEY_K, KEY_L, KEY_U, KEY_I, KEY_O][i]
+		InputMap.add_action(TRUCKS[i])
+		InputMap.action_add_event(TRUCKS[i], key)
 	for i in TRICKS.size():
 		var action := StringName("flip_%d" % (i + 1))
 		actions.append(action)
@@ -64,7 +67,7 @@ func air_grab(airborne: bool, balancing: bool) -> int:
 	for i in GRABS.size():
 		if Input.is_action_just_pressed(GRABS[i]):
 			_held_action = GRABS[i]
-			_held_grab = TrickRun.AIR_GRABS[[7, 0, 1][i]]
+			_held_grab = TrickRun.AIR_GRABS[TRUCK_SECTORS[i]]
 	if Input.is_action_just_pressed("flip"):
 		_held_action = &"flip"
 		_held_grab = TrickRun.Grab.INDY

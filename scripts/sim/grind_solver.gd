@@ -5,7 +5,7 @@ extends RefCounted
 
 const Grind := SimState.Grind
 const AUTO_GRIND_MIN_SPEED := 30.0
-# Clockwise from up, in screen coordinates. Perpendicular landings alone slide.
+# Clockwise from the nose in board space. Perpendicular landings alone slide.
 const TWEAKS := [Grind.NOSEGRIND, Grind.OVERCROOK, Grind.FIFTY_FIFTY, Grind.FEEBLE,
 	Grind.FIVE_O, Grind.SMITH, Grind.FIFTY_FIFTY, Grind.CROOK]
 

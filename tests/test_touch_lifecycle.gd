@@ -202,7 +202,7 @@ func trick_buttons_accept_independent_holds() -> bool:
 			and Input.is_action_pressed("ollie"), "An extra finger never triggers transfer")
 	_finger("UpperRight", false, 1)
 	_finger("TrickButton", false, 2, Vector2.RIGHT * 80)
-	ok = _check(_touch.consume_swipe() == TrickRun.Kind.HEELFLIP and not _touch.consume_cancel_release()
+	ok = _check(_touch.consume_swipe() == TrickRun.Kind.IMPOSSIBLE and not _touch.consume_cancel_release()
 			and Input.is_action_pressed("stick_right"), "An extra finger cannot cancel a swipe or steering") and ok
 	for pair in [[-90, "rotate_left"], [90, "rotate_right"]]:
 		_finger("TrickButton", true, 1)
@@ -250,8 +250,8 @@ func swipe_from_ollie() -> bool:
 	ok = _check(Input.is_action_pressed("ollie") and not Input.is_action_pressed("transfer")
 			and Input.is_action_pressed("stick_right"), "A long swipe keeps the Ollie touch") and ok
 	_finger("UpperRight", false, 1)
-	ok = _check(not Input.is_action_pressed("ollie") and _touch.consume_swipe() == TrickRun.Kind.IMPOSSIBLE,
-			"Swiping up from a charge selects an impossible") and ok
+	ok = _check(not Input.is_action_pressed("ollie") and _touch.consume_swipe() == TrickRun.Kind.KICKFLIP,
+			"Swiping up from a charge selects a kickflip") and ok
 	_finger("TrickButton", true, 1)
 	_finger("TrickButton", false, 1, Vector2(23, 23))
 	ok = _check(_touch.consume_swipe() == TrickRun.NONE, "Drift stays a plain ollie") and ok
@@ -263,7 +263,7 @@ func swipe_from_ollie() -> bool:
 		_finger("TrickButton", true, 1, origin)
 		var axis := Vector2.UP.rotated(i * TAU / 8.0 + 0.2)
 		_finger("TrickButton", false, 1, origin + axis * 65)
-		ok = _check(_touch.consume_swipe() == expected[i], "Swipe sector %d" % i) and ok
+		ok = _check(_touch.consume_swipe() == expected[(i + 6) % 8], "Swipe sector %d" % i) and ok
 	_finger("Steering", false)
 	_teardown()
 	return ok
@@ -283,19 +283,29 @@ func stance_directions() -> bool:
 		GameSession.skater_look.choices.Stance = int(goofy)
 		for riding_switch in [false, true]:
 			player._riding_switch = riding_switch
-			for i in 8:
-				var direction := Vector2.UP.rotated(i * PI / 4)
-				var index := i if goofy == riding_switch else (8 - i) % 8
-				for air in [false, true]:
-					player._sim.state.mode = SimState.Mode.AIRBORNE if air else SimState.Mode.GROUNDED
-					_finger("TrickButton", true, 1)
-					_finger("TrickButton", false, 1, direction * 75)
-					var flip := _touch.consume_swipe()
-					var grab := _touch.consume_grab()
-					if air:
-						ok = _check(flip == TrickRun.NONE and grab >= 0 and TrickRun.GRAB_NAMES[grab] == grabs[index], "Air direction %d" % i) and ok
-					else:
-						ok = _check(grab == TrickRun.NONE and flip >= 0 and TrickRun.NAMES[flip] == flips[index], "Launch direction %d" % i) and ok
+			for left in [false, true]:
+				player._sim.state.mode = SimState.Mode.GROUNDED
+				player._sim.state.spin_takeoff_facing = "l" if left else "r"
+				player._sim.state.facing = player._sim.state.spin_takeoff_facing
+				for i in 8:
+					player._sim.state.mode = SimState.Mode.GROUNDED
+					player._sim.state.facing = player._sim.state.spin_takeoff_facing
+					var direction := Vector2.UP.rotated(i * PI / 4)
+					var index := (i + (2 if left else 6)) % 8
+					if goofy != riding_switch:
+						index = (8 - index) % 8
+					ok = _check(player.trick_axis(index).is_equal_approx(direction), "Hint direction %d" % i) and ok
+					for air in [false, true]:
+						player._sim.state.mode = SimState.Mode.AIRBORNE if air else SimState.Mode.GROUNDED
+						player._sim.state.facing = ("l" if left else "r") if not air else ("r" if left else "l")
+						_finger("TrickButton", true, 1)
+						_finger("TrickButton", false, 1, direction * 75)
+						var flip := _touch.consume_swipe()
+						var grab := _touch.consume_grab()
+						if air:
+							ok = _check(flip == TrickRun.NONE and grab >= 0 and TrickRun.GRAB_NAMES[grab] == grabs[index], "Air direction %d" % i) and ok
+						else:
+							ok = _check(grab == TrickRun.NONE and flip >= 0 and TrickRun.NAMES[flip] == flips[index], "Launch direction %d" % i) and ok
 	GameSession.skater_look.choices.Stance = int(saved)
 	_touch._player = null
 	player.free()
@@ -313,7 +323,7 @@ func slide_ignores_extra_finger() -> bool:
 	_drag("UpperRight", 1)
 	_finger("UpperRight", false, 1)
 	ok = _check(not Input.is_action_pressed("transfer") and not Input.is_action_pressed("ollie")
-			and _touch.consume_swipe() == TrickRun.Kind.IMPOSSIBLE,
+			and _touch.consume_swipe() == TrickRun.Kind.KICKFLIP,
 			"The first finger still controls the swipe") and ok
 	_finger("UpperRight", false, 2)
 	_teardown()
@@ -394,11 +404,11 @@ func floating_halves() -> bool:
 			"Edge contacts start neutral with both markers inside the safe area") and ok
 		_drag("Steering", 0, Vector2(900, point.y) - _point("Steering"))
 		_drag("TrickButton", 1, Vector2(200, other.y) - _point("TrickButton"))
-		ok = _check(Input.is_action_pressed("stick_right") and _touch.aimed_trick() == TrickRun.Kind.KICKFLIP,
+		ok = _check(Input.is_action_pressed("stick_right") and _touch.aimed_trick() == TrickRun.Kind.POP_SHUV,
 			"Crossing halves must retain independent ownership") and ok
 		_finger("TrickButton", false, 1, Vector2(200, other.y) - _point("TrickButton"))
 		_finger("Steering", false)
 		ok = _check(not pad.trick.visible and not pad.steering.visible and pad.direction == Vector2.ZERO
-			and _touch.consume_swipe() == TrickRun.Kind.KICKFLIP, "Lifts clear only the active contacts") and ok
+			and _touch.consume_swipe() == TrickRun.Kind.POP_SHUV, "Lifts clear only the active contacts") and ok
 	_teardown()
 	return ok
