@@ -7,7 +7,6 @@
 [ext_resource type="AudioStream" path="res://assets/audio/landing.wav" id="landing"]
 [ext_resource type="AudioStream" path="res://assets/audio/revert.wav" id="revert"]
 [ext_resource type="AudioStream" path="res://assets/audio/fall.wav" id="fall"]
-[ext_resource type="AudioStream" path="res://assets/audio/concrete_sunset.ogg" id="music"]
 
 [node name="SkateAudio" type="Node"]
 script = ExtResource("1_script")
@@ -24,8 +23,3 @@ fall = ExtResource("fall")
 [node name="Scuff" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("revert")
 volume_db = -15.0
-
-[node name="Music" type="AudioStreamPlayer" parent="."]
-stream = ExtResource("music")
-volume_db = -14.0
-autoplay = true

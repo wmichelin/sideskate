@@ -33,6 +33,7 @@ const _WEB_FULLSCREEN_JS := """
 })()
 """
 
+var audio := AudioMix.new()
 var progress: ParkProgress
 var skater_look: SkaterLook
 var skater_path := "user://street_skater.cfg"
@@ -45,6 +46,10 @@ func _ready() -> void:
 	add_child(_loading)
 	KeyboardFlips.register_actions()
 	var testing := "--report" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless"
+	audio.setup("" if testing else "user://audio.cfg")
+	add_child(audio)
+	get_tree().scene_changed.connect(_start_music)
+	_start_music.call_deferred()
 	if testing:
 		skater_path = ""
 	skater_look = SkaterLook.new()
@@ -54,6 +59,12 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		# Best-effort at boot (usually blocked without a gesture).
 		call_deferred("_try_web_fullscreen", false)
+
+
+func _start_music() -> void:
+	var scene := get_tree().current_scene
+	if scene != null and not audio.playing:
+		audio.play()
 
 
 func _input(event: InputEvent) -> void:

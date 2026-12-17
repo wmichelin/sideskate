@@ -419,6 +419,17 @@ async function phoneTutorial() {
   };
   const finger = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
     type, touchPoints: type === 'touchEnd' ? [] : [{ ...await touchPoint(page, x, y), id: 0 }] });
+  await tap(1160, 72);
+  const settings = await snapshot(page, 'phone-settings');
+  await tap(520, 310);
+  await tap(680, 468);
+  const adjusted = await snapshot(page, 'phone-audio-levels');
+  const gameTrack = [0.58, 0.42, 0.71, 0.44];
+  const musicTrack = [0.58, 0.64, 0.71, 0.66];
+  check('phone:adjust_game_and_music', difference(settings, adjusted, gameTrack) > 0.3
+    && difference(settings, adjusted, musicTrack) > 0.3);
+  await tap(830, 575);
+  await menuReady(page, 'phone:settings_back_to_home');
   await tap(950, 320);
   const creator = await snapshot(page, 'phone-skater');
   check('phone:tap_edits_rider', difference(menu, creator, [0, 0, 0.45, 0.75]) > 0.15);
@@ -452,6 +463,16 @@ async function phoneTutorial() {
   check('phone:braking_updates_hint', difference(ready, lanes, card) > 0.025);
   await tap(74, 75);
   const paused = await snapshot(page, 'phone-paused');
+  await tap(1160, 172);
+  const muted = await snapshot(page, 'phone-muted');
+  await tap(1160, 72);
+  const pausedSettings = await snapshot(page, 'phone-paused-settings');
+  check('phone:pause_keeps_levels', difference(adjusted, pausedSettings, gameTrack) < 0.05
+    && difference(adjusted, pausedSettings, musicTrack) < 0.05);
+  await tap(830, 575);
+  await tap(1160, 172);
+  const unmuted = await snapshot(page, 'phone-unmuted');
+  check('phone:pause_mute_toggle', difference(muted, unmuted, [0.84, 0.19, 0.97, 0.29]) > 0.01);
   await tap(640, 287);
   const sheet = await snapshot(page, 'phone-missions');
   check('phone:checklist', difference(paused, sheet) > 0.06);

@@ -178,7 +178,7 @@ while holding world Y/Z from fall start, then resumes full follow after recovery
 
 Skating sound follows completed physics ticks. Wheels roll on ground, trucks scrape on a rail, and speed changes their pitch and volume. A successful ollie, a clean landing, and the start of a fall each sound once. A revert adds a soft wheel scuff over the landing and two faint wheel trails through the pivot. The scene tree pauses these gameplay sounds with the pause menu.
 
-“Concrete Sunset” plays during skating and Training. Its 56-bar loop pauses with the game and stops when you return to the menu. Adjust the soundtrack level on `SkateAudio/Music` in `scenes/skate_audio.tscn`.
+“Concrete Sunset” plays continuously through Home, skating, Training and Pause. GameSession owns the 56-bar loop. Settings on Home and Pause adjusts Game and Music independently. At 100% each keeps the original mix. Mute silences both without changing either slider. The game saves both levels and mute in `user://audio.cfg`. Web browsers may require a tap or keypress before playing sound.
 
 ### My skater
 

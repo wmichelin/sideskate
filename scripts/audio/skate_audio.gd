@@ -25,6 +25,8 @@ var _was_falling := false
 
 func _ready() -> void:
 	add_child(_shoe)
+	for player in [_contact, _impact, _scuff, _shoe]:
+		player.bus = AudioMix.GAME_BUS
 	get_node("../Player").completed_tick.connect(observe_tick)
 
 

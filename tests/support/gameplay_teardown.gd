@@ -16,6 +16,11 @@ static func return_to_menu(tree: SceneTree) -> Dictionary:
 		await tree.process_frame
 		at_menu = tree.current_scene != null and tree.current_scene.scene_file_path == session.MENU_SCENE
 		pending = voices.keys().filter(func(path): return voices[path].get_ref() != null)
+		if at_menu and session.audio.playing:
+			# The soundtrack intentionally survives scene swaps. Retire it for engine exit.
+			voices["GameSession/Music"] = weakref(session.audio.get_stream_playback())
+			session.audio.stop()
+			continue
 		if at_menu and pending.is_empty():
 			break
 	return {"at_menu": at_menu, "watched": voices.keys(), "pending": pending}

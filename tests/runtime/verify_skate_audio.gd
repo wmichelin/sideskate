@@ -38,11 +38,25 @@ func _run() -> void:
 	AudioServer.add_bus_effect(0, _capture)
 	AudioServer.add_bus_effect(0, _recorder)
 	_recorder.set_recording_active(true)
+	var session := root.get_node("GameSession")
+	session.return_to_menu()
+	await _ticks(15)
+	var music := session.get_node("Music") as AudioMix
+	music.seek(music.stream.get_length() - 0.1)
+	await _ticks(24)
+	_check("music_looped", music.playing and music.get_playback_position() < 1.0)
+	var voice := music.get_stream_playback()
+	await _check_mix("home", true)
 	await _flat_story()
 	await _rail_story()
 	root.get_node("GameSession").return_to_menu()
 	await _ticks(24)
-	await _check_mix("menu", false)
+	music.music_level = 100
+	music.apply_levels()
+	await _ticks(8)
+	await _check_mix("menu", true)
+	_check("one_continuous_soundtrack", voice == music.get_stream_playback())
+	voice = null
 	_recorder.set_recording_active(false)
 	var wav := _recorder.get_recording()
 	var audio_path := _destination.path_join("skating.wav")
@@ -57,7 +71,7 @@ func _run() -> void:
 	var teardown := await TEARDOWN.return_to_menu(self)
 	_check("released_rolling_audio_before_exit", teardown.at_menu and teardown.pending.is_empty()
 		and "SkateAudio/Contact (res://assets/audio/wheels.wav)" in teardown.watched
-		and "SkateAudio/Music (res://assets/audio/concrete_sunset.ogg)" in teardown.watched, teardown)
+		and "GameSession/Music" in teardown.watched, teardown)
 	var failed := _checks.filter(func(c): return not c.ok).size()
 	var report := {"completed": true, "check_count": _checks.size(), "checks": _checks,
 		"errors": [], "failed": failed, "mix_rate": AudioServer.get_mix_rate(), "wav": audio_path}
@@ -72,28 +86,50 @@ func _run() -> void:
 
 func _flat_story() -> void:
 	await _load("spin_landing")
-	var music := current_scene.get_node("SkateAudio/Music") as AudioStreamPlayer
+	var music := root.get_node("GameSession/Music") as AudioMix
 	await _check_mix("music_at_spawn", true)
-	music.seek(music.stream.get_length() - 0.1)
-	await _ticks(24)
-	_check("music_looped", music.playing and music.get_playback_position() < 1.0)
 	# Isolate the wheels so the music cannot hide a missing contact cue.
-	var music_db := music.volume_db
-	music.volume_db = -80.0
+	music.music_level = 0
+	music.apply_levels()
 	await _ticks(8)
 	await _check_mix("stationary_board", false)
 	_key(KEY_D, true)
 	await _ticks(20)
 	_key(KEY_D, false)
 	await _check_mix("wheels", true)
-	music.volume_db = music_db
+	music.game_level = 0
+	music.apply_levels()
+	await _ticks(8)
+	await _check_mix("game_zero", false)
+	music.game_level = 100
+	music.music_level = 100
+	music.apply_levels()
 	await _ticks(8)
 	_key(KEY_ESCAPE, true)
 	await _ticks(2)
 	_key(KEY_ESCAPE, false)
-	_check("paused_through_menu", paused and music.stream_paused)
+	_check("paused_through_menu", paused and not music.stream_paused and current_scene.get_node("SkateAudio/Contact").stream_paused)
 	await _ticks(12)
-	await _check_mix("paused", false)
+	await _check_mix("paused", true)
+	var controls := current_scene.get_node("PauseMenu/Root/AudioControls")
+	controls.mute.pressed.emit()
+	await _ticks(8)
+	await _check_mix("pause_mute", false)
+	controls.settings.pressed.emit()
+	controls._game.value = 42
+	controls._music.value = 65
+	_key(KEY_ESCAPE, true)
+	await _ticks(2)
+	_key(KEY_ESCAPE, false)
+	_check("settings_back_keeps_pause", paused and not controls.is_open() and music.muted)
+	controls.mute.pressed.emit()
+	_check("restore_mix", music.game_level == 42 and music.music_level == 65
+		and is_equal_approx(music.volume_linear, db_to_linear(AudioMix.MUSIC_DB) * 0.65)
+		and is_equal_approx(AudioServer.get_bus_volume_linear(AudioServer.get_bus_index(AudioMix.GAME_BUS)), 0.42))
+	await _ticks(8)
+	await _check_mix("pause_unmute", true)
+	music.game_level = 100
+	music.apply_levels()
 	_key(KEY_ESCAPE, true)
 	await _ticks(2)
 	_key(KEY_ESCAPE, false)
@@ -111,7 +147,9 @@ func _flat_story() -> void:
 
 func _rail_story() -> void:
 	await _load("rail")
-	current_scene.get_node("SkateAudio/Music").volume_db = -80.0
+	var music := root.get_node("GameSession/Music") as AudioMix
+	music.music_level = 0
+	music.apply_levels()
 	_key(KEY_SPACE, true)
 	await _ticks(18)
 	_key(KEY_SPACE, false)

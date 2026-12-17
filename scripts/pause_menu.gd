@@ -14,6 +14,7 @@ const CONTROLS_SCENE := preload("res://scenes/controls_panel.tscn")
 @onready var _quit: Button = %QuitButton
 
 @onready var _select: Button = %LevelSelectButton
+var _audio := AudioControls.new()
 var _picker: ParkPicker
 var _prior_selection := ""
 var _controls_panel: Control = null
@@ -41,6 +42,13 @@ func _ready() -> void:
 	_root.add_child(_sheet)
 	_sheet.add_theme_constant_override("separation", 16)
 	_sheet.hide()
+	_root.add_child(_audio)
+	_audio.settings_toggled.connect(func(open: bool):
+		if open:
+			_pause_box.hide()
+			_goals.hide()
+		else:
+			_show_pause_root())
 	UiChrome.apply_menu_button(_resume)
 	UiChrome.apply_menu_button(_controls)
 	UiChrome.apply_menu_button(_quit)
@@ -85,6 +93,8 @@ func open_pause() -> void:
 func close_pause() -> void:
 	if not _open:
 		return
+	if _audio.is_open():
+		_audio.close_settings()
 	_close_picker()
 	_close_controls_panel()
 	_sheet.hide()
@@ -98,6 +108,7 @@ func close_pause() -> void:
 
 
 func _open_picker() -> void:
+	_audio.hide()
 	_pause_box.hide()
 	_goals.hide()
 	_prior_selection = GameSession.selected_park
@@ -120,6 +131,9 @@ func _close_picker() -> void:
 
 
 func toggle_pause() -> void:
+	if _audio.is_open():
+		_audio.close_settings()
+		return
 	if _picker != null:
 		_close_picker()
 		return
@@ -149,11 +163,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _show_pause_root() -> void:
+	_audio.show()
 	_goals.visible = not _goals.text.is_empty()
 	_pause_box.visible = true
 
 
 func _open_controls() -> void:
+	_audio.hide()
 	_goals.hide()
 	_pause_box.visible = false
 	if _controls_panel == null or not is_instance_valid(_controls_panel):
@@ -175,6 +191,8 @@ func _close_controls_panel() -> void:
 
 
 func _on_quit() -> void:
+	if _audio.is_open():
+		_audio.close_settings()
 	_close_picker()
 	_close_controls_panel()
 	_sheet.hide()
@@ -240,6 +258,7 @@ func open_missions() -> void:
 
 
 func _open_sheet() -> void:
+	_audio.hide()
 	_pause_box.hide()
 	for child in _sheet.get_children():
 		child.free()

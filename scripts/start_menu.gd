@@ -8,6 +8,7 @@ const CONTROLS_SCENE := preload("res://scenes/controls_panel.tscn")
 @onready var _home: Array[Button] = [%PlayButton, %SkaterButton, %ControlsButton, %TrainingButton]
 @onready var _reset: Button = %ResetView
 
+var _audio := AudioControls.new()
 var _creator: SkaterCreator
 var _picker: ParkPicker
 var _controls_panel: Control
@@ -22,6 +23,10 @@ func _ready() -> void:
 	for button in _home:
 		UiChrome.apply_menu_button(button, 32, Vector2(470, 96))
 	_style_home()
+	add_child(_audio)
+	_audio.settings_toggled.connect(func(open: bool):
+		_contacts.clear()
+		_stage.visible = not open)
 	%PlayButton.pressed.connect(_play)
 	%TrainingButton.pressed.connect(GameSession.start_training)
 	%ControlsButton.pressed.connect(_open_controls)
@@ -83,9 +88,19 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _picker != null or _controls_panel != null:
+	if _picker != null or _controls_panel != null or _audio.is_open():
 		return
-	if _creator == null:
+	if _creator == null and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		var focus := get_viewport().gui_get_focus_owner()
+		if focus == _audio.settings or focus == _audio.mute:
+			if event.is_action_pressed("ui_left"):
+				_home.front().grab_focus()
+				get_viewport().set_input_as_handled()
+			return
+		if event.is_action_pressed("ui_right"):
+			_audio.settings.grab_focus()
+			get_viewport().set_input_as_handled()
+			return
 		var step := 0
 		if event.is_action_pressed("ui_up") or event.is_action_pressed("move_up"):
 			step = -1
@@ -115,6 +130,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _on_rider(point: Vector2) -> bool:
+	if _audio.visible and _audio.shortcuts.get_global_rect().has_point(point):
+		return false
 	return Rect2(646, 0, 634, 620).has_point(_stage.get_global_transform().affine_inverse() * point)
 
 
@@ -161,6 +178,7 @@ func _reset_view() -> void:
 
 func _home_visible(enabled: bool) -> void:
 	_contacts.clear()
+	_audio.visible = enabled
 	_center.visible = enabled
 	_reset.visible = enabled and (_rider.zoom > 1.0 or _rider._yaw != 0)
 	$Stage/Portrait.visible = enabled or _creator != null
