@@ -225,6 +225,9 @@ func _spines() -> void:
 	host._stop_recording()
 	await _choose(guide.missions)
 	await host._until(func(): return host._sim() != null and host._sim().school.lesson == M.AIR, 90)
+	# The new sim can exist while the loading cover still consumes touches.
+	if not await host._scene_ready(GameSession.GAMEPLAY_SCENE):
+		return
 	if not host._check("touch:spines", host._sim() != null and host._sim().school.lesson == M.AIR):
 		return
 	host._start_recording()
@@ -241,6 +244,9 @@ func _spines() -> void:
 	host._stop_recording()
 	await _choose(guide.missions)
 	await host._until(func(): return host._sim() != null and host._sim().school.lesson == M.RAILS, 90)
+	# The new sim can exist while the loading cover still consumes touches.
+	if not await host._scene_ready(GameSession.GAMEPLAY_SCENE):
+		return
 	if not host._check("touch:rails", host._sim() != null and host._sim().school.lesson == M.RAILS):
 		return
 	host._start_recording()

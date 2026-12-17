@@ -1126,12 +1126,17 @@ func _animation_story() -> void:
 	await _tap(KEY_ESCAPE)
 	_skater_pose("resumed_charge", SkaterAnimationController.CHARGE_HOLD)
 	await _capture("skater-held-charge")
+	# A software renderer can batch eight ticks between draws and miss the
+	# entire inverted pose. Sample the flip at least once per two physics ticks.
+	var catch_up := Engine.max_physics_steps_per_frame
+	Engine.max_physics_steps_per_frame = 2
 	await _tap(KEY_1)
 	_key(KEY_SPACE, false)
 	await _ticks(5)
 	_skater_pose("flip", SkaterAnimationController.KICKFLIP)
 	await _capture("skater-pop")
 	var inverted := await _until(func(): return sim.state.is_airborne() and presenter._board.global_basis.y.y < -0.5, 25)
+	Engine.max_physics_steps_per_frame = catch_up
 	_check("skater:ollie_turns_visible_deck_over", inverted, _snapshot())
 	var reached := await _until(func(): return sim.state.is_airborne() and sim.state.velocity.z <= 0, 120)
 	_check("skater:reached_apex", reached, _snapshot())
@@ -1474,7 +1479,9 @@ func _ramp_ride_story() -> void:
 			if not _check("ramp_ride:rolled_downhill", reached, _snapshot()):
 				return
 		_checkpoint("ramp_ride_" + pass_name)
-		await RenderingServer.frame_post_draw
+		# Read the board angle on the captured frame, before the ramp turnaround.
+		await _capture("ramp-ride-" + pass_name, func(): return (sim.state.surface_id == ramp_id
+			and (sim.state.tangent_velocity.x > 0.0 if pass_name == "uphill" else sim.state.tangent_velocity.x < 0.0)))
 		var at := sim.state.position
 		var contact := sim.query.project_to_surface(ramp_id, at.x, at.y, at.z)
 		var normal: Vector3 = contact.normal
@@ -1484,8 +1491,6 @@ func _ramp_ride_story() -> void:
 		_check("ramp_ride:" + pass_name + "_board_on_plane", sim.state.surface_id == ramp_id
 			and absf(surface_angle - rad_to_deg(atan2(40.0, 47.0))) < 0.01 and angle_error < 1.0,
 			{"ground_degrees": surface_angle, "board_error_degrees": angle_error, "state": _snapshot()})
-		await _capture("ramp-ride-" + pass_name, func(): return (sim.state.surface_id == ramp_id
-			and (sim.state.tangent_velocity.x > 0.0 if pass_name == "uphill" else sim.state.tangent_velocity.x < 0.0)))
 	reached = await _until(func(): return sim.state.is_grounded() and sim.model.patches.has(sim.state.surface_id), 120)
 	_check("ramp_ride:roll_away", reached and not sim.state.falling, _snapshot())
 
