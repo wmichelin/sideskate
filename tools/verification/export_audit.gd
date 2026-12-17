@@ -34,6 +34,8 @@ func _initialize() -> void:
 		var path := "res://assets/audio/%s.wav" % cue
 		var stream := ResourceLoader.load(path) as AudioStreamWAV
 		_check("playable:" + path, stream != null and stream.get_length() > 0.0)
+	var music := ResourceLoader.load("res://assets/audio/concrete_sunset.ogg") as AudioStreamOggVorbis
+	_check("concrete_sunset_loop", music != null and music.loop and absf(music.get_length() - 146.087) < 0.05)
 	var unexpected: Array[String] = []
 	for path in files:
 		if path in ["res://project.binary", "res://project.godot", "res://icon.svg", "res://icon.svg.import"]:

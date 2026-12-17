@@ -56,7 +56,8 @@ func _run() -> void:
 	_key(KEY_D, false)
 	var teardown := await TEARDOWN.return_to_menu(self)
 	_check("released_rolling_audio_before_exit", teardown.at_menu and teardown.pending.is_empty()
-		and "SkateAudio/Contact (res://assets/audio/wheels.wav)" in teardown.watched, teardown)
+		and "SkateAudio/Contact (res://assets/audio/wheels.wav)" in teardown.watched
+		and "SkateAudio/Music (res://assets/audio/concrete_sunset.ogg)" in teardown.watched, teardown)
 	var failed := _checks.filter(func(c): return not c.ok).size()
 	var report := {"completed": true, "check_count": _checks.size(), "checks": _checks,
 		"errors": [], "failed": failed, "mix_rate": AudioServer.get_mix_rate(), "wav": audio_path}
@@ -71,15 +72,26 @@ func _run() -> void:
 
 func _flat_story() -> void:
 	await _load("spin_landing")
-	await _check_mix("stationary", false)
+	var music := current_scene.get_node("SkateAudio/Music") as AudioStreamPlayer
+	await _check_mix("music_at_spawn", true)
+	music.seek(music.stream.get_length() - 0.1)
+	await _ticks(24)
+	_check("music_looped", music.playing and music.get_playback_position() < 1.0)
+	# Isolate the wheels so the music cannot hide a missing contact cue.
+	var music_db := music.volume_db
+	music.volume_db = -80.0
+	await _ticks(8)
+	await _check_mix("stationary_board", false)
 	_key(KEY_D, true)
 	await _ticks(20)
 	_key(KEY_D, false)
 	await _check_mix("wheels", true)
+	music.volume_db = music_db
+	await _ticks(8)
 	_key(KEY_ESCAPE, true)
 	await _ticks(2)
 	_key(KEY_ESCAPE, false)
-	_check("paused_through_menu", paused)
+	_check("paused_through_menu", paused and music.stream_paused)
 	await _ticks(12)
 	await _check_mix("paused", false)
 	_key(KEY_ESCAPE, true)
@@ -89,6 +101,7 @@ func _flat_story() -> void:
 	await _ticks(18)
 	var sim: PlayerSim = current_scene.get_node("Player").get_sim()
 	_check("charged_after_resume", not paused and sim.ollie_charge > 0.99)
+	_check("music_resumed", music.playing and not music.stream_paused)
 	_key(KEY_SPACE, false)
 	await _ticks(72)
 	_check("one_pop_and_one_landing", _heard.get("pop", 0) == 1
@@ -98,6 +111,7 @@ func _flat_story() -> void:
 
 func _rail_story() -> void:
 	await _load("rail")
+	current_scene.get_node("SkateAudio/Music").volume_db = -80.0
 	_key(KEY_SPACE, true)
 	await _ticks(18)
 	_key(KEY_SPACE, false)

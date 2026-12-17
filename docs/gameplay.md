@@ -178,6 +178,8 @@ while holding world Y/Z from fall start, then resumes full follow after recovery
 
 Skating sound follows completed physics ticks. Wheels roll on ground, trucks scrape on a rail, and speed changes their pitch and volume. A successful ollie, a clean landing, and the start of a fall each sound once. A revert adds a soft wheel scuff over the landing and two faint wheel trails through the pivot. The scene tree pauses these gameplay sounds with the pause menu.
 
+“Concrete Sunset” plays during skating and Training. Its 56-bar loop pauses with the game and stops when you return to the menu. Adjust the soundtrack level on `SkateAudio/Music` in `scenes/skate_audio.tscn`.
+
 ### My skater
 
 Open **My Skater** or tap the rider on the right of the home screen. Both views support drag to spin and pinch or mouse wheel to zoom. Select curls, a crop, shag, braids, a ponytail or a bald head. Add a beanie, forward or backward cap, bucket hat or no hat. Hair and hat colors stay saved when their swatches are inactive. Shades are independent. The other swatches set skin, hoodie, pants and shoes.
