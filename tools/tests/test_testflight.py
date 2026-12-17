@@ -87,6 +87,16 @@ class TestFlight(unittest.TestCase):
             tf.distribute(self.api, "36", "Play")
         self.assertFalse(self.writes)
 
+    def test_valid_build_with_delayed_beta_details(self):
+        for detail in (None, self.detail):
+            api = Mock(side_effect=[{"data": [self.build], "included": self.groups}, {"data": detail}])
+            found = tf.find_build(api, "36")
+            api.assert_called_with("builds/build/buildBetaDetail")
+            if detail:
+                self.assertEqual(found, ("build", detail, set(tf.GROUPS), None))
+            else:
+                self.assertIsNone(found)
+
     def test_upload_appearing_during_signing_stops_release(self):
         processing = {"data": [resource("buildUploads", "new", cfBundleVersion="36")]}
         api = Mock(side_effect=[{"data": []}] * 3 + [processing, {"data": []}])

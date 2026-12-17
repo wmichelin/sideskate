@@ -84,8 +84,13 @@ def find_build(api, number):
     if state == "PROCESSING":
         return None
     require(state == "VALID", f"Apple processing failed: {state}")
-    included = result["included"]
-    detail, = [x for x in included if x["type"] == "buildBetaDetails"]
+    included = result.get("included", [])
+    details = [x for x in included if x["type"] == "buildBetaDetails"]
+    require(len(details) <= 1, "Ambiguous beta details")
+    # A newly valid build can expose the detail endpoint before the list includes it.
+    detail = details[0] if details else api(f"builds/{build['id']}/buildBetaDetail")["data"]
+    if not detail:
+        return None
     groups = {x["attributes"]["name"] for x in included if x["type"] == "betaGroups"
               and GROUPS.get(x["attributes"]["name"]) == x["attributes"]["isInternalGroup"]}
     english = next((x for x in included if x["type"] == "betaBuildLocalizations"
