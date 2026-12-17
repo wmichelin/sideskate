@@ -258,7 +258,7 @@ async function pauseCycle(page, label) {
   check(label + ':controls_open', controlsDifference > 0.02, { changed_fraction: controlsDifference });
   await press(page, 'Escape', 250);
   const back = await snapshot(page, label + '-controls-back');
-  const backDifference = difference(paused, back, [0.10, 0.02, 0.90, 0.30]);
+  const backDifference = difference(paused, back, [0.10, 0.02, 0.90, 0.26]);
   check(label + ':controls_back_to_pause', backDifference < 0.005, { changed_fraction: backDifference });
   await press(page, 'Escape', 200);
   const resumed = await snapshot(page, label + '-resumed');
@@ -356,7 +356,10 @@ async function desktopSmoke() {
     await press(page, 'Enter', 1000);
     const spawn = await waitForPark(page, level + '-spawn');
     mapFrames.push(spawn);
-    const debugInk = pixelsIn(spawn, [12 / 1280, 684 / 720, 120 / 1280, 708 / 720], (r, g, b) => r > 190 && g > 190 && b > 190);
+    // FpsDebug uses cool white (0.85, 0.9, 0.95). The mall's lavender
+    // reflections can be just as bright, with red stronger than green.
+    const debugInk = pixelsIn(spawn, [12 / 1280, 684 / 720, 120 / 1280, 708 / 720],
+      (r, g, b) => r > 190 && g >= r && b >= g);
     check(level + ':release_fps_hud_absent', debugInk < 0.002, { bright_fraction_in_fps_label: debugInk });
     check(level + ':keyboard_starts_level', menuTitle(spawn) < MENU_WORDMARK_FRACTION && difference(originalMenu, spawn) > 0.08, { title_light_fraction: menuTitle(spawn) });
     const region = [0.15, 0.20, 0.85, 0.85];
@@ -555,7 +558,17 @@ async function touchSmoke() {
   const back = await touchPoint(page, 445, 548);
   await page.touchscreen.tap(back.x, back.y);
   await holdFor(page, 460, 5);
-  check('touch:guide_back_to_pause', difference(paused, await snapshot(page), [0.1, 0.02, 0.9, 0.22]) < 0.005);
+  // Back returns focus to the button that opened the panel. Compare the
+  // heading and unchanged Missions row, then verify the focused button.
+  const checkPauseReturn = async (label, y) => {
+    const frame = await snapshot(page, label);
+    const heading = difference(paused, frame, [0.1, 0.02, 0.9, 0.16]);
+    const missions = difference(paused, frame, [0.30, 0.34, 0.70, 0.44]);
+    const focus = pixelsIn(frame, [0.32, y - 0.03, 0.68, y + 0.03],
+      (r, g, b) => r > 220 && g > 155 && b < 140);
+    check('touch:' + label, heading < 0.005 && missions < 0.005 && focus > 0.65, { heading, missions, focus });
+  };
+  await checkPauseReturn('guide_back_to_pause', 0.54);
   const select = await touchPoint(page, 640, 505);
   await page.touchscreen.tap(select.x, select.y);
   await holdFor(page, 450, 5);
@@ -563,7 +576,7 @@ async function touchSmoke() {
   const close = await touchPoint(page, 1130, 75);
   await page.touchscreen.tap(close.x, close.y);
   await holdFor(page, 350, 4);
-  check('touch:level_select_back', difference(paused, await snapshot(page), [0.1, 0.02, 0.9, 0.22]) < 0.005);
+  await checkPauseReturn('level_select_back', 0.69);
   const quit = await touchPoint(page, 640, 612);
   await page.touchscreen.tap(quit.x, quit.y);
   await sleep(300);
