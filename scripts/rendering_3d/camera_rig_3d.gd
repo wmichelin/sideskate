@@ -19,6 +19,7 @@ extends Node3D
 ## Direct follow — no extra physics-step lag; presenter already interpolates.
 @export var follow_smooth: float = 0.0
 
+const MAX_LEAD := 0.85
 var _framing := 0.0
 var _last_descent := 0.0
 var _impact := 0.0
@@ -80,12 +81,19 @@ func _process(delta: float) -> void:
 	# upcoming transitions stay visible. The follow target never changes.
 	var framing := 0.0
 	var lead := 0.0
+	var lead_limit := MAX_LEAD
 	if _player != null and _player.has_method("get_sim"):
 		var sim: PlayerSim = _player.get_sim()
 		if sim != null:
 			var motion: Vector3 = _player.motion_world(MotionVectors.Kind.MOMENTUM)
 			if not use_manual_origin and not sim.state.falling:
-				lead = clampf(-motion.x * 0.095, -0.85, 0.85)
+				lead = clampf(-motion.x * 0.095, -MAX_LEAD, MAX_LEAD)
+				# Looking past the coping puts the camera behind the pipe.
+				# Ease back over the board as the ride face turns vertical.
+				if sim.model.pipes.has(sim.state.surface_id):
+					lead_limit *= 1.0 - smoothstep(0.0, 0.65, sim.state.u)
+				elif sim.state.is_hanging() or sim.model.walls.has(sim.state.surface_id):
+					lead_limit = 0.0
 			framing = 4.0 * absf(sim.state.tangent_velocity.x) / maxf(sim.max_speed, 1.0)
 			if PlatformCaps.should_show_touch_controls():
 				framing -= 5.0
@@ -94,7 +102,8 @@ func _process(delta: float) -> void:
 			elif sim.ollie_charge > 0:
 				framing = -7.0 * sim.ollie_charge
 	# Move the view inside the orbit so the follow target stays on the board.
-	_cam.h_offset = lerpf(_cam.h_offset, lead, 1.0 - exp(-5.5 * delta))
+	var offset := lerpf(_cam.h_offset, lead, 1.0 - exp(-5.5 * delta))
+	_cam.h_offset = clampf(offset, -lead_limit, lead_limit)
 	_impact_age = minf(1.0, _impact_age + delta / 0.20)
 	_cam.v_offset = -0.065 * _impact * sin(PI * _impact_age) * (1.0 - _impact_age)
 	_framing = lerpf(_framing, framing, 1.0 - exp(-10.0 * delta))

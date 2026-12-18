@@ -43,11 +43,16 @@ var mesh_count: int = 0
 var last_aabb: AABB = AABB()
 var source_model: ParkModel
 var _materials: Dictionary[String, ShaderMaterial] = {}
+var _pipe_meshes: Dictionary[String, Array] = {}
+var _ridden_pipe := ""
 @onready var _rider := get_node_or_null("../PlayerVisual") as Node3D
 
 
 func _ready() -> void:
 	process_priority = 5
+	var player := get_node_or_null("../../Player")
+	if player != null:
+		player.completed_tick.connect(_update_pipe_visibility)
 	_mesh_root = Node3D.new()
 	_mesh_root.name = "Meshes"
 	add_child(_mesh_root)
@@ -82,6 +87,8 @@ func rebuild() -> void:
 	last_aabb = AABB()
 	source_model = _level.model
 	_materials.clear()
+	_pipe_meshes.clear()
+	_ridden_pipe = ""
 	_fence.visible = source_model.wrap_x == 0.0 and source_model.name not in [ParkGoals.MALL, ParkGoals.MEXICO, ParkGoals.PARK]
 	(_fence.mesh as QuadMesh).size = Vector2(WorldSpace.logic_to_meters(source_model.width), 0.88)
 	_fence.position = WorldSpace.logical_to_world(source_model.width * 0.5, source_model.depth + 1.0, 41.0)
@@ -103,6 +110,11 @@ func rebuild() -> void:
 		if finish == "rail" and source_model.rails[part.meta.surface_id].curb:
 			finish = "curb"
 		mi.material_override = _material_for(finish)
+		if finish in ["pipe_ride", "pipe_wall"]:
+			var owner: String = part.meta.surface_id
+			if source_model.walls.has(owner):
+				owner = source_model.walls[owner].source_pipe_id
+			_pipe_meshes.get_or_add(owner, []).append(mi)
 		# Shadows over a 100m park are pure fill cost; analytical play needs none.
 		if (source_model.wrap_x > 0 and part.material_key == "deck_wall") or part.material_key not in ["rail", "rail_post", "ramp_wall", "deck_wall"]:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -167,6 +179,25 @@ func _material_for(key: String) -> ShaderMaterial:
 		mat.set_shader_parameter("surface", finish[1])
 		_materials[key] = mat
 	return _materials[key]
+
+
+# The curved face, back and endcaps share a pipe. They can overlap the
+# camera ray even while the rider is on top. Other pipes must still fade.
+func _update_pipe_visibility(state: SimState, _popped: bool) -> void:
+	var owner := state.surface_id if state.is_grounded() else ""
+	if state.is_hanging() and source_model.edges.has(state.hang_edge_id):
+		owner = source_model.edges[state.hang_edge_id].from_surface_id
+	if source_model.walls.has(owner):
+		owner = source_model.walls[owner].source_pipe_id
+	if state.falling or not _pipe_meshes.has(owner):
+		owner = ""
+	if owner == _ridden_pipe:
+		return
+	for mesh: MeshInstance3D in _pipe_meshes.get(_ridden_pipe, []):
+		mesh.set_instance_shader_parameter(&"supporting_rider", false)
+	for mesh: MeshInstance3D in _pipe_meshes.get(owner, []):
+		mesh.set_instance_shader_parameter(&"supporting_rider", true)
+	_ridden_pipe = owner
 
 
 func _process(delta: float) -> void:

@@ -1305,6 +1305,9 @@ func _pipe_story(story: String) -> void:
 	_check(story + ":climbed_pipe", reached, _snapshot())
 	if not reached:
 		return
+	if story == "air-out":
+		_check("pipe:opaque_on_climb", _pipe_visibility_matches(sim.state.surface_id))
+		await _capture("pipe-ride", func(): return sim.model.pipes.has(sim.state.surface_id))
 	if story == "fly-out":
 		reached = await _until(func(): return sim.state.free_air_upright, 90)
 		await _ticks(6)
@@ -1360,7 +1363,23 @@ func _pipe_story(story: String) -> void:
 		reached = await _until(func(): return sim.state.is_grounded(), 150)
 		_checkpoint("air_out_remount")
 		_check("air_out:source_remount", reached and sim.state.surface_id == source_pipe and not sim.state.falling, _snapshot())
+		_check("pipe:opaque_on_return", _pipe_visibility_matches(source_pipe))
 	await _capture("air-out-remount" if story == "air-out" else story)
+	if story == "air-out":
+		reached = await _until(func(): return sim.model.patches.has(sim.state.surface_id), 45)
+		_check("pipe:restore_occlusion", reached and _pipe_visibility_matches(""))
+
+
+func _pipe_visibility_matches(owner: String) -> bool:
+	var meshes := get_tree().current_scene.get_node("World3D/LevelVisual3D/Meshes")
+	var pipes := {}
+	for mesh: MeshInstance3D in meshes.get_children():
+		var id: String = mesh.get_meta("mesh_part_meta").surface_id
+		if _sim().model.pipes.has(id):
+			pipes[id] = true
+			if bool(mesh.get_instance_shader_parameter(&"supporting_rider")) != (id == owner):
+				return false
+	return pipes.size() >= 2 and (owner.is_empty() or pipes.has(owner))
 
 
 func _deck_transfer_story(story: String) -> void:

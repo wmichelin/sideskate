@@ -5,6 +5,7 @@ uniform sampler2D paving : filter_linear_mipmap, repeat_enable;
 uniform vec3 tint : source_color;
 uniform int surface = 0; // concrete, transition, timber, wall, lava, steel
 uniform vec3 rider;
+instance uniform bool supporting_rider = false;
 uniform int place = -1;
 uniform float mid_lane;
 const int COURT = 0;
@@ -136,7 +137,7 @@ void fragment() {
 	float along = dot(rel, ray);
 	vec3 screen_offset = rel - along * ray;
 	float radius = length(vec2(screen_offset.x, 1.5 * max(abs(screen_offset.y - 0.235) - 0.12, 0.0)));
-	if (world.y > rider.y + 0.035 && world.z < rider.z - 0.08 && radius < 0.31) {
+	if (!supporting_rider && world.y > rider.y + 0.035 && world.z < rider.z - 0.08 && radius < 0.31) {
 		float coverage = smoothstep(0.22, 0.31, radius);
 		if (coverage < hash(floor(FRAGCOORD.xy * 0.5))) { discard; }
 	}
