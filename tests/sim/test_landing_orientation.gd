@@ -4,12 +4,15 @@ const PLAYER := preload("res://scripts/player.gd")
 
 
 func cases() -> Array:
-	return ["momentum_coast", "pipe_return", "stationary_spin", "ground_roll_reversal", "quick_relaunch", "spun_landing_continuity"]
+	return ["momentum_coast", "pipe_return", "short_pipe_flip", "charged_pipe_flip",
+			"stationary_spin", "ground_roll_reversal", "quick_relaunch", "spun_landing_continuity"]
 
 
 func run() -> bool:
-	return (momentum_coast() and pipe_return() and stationary_spin()
-			and ground_roll_reversal() and quick_relaunch() and spun_landing_continuity())
+	for method in cases():
+		if not call(method):
+			return false
+	return true
 
 
 func _check(ok: bool, reason: String) -> bool:
@@ -114,6 +117,57 @@ func _pipe_return(target: float) -> bool:
 					break
 		if not _check(remounted and sim.model.patches.has(sim.state.surface_id)
 				and sim.state.tangent_velocity.x * direction < 0.0, "Pipe return must roll onto the flat"):
+			return false
+	return true
+
+
+func short_pipe_flip() -> bool:
+	return _flip_return(false)
+
+
+func charged_pipe_flip() -> bool:
+	return _flip_return(true)
+
+
+func _flip_return(charged: bool) -> bool:
+	for direction in [-1.0, 1.0]:
+		var sim := PlayerSim.new()
+		if not sim.setup_from_text(FileAccess.get_file_as_string("res://tests/levels/runtime/pipe.ssk")):
+			return false
+		var s := sim.state
+		var source := ""
+		var launch_u := 0.65 if charged else 0.15
+		var landed := false
+		for tick in 180:
+			var climb := source.is_empty() and (not sim.model.pipes.has(s.surface_id) or s.u < launch_u)
+			var flick := source.is_empty() and not climb
+			if flick:
+				source = s.surface_id
+			var airborne := s.is_airborne()
+			var height := s.position.z
+			var speed := s.velocity.z
+			sim.set_input(Vector2(direction if climb else 0.0, 0), false, false,
+					charged and climb, flick, false, airborne, false, false, 0.0,
+					TrickRun.Kind.KICKFLIP if flick else TrickRun.NONE)
+			sim.tick()
+			if s.falling or (landed and not s.is_grounded()):
+				return _check(false, "Pipe flip must roll away without another launch")
+			if airborne and s.is_airborne() and s.velocity.z > speed:
+				return _check(false, "A pipe contact added lift during a flip")
+			if airborne and s.is_grounded():
+				landed = true
+				if not _check(s.surface_id == source and s.tangent_velocity.x < 0.0
+						and absf(s.tangent_velocity.x) <= sim.max_speed,
+						"Pipe flip must return downhill on its own pipe within the speed limit"):
+					return false
+				var dt := SimTolerances.FIXED_DT
+				var travel := absf(speed + SimTolerances.GRAVITY * dt) * dt
+				if charged and height - s.position.z > travel + SimTolerances.CONTACT_EPS:
+					return _check(false, "Air-out landing skipped the top of the pipe")
+			if landed and sim.model.patches.has(s.surface_id):
+				break
+		if not _check(landed and sim.model.patches.has(s.surface_id) and s.tangent_velocity.x * direction < 0,
+				"Pipe flip must finish rolling back into the bowl"):
 			return false
 	return true
 

@@ -201,7 +201,7 @@ func is_foreign_pipe_lip_crash(
 	if is_nan(u):
 		# Outside the projectable solid (common on the outer back) — still a
 		# lip-band crash when height sits in the upper ollie band.
-		u = estimate_pipe_u_from_height(pipe, state.position.y, state.position.z)
+		u = pipe.u_from_height(state.position.y, state.position.z)
 	if is_nan(u):
 		return false
 	return u >= 1.0 - clampf(ollie_lip_frac, 0.0, 1.0)
@@ -282,28 +282,7 @@ func estimate_pipe_u(pipe: PipeSurface, at: Vector3) -> float:
 	var proj := pipe.project(at.x, at.y, at.z)
 	if bool(proj.get("ok", false)):
 		return float(proj.u)
-	return estimate_pipe_u_from_height(pipe, at.y, at.z)
-
-
-## Recover pipe `u` from height when XZ sits outside the projectable solid
-## (outer-back approaches). Pipe: h = base + rise·(1 − cos(u·π/2)).
-func estimate_pipe_u_from_height(pipe: PipeSurface, z: float, h: float) -> float:
-	if pipe == null:
-		return NAN
-	var z_ref := clampf(z, pipe.z_min, pipe.z_max - 0.001)
-	var sample: Dictionary = pipe.sample_at_z(z_ref)
-	if sample.is_empty():
-		return NAN
-	var base := float(sample.base_height)
-	var rise := float(sample.get("rise", sample.radius))
-	if rise < 0.001:
-		return NAN
-	if h < base - SimTolerances.CONTACT_EPS:
-		return NAN
-	# Clamp into the loft so slightly-above-peak hits still read as lip u.
-	var t := clampf((h - base) / rise, 0.0, 1.0)
-	var cos_th := clampf(1.0 - t, -1.0, 1.0)
-	return acos(cos_th) / (PI * 0.5)
+	return pipe.u_from_height(at.y, at.z)
 
 
 func _hang_flat_crash(state: SimState, contact: Dictionary, ctx: Dictionary) -> bool:

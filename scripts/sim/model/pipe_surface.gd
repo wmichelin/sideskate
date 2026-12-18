@@ -115,6 +115,25 @@ func theta_from_xz(x: float, z: float) -> float:
 	return asin(ratio)
 
 
+## Recover pipe `u` from height when XZ sits outside the projectable solid
+## (outer-back approaches). Pipe: h = base + rise·(1 − cos(u·π/2)).
+func u_from_height(z: float, h: float) -> float:
+	var z_ref := clampf(z, z_min, z_max - 0.001)
+	var sample: Dictionary = sample_at_z(z_ref)
+	if sample.is_empty():
+		return NAN
+	var base := float(sample.base_height)
+	var rise := _rise_of(sample)
+	if rise < 0.001:
+		return NAN
+	if h < base - SimTolerances.CONTACT_EPS:
+		return NAN
+	# Clamp into the loft so slightly-above-peak hits still read as lip u.
+	var t := clampf((h - base) / rise, 0.0, 1.0)
+	var cos_th := clampf(1.0 - t, -1.0, 1.0)
+	return acos(cos_th) / (PI * 0.5)
+
+
 func contains_xz(x: float, z: float) -> bool:
 	if z < z_min - 0.001 or z > z_max + 0.001:
 		return false

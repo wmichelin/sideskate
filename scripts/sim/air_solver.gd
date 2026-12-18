@@ -84,7 +84,7 @@ func _slope_along_from_world_vx(surf, world_vx: float) -> float:
 func _hang_remount_along(state: SimState) -> float:
 	if state == null:
 		return -120.0
-	return -maxf(state.hang_launch_along, 120.0)
+	return -minf(maxf(state.hang_launch_along, 120.0), _max_speed)
 
 
 ## Project free-air world velocity onto the slope tangent (X + height).
@@ -94,16 +94,16 @@ func _hang_remount_along(state: SimState) -> float:
 func _slope_along_from_world_vel(
 	surf, world_vel: Vector3, at: Vector3, launch_id: String = ""
 ) -> float:
+	if _slope_land_is_reentry(surf, launch_id, at.y):
+		# The coping column can still own a hit just beyond the projectable arc.
+		# Never turn outward X into another climb on a return from above.
+		var impact := maxf(absf(world_vel.z), absf(world_vel.x) * 0.5)
+		return -minf(maxf(impact, 80.0), _max_speed)
 	var proj: Dictionary = surf.project(at.x, at.y, at.z)
 	if not bool(proj.get("ok", false)):
 		return _slope_along_from_world_vx(surf, world_vel.x)
 	var t: Vector3 = proj.tangent_along
-	var along := world_vel.x * t.x + world_vel.z * t.z
-	if not _slope_land_is_reentry(surf, launch_id, at.y):
-		return along
-	# Same-slope free-air return: punch downhill from impact (not hang takeoff).
-	var impact := maxf(absf(world_vel.z), absf(world_vel.x) * 0.5)
-	return -maxf(impact, 80.0)
+	return world_vel.x * t.x + world_vel.z * t.z
 
 
 func _launch_id_for_along(state: SimState) -> String:
@@ -1836,6 +1836,20 @@ func _ensure_air_outside_slopes(state: SimState) -> void:
 	if state.falling:
 		_clear_fall_from_slope_solid(state, hit)
 		return
+	# A short flip can meet the rising face of its own pipe before the
+	# apex. Clip only the uphill travel at this height. Projecting velocity
+	# onto the tangent here turns X speed into a second upward impulse.
+	if kind == "pipe" and state.ollie_in_flight and state.velocity.z > 0.0 \
+			and not state.is_hanging() and hit.surface_id == state.air_launch_surface_id:
+		var pipe: PipeSurface = model.pipes[hit.surface_id]
+		var z := state.position.y
+		var u := pipe.u_from_height(z, state.position.z)
+		if not is_nan(u):
+			var outward := pipe.outward_sign()
+			state.position.x = pipe.x_at_theta(z, u * PI * 0.5) - outward * SimTolerances.CONTACT_EPS
+			if state.velocity.x * outward > 0.0:
+				state.velocity.x = 0.0
+			return
 	if _snap_onto_solid(state, hit, state.position.z):
 		return
 	_bounce_off_solid(state, hit, state.position)
@@ -2577,10 +2591,10 @@ func _try_return_to_anchor(state: SimState, from_height: float) -> bool:
 		state.tangent_velocity = Vector2(along, vz)
 	elif model.pipes.has(edge.from_surface_id):
 		var pipe: PipeSurface = model.pipes[edge.from_surface_id]
-		# Into the bowl from the lip (negative along).
-		var theta := PI * 0.5 * 0.92
+		# Contact is at the coping. GroundSolver advances downhill next tick.
+		var theta := PI * 0.5
 		state.surface_id = pipe.id
-		state.u = theta / (PI * 0.5)
+		state.u = 1.0
 		state.v = clampf(
 			(z - pipe.z_min) / maxf(pipe.z_max - pipe.z_min, 0.001),
 			0.0,
