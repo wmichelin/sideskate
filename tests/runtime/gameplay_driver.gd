@@ -1083,17 +1083,21 @@ func _stick_tricks_story() -> void:
 	if not await _load_level(FIXTURES + "spin_landing.ssk"):
 		return
 	var sim := _sim()
-	for flick: Vector2 in [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+	# Each 180 changes stance. Short braking still rolls right, while the
+	# final long hold actually reverses travel before the switch takeoff.
+	var expected := {Vector2.DOWN: TrickRun.Grab.INDY, Vector2.LEFT: TrickRun.Grab.TAILGRAB,
+			Vector2.RIGHT: TrickRun.Grab.NOSEGRAB, Vector2.UP: TrickRun.Grab.METHOD}
+	for flick: Vector2 in expected:
 		var label := "sticks:" + str(flick)
-		var player := get_tree().current_scene.get_node("Player")
+		var reverse := flick == Vector2.UP
 		var side := flick.x + flick.y
 		_axis(JOY_AXIS_LEFT_X, side)
 		_pad(JOY_BUTTON_A, true)
-		await _ticks(20)
-		_check(label + ":steer", sim.last_wish.x == side, _snapshot())
+		await _ticks(52 if reverse else 20)
+		_check(label + ":steer", sim.last_wish.x == side and (sim.state.tangent_velocity.x < 0) == reverse, _snapshot())
 		_pad(JOY_BUTTON_A, false)
 		await _ticks(3)
-		var kind: int = TrickRun.AIR_GRABS[TrickRun.board_sector(TrickRun.sector(flick), player.mirrored_tricks(), side < 0)]
+		var kind: int = expected[flick]
 		_axis(JOY_AXIS_RIGHT_X, flick.x)
 		_axis(JOY_AXIS_RIGHT_Y, flick.y)
 		await _ticks(2)
