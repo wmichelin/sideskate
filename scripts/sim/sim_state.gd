@@ -43,6 +43,8 @@ var air_peak_height: float = -INF
 ## Surface left when this air bout began (ollie / ride-off). Same-pad returns
 ## skip the tall DECK_LAND_MIN_ABOVE skim gate so short ollies remount.
 var air_launch_surface_id: String = ""
+## Ollies and flips carry launch depth velocity until centering or contact.
+var ollie_in_flight := false
 ## Free air after fly-out / deck-out: presentation must stand upright (no carried
 ## pipe/ramp lean). Cleared on hang, land, or a lean-keeping launch (ollie).
 var free_air_upright: bool = false
@@ -214,6 +216,7 @@ func note_air_height(height: float) -> void:
 func clear_air_peak() -> void:
 	air_peak_height = -INF
 	air_launch_surface_id = ""
+	ollie_in_flight = false
 	free_air_upright = false
 
 
@@ -390,6 +393,7 @@ const SNAPSHOT_FIELDS := [
 	"hang_launch_along",
 	"air_peak_height",
 	"air_launch_surface_id",
+	"ollie_in_flight",
 	"free_air_upright",
 	"hang_apex_facing_done",
 	"hang_apex_timer",

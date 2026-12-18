@@ -30,8 +30,8 @@ Choose a hairstyle and a hat independently. Regular puts your left foot forward 
 
 | Input | Action |
 |-------|--------|
-| WASD / arrows / left stick | Steer on the ground. Hold toward a reachable pipe through takeoff to transfer. Otherwise hold outward through the lip to deck out and spin. Start A/D, ← / → or the left stick sideways in air to spin in place. Up/down changes depth. |
-| Left stick ↑ / ↓ held through an ollie | Hold ↑ while charging and keep it held as you release Ollie to spin counterclockwise in the air. Hold ↓ to spin clockwise. Center to stop. Push up or down again to adjust depth. |
+| WASD / arrows / left stick | Steer on the ground. Hold toward a reachable pipe through takeoff to transfer. Otherwise hold outward through the lip to deck out and spin. Start A/D, ← / → or the left stick sideways in air to spin in place. Up/down changes lanes on the ground. |
+| Left stick ↑ / ↓ during an ollie | Hold ↑ through takeoff to spin counterclockwise or ↓ to spin clockwise. Center to stop spinning and drifting between lanes. Push again for spin only. |
 | Space / Cross (×) | Hold to charge ollie; release to jump |
 | 1–8 / numpad 1–8 | Select a flip while charging, or tap in air for a grab |
 | F / Square (□) | Kickflip on takeoff, Indy in flight |
@@ -46,6 +46,8 @@ Choose a hairstyle and a hat independently. Regular puts your left foot forward 
 | Y | Fall |
 
 On a keyboard, hold **Space**, tap **1**, release **Space**, then tap **2** in the air for a kickflip into Indy. Skip the first number for a plain ollie.
+
+Line up your ollie before takeoff. Hold the stick to carry your lane speed. Changing direction in the air changes spin. Centering stops lane movement for the rest of the jump and keeps your forward speed. W/S, ↑/↓ and vertical drags on the left work the same way.
 
 On touch, drag on the left to steer or spin. Hold on the right to charge. Lift to ollie or swipe to flip. Start a fresh swipe in flight for a short grab or hold to extend it. Land on a rail to grind or tap the right side for help catching it. Hold through landing for a manual. Swipe from the held position to flip out of a grind or manual.
 
@@ -74,7 +76,7 @@ Choose **Training** for Rail School. Each visit starts on Street with a fresh ch
 
 Tap the hint in the upper right or choose **Missions** from Pause. Pin any hint or follow the suggestions. Every mission in the current lesson counts from the first push. Checkmarks appear below the hint, one for each completed mission.
 
-1. **Street** — Roll and brake, land an Ollie, land a flip and steer up into the wall at speed. Roll onto the yellow curb and change grinds. Jump straight up to keep grinding, or steer up or down in the air to land on the flat.
+1. **Street** — Roll and brake, land an Ollie, land a flip and steer up into the wall at speed. Roll onto the yellow curb and change grinds. Jump straight up to keep grinding, or hold up or down as you pop to land on the flat.
 2. **Spines** — Hold toward the next pipe through takeoff to transfer. Land a grab, spin at least 180°, try three distinct grabs and link a flip to a grab in one jump.
 3. **Rails** — Follow the dashed lane and release Ollie at the gold stripes. Land on top or tap to pull onto the rail. Practice a 50-50, a boardslide and a flip out. For Rail to Rail, keep holding through the end for a manual, release at the next stripe, hold to catch and jump off to bank the line. Aim for 2,000 in one combo and 5,000 in one session.
 

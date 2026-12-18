@@ -56,6 +56,7 @@ var flip_direction := 0.0
 var swipe_kind := TrickRun.NONE
 var grind_tweak := Vector2.ZERO
 var manual_axis := 0.0
+var stick_held := false
 var grab_held := TrickRun.NONE
 var turn_just := 0
 var wrap_shift_x := 0.0 ## Presentation delta for this tick only.
@@ -140,6 +141,7 @@ func _finish_setup() -> bool:
 	swipe_kind = TrickRun.NONE
 	grind_tweak = Vector2.ZERO
 	manual_axis = 0.0
+	stick_held = false
 	grab_held = TrickRun.NONE
 	turn_just = 0
 	state = ground.spawn_state()
@@ -170,8 +172,10 @@ func set_input(
 	grab: int = TrickRun.NONE,
 	turn_direction := 0,
 	manual_x := NAN,
+	air_stick_held := false,
 ) -> void:
 	last_wish = wish
+	stick_held = air_stick_held
 	action_held = action_down
 	action_just = action_edge
 	ollie_pressed = ollie_down
@@ -313,7 +317,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	var coasting := state.is_grounded() and not falling and keep_manual and not ollie_just_released \
 			and (tricks.stance != TrickRun.Stance.RIDE or manual_stopped)
 	var previous_roll := ground.roll_momentum_x(state) if coasting else 0.0
-	var wish := Vector2.ZERO if falling else WallrideSolver.exit_steer(model, state, last_wish, delta)
+	var wish := Vector2.ZERO if falling else WallrideSolver.exit_steer(model, state, last_wish, delta, stick_held)
 	if coasting:
 		wish.x = 0.0
 		if manual_stopped:
@@ -334,6 +338,12 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		_update_ollie_charge(delta)
 		_try_ollie_jump()
 		pop_from_support = started_supported and state.is_airborne()
+		if pop_from_support:
+			state.ollie_in_flight = true
+			# On a rail the skater can choose a side to jump to at release.
+			# A wallride already supplies its own outward push.
+			if previous_grind >= 0 and absf(wish.y) >= 0.15:
+				state.velocity.y = wish.y * max_speed_z
 		if coasting:
 			transfer_hold_eligible = 0.0
 		else:
@@ -396,6 +406,9 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		if state.is_airborne():
 			if state.wall_push > 0.0:
 				wish.y = -state.wall_side * 0.60
+			elif state.ollie_in_flight and not falling and not stick_held and last_wish.length_squared() < 0.15 * 0.15:
+				# Centering brakes depth once. A later spin cannot recreate it.
+				state.velocity.y = 0.0
 			air.step(state, wish, delta, max_speed, max_speed_z)
 	if state.is_grinding() and not started_supported and ollie_pressed and not ollie_just_released:
 		rail_tap_ticks = SimTolerances.RAIL_TAP_TICKS
@@ -1132,6 +1145,7 @@ const INPUT_FIELDS := [
 	"swipe_kind",
 	"grind_tweak",
 	"manual_axis",
+	"stick_held",
 	"grab_held",
 	"turn_just",
 ]
@@ -1186,7 +1200,8 @@ func restore_input(data: Dictionary) -> void:
 		data.ollie_pressed, data.ollie_just_released,
 		data.rotate_left, data.rotate_right, data.grind_held, data.flip_just,
 		data.get("flip_direction", data.last_wish.y), data.get("swipe_kind", TrickRun.NONE),
-		data.get("grind_tweak", Vector2.ZERO), data.get("grab_held", TrickRun.NONE), data.get("turn_just", 0), data.get("manual_axis", NAN),
+		data.get("grind_tweak", Vector2.ZERO), data.get("grab_held", TrickRun.NONE), data.get("turn_just", 0),
+		data.get("manual_axis", NAN), data.get("stick_held", false),
 	)
 
 
@@ -1250,6 +1265,8 @@ static func snapshot_hash(snapshot: Dictionary) -> String:
 	for key in SimState.PRESENTATION_LATCHES:
 		identity.state.erase(key)
 	identity.state.erase("last_reject")
+	if not identity.state.get("ollie_in_flight", false):
+		identity.state.erase("ollie_in_flight")
 	if identity.has("school"):
 		if not identity.school.changed_grind:
 			identity.school.erase("changed_grind")
@@ -1279,6 +1296,8 @@ static func snapshot_hash(snapshot: Dictionary) -> String:
 		identity.sim.erase("manual_stopped")
 	# Preserve v2 hashes when the flip direction is implied by movement.
 	var input: Dictionary = identity.input
+	if not input.get("stick_held", false):
+		input.erase("stick_held")
 	if input.get("flip_direction") == (input.last_wish.y if input.flip_just else 0.0):
 		input.erase("flip_direction")
 	if input.get("swipe_kind") == TrickRun.NONE:
@@ -1308,6 +1327,7 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	for field in SimState.WALL_FIELDS:
 		checked.state.get_or_add(field, 0.0)
 	checked.state.get_or_add("wall_exit_id", "")
+	checked.state.get_or_add("ollie_in_flight", false)
 	checked.state.get_or_add("spin_settle_speed", 0.0)
 	if checked.state.get_or_add("grind_kind", SimState.Grind.FIFTY_FIFTY) not in SimState.Grind.values():
 		return false
@@ -1331,6 +1351,7 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	if checked.get("input") is Dictionary and not checked.input.has("flip_direction"):
 		expected.input.erase("flip_direction")
 	if checked.get("input") is Dictionary:
+		checked.input.get_or_add("stick_held", false)
 		if not checked.input.get_or_add("grind_tweak", Vector2.ZERO) is Vector2:
 			return false
 		checked.input.get_or_add("manual_axis", checked.input.grind_tweak.x)

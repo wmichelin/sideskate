@@ -235,7 +235,7 @@ func _objective(id: int, run: TrickRun) -> String:
 		M.ROLL: return "Roll, then brake to a stop"
 		M.OLLIE: return "Jump and land on the flat"
 		M.FLIP: return "Land a swipe trick"
-		M.GRIND: return "Jump and steer off the curb"
+		M.GRIND: return "Hold ↑ or ↓ as you jump off the curb"
 		M.GRAB: return "Land any grab"
 		M.LINK: return "Flip into a grab in one jump"
 		M.FIFTY: return "Land a straight grind"

@@ -24,7 +24,7 @@ static func rows(mirrored := false, left := false) -> Array:
 		["W / S · ↑ / ↓ · Left stick ↑ / ↓", "Change lanes. Up moves farther away."],
 		["A / D · ← → · Left stick", "Steer on ground, spin in air"],
 		["Space / Cross (×)", "Hold to charge, release to ollie"],
-		["Left stick ↑ / ↓ through ollie", "Spin in air. Center to stop."],
+		["Left stick ↑ / ↓ in an ollie", "Spin. Center to stop spin and lane drift."],
 		["Right stick", "Flick to flip on takeoff or grab in air"],
 		["1–8", "Pick a flip during charge or grab in air."],
 		["F / Square (□)", "Kickflip on takeoff, Indy in air"],
@@ -44,7 +44,7 @@ static func rows(mirrored := false, left := false) -> Array:
 		["Balance", "The same wheels stay down as you turn."],
 		["Flat revert", "Same arc on four wheels, even crouched."],
 		["Wallride", "Steer into a tall side wall at speed."],
-		["Slappy", "Ride on. Jump and steer off."],
+		["Slappy", "Ride on. Hold ↑ or ↓ as you pop off."],
 		["Engine credits", "godotengine.org/license"],
 	]
 
@@ -52,7 +52,7 @@ static func rows(mirrored := false, left := false) -> Array:
 static func touch_rows(mirrored := false, left := false) -> Array:
 	return [
 		["Left half", "Drag to steer or spin. Lift to coast."],
-		["Change lanes", "Drag up or down on the left."],
+		["Change lanes", "Drag up/down on ground. Spin in an ollie."],
 		["Right half", "Hold to charge Ollie. Lift to jump."],
 		["Flip on takeoff", "Swipe off ground, ramp, manual or rail."],
 		["Grab in the air", "Swipe briefly or hold to extend."],
@@ -74,6 +74,6 @@ static func touch_rows(mirrored := false, left := false) -> Array:
 		["Balance", "The same wheels stay down as you turn."],
 		["Flat revert", "Same arc on four wheels, even crouched."],
 		["Wallride", "Steer into a tall side wall at speed."],
-		["Slappy", "Ride on. Jump and steer off."],
+		["Slappy", "Ride on. Hold ↑ or ↓ as you pop off."],
 		["Engine credits", "godotengine.org/license"],
 	]

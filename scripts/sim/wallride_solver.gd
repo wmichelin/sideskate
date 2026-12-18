@@ -83,12 +83,18 @@ static func leave(state: SimState, vertical_speed := 0.0) -> void:
 
 ## Give the trucks room to clear. One continuous push into a face cannot
 ## score a second ride without steering away or centering first.
-static func exit_steer(model: ParkModel, state: SimState, wish: Vector2, delta: float) -> Vector2:
+static func exit_steer(model: ParkModel, state: SimState, wish: Vector2, delta: float, stick_held := false) -> Vector2:
 	if state.wall_side == 0.0 or state.is_wallriding():
 		return wish
 	if state.wall_push > 0.0:
 		state.wall_push = maxf(0.0, state.wall_push - delta)
+		# The wall supplies a short clearance push, not sustained steering.
+		if state.wall_push == 0.0 and state.ollie_in_flight and not state.falling:
+			state.velocity.y = 0.0
 		wish.y = -state.wall_side * 0.60
+	elif state.ollie_in_flight and (stick_held or wish.y * state.wall_side >= 0.15):
+		# Spinning above the deck does not count as releasing the wall approach.
+		wish.y = 0.0
 	else:
 		var deck: SupportPatch = model.patches.get(state.wall_exit_id)
 		if wish.y * state.wall_side < 0.15 or deck == null or state.position.z > deck.height \

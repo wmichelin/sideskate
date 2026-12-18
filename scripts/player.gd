@@ -90,7 +90,6 @@ var _riding_switch := false
 var _stick_sector := TrickRun.NONE
 var _stick_launched := false
 var _stick_age := 0
-var _ollie_spin := 0.0
 var switch_look := 0.0
 
 
@@ -129,7 +128,6 @@ func _boot_sim() -> void:
 	_animation_pop_pending = false
 	keyboard_flips.selected = TrickRun.NONE
 	_ground_turn.reset()
-	_ollie_spin = 0.0
 	_sim = PlayerSim.new()
 	_sync_tuning_to_sim()
 	if not _sim.setup_from_model(_level.model):
@@ -223,30 +221,26 @@ func _physics_process(_delta: float) -> void:
 	var carried := _sim.state.is_hanging() and signf(_sim.last_wish.x) == signf(stick_x) \
 			and absf(_sim.last_wish.x) > 0.15
 	wish.x = stick_x if not airborne or carried else 0.0
+	# On an ollie the path is set at takeoff. The dominant stick axis
+	# controls spin, so a diagonal cannot request two opposing turns.
+	var spin_axis := stick_x
+	var stick_held := false
+	if airborne and _sim.state.ollie_in_flight:
+		stick_held = Vector2(stick_x, wish.y).length_squared() >= 0.15 * 0.15
+		if absf(wish.y) > absf(stick_x):
+			spin_axis = -wish.y
+		wish.y = 0.0
+	_last_wish = wish
 	var action_down := crossing or _transfer_shortcut
 	var action_edge := not airborne and Input.is_action_just_pressed("transfer")
 	var ollie_down := Input.is_action_pressed("ollie")
 	var ollie_released := Input.is_action_just_released("ollie")
 	if _touch != null and _touch.consume_cancel_release():
 		ollie_released = false
-	# Only a controller hold carried through the pop becomes a spin. A new
-	# push in flight still steers in depth, including when aiming for a rail.
-	var stick_y := Input.get_axis("stick_down", "stick_up")
-	if not airborne:
-		_ollie_spin = 0.0
-		if ollie_released and _sim.ollie_pressed and absf(stick_y) >= 0.5 \
-				and absf(stick_y) > absf(stick_x) and _sim.last_wish.y * signf(stick_y) >= 0.5:
-			_ollie_spin = signf(stick_y)
-	elif stick_y * _ollie_spin <= 0.25 or absf(stick_x) >= absf(stick_y):
-		_ollie_spin = 0.0
-	if _ollie_spin != 0.0:
-		wish.y = 0.0
-	_last_wish = wish
 	if _sim.state.falling or swipe != TrickRun.NONE or GameSession.using_gamepad:
 		keyboard_flips.selected = TrickRun.NONE
 	else:
 		swipe = keyboard_flips.sample(airborne, ollie_down, ollie_released)
-	var spin_axis := -_ollie_spin if _ollie_spin != 0.0 else stick_x
 	var rot_l := Input.is_action_pressed("rotate_left") or (airborne and spin_axis < -0.25)
 	var rot_r := Input.is_action_pressed("rotate_right") or (airborne and spin_axis > 0.25)
 	var axis := Input.get_vector("flip_left", "flip_right", "flip_up", "flip_down", 0.0)
@@ -299,7 +293,7 @@ func _physics_process(_delta: float) -> void:
 		_sim.begin_fall()
 	_sim.set_input(
 		wish, action_down, action_edge, ollie_down, ollie_released, rot_l, rot_r, false,
-		false, 0.0, swipe, tweak, grab, turn, manual_axis,
+		false, 0.0, swipe, tweak, grab, turn, manual_axis, stick_held,
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.
 	_sim.tick(SimTolerances.FIXED_DT)

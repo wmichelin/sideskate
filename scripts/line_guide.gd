@@ -195,13 +195,13 @@ func _instruction(sim: PlayerSim) -> String:
 		M.GRIND, M.CHANGE:
 			if state.is_grinding():
 				if sim.school.changed_grind:
-					return "Grind switched! Jump and steer off"
+					return "Grind switched! Hold ↑ or ↓ as you pop"
 				if _active == M.GRIND or state.grind_kind == SimState.Grind.BOARDSLIDE:
-					return "Release %s and steer off" % jump
+					return "Hold ↑ or ↓ as you release %s" % jump
 				_direction = _player.trick_axis(4 if state.grind_kind == SimState.Grind.NOSEGRIND else 0)
 				return right + "   /   Hold to switch" if touch or pad else "Hold Space and J or K"
 			if state.is_airborne() and not run.rails.is_empty():
-				return "Steer up or down to exit"
+				return "Center once clear of the curb"
 			var curb: RailSurface = sim.model.rails.values()[0]
 			_direction = Vector2.UP if state.position.y < curb.z else Vector2.DOWN
 			return (left if touch or pad else "W / S") + "   /   Roll onto yellow"
@@ -225,7 +225,7 @@ func _instruction(sim: PlayerSim) -> String:
 					return "Keep holding %s to manual" % jump
 				if sim.ollie_pressed:
 					return "Release %s near the end" % jump
-				return "Release %s and steer off" % jump
+				return "Hold ↑ or ↓ as you release %s" % jump
 			if run.stance == TrickRun.Stance.MANUAL:
 				return "Release at gold, then hold again"
 			if state.is_airborne():
@@ -248,7 +248,7 @@ func _instruction(sim: PlayerSim) -> String:
 			return left + "   /   Hold past the lip"
 		M.SPIN:
 			_direction = Vector2.RIGHT
-			return left + "   /   Turn in air, then center"
+			return left + "   /   Spin in air, then center"
 		M.COMBO:
 			return "Bank one combo   %d / %d" % [run.best_combo, M.COMBO_TARGET]
 		M.SCORE:

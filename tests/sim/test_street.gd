@@ -13,11 +13,50 @@ height 0
 
 
 func cases() -> Array:
-	return ["slappy", "curb_landing", "curb_contact", "wall_arc", "wall_pop", "wall_guards", "connected_sides", "endcap_guards"]
+	return ["ollie_depth", "slappy", "curb_landing", "curb_contact", "wall_arc", "wall_pop", "wall_guards", "connected_sides", "endcap_guards"]
 
 
 func run() -> bool:
-	return slappy() and curb_landing() and curb_contact() and wall_arc() and wall_pop() and wall_guards() and connected_sides() and endcap_guards()
+	return ollie_depth() and slappy() and curb_landing() and curb_contact() and wall_arc() and wall_pop() and wall_guards() and connected_sides() and endcap_guards()
+
+
+func ollie_depth() -> bool:
+	for amount in [-0.6, 0.0, 0.6]:
+		var sim := PlayerSim.new()
+		var level := FileAccess.get_file_as_string("res://tests/levels/runtime/spin_landing.ssk")
+		if not sim.setup_from_text(level):
+			return false
+		for tick in 18:
+			sim.set_input(Vector2(1, amount), false, false, true)
+			sim.tick()
+		var speed := sim.state.tangent_velocity.y
+		sim.set_input(Vector2(1, amount), false, false, false, true)
+		sim.tick()
+		if not sim.state.ollie_in_flight or sim.state.velocity.y != speed:
+			return false
+		var snapshot := sim.gameplay_snapshot()
+		var restored := PlayerSim.new()
+		if not restored.setup_from_text(level) or not restored.restore_snapshot(snapshot):
+			return false
+		for tick in 12:
+			for session in [sim, restored]:
+				session.set_input(Vector2.ZERO, false, false, false, false, tick < 4, tick >= 4)
+				session.stick_held = tick != 7
+				session.tick()
+			if sim.state.velocity.y != (speed if tick < 7 else 0.0) or sim.gameplay_hash() != restored.gameplay_hash():
+				return false
+		sim.set_input(Vector2.ZERO, false, false)
+		for tick in 60:
+			sim.tick()
+			if sim.state.is_grounded():
+				break
+		if sim.state.ollie_in_flight or not sim.state.is_grounded():
+			return false
+		sim.set_input(Vector2.DOWN, false, false)
+		sim.tick()
+		if sim.state.tangent_velocity.y <= 0:
+			return false
+	return true
 
 
 func slappy() -> bool:
@@ -33,9 +72,9 @@ func curb_landing() -> bool:
 		sim.state.tangent_velocity.x = direction * 350.0
 		sim.state.face_momentum(sim.state.tangent_velocity.x)
 		for i in 18:
-			sim.set_input(Vector2.ZERO, false, false, true)
+			sim.set_input(Vector2.UP if i == 17 else Vector2.ZERO, false, false, true)
 			sim.tick()
-		# Release once and steer from spawn onto yellow. Never press again in air.
+		# Approach yellow before takeoff. Center above it without pressing Ollie again.
 		for i in 65:
 			var steer := Vector2.UP if absf(sim.state.position.y - curb.z) > 2 else Vector2.ZERO
 			sim.set_input(steer, false, false, false, i == 0)

@@ -943,18 +943,24 @@ func _vertical_ollie_spin_story() -> void:
 		await _ticks(18)
 		_check(label + ":steer", sim.state.is_grounded() and sim.last_wish.y == -axis
 				and sim.state.spin_yaw == 0.0, _snapshot())
+		var speed := sim.state.tangent_velocity.y
 		_pad(JOY_BUTTON_A, false)
 		await _ticks(3)
 		_check(label + ":held_spin", sim.state.is_airborne() and sim.state.spin_yaw * axis < 0.0
-				and sim.last_wish == Vector2.ZERO, _snapshot())
-		var reached := await _until(func(): return absf(sim.state.spin_yaw) >= PI, 35)
+				and sim.last_wish == Vector2.ZERO and sim.state.velocity.y == speed, _snapshot())
+		var forward := sim.state.velocity.x
+		await _ticks(5)
+		_check(label + ":carry", sim.state.velocity.y == speed and speed * axis < 0.0, _snapshot())
 		_axis(JOY_AXIS_LEFT_Y, 0.0)
 		var yaw := sim.state.spin_yaw
+		var depth := sim.state.position.y
 		await _ticks(2)
-		_check(label + ":center", reached and sim.state.is_airborne() and sim.state.spin_yaw == yaw, _snapshot())
+		_check(label + ":center", sim.state.is_airborne() and sim.state.spin_yaw == yaw
+				and sim.state.position.y == depth and sim.state.velocity.y == 0.0, _snapshot())
 		_axis(JOY_AXIS_LEFT_Y, axis)
-		await _ticks(2)
-		_check(label + ":depth", sim.last_wish.y == -axis and sim.state.spin_yaw == yaw, _snapshot())
+		var reached := await _until(func(): return absf(sim.state.spin_yaw) >= PI, 35)
+		_check(label + ":spin_only", reached and sim.state.position.y == depth
+				and sim.state.velocity.x == forward, _snapshot())
 		_axis(JOY_AXIS_LEFT_Y, 0.0)
 		var landed := await _until(func(): return sim.state.is_grounded(), 65)
 		_check(label + ":land", landed and sim.tricks.half_turns == 1 and not sim.state.falling, _snapshot())
@@ -1710,16 +1716,26 @@ func _grinds_story() -> void:
 		else:
 			_axis(JOY_AXIS_LEFT_X, 1.0)
 			_pad(JOY_BUTTON_A, true)
-		await _ticks(18)
+		await _ticks(6)
+		# Line up on the ground and center at takeoff to stop depth travel.
 		if touch:
-			_touch("TrickButton", false, 1)
-			_drag_to_button("Steering", 0, Vector2.UP * 85)
+			_drag_to_button("Steering", 0, Vector2(85, -85))
 		else:
+			_axis(JOY_AXIS_LEFT_Y, -1.0)
+		await _ticks(12)
+		if touch:
+			_drag_to_button("Steering", 0)
+			_touch("TrickButton", false, 1)
+		else:
+			_axis(JOY_AXIS_LEFT_Y, 0.0)
+			_axis(JOY_AXIS_LEFT_X, 0.0)
 			_pad(JOY_BUTTON_A, false)
 			if slide:
+				# Complete the quarter-turn before asking for a rail catch.
+				await _ticks(2)
+				_axis(JOY_AXIS_LEFT_X, 1.0)
 				await _ticks(12)
-			_axis(JOY_AXIS_LEFT_X, 0.0)
-			_axis(JOY_AXIS_LEFT_Y, -1.0)
+				_axis(JOY_AXIS_LEFT_X, 0.0)
 		await _ticks(3)
 		if touch:
 			_touch("TrickButton", true, 1)
@@ -1729,8 +1745,6 @@ func _grinds_story() -> void:
 		await _ticks(9)
 		if touch:
 			_touch("Steering", false, 0)
-		else:
-			_axis(JOY_AXIS_LEFT_Y, 0.0)
 		var reached := await _until(func(): return sim.state.is_grinding(), 100)
 		if not _check(mode + ":held_on_mount", reached and sim.state.grind_kind == sequence[0], _snapshot()):
 			return
@@ -1763,15 +1777,17 @@ func _grind_story() -> void:
 		var sim := _sim()
 		_key(KEY_D, true)
 		_key(KEY_SPACE, true)
-		await _ticks(18)
+		# Sunset Run's rail is two rows behind the spawn lane.
+		if hold_direction:
+			await _ticks(6)
+		_key(KEY_W, true)
+		await _ticks(12 if hold_direction else 26)
+		_key(KEY_W, false)
 		_key(KEY_D, false)
 		_key(KEY_SPACE, false)
-		_key(KEY_W, true)
 		await _ticks(3)
 		_key(KEY_SPACE, true)
-		# Sunset Run's rail is two rows behind the spawn lane.
-		await _ticks(9 if hold_direction else 25)
-		_key(KEY_W, false)
+		await _ticks(9)
 		var reached := await _until(func(): return sim.state.is_grinding(), 100)
 		if not _check("grind:input_mount", reached, _snapshot()):
 			return
@@ -1895,9 +1911,11 @@ func _rail_swipe(sector: int) -> void:
 	_touch("Steering", true, 0)
 	_drag_to_button("Steering", 0, Vector2.RIGHT * 85)
 	_touch("TrickButton", true, 1)
-	await _ticks(18)
+	await _ticks(6)
+	_drag_to_button("Steering", 0, Vector2(85, -85))
+	await _ticks(12)
+	_drag_to_button("Steering", 0)
 	_touch("TrickButton", false, 1)
-	_drag_to_button("Steering", 0, Vector2.UP * 85)
 	await _ticks(3)
 	_touch("TrickButton", true, 1)
 	var rest := Vector2.RIGHT * 85 if sector <= 1 else Vector2.ZERO
@@ -1915,7 +1933,7 @@ func _rail_swipe(sector: int) -> void:
 	_drag_to_button("TrickButton", 1, rest + axis * 64)
 	await _ticks(3)
 	_touch("TrickButton", false, 1, rest + axis * 80)
-	# Move one lane toward the camera to clear the rail on descent.
+	# Choose the exit side on takeoff and center after clearing the rail.
 	_touch("Steering", true, 0)
 	_drag_to_button("Steering", 0, Vector2.DOWN * 85)
 	await _ticks(14)
@@ -2016,11 +2034,13 @@ func _touch_tricks_story() -> void:
 		return
 	sim = _sim()
 	_touch("TrickButton", true, 1)
-	await _ticks(18)
-	_check("touch:charged", sim.ollie_charge > 0.99, _snapshot())
-	_touch("TrickButton", false, 1)
+	await _ticks(6)
 	_touch("Steering", true, 0)
 	_drag_to_button("Steering", 0, Vector2(0, -110))
+	await _ticks(12)
+	_check("touch:charged", sim.ollie_charge > 0.99, _snapshot())
+	_drag_to_button("Steering", 0)
+	_touch("TrickButton", false, 1)
 	await _ticks(3)
 	_touch("TrickButton", true, 1)
 	var reached := await _until(func(): return sim.state.is_grinding(), 90)

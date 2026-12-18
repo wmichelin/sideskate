@@ -151,14 +151,14 @@ func _rail_story() -> void:
 	music.music_level = 0
 	music.apply_levels()
 	_key(KEY_SPACE, true)
-	await _ticks(18)
-	_key(KEY_SPACE, false)
+	await _ticks(6)
 	_key(KEY_W, true)
+	await _ticks(12)
+	_key(KEY_W, false)
+	_key(KEY_SPACE, false)
 	await _ticks(2)
 	_key(KEY_SPACE, true)
-	await _ticks(5)
-	_key(KEY_W, false)
-	await _ticks(16)
+	await _ticks(21)
 	var contact := current_scene.get_node("SkateAudio/Contact") as AudioStreamPlayer
 	var sim: PlayerSim = current_scene.get_node("Player").get_sim()
 	_check("rail_scrape_active", contact.playing and contact.stream == (current_scene.get_node("SkateAudio") as SkateAudio).rail,

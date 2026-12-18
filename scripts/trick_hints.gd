@@ -40,7 +40,7 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 			if pad and not air and task == move:
 				inputs.append("Hold left stick ↑ through ollie for " + move)
 			else:
-				inputs.append("Spin " + move + " with " + ("left stick ← / →" if pad else steer))
+				inputs.append("Spin " + move + " with " + ("left stick ↑ / ↓" if pad and sim.state.ollie_in_flight else steer))
 			continue
 		match move:
 			"Ollie": inputs.append("Hold %s, then release" % jump)
