@@ -25,7 +25,7 @@ Play and Level Select focus the 60-second Trick Match button for the six regular
 
 `PlayerSim` observes new landed elements separately from rail pose transitions. Each + group requires one contact. Arrows join steps within an unbroken combo. The HUD previews provisional matches while a manual, grind or wallride keeps the line live. Clean ground contact banks all completed prompts and resets partial progress. A fall or time expiry discards unbanked matches. Recording snapshots include the seed, clock, counts and partial line. The saved park best stays outside simulation identity.
 
-`TrickHints` uses the same board sectors as touch, controller and Controls. `TrickMatchHud` presents the current step, device hint, next two challenges and end screen. The existing score HUD moves below the rider.
+`TrickHints` uses the same board sectors as touch, controller and Controls. `TrickMatchHud` presents the current step, device hint, next two challenges and end screen. Both the current prompt and the next two previews flag combos. ONE JUMP means to combine the moves before landing. Numbered steps show how far you are through a linked combo. The score HUD moves below the rider.
 
 ## Tutorial and Rail School
 

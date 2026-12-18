@@ -3,7 +3,7 @@ extends RefCounted
 
 func cases() -> Array:
 	return ["level_pools", "immediate_clock", "clean_landings", "same_jump", "grind_changes",
-			"manual_chain", "wallride_and_spine", "match_replay", "hints", "records"]
+			"manual_chain", "wallride_and_spine", "match_replay", "hints", "combo_prompts", "records"]
 
 
 func run() -> bool:
@@ -201,6 +201,26 @@ func hints() -> bool:
 	sim.state.mode = SimState.Mode.AIRBORNE
 	sim.tricks.active = TrickRun.Kind.KICKFLIP
 	return TrickHints.current(sim, false, false, false, false) == "Hold Space through landing"
+
+
+func combo_prompts() -> bool:
+	var game := _park(GameSession.PARK_LEVEL).trick_match
+	for prompt in TrickMatch.INTRO + game.singles + game.obstacles:
+		if TrickHints.is_combo(prompt):
+			return false
+	for prompt: String in game.pairs + game.lines:
+		if not TrickHints.is_combo(prompt):
+			return false
+		var steps := prompt.split(TrickMatch.LINK)
+		for step in steps.size():
+			var heading := TrickHints.combo_heading(steps, step)
+			if not heading.begins_with("COMBO"):
+				return false
+			if ("ONE JUMP" in heading) != (TrickMatch.TOGETHER in steps[step]):
+				return false
+			if steps.size() > 1 and ("STEP %d OF %d" % [step + 1, steps.size()]) not in heading:
+				return false
+	return true
 
 
 func records() -> bool:

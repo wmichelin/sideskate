@@ -6,6 +6,7 @@ const DISPLAY := preload("res://assets/street/Anton-Regular.ttf")
 const PINK := Color("#ff388a")
 const PAPER := Color("#fff9f6")
 const WIDTH := 868.0
+const ROW_HEIGHT := 34.0
 @onready var player: Node = $"../Player"
 @onready var touch: TouchControls = $"../TouchControls"
 var banner := Control.new()
@@ -19,7 +20,7 @@ func _ready() -> void:
 	layer = 25
 	process_physics_priority = 14
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	banner.size = Vector2(WIDTH, 148)
+	banner.size = Vector2(WIDTH, 115 + 2 * ROW_HEIGHT)
 	banner.draw.connect(_draw_banner)
 	add_child(banner)
 
@@ -46,8 +47,9 @@ func _physics_process(_delta: float) -> void:
 
 
 func _text(value: String, x: float, y: float, width: float, size: int, color: Color, font := UiChrome.BOLD) -> void:
-	while size > 12 and font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
-		size -= 1
+	var measured := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	if measured > width:
+		size = maxi(12, floori(size * width / measured))
 	banner.draw_string(font, Vector2(x, y), value, HORIZONTAL_ALIGNMENT_CENTER, width, size, color)
 
 
@@ -68,20 +70,48 @@ func _draw_banner() -> void:
 			UiChrome.ink if _flash else UiChrome.accent, DISPLAY)
 	if game.pending:
 		_text("Land for +%d" % game.pending, WIDTH - 132, 99, 128, 16, UiChrome.ink if _flash else UiChrome.highlight)
-	var steps := game.prompt().split(TrickMatch.LINK)
-	var label := steps[game.step]
-	if steps.size() > 1:
-		label = "%d/%d   %s" % [game.step + 1, steps.size(), label]
-		_text(game.prompt(), 148, 24, 572, 17, UiChrome.accent)
-	_text(label.to_upper(), 148, 65 if steps.size() > 1 else 56, 572, 34 if steps.size() > 1 else 40, PAPER, DISPLAY)
-	_text(hint, 148, 96 if steps.size() > 1 else 90, 572, 22, UiChrome.highlight)
+	var prompt := game.prompt()
+	var steps := prompt.split(TrickMatch.LINK)
+	if TrickHints.is_combo(prompt):
+		banner.draw_rect(Rect2(136, 0, WIDTH - 272, 28), UiChrome.accent)
+		_text(TrickHints.combo_heading(steps, game.step), 148, 21, 572, 19, UiChrome.ink)
+		_text(steps[game.step].to_upper(), 148, 69, 572, 36, PAPER, DISPLAY)
+		_text(hint, 148, 99, 572, 21, UiChrome.highlight)
+	else:
+		_text(prompt.to_upper(), 148, 56, 572, 40, PAPER, DISPLAY)
+		_text(hint, 148, 90, 572, 22, UiChrome.highlight)
 	banner.draw_rect(Rect2(0, 110, WIDTH, 5), UiChrome.panel)
 	banner.draw_rect(Rect2(0, 110, WIDTH * game.ticks_left / TrickMatch.DURATION, 5), clock_color)
-	banner.draw_rect(Rect2(0, 115, WIDTH, 33), Color(UiChrome.ink, 0.89))
-	_text("NEXT", 0, 138, 86, 16, UiChrome.accent)
-	_text(game.prompt(1), 86, 138, 374, 18, PAPER)
-	banner.draw_line(Vector2(472, 123), Vector2(472, 140), PINK, 3)
-	_text(game.prompt(2), 484, 138, 372, 18, Color("#c9c6e2"))
+	var y := 115.0
+	if steps.size() > 1:
+		_draw_steps(steps, game.step, y)
+		y += ROW_HEIGHT
+	banner.draw_rect(Rect2(0, y, WIDTH, ROW_HEIGHT), Color(UiChrome.ink, 0.92))
+	_text("NEXT", 0, y + 23, 86, 16, UiChrome.accent)
+	_draw_preview(game.prompt(1), 86, y, PAPER)
+	banner.draw_line(Vector2(472, y + 8), Vector2(472, y + 25), PINK, 3)
+	_draw_preview(game.prompt(2), 484, y, Color("#c9c6e2"))
+
+
+func _draw_steps(steps: PackedStringArray, current: int, y: float) -> void:
+	banner.draw_rect(Rect2(0, y, WIDTH, ROW_HEIGHT), UiChrome.panel)
+	var x := (WIDTH - UiChrome.BOLD.get_string_size(TrickMatch.LINK.join(steps),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x) * 0.5
+	for i in steps.size():
+		var color := UiChrome.accent if i < current else (UiChrome.highlight if i == current else PAPER)
+		var text := steps[i] + (TrickMatch.LINK if i + 1 < steps.size() else "")
+		var width := UiChrome.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+		banner.draw_string(UiChrome.BOLD, Vector2(x, y + 24), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, color)
+		x += width
+
+
+func _draw_preview(prompt: String, x: float, y: float, color: Color) -> void:
+	if not TrickHints.is_combo(prompt):
+		_text(prompt, x, y + 23, 372, 18, color)
+		return
+	banner.draw_rect(Rect2(x, y + 5, 76, 24), UiChrome.accent)
+	_text("COMBO", x, y + 23, 76, 16, UiChrome.ink)
+	_text(prompt.to_upper(), x + 81, y + 24, 291, 19, color, DISPLAY)
 
 
 func _finish(sim: PlayerSim) -> void:

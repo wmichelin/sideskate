@@ -2,9 +2,21 @@ class_name TrickHints
 extends RefCounted
 ## Translate the active step using the same board sectors as input and Controls.
 
+static func is_combo(prompt: String) -> bool:
+	return TrickMatch.TOGETHER in prompt or TrickMatch.LINK in prompt
+
+
+static func combo_heading(steps: PackedStringArray, step: int) -> String:
+	var heading := "COMBO"
+	if steps.size() > 1:
+		heading += "    /    STEP %d OF %d" % [step + 1, steps.size()]
+	if TrickMatch.TOGETHER in steps[step]:
+		heading += "    /    ONE JUMP"
+	return heading
+
+
 static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch: bool) -> String:
 	var game := sim.trick_match
-	var steps := game.prompt().split(TrickMatch.LINK)
 	var task := game.target()
 	var air := sim.state.is_airborne()
 	var run := sim.tricks
@@ -63,6 +75,7 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 					inputs.append("Drag " + hold + " on rail or curb" if touch else "Hold %s + %s on rail or curb" % [jump, hold])
 	if not inputs.is_empty():
 		return "   ·   ".join(inputs)
+	var steps := game.prompt().split(TrickMatch.LINK)
 	if game.step + 1 < steps.size():
 		var following := steps[game.step + 1]
 		if following in ["Manual", "Nose Manual"]:
