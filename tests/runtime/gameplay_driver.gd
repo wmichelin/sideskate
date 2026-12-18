@@ -466,6 +466,8 @@ func _match_story() -> void:
 	await _ticks(12)
 	_check("match:pause", get_tree().paused and game.ticks_left == remaining)
 	await _tap(KEY_ESCAPE)
+	var canvas := RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS
+	var before := RenderingServer.get_rendering_info(canvas)
 	_axis(JOY_AXIS_RIGHT_Y, -1.0)
 	await _ticks(2)
 	_axis(JOY_AXIS_RIGHT_Y, 0.0)
@@ -473,6 +475,10 @@ func _match_story() -> void:
 	_check("match:land", await _until(func(): return game.cleared == 1, 60))
 	await _ticks(4)
 	await _capture("match-pad")
+	if RenderingServer.get_rendering_device() != null:
+		var after := RenderingServer.get_rendering_info(canvas)
+		_check("match:first_trick_no_canvas_compilation", after == before,
+				{"before": before, "after": after})
 	PlatformCaps.mobile_os_override = true
 	await _ticks(3)
 	_touch("TrickButton", true, 1)

@@ -236,4 +236,6 @@ func _draw_impact(origin: Vector2, side: float, tint: Color) -> void:
 		var tip := origin + ray * (95.0 - 50.0 * fade * fade - 8.0 * i)
 		var base := tip - ray * (24.0 * fade)
 		var edge := ray.orthogonal() * (3.0 * fade)
-		draw_colored_polygon([base + edge, tip, base - edge], Color(tint, fade))
+		# Reuse the trail's canvas pipeline. A polygon here compiled a
+		# separate pipeline on the first scored landing.
+		draw_primitive([base + edge, tip, base - edge], [Color(tint, fade)], [])
