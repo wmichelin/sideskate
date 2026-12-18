@@ -931,7 +931,37 @@ func _arrow_spin_story() -> void:
 		_check(label + ":land", landed and not sim.state.falling and sim.tricks.half_turns == 1, _snapshot())
 
 
+func _vertical_ollie_spin_story() -> void:
+	for axis in [-1.0, 1.0]:
+		if not await _load_level(FIXTURES + "spin_landing.ssk"):
+			return
+		var sim := _sim()
+		var label := "ollie_spin:up" if axis < 0 else "ollie_spin:down"
+		_axis(JOY_AXIS_LEFT_Y, axis)
+		await _ticks(2)
+		_pad(JOY_BUTTON_A, true)
+		await _ticks(18)
+		_check(label + ":steer", sim.state.is_grounded() and sim.last_wish.y == -axis
+				and sim.state.spin_yaw == 0.0, _snapshot())
+		_pad(JOY_BUTTON_A, false)
+		await _ticks(3)
+		_check(label + ":held_spin", sim.state.is_airborne() and sim.state.spin_yaw * axis < 0.0
+				and sim.last_wish == Vector2.ZERO, _snapshot())
+		var reached := await _until(func(): return absf(sim.state.spin_yaw) >= PI, 35)
+		_axis(JOY_AXIS_LEFT_Y, 0.0)
+		var yaw := sim.state.spin_yaw
+		await _ticks(2)
+		_check(label + ":center", reached and sim.state.is_airborne() and sim.state.spin_yaw == yaw, _snapshot())
+		_axis(JOY_AXIS_LEFT_Y, axis)
+		await _ticks(2)
+		_check(label + ":depth", sim.last_wish.y == -axis and sim.state.spin_yaw == yaw, _snapshot())
+		_axis(JOY_AXIS_LEFT_Y, 0.0)
+		var landed := await _until(func(): return sim.state.is_grounded(), 65)
+		_check(label + ":land", landed and sim.tricks.half_turns == 1 and not sim.state.falling, _snapshot())
+
+
 func _spin_landing_story() -> void:
+	await _vertical_ollie_spin_story()
 	await _arrow_spin_story()
 	for side in ["r", "l"]:
 		if not await _load_level(FIXTURES + "spin_landing.ssk"):

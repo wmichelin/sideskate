@@ -30,7 +30,8 @@ Choose a hairstyle and a hat independently. Regular puts your left foot forward 
 
 | Input | Action |
 |-------|--------|
-| WASD / arrows / left stick | Steer on the ground. Hold toward a reachable pipe through takeoff to transfer. Otherwise hold outward through the lip to deck out and spin. Start A/D, ← / → or the left stick sideways in air to spin in place. ↑ / ↓ still changes depth. |
+| WASD / arrows / left stick | Steer on the ground. Hold toward a reachable pipe through takeoff to transfer. Otherwise hold outward through the lip to deck out and spin. Start A/D, ← / → or the left stick sideways in air to spin in place. Up/down changes depth. |
+| Left stick ↑ / ↓ held through an ollie | Hold ↑ while charging and keep it held as you release Ollie to spin counterclockwise in the air. Hold ↓ to spin clockwise. Center to stop. Push up or down again to adjust depth. |
 | Space / Cross (×) | Hold to charge ollie; release to jump |
 | 1–8 / numpad 1–8 | Select a flip while charging, or tap in air for a grab |
 | F / Square (□) | Kickflip on takeoff, Indy in flight |

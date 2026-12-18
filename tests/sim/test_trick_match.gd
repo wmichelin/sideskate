@@ -185,6 +185,9 @@ func hints() -> bool:
 					or TrickHints.current(sim, mirror, left, false, true) != "Swipe " + arrow:
 				return false
 	var game := sim.trick_match
+	game._sequence[0] = "180°"
+	if not TrickHints.current(sim, false, false, true, false).contains("left stick ↑ through ollie"):
+		return false
 	for prompt in game.singles + game.obstacles + game.pairs + game.lines:
 		game._sequence[0] = prompt
 		for index in prompt.split(TrickMatch.LINK).size():

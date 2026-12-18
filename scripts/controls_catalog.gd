@@ -21,12 +21,12 @@ static func _pair(a: int, b: int, mirrored: bool, left: bool) -> String:
 
 static func rows(mirrored := false, left := false) -> Array:
 	return [
-		["W / S · ↑ / ↓", "Change lanes. Up moves farther away."],
+		["W / S · ↑ / ↓ · Left stick ↑ / ↓", "Change lanes. Up moves farther away."],
 		["A / D · ← → · Left stick", "Steer on ground, spin in air"],
 		["Space / Cross (×)", "Hold to charge, release to ollie"],
-		["1–8 while holding Space", "Pick a flip, then release Space"],
+		["Left stick ↑ / ↓ through ollie", "Spin in air. Center to stop."],
 		["Right stick", "Flick to flip on takeoff or grab in air"],
-		["1–8 in the air", "Tap to grab. Hold to extend."],
+		["1–8", "Pick a flip during charge or grab in air."],
 		["F / Square (□)", "Kickflip on takeoff, Indy in air"],
 		["Next page", "Flip / Grab · Riding %s" % ("left" if left else "right")],
 	] + _wheel(false, mirrored, left) + [

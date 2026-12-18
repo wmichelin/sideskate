@@ -14,6 +14,9 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 	var inputs := PackedStringArray()
 	var in_progress: Array = run.combo(sim.state.spin_yaw).names.slice(game.seen_parts) if air else []
 	for move in task.split(TrickMatch.TOGETHER):
+		if pad and move.ends_with("°") and air and sim.rotate_left != sim.rotate_right:
+			inputs.append("Center to stop at " + move)
+			continue
 		if move in in_progress or (move == "Air-out" and game.air_out):
 			continue
 		var slot := TrickRun.TOUCH_FLIPS.find(TrickRun.NAMES.find(move))
@@ -34,7 +37,10 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 			inputs.append(grab + " in air")
 			continue
 		if move.ends_with("°"):
-			inputs.append("Spin " + move + " with " + steer)
+			if pad and not air and task == move:
+				inputs.append("Hold left stick ↑ through ollie for " + move)
+			else:
+				inputs.append("Spin " + move + " with " + ("left stick ← / →" if pad else steer))
 			continue
 		match move:
 			"Ollie": inputs.append("Hold %s, then release" % jump)
