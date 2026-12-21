@@ -28,8 +28,8 @@ const PROFILES := [
 	{
 		"name": "High Pop", "pitch": 0.88, "fov_deg": 62.0,
 		"tuning": {
-			"max_speed_x": 320.0, "max_speed_z": 98.0, "accel": 615.0,
-			"brake": 760.0, "ollie_accel": 125.0, "slope_accel": 2550.0,
+			"max_speed_x": 408.0, "max_speed_z": 125.0, "accel": 785.0,
+			"brake": 970.0, "ollie_accel": 160.0, "slope_accel": 2550.0,
 			"ollie_charge_ms": 400.0, "ollie_height_flat": 170.0, "ollie_height_pipe": 210.0,
 			"gravity_ms2": -24.0, "min_flip_charge": 0.52, "flip_duration": 0.71,
 			"spin_rate": 6.1, "spin_land_settle": 0.38,

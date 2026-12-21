@@ -28,7 +28,7 @@ or choose a setting in Pause. Each run starts at the same spawn.
 | --- | ---: | ---: | --- |
 | Street | 4.2 m/s | 320 ms | Low ollies and quick catches |
 | Heavy | 3.2 m/s | 450 ms | Slower push, longer windup and firmest contact |
-| High Pop | 3.2 m/s | 400 ms | Moderate lift, slower flips and a slightly closer camera |
+| High Pop | 4.08 m/s | 400 ms | Quicker push than Heavy, moderate lift, slower flips and a slightly closer camera |
 | Original | 6.8 m/s | 250 ms | Regular scene defaults |
 
 The [presets](../scripts/skate_feel.gd) tune the fixed-step simulation. They

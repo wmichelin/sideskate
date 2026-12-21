@@ -63,7 +63,8 @@ func _compare() -> bool:
 	var heavy: Dictionary = jumps[1]
 	var high_pop: Dictionary = jumps[SkateFeel.HIGH_POP]
 	return jumps[0].ollie.peak < original.ollie.peak and heavy.ollie.impact > jumps[0].ollie.impact \
-			and high_pop.speed == heavy.speed and high_pop.speed == 320.0 \
+			and high_pop.speed == original.speed * 0.60 and high_pop.push > heavy.push \
+			and heavy.speed < high_pop.speed and high_pop.speed < jumps[0].speed \
 			and high_pop.ollie.peak > heavy.ollie.peak and high_pop.ollie.peak < original.ollie.peak * 1.2 \
 			and high_pop.flip.caught > heavy.flip.caught
 
