@@ -77,8 +77,7 @@ func _ios_preset(base: ConfigFile, args: PackedStringArray) -> ConfigFile:
 	for key in base.get_section_keys("preset.0"):
 		if not preset.has_section_key("preset.0", key):
 			preset.set_value("preset.0", key, base.get_value("preset.0", key))
-	if args[3] == "simulator":
-		preset.set_value("preset.0", "custom_features", "ios_simulator")
+	preset.set_value("preset.0", "custom_features", args[3])
 	var section := "preset.0.options"
 	preset.set_value(section, "application/app_store_team_id", args[0])
 	preset.set_value(section, "application/bundle_identifier", args[1])

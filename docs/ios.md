@@ -86,6 +86,12 @@ build=$(python3 tools/testflight.py next)
 python3 tools/testflight.py deploy "$build" --sha "$sha" --notes "$notes"
 ```
 
+For the [skating playtest](gameplay.md#skating-playtest), append
+`--skate-preview` to either the local `tools/ios.py` command or
+`tools/testflight.py deploy`. The app opens in High Pop and offers all four
+settings in Pause. Playtest saves use a separate filename prefix on iOS.
+Omit the flag for the regular game.
+
 Deploy verifies HEAD and origin/main, builds a clean Git archive and keeps
 its logs in `build/ios/archives/testflight-<build>-<short-sha>/`. It checks
 the signed IPA against the archive, checks for an existing upload again,

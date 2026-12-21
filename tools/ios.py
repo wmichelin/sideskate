@@ -41,7 +41,7 @@ def prepare_simulator(stage: Path, version: str) -> None:
     library.with_suffix(".fat").replace(library)
 
 
-def prepare_project(team: str, bundle_id: str, build: str, simulator: bool) -> Path:
+def prepare_project(team: str, bundle_id: str, build: str, simulator: bool, skate_preview: bool) -> Path:
     engine = godot.resolve()
     version = godot.engine_version(engine)
     template = godot.template_dir(version) / "ios.zip"
@@ -49,10 +49,15 @@ def prepare_project(team: str, bundle_id: str, build: str, simulator: bool) -> P
         raise RuntimeError(f"Install matching Godot iOS export templates. Missing {template}")
     env = godot.engine_env()
     check.import_project(engine, LOGS, 180, env)
+    features = []
+    if simulator:
+        features.append("ios_simulator")
+    if skate_preview:
+        features.append("skate_preview")
     project = OUTPUT / "project"
     with check.staged_export(project) as stage:
         check.export_release(engine, env, 180, LOGS, "iOS Prod", stage / "SideSkate.ipa",
-                             (team or UNSIGNED, bundle_id, build, "simulator" if simulator else "device"))
+                             (team or UNSIGNED, bundle_id, build, ",".join(features)))
         check.audit_package(engine, env, 180, LOGS, stage / "SideSkate.pck")
         if simulator:
             prepare_simulator(stage, version)
@@ -100,6 +105,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("action", choices=["device", "simulator", "archive", "testflight"],
                         help="Local builds are unsigned. Only testflight signs and uploads to Apple.")
     parser.add_argument("--bundle-id", default=BUNDLE_ID)
+    parser.add_argument("--skate-preview", action="store_true", help="Start the High Pop playtest with separate saves")
     parser.add_argument("--build", help="Positive build number. Required for TestFlight.")
     parser.add_argument("--team", default="", help="Apple Developer Program team ID for TestFlight")
     args = parser.parse_args(argv)
@@ -146,7 +152,7 @@ def main() -> None:
     args = parse_args()
     simulator = args.action == "simulator"
     publish = args.action == "testflight"
-    project = prepare_project(args.team, args.bundle_id, args.build, simulator)
+    project = prepare_project(args.team, args.bundle_id, args.build, simulator, args.skate_preview)
     print(f"Xcode project: {project}", flush=True)
     sdk = "iphonesimulator" if simulator else "iphoneos"
     destination = "generic/platform=iOS Simulator" if simulator else "generic/platform=iOS"

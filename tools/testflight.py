@@ -179,7 +179,7 @@ def verify_main(sha):
             "Remote main changed. Rebuild the verified revision.")
 
 
-def archive(sha, number):
+def archive(sha, number, skate_preview=False):
     verify_main(sha)
     dest = OUTPUT / "archives" / f"testflight-{number}-{sha[:12]}"
     dest.mkdir(parents=True)  # Exclusive. Inspect previous attempts before retrying.
@@ -191,9 +191,11 @@ def archive(sha, number):
         subprocess.run(["git", "archive", "-o", source, sha], check=True)
         subprocess.run(["tar", "-xf", source, "-C", stage], check=True)
         source.unlink()
+        command = [sys.executable, "tools/ios.py", "archive", "--build", number]
+        if skate_preview:
+            command.append("--skate-preview")
         with (dest / "build.log").open("x") as log:
-            subprocess.run([sys.executable, "tools/ios.py", "archive", "--build", number], cwd=stage,
-                           stdout=log, stderr=subprocess.STDOUT, check=True)
+            subprocess.run(command, cwd=stage, stdout=log, stderr=subprocess.STDOUT, check=True)
         built, = (stage / "build/ios/archives").glob(f"archive-{number}-*")
         shutil.move(built / "SideSkate.xcarchive", dest / "SideSkate.xcarchive")
         shutil.copy(built / "archive.log", dest)
@@ -244,9 +246,9 @@ def check_unused(api, number):
             "Build number already used or too low. Check status and resume with distribute.")
 
 
-def deploy(api, sha, number, notes):
+def deploy(api, sha, number, notes, skate_preview=False):
     check_unused(api, number)
-    dest = archive(sha, number)
+    dest = archive(sha, number, skate_preview)
     ipa = sign(dest, number)
     check_unused(api, number)
     # upload rechecks the release commit against remote main just before altool.
@@ -265,6 +267,7 @@ def main():
         command.add_argument("build", help="Positive integer iOS build number")
         if action == "deploy":
             command.add_argument("--sha", required=True, help="Reviewed commit on origin/main")
+            command.add_argument("--skate-preview", action="store_true", help="Distribute the High Pop playtest")
         if action != "status":
             command.add_argument("--notes", required=True, help="English (US) What to Test text")
     args = parser.parse_args()
@@ -296,7 +299,7 @@ def main():
     elif args.action == "distribute":
         distribute(api, args.build, args.notes.strip())
     else:
-        deploy(api, args.sha, args.build, args.notes.strip())
+        deploy(api, args.sha, args.build, args.notes.strip(), args.skate_preview)
 
 
 if __name__ == "__main__":

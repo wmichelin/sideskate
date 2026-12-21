@@ -17,9 +17,9 @@ distance, pitch, yaw and field of view control the view. World dimensions remain
 The 3D park contains floors, decks, elliptical pipe ribbons, ramps, rails and walls.
 Legacy projection helpers support debug/calibration queries.
 
-## Local skating playtest
+## Skating playtest
 
-Add the custom feature `skate_preview` to a local Godot export preset to start
+Add the custom feature `skate_preview` to a Godot export preset to start
 in Endless Alley Free Skate with High Pop selected and separate saves. Leave it off for regular builds.
 Press V to restart the same park with the next setting, Shift+V to go back,
 or choose a setting in Pause. Each run starts at the same spawn.

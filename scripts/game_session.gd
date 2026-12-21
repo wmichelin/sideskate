@@ -38,7 +38,9 @@ const _WEB_FULLSCREEN_JS := """
 var audio := AudioMix.new()
 var progress: ParkProgress
 var skater_look: SkaterLook
-var skater_path := "user://street_skater.cfg"
+# TestFlight updates share the installed iOS app's data container.
+var _save_prefix := "user://playtest_" if OS.has_feature("ios") and feel_index >= 0 else "user://"
+var skater_path := _save_prefix + "street_skater.cfg"
 var pending_level_path: String = ALLEY_LEVEL if feel_index >= 0 else ""
 var using_gamepad: bool = false
 var _web_fullscreen_done: bool = false
@@ -48,7 +50,7 @@ func _ready() -> void:
 	add_child(_loading)
 	KeyboardFlips.register_actions()
 	var testing := "--report" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless"
-	audio.setup("" if testing else "user://audio.cfg")
+	audio.setup("" if testing else _save_prefix + "audio.cfg")
 	add_child(audio)
 	get_tree().scene_changed.connect(_start_music)
 	_start_music.call_deferred()
@@ -56,8 +58,8 @@ func _ready() -> void:
 		skater_path = ""
 	skater_look = SkaterLook.new()
 	if not testing:
-		skater_look.read(skater_path, "user://skater.cfg")
-	progress = ParkProgress.new("" if testing else "user://park_records.cfg")
+		skater_look.read(skater_path, _save_prefix + "skater.cfg")
+	progress = ParkProgress.new("" if testing else _save_prefix + "park_records.cfg")
 	if OS.has_feature("web"):
 		# Best-effort at boot (usually blocked without a gesture).
 		call_deferred("_try_web_fullscreen", false)

@@ -97,6 +97,17 @@ class TestFlight(unittest.TestCase):
             else:
                 self.assertIsNone(found)
 
+    def test_skating_playtest_requires_explicit_deploy_flag(self):
+        sha = "a" * 40
+        for flags in ([], ["--skate-preview"]):
+            argv = ["testflight.py", "deploy", "36", "--sha", sha, "--notes", "Play", *flags]
+            with (self.subTest(flags=flags), patch.object(sys, "argv", argv),
+                  patch.object(tf, "Connect"), patch.object(tf, "check_unused"),
+                  patch.object(tf, "archive", side_effect=RuntimeError("stop before signing")) as archive,
+                  self.assertRaisesRegex(RuntimeError, "stop before signing")):
+                tf.main()
+            archive.assert_called_once_with(sha, "36", bool(flags))
+
     def test_upload_appearing_during_signing_stops_release(self):
         processing = {"data": [resource("buildUploads", "new", cfBundleVersion="36")]}
         api = Mock(side_effect=[{"data": []}] * 3 + [processing, {"data": []}])
