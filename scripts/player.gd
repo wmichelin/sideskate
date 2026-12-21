@@ -46,6 +46,9 @@ const BODY_CYLINDER_H_M := 0.22
 ## Presentation: seconds to ease carried lean → upright when `free_air_upright` (0 = snap).
 @export_range(0.0, 2.0, 0.01) var free_air_upright_duration: float = 0.1
 
+var slope_accel := 0.0
+var min_flip_charge := PlayerSim.DEFAULT_MIN_FLIP_CHARGE
+var flip_duration := TrickRun.SWIPE_DURATION
 var depth: PseudoDepthBody
 var facing_h: String = "r"
 var visual_facing_h: String = "r"
@@ -94,6 +97,8 @@ var switch_look := 0.0
 
 
 func _ready() -> void:
+	if GameSession.feel_index >= 0:
+		SkateFeel.configure(self, GameSession.feel_index)
 	_configure_body()
 	depth = get_node_or_null("PseudoDepthBody") as PseudoDepthBody
 	_level = get_node_or_null(level_path) as RampLevel
@@ -325,6 +330,9 @@ func _sync_tuning_to_sim() -> void:
 	if _sim == null:
 		return
 	_sim.accel = accel
+	_sim.slope_accel = slope_accel
+	_sim.min_flip_charge = min_flip_charge
+	_sim.flip_duration = flip_duration
 	_sim.max_speed = max_speed_x
 	_sim.max_speed_z = max_speed_z
 	_sim.ollie_accel = ollie_accel

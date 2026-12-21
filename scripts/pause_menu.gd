@@ -39,6 +39,8 @@ func _ready() -> void:
 	_pause_box.add_child(_missions)
 	_pause_box.move_child(_missions, 2)
 	_missions.pressed.connect(_open_sheet)
+	if GameSession.feel_index >= 0:
+		_add_feel_choices()
 	_root.add_child(_sheet)
 	_sheet.add_theme_constant_override("separation", 16)
 	_sheet.hide()
@@ -57,6 +59,28 @@ func _ready() -> void:
 	_quit.pressed.connect(_on_quit)
 	_select.pressed.connect(_open_picker)
 	hide()
+
+
+func _add_feel_choices() -> void:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	var label := Label.new()
+	label.text = "Restart with "
+	label.add_theme_font_override("font", UiChrome.BOLD)
+	label.add_theme_font_size_override("font_size", 20)
+	row.add_child(label)
+	for i in SkateFeel.PROFILES.size():
+		var button := Button.new()
+		button.text = SkateFeel.PROFILES[i].name
+		UiChrome.apply_menu_button(button, 20, Vector2(125, UiChrome.touch_size(get_viewport())))
+		if i == GameSession.feel_index:
+			button.add_theme_stylebox_override("normal", UiChrome.button_style(UiChrome.ink, UiChrome.accent))
+			button.add_theme_color_override("font_color", UiChrome.accent)
+		button.pressed.connect(GameSession.restart_with_feel.bind(i))
+		row.add_child(button)
+	_pause_box.add_child(row)
+	_pause_box.move_child(row, 2)
 
 
 func is_open() -> bool:

@@ -17,6 +17,7 @@ const MEXICO_LEVEL := "res://levels/mexico.ssk"
 const NYC_LEVEL := "res://levels/new_york.ssk"
 
 const PARKS := [ALLEY_LEVEL, YARD_LEVEL, MALL_LEVEL, PARK_LEVEL, MEXICO_LEVEL, NYC_LEVEL]
+var feel_index := 0 if OS.has_feature("skate_preview") else -1
 var selected_park := ALLEY_LEVEL
 var timed_run := false
 var _loading := preload("res://scripts/park_loading.gd").new()
@@ -38,7 +39,7 @@ var audio := AudioMix.new()
 var progress: ParkProgress
 var skater_look: SkaterLook
 var skater_path := "user://street_skater.cfg"
-var pending_level_path: String = ""
+var pending_level_path: String = ALLEY_LEVEL if feel_index >= 0 else ""
 var using_gamepad: bool = false
 var _web_fullscreen_done: bool = false
 
@@ -91,6 +92,13 @@ func can_play(path: String) -> bool:
 	if path == SPINE_LEVEL:
 		return training.spines_open() or progress.spines_open()
 	return true
+
+
+func restart_with_feel(index: int) -> void:
+	if _loading.visible:
+		return
+	feel_index = index
+	play_level(pending_level_path, timed_run)
 
 
 func start_training() -> void:

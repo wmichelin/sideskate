@@ -7,12 +7,65 @@ extends Node
 
 func _ready() -> void:
 	_setup_environment()
+	if GameSession.feel_index >= 0:
+		$SkateAudio.set_board_pitch(SkateFeel.PROFILES[GameSession.feel_index].pitch)
+		_show_feel()
 	if GameSession.timed_run:
 		var hud := TrickMatchHud.new()
 		hud.name = "TrickMatchHud"
 		add_child(hud)
 	if _pause_menu != null:
 		_pause_menu.quit_to_menu.connect(_on_quit_to_menu)
+
+
+func _show_feel() -> void:
+	var badge := VBoxContainer.new()
+	badge.position = UiChrome.safe_area(get_viewport()).position + Vector2(20, 22)
+	badge.add_theme_constant_override("separation", 0)
+	var title := Label.new()
+	title.text = SkateFeel.PROFILES[GameSession.feel_index].name.to_upper()
+	title.add_theme_font_override("font", preload("res://assets/street/Anton-Regular.ttf"))
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", UiChrome.ink)
+	var band := UiChrome.button_style(UiChrome.accent, UiChrome.accent)
+	band.set_corner_radius_all(0)
+	band.content_margin_left = 10
+	band.content_margin_right = 10
+	band.content_margin_top = 1
+	band.content_margin_bottom = 1
+	title.add_theme_stylebox_override("normal", band)
+	badge.add_child(title)
+	var hint := Button.new()
+	hint.focus_mode = Control.FOCUS_NONE
+	hint.pressed.connect(_next_feel)
+	hint.text = "V   Swap & restart"
+	hint.add_theme_font_override("font", UiChrome.BOLD)
+	hint.add_theme_font_size_override("font_size", 15)
+	var strip := band.duplicate() as StyleBoxFlat
+	strip.bg_color = UiChrome.ink
+	strip.border_color = UiChrome.ink
+	strip.content_margin_top = 5
+	strip.content_margin_bottom = 5
+	for state in ["normal", "hover", "pressed"]:
+		hint.add_theme_stylebox_override(state, strip)
+	hint.add_theme_color_override("font_hover_color", UiChrome.accent)
+	badge.add_child(hint)
+	$TrickHud.add_child(badge)
+	# Leave the mobile pause target clear. The same choices are in Pause.
+	$TouchControls.visibility_changed.connect(func(): badge.visible = not $TouchControls.visible)
+	badge.visible = not $TouchControls.visible
+
+
+func _next_feel(step := 1) -> void:
+	GameSession.restart_with_feel(posmod(GameSession.feel_index + step, SkateFeel.PROFILES.size()))
+
+
+func _input(event: InputEvent) -> void:
+	if GameSession.feel_index < 0 or not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if event.physical_keycode == KEY_V and not event.is_command_or_control_pressed() and not event.alt_pressed:
+		_next_feel(-1 if event.shift_pressed else 1)
+		get_viewport().set_input_as_handled()
 
 
 func _setup_environment() -> void:

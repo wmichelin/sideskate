@@ -17,6 +17,26 @@ distance, pitch, yaw and field of view control the view. World dimensions remain
 The 3D park contains floors, decks, elliptical pipe ribbons, ramps, rails and walls.
 Legacy projection helpers support debug/calibration queries.
 
+## Local skating playtest
+
+Add the custom feature `skate_preview` to a local Godot export preset to start
+in Endless Alley Free Skate with separate saves. Leave it off for regular builds.
+Press V to restart the same park with the next setting, Shift+V to go back,
+or choose a setting in Pause. Each run starts at the same spawn.
+
+| Setting | Top speed | Full charge | What to compare |
+| --- | ---: | ---: | --- |
+| Street | 4.2 m/s | 320 ms | Low ollies and quick catches |
+| Heavy | 3.2 m/s | 450 ms | Slower push, longer windup and firmest contact |
+| High Pop | 3.6 m/s | 400 ms | Higher arc and more time to see the board rotate |
+| Original | 6.8 m/s | 250 ms | Regular scene defaults |
+
+The [presets](../scripts/skate_feel.gd) tune the fixed-step simulation. They
+keep steering strong on slopes so you can still reach the coping. Lower speed
+shortens the distance to landing, so take off closer to rails and gaps.
+For a repeatable comparison, roll right for a second, coast, hold Space for
+half a second, then release. Repeat with a tap of 1 during the hold to kickflip.
+
 ## Trick Match
 
 Play and Level Select focus the 60-second Trick Match button for the six regular parks. Free Skate, Training and debug levels run untimed. The first playable physics tick spends the first of 3,600 ticks, even with no input. Falls consume time, pausing freezes it and the last tick can still bank a line.

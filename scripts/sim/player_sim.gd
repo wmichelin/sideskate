@@ -12,6 +12,12 @@ var planner: ManeuverPlanner
 var crash: CrashClassifier
 var state: SimState
 var accel: float = SimTolerances.DEFAULT_ACCEL
+## Zero shares the flat acceleration. A slower push on flats can otherwise
+## leave the rider unable to climb against projected gravity on transitions.
+var slope_accel := 0.0
+const DEFAULT_MIN_FLIP_CHARGE := 0.20
+var min_flip_charge := DEFAULT_MIN_FLIP_CHARGE
+var flip_duration := TrickRun.SWIPE_DURATION
 var max_speed: float = SimTolerances.DEFAULT_MAX_SPEED
 var max_speed_z: float = SimTolerances.DEFAULT_MAX_SPEED_Z
 var ollie_accel: float = SimTolerances.DEFAULT_OLLIE_ACCEL
@@ -376,7 +382,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 			state,
 			wish,
 			delta,
-			accel,
+			slope_accel if slope_accel > 0.0 and not model.patches.has(state.surface_id) else accel,
 			max_speed,
 			max_speed_z,
 			brake,
@@ -464,7 +470,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		if start_turn != TrickRun.Turn.NONE:
 			state.begin_revert(turn_just * SimTolerances.SPIN_RATE)
 	tricks.observe(state, pop_from_support, contact_yaw, flip_just, flip_direction, plan, swipe_kind, query,
-			previous_surface_id, rail_distance, landing_stance, nose_manual_input(), start_turn)
+			previous_surface_id, rail_distance, landing_stance, nose_manual_input(), start_turn, flip_duration)
 	if state.is_airborne() and not state.falling and state.alive:
 		tricks.hold_grab(grab_held)
 	if school != null:
@@ -601,7 +607,7 @@ func _try_ollie_jump() -> void:
 	# A flick can start and finish between ticks. Give it enough airtime
 	# for the catch, without boosting ordinary ollies or airborne releases.
 	if swipe_kind != TrickRun.NONE and state.has_support():
-		frac = maxf(frac, 0.20)
+		frac = maxf(frac, min_flip_charge)
 	var peak := ollie_charge_peak_height
 	ollie_charge = 0.0
 	ollie_charge_peak_height = 0.0
@@ -1151,7 +1157,16 @@ const INPUT_FIELDS := [
 ]
 
 
+# Old v2 recordings used these values implicitly.
+const LEGACY_TUNING := {
+	"slope_accel": 0.0,
+	"min_flip_charge": DEFAULT_MIN_FLIP_CHARGE,
+	"flip_duration": TrickRun.SWIPE_DURATION,
+}
 const TUNING_FIELDS := [
+	"slope_accel",
+	"min_flip_charge",
+	"flip_duration",
 	"accel",
 	"max_speed",
 	"max_speed_z",
@@ -1220,9 +1235,25 @@ func tuning_snapshot() -> Dictionary:
 	}}
 
 
+static func _upgrade_tuning(data: Dictionary) -> Dictionary:
+	if not data.get("player") is Dictionary:
+		return data
+	for field in LEGACY_TUNING:
+		if data.player.has(field):
+			return data
+	var upgraded := data.duplicate(true)
+	upgraded.player.merge(LEGACY_TUNING)
+	return upgraded
+
+
+static func _valid_jump_tuning(player: Dictionary) -> bool:
+	return player.slope_accel >= 0.0 and player.flip_duration > 0.0 and 0.0 <= player.min_flip_charge and player.min_flip_charge <= 1.0
+
+
 func apply_tuning(data: Dictionary) -> bool:
+	data = _upgrade_tuning(data)
 	if not SimSnapshot.same_shape(data, tuning_snapshot()) \
-			or not SimSnapshot.all_numbers_finite(data):
+			or not SimSnapshot.all_numbers_finite(data) or not _valid_jump_tuning(data.player):
 		return false
 	SimSnapshot.restore_fields(self, data.player, TUNING_FIELDS)
 	SimTolerances.FLY_OUT_ABOVE = data.global["FLY_OUT_ABOVE"]
@@ -1262,6 +1293,9 @@ func gameplay_snapshot() -> Dictionary:
 
 static func snapshot_hash(snapshot: Dictionary) -> String:
 	var identity := snapshot.duplicate(true)
+	for field in LEGACY_TUNING:
+		if identity.tuning.player.get(field) == LEGACY_TUNING[field]:
+			identity.tuning.player.erase(field)
 	for key in SimState.PRESENTATION_LATCHES:
 		identity.state.erase(key)
 	identity.state.erase("last_reject")
@@ -1322,6 +1356,8 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	var expected := gameplay_snapshot()
 	# Maneuver can be null or a full plan, independent of the current pose.
 	var checked := snapshot.duplicate(true)
+	if checked.get("tuning") is Dictionary:
+		checked.tuning = _upgrade_tuning(checked.tuning)
 	if not checked.get("state") is Dictionary:
 		return false
 	for field in SimState.WALL_FIELDS:
@@ -1385,7 +1421,7 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	# Validate the detached copy before restoring any state, input or global tuning.
 	if checked.state.air_peak_height == -INF:
 		checked.state.air_peak_height = 0.0
-	if not SimSnapshot.all_numbers_finite(checked):
+	if not SimSnapshot.all_numbers_finite(checked) or not _valid_jump_tuning(checked.tuning.player):
 		return false
 	for checkpoint in snapshot.sim.checkpoint_history:
 		if not SimSnapshot.same_shape(checkpoint, {
@@ -1408,7 +1444,7 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	state = SimState.from_dict(snapshot.state)
 	restore_input(snapshot.input)
 	SimSnapshot.restore_fields(self, checked.sim, SNAPSHOT_FIELDS)
-	apply_tuning(snapshot.tuning)
+	apply_tuning(checked.tuning)
 	_inside_tick = false
 	_last_penetration_log_tick = -999999
 	if debug != null:

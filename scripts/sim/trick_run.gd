@@ -161,7 +161,7 @@ func _reset_air() -> void:
 func observe(state: SimState, popped: bool, contact_yaw: float, flip: bool, flip_direction: float,
 		plan: ManeuverPlan = null, swipe := NONE, query: SurfaceQuery = null,
 		rail_id := "", distance := 0.0, landing_stance := Stance.RIDE,
-		land_on_nose := false, start_turn := Turn.NONE) -> void:
+		land_on_nose := false, start_turn := Turn.NONE, flip_duration := SWIPE_DURATION) -> void:
 	if award > 0:
 		_clear_combo()
 	award = 0
@@ -277,7 +277,7 @@ func observe(state: SimState, popped: bool, contact_yaw: float, flip: bool, flip
 		# A swipe gets its own flick and catch within the jump. Keep the
 		# authored full-arc timing for existing keyboard and stick recordings.
 		if not chain.is_empty() and SimTolerances.GRAVITY != 0.0:
-			var span := minf(flip_speed + launch_speed, SWIPE_DURATION * absf(SimTolerances.GRAVITY))
+			var span := minf(flip_speed + launch_speed, flip_duration * absf(SimTolerances.GRAVITY))
 			remaining = clampf(1.0 - (flip_speed - speed) / span, 0.0, 1.0)
 		# Releasing a stored ollie charge after the flick can add height.
 		# Keep the board moving through a single rotation.

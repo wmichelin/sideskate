@@ -16,11 +16,17 @@ const MOTION_THRESHOLD := 8.0
 const FLICK := preload("res://assets/audio/flick.wav")
 const CATCH := preload("res://assets/audio/catch.wav")
 var _shoe := AudioStreamPlayer.new()
+var _board_pitch := 1.0
 var _previous_progress := 0.0
 var _vertical_speed := 0.0
 var _last_state: SimState
 var _was_airborne := false
 var _was_falling := false
+
+
+func set_board_pitch(pitch: float) -> void:
+	_board_pitch = pitch
+	_shoe.pitch_scale = pitch
 
 
 func _ready() -> void:
@@ -51,10 +57,10 @@ func observe_tick(state: SimState, popped: bool) -> void:
 	if state.falling and not _was_falling:
 		_play_impact(fall, -3.0)
 	elif popped:
-		_play_impact(pop, -5.0)
+		_play_impact(pop, -5.0, _board_pitch)
 	elif _was_airborne and state.is_grounded() and not state.falling:
 		var force := smoothstep(730.0, 1100.0, -_vertical_speed)
-		_play_impact(landing, -4.0 + force * 2.5, 1.0 - force * 0.23)
+		_play_impact(landing, -4.0 + force * 2.5, (1.0 - force * 0.23) * _board_pitch)
 	if reverting and state.spin_settle_elapsed == 0.0:
 		_scuff.pitch_scale = lerpf(0.94, 1.06, smoothstep(0.0, SimTolerances.DEFAULT_MAX_SPEED, state.tangent_velocity.length()))
 		_scuff.play()
