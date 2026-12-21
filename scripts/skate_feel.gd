@@ -3,6 +3,7 @@ extends RefCounted
 ## Opt-in playtest. Each choice starts a fresh player, so Original inherits the
 ## actual scene defaults and a change never re-times a jump already in progress.
 
+const HIGH_POP := 2
 const PROFILES := [
 	{
 		"name": "Street", "pitch": 0.93,
@@ -25,11 +26,11 @@ const PROFILES := [
 		},
 	},
 	{
-		"name": "High Pop", "pitch": 0.88,
+		"name": "High Pop", "pitch": 0.88, "fov_deg": 62.0,
 		"tuning": {
-			"max_speed_x": 360.0, "max_speed_z": 110.0, "accel": 615.0,
+			"max_speed_x": 320.0, "max_speed_z": 98.0, "accel": 615.0,
 			"brake": 760.0, "ollie_accel": 125.0, "slope_accel": 2550.0,
-			"ollie_charge_ms": 400.0, "ollie_height_flat": 200.0, "ollie_height_pipe": 240.0,
+			"ollie_charge_ms": 400.0, "ollie_height_flat": 170.0, "ollie_height_pipe": 210.0,
 			"gravity_ms2": -24.0, "min_flip_charge": 0.52, "flip_duration": 0.71,
 			"spin_rate": 6.1, "spin_land_settle": 0.38,
 		},

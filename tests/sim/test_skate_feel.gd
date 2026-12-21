@@ -60,9 +60,12 @@ func _compare() -> bool:
 			return false
 		if run.ollie.impact <= original.ollie.impact:
 			return false
-	return jumps[0].ollie.peak < original.ollie.peak and jumps[1].speed < jumps[2].speed \
-			and jumps[1].ollie.impact > jumps[0].ollie.impact and jumps[2].ollie.peak > original.ollie.peak \
-			and jumps[2].flip.caught > jumps[1].flip.caught
+	var heavy: Dictionary = jumps[1]
+	var high_pop: Dictionary = jumps[SkateFeel.HIGH_POP]
+	return jumps[0].ollie.peak < original.ollie.peak and heavy.ollie.impact > jumps[0].ollie.impact \
+			and high_pop.speed == heavy.speed and high_pop.speed == 320.0 \
+			and high_pop.ollie.peak > heavy.ollie.peak and high_pop.ollie.peak < original.ollie.peak * 1.2 \
+			and high_pop.flip.caught > heavy.flip.caught
 
 
 func _jump(sim: PlayerSim, charged: bool, kind: int) -> Dictionary:

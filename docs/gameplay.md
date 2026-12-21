@@ -20,7 +20,7 @@ Legacy projection helpers support debug/calibration queries.
 ## Local skating playtest
 
 Add the custom feature `skate_preview` to a local Godot export preset to start
-in Endless Alley Free Skate with separate saves. Leave it off for regular builds.
+in Endless Alley Free Skate with High Pop selected and separate saves. Leave it off for regular builds.
 Press V to restart the same park with the next setting, Shift+V to go back,
 or choose a setting in Pause. Each run starts at the same spawn.
 
@@ -28,7 +28,7 @@ or choose a setting in Pause. Each run starts at the same spawn.
 | --- | ---: | ---: | --- |
 | Street | 4.2 m/s | 320 ms | Low ollies and quick catches |
 | Heavy | 3.2 m/s | 450 ms | Slower push, longer windup and firmest contact |
-| High Pop | 3.6 m/s | 400 ms | Higher arc and more time to see the board rotate |
+| High Pop | 3.2 m/s | 400 ms | Moderate lift, slower flips and a slightly closer camera |
 | Original | 6.8 m/s | 250 ms | Regular scene defaults |
 
 The [presets](../scripts/skate_feel.gd) tune the fixed-step simulation. They

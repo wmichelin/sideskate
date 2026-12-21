@@ -8,7 +8,10 @@ extends Node
 func _ready() -> void:
 	_setup_environment()
 	if GameSession.feel_index >= 0:
-		$SkateAudio.set_board_pitch(SkateFeel.PROFILES[GameSession.feel_index].pitch)
+		var profile: Dictionary = SkateFeel.PROFILES[GameSession.feel_index]
+		$SkateAudio.set_board_pitch(profile.pitch)
+		if profile.has("fov_deg"):
+			$World3D/CameraRig3D.fov_deg = profile.fov_deg
 		_show_feel()
 	if GameSession.timed_run:
 		var hud := TrickMatchHud.new()
