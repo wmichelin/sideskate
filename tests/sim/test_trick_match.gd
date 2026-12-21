@@ -2,7 +2,8 @@ extends RefCounted
 
 
 func cases() -> Array:
-	return ["level_pools", "immediate_clock", "clean_landings", "same_jump", "grind_changes",
+	return ["level_pools", "immediate_clock", "clean_landings", "same_jump", "any_grab", "grab_requirements",
+			"grind_changes",
 			"manual_chain", "wallride_and_spine", "match_replay", "hints", "combo_prompts", "records"]
 
 
@@ -56,12 +57,16 @@ func immediate_clock() -> bool:
 	return game.ticks_left == 0 and sim.gameplay_hash() == last and game.cleared == 0
 
 
-func _pop(sim: PlayerSim, kind: int, hold := false) -> void:
+func _launch(sim: PlayerSim, kind: int) -> void:
 	for i in 16:
 		sim.set_input(Vector2.ZERO, false, false, true)
 		sim.tick()
 	sim.set_input(Vector2.ZERO, false, false, false, true, false, false, false, false, 0, kind)
 	sim.tick()
+
+
+func _pop(sim: PlayerSim, kind: int, hold := false) -> void:
+	_launch(sim, kind)
 	for i in 65:
 		sim.set_input(Vector2.ZERO, false, false, hold)
 		sim.tick()
@@ -99,6 +104,52 @@ func same_jump() -> bool:
 	game.ticks_left = 1
 	game.observe(sim.model, sim.state, run, -1)
 	return game.cleared == 1 and game.ticks_left == 0
+
+
+func any_grab() -> bool:
+	var prompt := "360 flip + Any grab + 180°"
+	for kind in TrickRun.AIR_GRABS:
+		var sim := _park()
+		var game := sim.trick_match
+		if prompt not in game.lines:
+			return false
+		game._sequence[0] = prompt
+		_launch(sim, TrickRun.Kind.TRE_FLIP)
+		if "Swipe any way in air" not in TrickHints.current(sim, false, false, false, true) \
+				or "Right stick any way in air" not in TrickHints.current(sim, false, false, true, false) \
+				or "Tap 1–8 in air" not in TrickHints.current(sim, false, false, false, false):
+			return false
+		# Buffer the grab during the flip and stop spinning at a half turn.
+		for i in 65:
+			sim.set_input(Vector2.ZERO, false, false, false, false, false, i < 24, false, false, 0,
+					TrickRun.NONE, Vector2.ZERO, kind if i == 2 else TrickRun.NONE)
+			sim.tick()
+			if i == 25 and TrickHints.current(sim, false, false, false, true) != "Land clean to bank":
+				return false
+			if sim.state.is_grounded():
+				break
+		if game.cleared != 1 or sim.tricks.parts != ["360 flip", TrickRun.GRAB_NAMES[kind], "180°"]:
+			return false
+	return true
+
+
+func grab_requirements() -> bool:
+	var sim := _park()
+	var game := sim.trick_match
+	game._sequence[0] = "360 flip + Any grab + 180°"
+	for incomplete in [["360 flip", "180°"], ["360 flip", "Indy"], ["Kickflip", "Indy", "180°"]]:
+		sim.tricks.parts = incomplete
+		game.observe(sim.model, sim.state, sim.tricks, -1)
+	sim.tricks.stance = TrickRun.Stance.MANUAL
+	sim.tricks.parts = ["Indy", "Manual"]
+	game.observe(sim.model, sim.state, sim.tricks, -1)
+	sim.tricks.stance = TrickRun.Stance.RIDE
+	sim.tricks.parts.append_array(["360 flip", "180°"])
+	game.observe(sim.model, sim.state, sim.tricks, -1)
+	game._sequence[0] = "Method + 180°"
+	sim.tricks.parts = ["Indy", "180°"]
+	game.observe(sim.model, sim.state, sim.tricks, -1)
+	return game.cleared == 0
 
 
 func grind_changes() -> bool:

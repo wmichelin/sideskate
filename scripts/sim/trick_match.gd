@@ -6,6 +6,7 @@ extends RefCounted
 const DURATION := 60 * 60
 const LINK := " → "
 const TOGETHER := " + "
+const ANY_GRAB := "Any grab"
 const INTRO := ["Kickflip", "Heelflip", "Pop shuv-it", "Impossible"]
 const FIELDS := ["run_seed", "ticks_left", "cleared", "pending", "step", "seen_parts", "air_out"]
 var run_seed: int
@@ -21,7 +22,7 @@ var obstacles := []
 var pairs := ["Kickflip + Indy", "Heelflip + 180°", "Method + 180°",
 	"Pop shuv-it → Manual", "Manual → Kickflip", "360 flip + Nosegrab"]
 var lines := ["Kickflip → Manual → Heelflip", "Hardflip → Nose Manual → Laser flip",
-	"360 flip + Method + 180°", "Ollie → Manual → Kickflip + Indy"]
+	"360 flip + Any grab + 180°", "Ollie → Manual → Kickflip + Indy"]
 var _sequence := INTRO.duplicate()
 
 
@@ -92,10 +93,16 @@ func target() -> String:
 	return prompt().split(LINK)[step]
 
 
+static func matches_move(required: String, actions: Array) -> bool:
+	if required == ANY_GRAB:
+		return actions.any(func(action): return action in TrickRun.GRAB_NAMES)
+	return required in actions
+
+
 func _accept(actions: Array) -> void:
 	var steps := prompt().split(LINK)
 	for required in steps[step].split(TOGETHER):
-		if required not in actions:
+		if not matches_move(required, actions):
 			return
 	step += 1
 	if step == steps.size():

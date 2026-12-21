@@ -29,7 +29,7 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 		if pad and move.ends_with("°") and air and sim.rotate_left != sim.rotate_right:
 			inputs.append("Center to stop at " + move)
 			continue
-		if move in in_progress or (move == "Air-out" and game.air_out):
+		if TrickMatch.matches_move(move, in_progress) or (move == "Air-out" and game.air_out):
 			continue
 		var slot := TrickRun.TOUCH_FLIPS.find(TrickRun.NAMES.find(move))
 		if slot >= 0:
@@ -42,8 +42,12 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 				inputs.append("Hold Space, tap %d, release" % (KeyboardFlips.SECTORS.find(slot) + 1))
 			continue
 		slot = TrickRun.AIR_GRABS.find(TrickRun.GRAB_NAMES.find(move))
-		if slot >= 0:
-			var grab := axis + " " + TrickRun.direction(slot, mirrored, left) if touch or pad else "Tap %d" % (KeyboardFlips.SECTORS.find(slot) + 1)
+		if slot >= 0 or move == TrickMatch.ANY_GRAB:
+			var grab: String
+			if touch or pad:
+				grab = axis + " " + (TrickRun.direction(slot, mirrored, left) if slot >= 0 else "any way")
+			else:
+				grab = "Tap %d" % (KeyboardFlips.SECTORS.find(slot) + 1) if slot >= 0 else "Tap 1–8"
 			if pad and run.active > TrickRun.Kind.OLLIE:
 				grab = "Center, then " + grab
 			inputs.append(grab + " in air")
