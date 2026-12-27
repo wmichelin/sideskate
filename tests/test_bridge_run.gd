@@ -96,6 +96,22 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 			pad.pressed = tick == 0
 			hud._pad_input(pad)
 		player._physics_process(DT)
-	return hud.trial.finished and GameSession.progress.bridge_record() == {
+	if not hud.trial.finished or GameSession.progress.bridge_record() != {
 		"best": best, "marks": BridgeTrial.LINK | BridgeTrial.FLIP_IN,
-	}
+	}:
+		return false
+	# Overshoot the takeoff with the first finger still down.
+	hud._pointer(1, true, false, start)
+	for tick in 135:
+		player._physics_process(DT)
+	if not hud.trial.finished:
+		return false
+	hud._pointer(1, false, false, start)
+	hud._pointer(1, true, false, start)
+	player._physics_process(DT)
+	if fixture.player.get_sim().state.tick != 1 or not hud._held or hud._release:
+		return false
+	hud._pointer(2, true, false, BridgeHud.RETRY.get_center())
+	hud._pointer(1, false, false, start)
+	player._physics_process(DT)
+	return not hud.trial.started and fixture.player.get_sim().state.tick == 0

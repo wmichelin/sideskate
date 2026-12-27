@@ -40,7 +40,7 @@ var _caption := ""
 var _where := 0.0
 var _on_rail := false
 var _air := false
-var _last_control := false
+var _go_again := false
 var _pad := false
 var _pad_button := -1
 var _leaving := false
@@ -97,7 +97,7 @@ func _input(event: InputEvent) -> void:
 			if event.pressed and _finger == -1 and _pad_button == -1:
 				if _key == KEY_NONE:
 					_key = code
-					_held = true
+					_begin_hold()
 				if code != KEY_SPACE:
 					_selected = KeyboardFlips.TRICKS[code - KEY_1]
 			elif not event.pressed and code == _key:
@@ -120,6 +120,16 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+func _begin_hold() -> void:
+	_held = true
+	# A lift followed by a new press can arrive in the same physics interval.
+	# Only the new press should start the next run.
+	if trial != null and trial.finished:
+		_go_again = true
+		_release = false
+		_selected = TrickRun.NONE
+
+
 func _pad_input(event: InputEventJoypadButton) -> void:
 	var button := event.button_index
 	if button == JOY_BUTTON_LEFT_SHOULDER and event.pressed:
@@ -129,7 +139,7 @@ func _pad_input(event: InputEventJoypadButton) -> void:
 	elif button in [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_Y]:
 		if event.pressed and _finger == -1 and _key == KEY_NONE and _pad_button == -1:
 			_pad_button = button
-			_held = true
+			_begin_hold()
 			if button != JOY_BUTTON_A:
 				_selected = TrickRun.Kind.KICKFLIP if button == JOY_BUTTON_X else TrickRun.Kind.HEELFLIP
 		elif not event.pressed and button == _pad_button:
@@ -157,7 +167,7 @@ func _pointer(id: int, down: bool, cancelled: bool, point: Vector2) -> void:
 		elif _finger == -1 and _key == KEY_NONE and _pad_button == -1:
 			_origin = point
 			_finger = id
-			_held = true
+			_begin_hold()
 	elif id == _spin_finger:
 		_spin_finger = -1
 		queue_redraw()
@@ -166,7 +176,7 @@ func _pointer(id: int, down: bool, cancelled: bool, point: Vector2) -> void:
 		_finger = -1
 		_held = false
 		_release = not cancelled
-		_restart = cancelled
+		_restart = _restart or cancelled
 
 
 func _aim(point: Vector2) -> void:
@@ -183,7 +193,7 @@ func _notification(what: int) -> void:
 
 
 func reset_pending() -> bool:
-	return _restart or _switch >= 0 or (trial != null and trial.finished and _held and not _last_control)
+	return _restart or _switch >= 0 or _go_again
 
 
 func reset_trial(sim: PlayerSim) -> void:
@@ -198,6 +208,7 @@ func reset_trial(sim: PlayerSim) -> void:
 		_selected = TrickRun.NONE
 		_release = false
 	_restart = false
+	_go_again = false
 	_switch = -1
 	trial = BridgeTrial.new(sim.model)
 	_before = _best
@@ -216,7 +227,6 @@ func play_tick(sim: PlayerSim) -> bool:
 		return false
 	if trial == null:
 		reset_trial(sim)
-	_last_control = _held
 	if trial.finished or (not trial.started and not _held):
 		_release = false
 		if not _held:
