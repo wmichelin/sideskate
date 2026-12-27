@@ -4,7 +4,8 @@ extends QuickLineView
 
 var _toggle_duel := false
 var player: Node
-var held_pad := -1
+# The pad that started a line owns it between holds, including in the air.
+var line_pad := -1
 var _switch := -1
 var _restart := false
 var _finger := -1
@@ -58,6 +59,10 @@ func _duel_action() -> void:
 func _input(event: InputEvent) -> void:
 	if _leaving or GameSession._loading.visible:
 		return
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if line_pad != -1 and event.device != line_pad:
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("menu_back") or event.is_action_pressed("ui_cancel"):
 		_home()
 	elif event is InputEventJoypadButton:
@@ -113,7 +118,8 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-func _begin_hold() -> void:
+func _begin_hold(device := -1) -> void:
+	line_pad = device
 	_held = true
 	# A new press can follow a landing or interruption before the next
 	# physics tick. Keep this press when resetting the trial.
@@ -128,6 +134,8 @@ func _begin_hold() -> void:
 # Only the first lift in a physics interval can spend the current charge.
 func _end_hold() -> void:
 	_held = false
+	if trial == null or not trial.started or trial.finished:
+		line_pad = -1
 	if not _release:
 		_released_flip = _selected
 		_release = true
@@ -147,19 +155,17 @@ func _pad_input(event: InputEventJoypadButton) -> void:
 	elif button in [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_Y]:
 		if event.pressed and _finger == -1 and _key == KEY_NONE and _pad_button == -1:
 			_pad_button = button
-			held_pad = event.device
-			_begin_hold()
+			_begin_hold(event.device)
 			if button != JOY_BUTTON_A:
 				_selected = TrickRun.Kind.KICKFLIP if button == JOY_BUTTON_X else TrickRun.Kind.HEELFLIP
-		elif not event.pressed and button == _pad_button and event.device == held_pad:
+		elif not event.pressed and button == _pad_button and event.device == line_pad:
 			_pad_button = -1
-			held_pad = -1
 			_end_hold()
 	queue_redraw()
 
 
 # The second thumb can arrive before the first press has moved the skater.
-func _can_spin() -> bool:
+func in_play() -> bool:
 	return _go_again or (trial != null and not trial.finished and (trial.started or _held))
 
 
@@ -182,7 +188,7 @@ func _pointer(id: int, down: bool, cancelled: bool, point: Vector2) -> void:
 			_duel_action()
 		elif NEXT.has_point(point) and _between_runs() and duel == null:
 			_next_course()
-		elif _touch and SPIN.has_point(point) and _can_spin():
+		elif _touch and SPIN.has_point(point) and in_play():
 			if _spin_finger == -1:
 				_spin_finger = id
 				queue_redraw()
@@ -226,7 +232,7 @@ func interrupt() -> void:
 
 
 func _clear_input() -> void:
-	held_pad = -1
+	line_pad = -1
 	_pad_button = -1
 	_spin_finger = -1
 	_key = KEY_NONE
@@ -271,6 +277,20 @@ func reset_trial(sim: PlayerSim) -> void:
 	queue_redraw()
 
 
+func _spin_direction() -> int:
+	if _spin_finger != -1:
+		return 1
+	if line_pad != -1:
+		# get_axis merges all connected sticks. Apply the same deadzone to
+		# the active stick before comparing with the park threshold.
+		var stick := Input.get_joy_axis(line_pad, JOY_AXIS_LEFT_X)
+		var threshold := lerpf(InputMap.action_get_deadzone(&"stick_left"), 1.0, 0.25)
+		return int(stick > threshold) - int(stick < -threshold)
+	var keys := Input.get_axis("move_left", "move_right")
+	keys += int(Input.is_physical_key_pressed(KEY_RIGHT)) - int(Input.is_physical_key_pressed(KEY_LEFT))
+	return int(keys > 0.25) - int(keys < -0.25)
+
+
 ## Called only by Player on the physics clock. A fresh press after landing
 ## starts another line using the existing compiled park, camera and audio.
 func play_tick(sim: PlayerSim) -> bool:
@@ -283,12 +303,7 @@ func play_tick(sim: PlayerSim) -> bool:
 		if not _held:
 			_selected = TrickRun.NONE
 		return false
-	# Match the park spin threshold across A/D, arrows and the left stick.
-	var axis := Input.get_axis("move_left", "move_right") + Input.get_axis("stick_left", "stick_right")
-	var spin := int(axis > 0.25) - int(axis < -0.25)
-	if _spin_finger != -1:
-		spin = 1
-	trial.step(sim, _held, _release, _released_flip if _release else TrickRun.NONE, spin)
+	trial.step(sim, _held, _release, _released_flip if _release else TrickRun.NONE, _spin_direction())
 	_release = false
 	var state := sim.state
 	_air = state.is_airborne()
@@ -300,6 +315,8 @@ func play_tick(sim: PlayerSim) -> bool:
 	_caption = "  +  ".join(trial.names if trial.finished else live.names).replace("Grind", "50-50")
 	if trial.finished:
 		_spin_finger = -1
+		if not _held:
+			line_pad = -1
 		if duel != null:
 			duel.bank(trial.bank)
 			queue_redraw()

@@ -137,7 +137,7 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 	Input.parse_input_event(other.duplicate())
 	Input.flush_buffered_events()
 	Input.joy_connection_changed.emit(4, false)
-	charging = charging and hud._held and hud.held_pad == 3 and not hud.reset_pending()
+	charging = charging and hud._held and hud.line_pad == 3 and not hud.reset_pending()
 	Input.joy_connection_changed.emit(3, false)
 	pad.pressed = false
 	Input.parse_input_event(pad.duplicate())
@@ -169,7 +169,55 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 	hud._pointer(2, true, false, BridgeHud.RETRY.get_center())
 	hud._pointer(1, false, false, start)
 	player._physics_process(DT)
-	return not hud.trial.started and fixture.player.get_sim().state.tick == 0 and _fast_releases(player)
+	return not hud.trial.started and fixture.player.get_sim().state.tick == 0 \
+			and _controller_ownership(player) and _fast_releases(player)
+
+
+func _send(event: InputEvent) -> void:
+	Input.parse_input_event(event.duplicate())
+	Input.flush_buffered_events()
+
+
+# A second controller must not spin the skater or take over between jumps.
+func _controller_ownership(player: Node) -> bool:
+	var hud: BridgeHud = player.bridge
+	var button := InputEventJoypadButton.new()
+	button.device = 2
+	button.button_index = JOY_BUTTON_X
+	var other := InputEventJoypadMotion.new()
+	other.device = 3
+	other.axis = JOY_AXIS_LEFT_X
+	hud._pointer(1, true, false, Vector2(900, 460))
+	player._physics_process(DT)
+	other.axis_value = 1.0
+	_send(other)
+	Input.joy_connection_changed.emit(3, false)
+	other.axis_value = 0.0
+	_send(other)
+	player._physics_process(DT)
+	if not hud._held or player.get_sim().state.tick != 2:
+		return false
+	hud._pointer(1, false, true, Vector2(900, 460))
+	player._physics_process(DT)
+	for attempt in 2:
+		for tick in 265:
+			if tick in [0, 96]:
+				button.pressed = tick == 0
+				_send(button)
+			if tick == 101:
+				other.axis_value = 1.0
+				_send(other)
+			if attempt == 0 and tick == 112:
+				Input.joy_connection_changed.emit(2, false)
+			player._physics_process(DT)
+			if attempt == 0 and tick == 112:
+				break
+		other.axis_value = 0.0
+		_send(other)
+		if attempt == 0 and (hud.trial.started or player.get_sim().state.tick != 0):
+			print("Lost the active controller between jumps")
+			return false
+	return hud.trial.finished and hud.trial.names == ["Slappy", "Kickflip", "Grind"]
 
 
 # Both releases and the exact second flip must survive a new press between

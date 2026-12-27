@@ -46,10 +46,10 @@ func _notification(what: int) -> void:
 
 func _controller_disconnected(device: int, was_active: bool) -> void:
 	# A second finger or controller can change the displayed input hints
-	# without taking ownership of an existing Bridge jump.
+	# without taking ownership of a Quick Lines run.
 	var bridge: BridgeHud = $Player.bridge
-	if bridge != null and bridge.held_pad != -1:
-		was_active = device == bridge.held_pad
+	if bridge != null and (bridge.line_pad != -1 or bridge.in_play()):
+		was_active = device == bridge.line_pad
 	if was_active:
 		_interrupt_run()
 
