@@ -58,6 +58,8 @@ var air_abs_height: float = 0.0
 var last_surface: Dictionary = {}
 var _level: RampLevel
 var _sim: PlayerSim
+var daily: DailyRun
+var _wait_for_ollie_release := false
 var keyboard_flips := KeyboardFlips.new()
 var _ground_turn := preload("res://scripts/ground_turn_input.gd").new()
 @onready var _touch := get_node_or_null("../TouchControls") as TouchControls
@@ -97,7 +99,7 @@ var switch_look := 0.0
 
 
 func _ready() -> void:
-	if GameSession.feel_index >= 0:
+	if GameSession.daily_day < 0 and GameSession.feel_index >= 0:
 		SkateFeel.configure(self, GameSession.feel_index)
 	_configure_body()
 	depth = get_node_or_null("PseudoDepthBody") as PseudoDepthBody
@@ -139,7 +141,12 @@ func _boot_sim() -> void:
 		push_error("PlayerSim failed to use the compiled level")
 		_sim = null
 		return
-	if GameSession.timed_run:
+	if GameSession.daily_day >= 0:
+		_sim.daily_elapsed = 0
+		daily = DailyRun.new(GameSession.daily_day, GameSession.daily_replay)
+		# The same button may have opened this scene from a focused menu.
+		_wait_for_ollie_release = Input.is_action_pressed("ollie")
+	elif GameSession.timed_run:
 		_sim.trick_match = TrickMatch.new(_sim.model, randi())
 	_model_hash = _sim.model.model_hash
 	_assert_presentation_hash()
@@ -184,6 +191,18 @@ func trick_axis(local: int) -> Vector2:
 func _physics_process(_delta: float) -> void:
 	if _sim == null or _sim.state == null:
 		return
+	if daily != null:
+		if GameSession._loading.visible or daily.finished(_sim):
+			return
+		if daily.watching:
+			daily.step(_sim)
+			_last_wish = _sim.last_wish
+			_publish_tick()
+			return
+		if _wait_for_ollie_release:
+			_wait_for_ollie_release = Input.is_action_pressed("ollie")
+			if _wait_for_ollie_release:
+				return
 	if _sim.trick_match != null and (GameSession._loading.visible or _sim.trick_match.ticks_left == 0):
 		return
 	var swipe := _touch.consume_swipe() if _touch != null else TrickRun.NONE
@@ -294,29 +313,39 @@ func _physics_process(_delta: float) -> void:
 			ollie_released = true
 	_stick_sector = raw_sector
 	_sync_tuning_to_sim()
-	if DebugTools.available and Input.is_action_just_pressed("fall"):
+	if daily == null and DebugTools.available and Input.is_action_just_pressed("fall"):
 		_sim.begin_fall()
 	_sim.set_input(
 		wish, action_down, action_edge, ollie_down, ollie_released, rot_l, rot_r, false,
 		false, 0.0, swipe, tweak, grab, turn, manual_axis, stick_held,
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.
-	_sim.tick(SimTolerances.FIXED_DT)
+	if daily != null:
+		daily.step(_sim)
+		var score := _sim.tricks.award
+		if score > 0 and score == _sim.tricks.best_combo and score > GameSession.daily_best():
+			GameSession.daily_bank(score, daily.bank_replay(_sim))
+	else:
+		_sim.tick(SimTolerances.FIXED_DT)
 	if _sim.wrap_shift_x != 0.0 and _pose_curr != null:
 		# This sample becomes the previous endpoint of the interpolation.
 		_pose_curr.logical_x += _sim.wrap_shift_x
-	if _sim.school != null:
+	if daily == null and _sim.school != null:
 		if _sim.school.events:
 			var events := _sim.school.events & _sim.school.lesson
 			GameSession.training.complete(events, _sim.school.grabs)
 			GameSession.progress.complete(events, _sim.school.grabs)
 		if _sim.tricks.award > 0:
 			GameSession.progress.update(_sim.model.name, null, _sim.tricks)
-	if _sim.goals != null and (_sim.tricks.award > 0 or _sim.goals.medals != _last_medals):
+	if daily == null and _sim.goals != null and (_sim.tricks.award > 0 or _sim.goals.medals != _last_medals):
 		_last_medals = _sim.goals.medals
 		var earned := GameSession.progress.update(_sim.model.name, _sim.goals, _sim.tricks)
 		if earned:
 			medals_earned.emit(earned)
+	_publish_tick()
+
+
+func _publish_tick() -> void:
 	_animation_pop_pending = _sim.ollie_just_popped
 	_sim.ollie_just_popped = false
 	_sync_from_sim()

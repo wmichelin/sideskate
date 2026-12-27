@@ -14,6 +14,7 @@ var _feedback := 0.0
 var _medal_time := 0.0
 var _medal_text := ""
 var _objective := ""
+var best_line := ""
 
 
 func _ready() -> void:
@@ -66,12 +67,16 @@ func _physics_process(delta: float) -> void:
 	if sim == null:
 		return
 	var run := sim.tricks
+	var daily := sim.daily_elapsed >= 0
+	var watching: bool = daily and player.daily.watching
+	var lower := guide.visible or sim.trick_match != null or daily
 	_feedback = maxf(0.0, _feedback - delta)
 	_medal_time = maxf(0.0, _medal_time - delta)
+	_score.visible = not daily
 	_score.text = "SCORE   %05d" % run.score
 	if _medal_time > 0.0:
 		_score.text += "     " + _medal_text
-	elif sim.trick_match == null and sim.goals != null and _feedback <= 0 and sim.state.is_grounded() and not sim.ollie_charge:
+	elif not daily and sim.trick_match == null and sim.goals != null and _feedback <= 0 and sim.state.is_grounded() and not sim.ollie_charge:
 		if _objective.is_empty():
 			_objective = "All medals earned"
 			var flags: int = GameSession.progress.record(sim.model.name).medals
@@ -85,11 +90,13 @@ func _physics_process(delta: float) -> void:
 		_feedback = 0
 		return
 	var mobile := touch.is_overlay_active()
-	if mobile or GameSession.using_gamepad or guide.visible or sim.trick_match != null:
+	if mobile or GameSession.using_gamepad or lower:
 		_keys.hide()
 	else:
 		_keys.show_keys(sim, player.keyboard_flips.selected)
 	var aimed: int = touch.aimed_trick() if mobile else player.keyboard_flips.selected
+	if watching:
+		aimed = TrickRun.NONE
 	if aimed != TrickRun.NONE:
 		_feedback = 0
 		_caption.text = TrickRun.NAMES[aimed]
@@ -104,6 +111,8 @@ func _physics_process(delta: float) -> void:
 			if names[i] == "Grind":
 				names[i] = "50-50 Grind"
 		_caption.text = " + ".join(names) if names.size() <= 4 else "… + " + " + ".join(names.slice(-3))
+		if daily and run.award > 0 and run.award == run.best_combo:
+			best_line = _caption.text
 		_math.text = ""
 		if line.points > 0:
 			_math.text = "%d × %d    %s%d PTS" % [line.points, line.multiplier, "+" if run.award else "", line.total]
@@ -114,7 +123,9 @@ func _physics_process(delta: float) -> void:
 	elif _feedback <= 0 or sim.ollie_charge > 0:
 		_caption.text = ""
 		_math.text = ""
-		if sim.ollie_charge > 0.0:
+		if watching:
+			_caption.text = "Charging" if sim.ollie_charge > 0.0 else ""
+		elif sim.ollie_charge > 0.0:
 			_caption.text = "Lift to ollie  ·  Swipe to flip" if mobile else "Release to ollie"
 		elif sim.state.is_airborne():
 			_caption.text = "Swipe to grab" if mobile else ("Right stick to grab" if GameSession.using_gamepad else "1–8 to grab")
@@ -129,9 +140,9 @@ func _physics_process(delta: float) -> void:
 	_caption.custom_minimum_size.x = limit if width > limit else 0.0
 	_card.reset_size()
 	_card.position.x = safe.get_center().x - _card.size.x * 0.5
-	_card.position.y = safe.end.y - _card.size.y - 22 if guide.visible or sim.trick_match != null else safe.position.y + 22
-	_card.visible = not guide.visible or not _caption.text.is_empty() or run.score > 0
-	_charge.visible = not guide.visible
+	_card.position.y = safe.end.y - _card.size.y - 22 if lower else safe.position.y + 22
+	_card.visible = _caption.visible if daily else not guide.visible or _caption.visible or run.score > 0
+	_charge.visible = not guide.visible and _card.visible
 	_card.pivot_offset = _card.size * 0.5
 	_card.scale = Vector2.ONE * (1.0 + 0.10 * smoothstep(1.20, 1.4, _feedback))
 	_charge.position = _card.position + Vector2(0, _card.size.y)

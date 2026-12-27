@@ -167,6 +167,11 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 	var bounds := get_viewport().get_visible_rect()
 	if not bounds.has_point(pos) or _root.pause.get_global_rect().has_point(pos):
 		return false
+	var retry := get_node_or_null("../DailySpotHud/Retry") as Button
+	if retry != null and retry.is_visible_in_tree() and retry.get_global_rect().has_point(pos):
+		return false
+	if _player != null and _player.daily != null and _player.daily.watching:
+		return false
 	var missions := get_node_or_null("../LineGuide/Missions") as Button
 	if missions != null and missions.is_visible_in_tree() and missions.get_global_rect().has_point(pos):
 		return false

@@ -39,7 +39,10 @@ func _ready() -> void:
 	_pause_box.add_child(_missions)
 	_pause_box.move_child(_missions, 2)
 	_missions.pressed.connect(_open_sheet)
-	if GameSession.feel_index >= 0:
+	if GameSession.daily_day >= 0:
+		_select.hide()
+		_quit.text = "Back to Daily Spot"
+	elif GameSession.feel_index >= 0:
 		_add_feel_choices()
 	_root.add_child(_sheet)
 	_sheet.add_theme_constant_override("separation", 16)
@@ -95,7 +98,10 @@ func open_pause() -> void:
 	_missions.visible = GameSession.pending_level_path in [GameSession.RAIL_LEVEL, GameSession.SPINE_LEVEL, GameSession.RAILS_LEVEL]
 	var player := get_node_or_null("../Player")
 	var sim: PlayerSim = player.get_sim() if player != null else null
-	if sim != null and sim.goals != null:
+	if GameSession.daily_day >= 0:
+		var medals: Array = GameSession.daily_spot.medals
+		_goals.text = "Bronze   %d     /     Silver   %d     /     Gold   %d" % medals
+	elif sim != null and sim.goals != null:
 		var name_key := sim.model.name
 		var flags: int = GameSession.progress.record(name_key).medals
 		var lines := PackedStringArray()

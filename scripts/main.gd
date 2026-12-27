@@ -7,13 +7,17 @@ extends Node
 
 func _ready() -> void:
 	_setup_environment()
-	if GameSession.feel_index >= 0:
+	if GameSession.daily_day >= 0:
+		var daily_hud := DailySpotHud.new()
+		daily_hud.name = "DailySpotHud"
+		add_child(daily_hud)
+	elif GameSession.feel_index >= 0:
 		var profile: Dictionary = SkateFeel.PROFILES[GameSession.feel_index]
 		$SkateAudio.set_board_pitch(profile.pitch)
 		if profile.has("fov_deg"):
 			$World3D/CameraRig3D.fov_deg = profile.fov_deg
 		_show_feel()
-	if GameSession.timed_run:
+	if GameSession.daily_day < 0 and GameSession.timed_run:
 		var hud := TrickMatchHud.new()
 		hud.name = "TrickMatchHud"
 		add_child(hud)
@@ -64,7 +68,7 @@ func _next_feel(step := 1) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if GameSession.feel_index < 0 or not event is InputEventKey or not event.pressed or event.echo:
+	if GameSession.daily_day >= 0 or GameSession.feel_index < 0 or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if event.physical_keycode == KEY_V and not event.is_command_or_control_pressed() and not event.alt_pressed:
 		_next_feel(-1 if event.shift_pressed else 1)
@@ -106,4 +110,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_quit_to_menu() -> void:
-	GameSession.return_to_menu()
+	if GameSession.daily_day >= 0:
+		GameSession.daily_back()
+	else:
+		GameSession.return_to_menu()
