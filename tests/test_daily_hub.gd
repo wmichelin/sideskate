@@ -3,7 +3,21 @@ extends RefCounted
 const MENU := preload("res://scenes/start_menu.tscn")
 
 
+class LocalBoard extends DailyRanks:
+	var reads := []
+	var posts := []
+
+	func _request(day: int, body: String) -> void:
+		if body.is_empty():
+			reads.append(day)
+		else:
+			posts.append([day, JSON.parse_string(body)])
+
+
 func run() -> bool:
+	var client := GameSession.daily_ranks
+	var fixture := LocalBoard.new()
+	GameSession.daily_ranks = fixture
 	var saved := GameSession.daily_progress
 	var look := GameSession.skater_look
 	GameSession.daily_progress = DailyProgress.new("")
@@ -13,6 +27,8 @@ func run() -> bool:
 	GameSession.daily_replay = ""
 	GameSession.daily_progress = saved
 	GameSession.skater_look = look
+	GameSession.daily_ranks = client
+	fixture.free()
 	return ok
 
 
@@ -48,7 +64,7 @@ func _exercise() -> bool:
 	menu.get_node("%DailyButton").pressed.emit()
 	var daily: DailyHub = menu._daily
 	ok = ok and daily._spot == spot and not daily._mine.disabled and daily._next.disabled
-	ok = ok and GameSession.daily_ranks._pending.is_empty()
+	ok = ok and (GameSession.daily_ranks as LocalBoard).reads.is_empty()
 	daily._previous.pressed.emit()
 	var board := {"top": [{"score": score, "name": "Mint Cat 4210"}], "rank": 1,
 			"score": score, "name": "Mint Cat 4210", "error": "", "replay": replay}
@@ -67,7 +83,75 @@ func _exercise() -> bool:
 	daily._previous.pressed.emit()
 	GameSession.daily_ranks.updated.emit(today, board)
 	ok = ok and daily._rivals().is_empty() and rivals[0].score == score - 1
+	ok = ok and _posting(daily, score, replay)
 	daily.closed.emit()
 	ok = ok and menu._daily == null and menu.get_node("%DailyButton").has_focus()
 	menu.free()
 	return ok
+
+
+func _posting(hub: DailyHub, score: int, replay: String) -> bool:
+	var client := GameSession.daily_ranks as LocalBoard
+	var day := hub._today
+	# Playing with a valid local best while offline should never offer a post.
+	hub._today_button.pressed.emit()
+	if not hub._post.disabled:
+		return false
+	hub._online = true
+	hub._fetch()
+	if not hub._post.disabled or client.reads != [day]:
+		return false
+	var board := {"top": [], "rank": 0, "score": 0, "replay": "", "error": ""}
+	client.updated.emit(day, board)
+	hub._publish.pressed.emit()
+	hub._post.pressed.emit()
+	hub._post.pressed.emit()
+	if not hub._cancel.has_focus() or not hub._review.visible or hub._browse.visible \
+			or hub._post.get_rect().intersects(hub._publish.get_rect()) or not client.posts.is_empty():
+		return false
+	var back := InputEventKey.new()
+	back.keycode = KEY_ESCAPE
+	back.pressed = true
+	hub._input(back)
+	if hub._review.visible or not hub._post.has_focus():
+		return false
+	hub._post.pressed.emit()
+	hub.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	hub._publish.pressed.emit()
+	if hub._review.visible or not client.posts.is_empty():
+		return false
+	# A late error or a change of date revokes the offer.
+	hub._post.pressed.emit()
+	client.updated.emit(day, DailyRanks._error("Offline"))
+	hub._publish.pressed.emit()
+	if hub._review.visible or not hub._post.disabled or not client.posts.is_empty():
+		return false
+	client.updated.emit(day, board)
+	hub._post.pressed.emit()
+	hub._select(day - 1)
+	hub._publish.pressed.emit()
+	if hub._review.visible or not hub._post.disabled or not client.posts.is_empty():
+		return false
+	hub._select(day)
+	client.updated.emit(day, board)
+	# Consent refers to this bank, even if the current local record changes.
+	hub._post.pressed.emit()
+	var saved := GameSession.daily_progress
+	GameSession.daily_progress = DailyProgress.new("")
+	hub._publish.pressed.emit()
+	GameSession.daily_progress = saved
+	if hub._review.visible or not client.posts.is_empty():
+		return false
+	hub._post.pressed.emit()
+	hub._publish.pressed.emit()
+	hub._publish.pressed.emit()
+	if not hub._loading or hub._review.visible or not hub._post.disabled or not hub._post.has_focus() \
+			or client.posts.size() != 1:
+		return false
+	var sent: Array = client.posts[0]
+	if sent[0] != day or sent[1].score != score or sent[1].replay != replay:
+		return false
+	client.updated.emit(day, {"top": [{"score": score, "name": "Mint Cat 4210"}], "rank": 1,
+			"score": score, "name": "Mint Cat 4210", "error": "", "replay": replay})
+	hub._post.pressed.emit()
+	return hub._post.disabled and not hub._review.visible and client.posts.size() == 1

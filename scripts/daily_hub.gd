@@ -1,6 +1,6 @@
 class_name DailyHub
 extends Control
-## One calendar, one best bank per day. Only an explicit Post best shares a run.
+## One calendar, one best bank per day. Only confirming Post best shares a run.
 
 signal closed
 
@@ -19,6 +19,10 @@ var _record: Dictionary
 var _board: Dictionary = {}
 var _loading := false
 var _online := true
+var _browse := Control.new()
+var _review := Control.new()
+var _cancel := Button.new()
+var _publish := Button.new()
 var _preview := DailyPreview.new()
 var _previous := Button.new()
 var _next := Button.new()
@@ -34,9 +38,13 @@ func _ready() -> void:
 	size = Vector2(1280, 720)
 	_today = DailySpots.day_now()
 	_online = not ("--report" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless")
+	for page in [_browse, _review]:
+		page.size = size
+		add_child(page)
+	_review.hide()
 	_preview.position = PREVIEW.position
 	_preview.size = PREVIEW.size
-	add_child(_preview)
+	_browse.add_child(_preview)
 	_preview.draw.connect(_draw_title)
 	_button(_previous, "‹", Rect2(434, 30, 90, 82), _turn.bind(-1), 44)
 	_button(_next, "›", Rect2(804, 30, 90, 82), _turn.bind(1), 44)
@@ -47,7 +55,10 @@ func _ready() -> void:
 	_button(_mine, "Watch mine", Rect2(470, 532, 268, 86), _watch_mine)
 	_button(_refresh, "Refresh", Rect2(1054, 154, 158, 68), _fetch, 21)
 	_button(_leader, "Watch #1", Rect2(772, 532, 220, 86), _watch_leader)
-	_button(_post, "Post best", Rect2(1008, 532, 220, 86), _submit)
+	_button(_post, "Post best", Rect2(1008, 532, 220, 86), _ask_to_post)
+	# A second tap in the original location must never confirm a public post.
+	_button(_cancel, "Cancel", Rect2(228, 422, 388, 94), _close_review, 28, _review)
+	_button(_publish, "Post score", Rect2(664, 422, 388, 94), _submit, 28, _review)
 	GameSession.daily_ranks.updated.connect(_updated)
 	var entry: int = GameSession.daily_return_day
 	GameSession.daily_return_day = -1
@@ -55,7 +66,8 @@ func _ready() -> void:
 	_skate.grab_focus()
 
 
-func _button(button: Button, title: String, rect: Rect2, action: Callable, font_size := 25) -> void:
+func _button(button: Button, title: String, rect: Rect2, action: Callable,
+		font_size := 25, page := _browse) -> void:
 	UiChrome.apply_menu_button(button, font_size, rect.size)
 	button.add_theme_stylebox_override("disabled", UiChrome.button_style(Color("#211c40"), Color("#38305a")))
 	button.add_theme_color_override("font_disabled_color", Color("#978eb6"))
@@ -63,7 +75,7 @@ func _button(button: Button, title: String, rect: Rect2, action: Callable, font_
 	button.size = rect.size
 	button.text = title
 	button.pressed.connect(action)
-	add_child(button)
+	page.add_child(button)
 
 
 func _input(event: InputEvent) -> void:
@@ -71,7 +83,16 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("menu_back"):
 		get_viewport().set_input_as_handled()
-		closed.emit()
+		if _review.visible:
+			_close_review()
+		else:
+			closed.emit()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] \
+			and is_node_ready() and _review.is_visible_in_tree():
+		_close_review()
 
 
 func _process(_delta: float) -> void:
@@ -96,6 +117,8 @@ func _go_today() -> void:
 
 
 func _select(day: int) -> void:
+	if _review.visible:
+		_close_review()
 	_day = day
 	_spot = DailySpots.for_day(day)
 	_record = GameSession.daily_progress.record(day)
@@ -131,8 +154,10 @@ func _actions() -> void:
 	_leader.disabled = top.is_empty() or not DailyRun.valid_replay(_board.replay, _day, top[0].score)
 	var posted: bool = _record.score > 0 and _board.get("score", 0) >= _record.score
 	_post.text = "Posted" if posted else "Post best"
-	_post.disabled = _loading or _mine.disabled or posted or _day != _today \
+	_post.disabled = not _online or _loading or _mine.disabled or posted or _day != _today \
 			or _day < DailySpots.START_DAY or _board.get("error", "") != ""
+	if _review.visible and _post.disabled:
+		_close_review()
 	queue_redraw()
 
 
@@ -157,11 +182,40 @@ func _watch_leader() -> void:
 	GameSession.play_daily(_day, _board.replay, _board.top[0].score, _rivals())
 
 
+func _can_post() -> bool:
+	# Input can arrive before the next UTC countdown update. Review only the
+	# exact score and inputs the player saw, even after a focus or date change.
+	return not GameSession._loading.visible and _online and not _post.disabled \
+			and _day == DailySpots.day_now() and _record == GameSession.daily_progress.record(_day)
+
+
+func _ask_to_post() -> void:
+	if not _browse.is_visible_in_tree() or not _can_post():
+		return
+	_browse.hide()
+	_review.show()
+	_cancel.grab_focus()
+	queue_redraw()
+
+
+func _close_review() -> void:
+	_review.hide()
+	_browse.show()
+	# Stay on the originating control even while disabled. A second Accept
+	# during a submission must not start a new run.
+	_post.grab_focus()
+	queue_redraw()
+
+
 func _submit() -> void:
-	if _post.disabled or not _online:
+	if not _review.is_visible_in_tree():
+		return
+	if not _can_post():
+		_close_review()
 		return
 	_loading = true
 	_actions()
+	_post.text = "Posting…"
 	GameSession.daily_ranks.submit(_day, _record.score, _record.replay)
 
 
@@ -178,6 +232,9 @@ func _draw() -> void:
 	draw_rect(view, UiChrome.ink)
 	for x in range(int(view.position.x), int(view.end.x + view.size.y), 44):
 		draw_line(Vector2(x, view.position.y), Vector2(x - view.size.y * 0.48, view.end.y), Color("#1a163b"), 2)
+	if _review.visible:
+		_draw_review()
+		return
 	for i in 3:
 		var at := Vector2(69 + 22 * i, 41)
 		draw_line(at, at + Vector2(-20, 59), [PINK, UiChrome.highlight, UiChrome.accent][i], 14, true)
@@ -204,6 +261,23 @@ func _draw() -> void:
 		_text(str(_spot.medals[i]), x + 24, 509, 114, 29)
 	_draw_board()
 	_draw_streak()
+
+
+func _draw_review() -> void:
+	draw_rect(Rect2(128, 64, 1024, 592), UiChrome.panel)
+	draw_rect(Rect2(128, 64, 1024, 7), _spot.color)
+	for i in 3:
+		var at := Vector2(194 + 19 * i, 104)
+		draw_line(at, at + Vector2(-20, 58), [PINK, UiChrome.highlight, UiChrome.accent][i], 12, true)
+	_text("POST THIS LINE?", 258, 164, 480, 64, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, DISPLAY)
+	_text(_spot.name.to_upper(), 748, 119, 334, 24, MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+	_text("%d PTS" % _record.score, 748, 168, 334, 43, UiChrome.highlight, HORIZONTAL_ALIGNMENT_RIGHT, DISPLAY)
+	draw_line(Vector2(176, 196), Vector2(1104, 196), Color("#504575"), 2)
+	_text("Posting sends your score, replay inputs and a daily ID.", 185, 241, 910, 28)
+	_text("We keep your score, post time and ID for up to 90 days.", 185, 280, 910, 28)
+	_text("Top 10 scores are public under generated names.", 185, 341, 910, 28, UiChrome.accent)
+	_text("Only the #1 replay stays online. Anyone can watch it.", 185, 380, 910, 28, UiChrome.accent)
+	_text("Canceling keeps your local best and streak.", 176, 597, 928, 24, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _draw_title() -> void:
@@ -239,14 +313,14 @@ func _draw_board() -> void:
 			_text(top[i].name, 847, y, 221, 20, color)
 			_text(str(top[i].score), 1070, y, 136, 23, color, HORIZONTAL_ALIGNMENT_RIGHT)
 	draw_line(Vector2(793, 426), Vector2(1207, 426), Color("#504575"), 2)
-	var message := "Post best shares your score and replay"
-	var detail := "under a generated name."
+	var message := "Posting is optional."
+	var detail := "Review your score before sharing."
 	if _day != _today:
 		message = "Rankings are closed."
 		detail = "Practice scores stay on this device."
 	elif _board.get("rank", 0) > 0:
 		message = "#%d    %s    %d" % [_board.rank, _board.name, _board.score]
-		detail = "Your posted best" if _post.disabled else "Post best to share your new replay."
+		detail = "Your posted best" if _post.disabled else "You can post your higher score."
 	if _board.get("error", "") != "":
 		message = _board.error
 		detail = "Skate offline or refresh to try again."
