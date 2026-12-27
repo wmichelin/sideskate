@@ -7,6 +7,17 @@ extends Node
 
 func _ready() -> void:
 	_setup_environment()
+	if OS.has_feature("line_lab"):
+		for old in [$TouchControls, $TrickHud, $PauseMenu, $LineGuide]:
+			old.hide()
+			old.process_mode = Node.PROCESS_MODE_DISABLED
+		var layer := CanvasLayer.new()
+		layer.layer = 95
+		add_child(layer)
+		var lab := BridgeHud.new()
+		layer.add_child(lab)
+		$Player.lab = lab
+		return
 	if GameSession.daily_day >= 0:
 		var daily_hud := DailySpotHud.new()
 		daily_hud.name = "DailySpotHud"

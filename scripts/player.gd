@@ -59,6 +59,7 @@ var last_surface: Dictionary = {}
 var _level: RampLevel
 var _sim: PlayerSim
 var daily: DailyRun
+var lab: BridgeHud
 var _wait_for_ollie_release := false
 var keyboard_flips := KeyboardFlips.new()
 var _ground_turn := preload("res://scripts/ground_turn_input.gd").new()
@@ -190,6 +191,19 @@ func trick_axis(local: int) -> Vector2:
 
 func _physics_process(_delta: float) -> void:
 	if _sim == null or _sim.state == null:
+		return
+	if lab != null:
+		if lab.reset_pending():
+			_pose_snap_ready = false
+			_board_force_snap = true
+			_pose_curr = null
+			_boot_sim()
+			lab.reset_trial(_sim)
+			_publish_tick()
+		if lab.play_tick(_sim):
+			_publish_tick()
+			if lab.trial.finished:
+				$"../SkateAudio/Contact".stop()
 		return
 	if daily != null:
 		if GameSession._loading.visible or daily.finished(_sim):
