@@ -1,7 +1,7 @@
 class_name BridgeTrial
 extends RefCounted
 ## Assisted courses use the same movement and landing rules for both goals.
-## Ground steering and rail catch are assisted. All movement goes through PlayerSim.
+## Hold alone takes the straight approach. Steering takes over for the rest of the run.
 
 const COURSE := "res://levels/bridge/bridge_run.ssk"
 const SPLIT := "res://levels/bridge/neon_split.ssk"
@@ -55,6 +55,8 @@ var _hop_points := 0
 var _repeated_rail := false
 var _flip_marks := 0
 var _repeat_moves := 0
+var _steering := SteeringInput.new()
+var _assisted := true
 
 
 func _init(model: ParkModel) -> void:
@@ -144,8 +146,13 @@ func points(combo: Dictionary) -> int:
 	return subtotal + maxi(0, subtotal - _hop_points) * (multiplier(combo) - 1)
 
 
-func step(sim: PlayerSim, held: bool, release: bool, trick := TrickRun.NONE, spin := 0) -> void:
-	if finished or (not started and not held):
+func step(sim: PlayerSim, held: bool, release: bool, trick := TrickRun.NONE, spin := 0,
+		axis := Vector2.ZERO) -> void:
+	if finished:
+		return
+	if maxf(absf(axis.x), absf(axis.y)) >= 0.15:
+		_assisted = false
+	if not started and not held and _assisted:
 		return
 	started = true
 	var state := sim.state
@@ -157,8 +164,13 @@ func step(sim: PlayerSim, held: bool, release: bool, trick := TrickRun.NONE, spi
 		takeoff_charge = sim.ollie_charge
 		early = takeoff < edge - WINDOW
 	var beyond := state.position.x >= edge and not state.is_grinding()
-	sim.set_input(Vector2.RIGHT, false, false, held and state.has_support(), pop,
-			spin < 0, spin > 0, true, false, 0.0, trick if pop else TrickRun.NONE)
+	_steering.sample(sim, axis)
+	# A re-hold in flight prepares the next rail jump without starting a
+	# manual on the street. Rail assistance stays independent of steering.
+	sim.set_input(Vector2.RIGHT if _assisted else _steering.wish, _steering.transfer, false,
+			held and state.has_support(), pop, spin < 0 or _steering.spin < 0,
+			spin > 0 or _steering.spin > 0, true, false, 0.0, trick if pop else TrickRun.NONE,
+			Vector2.ZERO, TrickRun.NONE, _steering.turn, 0.0, _steering.stick_held)
 	var grinds := sim.tricks.rails.size()
 	var airborne := state.is_airborne()
 	var start_move := sim.tricks.parts.size()
@@ -172,7 +184,8 @@ func step(sim: PlayerSim, held: bool, release: bool, trick := TrickRun.NONE, spi
 	charged = is_equal_approx(sim.ollie_charge, 1.0)
 	if state.is_grinding():
 		_contact(state.grind_rail_id)
-	if sim.tricks.award > 0:
+	# A grounded revert on the approach isn't a failed jump.
+	if sim.tricks.award > 0 and (airborne or caught or not sim.tricks.rails.is_empty()):
 		# The approach curb scores in Free Skate. Here the player has
 		# to reach the raised rail to post a solo score or win a turn.
 		if caught and sim.tricks.rails.has(rails[0].id):

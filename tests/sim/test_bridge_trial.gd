@@ -1,11 +1,45 @@
 extends RefCounted
 
 func cases() -> Array:
-	return ["landing_window", "regrinds", "curb_boardslide", "must_reach_a_rail", "score_repeated_hops", "immediate_exit", "mix", "records"]
+	return ["steer_then_coast", "ground_turn", "landing_window", "regrinds", "curb_boardslide", "must_reach_a_rail", "score_repeated_hops", "immediate_exit", "mix", "records"]
 
 
 func run() -> bool:
-	return landing_window() and regrinds() and curb_boardslide() and must_reach_a_rail() and score_repeated_hops() and immediate_exit() and mix() and records()
+	return steer_then_coast() and ground_turn() and landing_window() and regrinds() and curb_boardslide() and must_reach_a_rail() and score_repeated_hops() and immediate_exit() and mix() and records()
+
+
+func steer_then_coast() -> bool:
+	var sim := PlayerSim.new()
+	if not sim.setup_from_text(FileAccess.get_file_as_string(BridgeTrial.COURSE)):
+		return false
+	var run := BridgeTrial.new(sim.model)
+	for i in 8:
+		run.step(sim, false, false, TrickRun.NONE, 0, Vector2(-1, 1))
+	var vx := sim.state.tangent_velocity.x
+	var depth := sim.state.position.y
+	if not run.started or vx >= 0 or depth <= sim.model.spawn_z or sim.ollie_charge != 0.0:
+		return false
+	for i in 6:
+		run.step(sim, false, false)
+	if sim.last_wish != Vector2.ZERO or sim.state.tangent_velocity.x != vx or sim.state.position.y != depth:
+		return false
+	for i in 25:
+		run.step(sim, false, false, TrickRun.NONE, 0, Vector2.RIGHT)
+	return sim.state.tangent_velocity.x > 0 and sim.state.facing == "r" and not run.finished
+
+
+func ground_turn() -> bool:
+	var sim := PlayerSim.new()
+	if not sim.setup_from_text(FileAccess.get_file_as_string(BridgeTrial.COURSE)):
+		return false
+	var run := BridgeTrial.new(sim.model)
+	for axis in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+		run.step(sim, false, false, TrickRun.NONE, 0, axis)
+	for i in 50:
+		run.step(sim, false, false)
+		if sim.tricks.award == 100:
+			return not run.finished and run.bank == 0 and run.marks == 0
+	return false
 
 
 func landing_window() -> bool:

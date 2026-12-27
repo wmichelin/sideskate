@@ -63,7 +63,7 @@ var _retry_daily := false
 var bridge: BridgeHud
 var _wait_for_ollie_release := false
 var keyboard_flips := KeyboardFlips.new()
-var _ground_turn := preload("res://scripts/ground_turn_input.gd").new()
+var _steering := SteeringInput.new()
 @onready var _touch := get_node_or_null("../TouchControls") as TouchControls
 var _pose_prev
 var _pose_curr
@@ -75,10 +75,6 @@ var _death_busy: bool = false
 var _death_ticks_remaining: int = 0
 var _death_overlay: Node
 var _last_wish: Vector2 = Vector2.ZERO
-## Sample each transfer control separately so a late press can't take over
-## from a released hold. The simulation records the resulting actions.
-var _transfer_direction := 0.0
-var _transfer_shortcut := false
 ## Last grounded pipe/wall lean — kept while airborne so ollie doesn't snap upright.
 var _carry_tilt: float = 0.0
 ## Transfer lean lerp (presentation): start locked on accept, end from plan.tilt_end.
@@ -136,7 +132,7 @@ func _boot_sim() -> void:
 		depth.z_max = _level.z_max
 	_animation_pop_pending = false
 	keyboard_flips.selected = TrickRun.NONE
-	_ground_turn.reset()
+	_steering.reset()
 	_sim = PlayerSim.new()
 	_sync_tuning_to_sim()
 	if not _sim.setup_from_model(_level.model):
@@ -202,9 +198,7 @@ func cancel_controls() -> void:
 	if _touch != null:
 		_touch.cancel_controls()
 	keyboard_flips = KeyboardFlips.new()
-	_ground_turn.reset()
-	_transfer_direction = 0.0
-	_transfer_shortcut = false
+	_steering.reset()
 	_stick_sector = TrickRun.NONE
 	_stick_launched = false
 	_stick_age = 0
@@ -224,6 +218,7 @@ func _physics_process(_delta: float) -> void:
 			bridge.reset_trial(_sim)
 			_publish_tick()
 		if bridge.play_tick(_sim):
+			_last_wish = _sim.last_wish
 			_publish_tick()
 			if bridge.trial.finished:
 				$"../SkateAudio/Contact".stop()
@@ -261,49 +256,13 @@ func _physics_process(_delta: float) -> void:
 		if _death_ticks_remaining <= 0:
 			_finish_death()
 		return
-	var wish := Vector2(
-		Input.get_axis("move_left", "move_right"),
+	var movement := Vector2(
+		clampf(Input.get_axis("move_left", "move_right") + Input.get_axis("stick_left", "stick_right"), -1.0, 1.0),
 		Input.get_axis("move_down", "move_up")
 	)
-	var stick_x := clampf(wish.x + Input.get_axis("stick_left", "stick_right"), -1.0, 1.0)
 	var airborne := _sim.state.is_airborne()
-	var direction := signf(stick_x) if absf(stick_x) >= 0.5 and absf(stick_x) > absf(wish.y) else 0.0
-	var shortcut := Input.is_action_pressed("transfer")
-	if not airborne:
-		_transfer_direction = direction
-		_transfer_shortcut = shortcut
-	else:
-		if direction != _transfer_direction:
-			_transfer_direction = 0.0
-		_transfer_shortcut = _transfer_shortcut and shortcut
-	var turn := 0
-	if _sim.state.is_grounded() and not _sim.state.falling:
-		turn = _ground_turn.sample(Vector2(stick_x, wish.y))
-		if _ground_turn.consuming():
-			stick_x = 0.0
-			wish.y = 0.0
-			_transfer_direction = 0.0
-	else:
-		_ground_turn.reset()
-	var crossing := _sim.directional_transfer(_transfer_direction)
-	if crossing:
-		stick_x = 0.0
-	# Carry an uninterrupted climb input over the lip for the fly-out gate.
-	# Once centered or airborne without that hold, horizontal input only spins.
-	var carried := _sim.state.is_hanging() and signf(_sim.last_wish.x) == signf(stick_x) \
-			and absf(_sim.last_wish.x) > 0.15
-	wish.x = stick_x if not airborne or carried else 0.0
-	# On an ollie the path is set at takeoff. The dominant stick axis
-	# controls spin, so a diagonal cannot request two opposing turns.
-	var spin_axis := stick_x
-	var stick_held := false
-	if airborne and _sim.state.ollie_in_flight:
-		stick_held = Vector2(stick_x, wish.y).length_squared() >= 0.15 * 0.15
-		if absf(wish.y) > absf(stick_x):
-			spin_axis = -wish.y
-		wish.y = 0.0
-	_last_wish = wish
-	var action_down := crossing or _transfer_shortcut
+	_steering.sample(_sim, movement, Input.is_action_pressed("transfer"))
+	_last_wish = _steering.wish
 	var action_edge := not airborne and Input.is_action_just_pressed("transfer")
 	var ollie_down := Input.is_action_pressed("ollie")
 	var ollie_released := Input.is_action_just_released("ollie")
@@ -313,8 +272,8 @@ func _physics_process(_delta: float) -> void:
 		keyboard_flips.selected = TrickRun.NONE
 	else:
 		swipe = keyboard_flips.sample(airborne, ollie_down, ollie_released)
-	var rot_l := Input.is_action_pressed("rotate_left") or (airborne and spin_axis < -0.25)
-	var rot_r := Input.is_action_pressed("rotate_right") or (airborne and spin_axis > 0.25)
+	var rot_l := Input.is_action_pressed("rotate_left") or _steering.spin < 0
+	var rot_r := Input.is_action_pressed("rotate_right") or _steering.spin > 0
 	var axis := Input.get_vector("flip_left", "flip_right", "flip_up", "flip_down", 0.0)
 	var raw_sector := TrickRun.sector(axis)
 	var sector := TrickRun.board_sector(raw_sector, mirrored_tricks(), tricks_left())
@@ -364,8 +323,8 @@ func _physics_process(_delta: float) -> void:
 	if daily == null and DebugTools.available and Input.is_action_just_pressed("fall"):
 		_sim.begin_fall()
 	_sim.set_input(
-		wish, action_down, action_edge, ollie_down, ollie_released, rot_l, rot_r, false,
-		false, 0.0, swipe, tweak, grab, turn, manual_axis, stick_held,
+		_steering.wish, _steering.transfer, action_edge, ollie_down, ollie_released, rot_l, rot_r, false,
+		false, 0.0, swipe, tweak, grab, _steering.turn, manual_axis, _steering.stick_held,
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.
 	if daily != null:
