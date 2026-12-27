@@ -37,6 +37,16 @@ shortens the distance to landing, so take off closer to rails and gaps.
 For a repeatable comparison, roll right for a second, coast, hold Space for
 half a second, then release. Repeat with a tap of 1 during the hold to kickflip.
 
+## Daily Spot
+
+`DailySpots` selects one of 16 authored courses in `levels/daily/` by UTC day, each with its own route hint, palette and three combo targets. `DailyHub` shows the real park through a one-frame preview, today's reset countdown and up to 89 earlier dates for practice. Returning from a run or replay restores the selected date. The spot stays fixed during a run across midnight. A late bank can improve the old local best, but the closed date cannot extend a streak or receive posts.
+
+`PlayerSim.daily_elapsed` is inactive at −1, waits at zero for the first skating input, then advances on each of 1,200 physics ticks including falls. A clean bank on the last tick counts. Pause stops the clock. R, the top gamepad button and Retry restart the spot. The game uses the regular movement settings even in a skating playtest. `DailyRun` records input through the best bank. Playing it back runs those inputs through the simulation, checks the last bank and cannot update records.
+
+`DailyProgress` stores each day's best score and replay locally. A positive bank on a new day continues the streak if the previous day was played. The longest streak keeps the deck, shirt and headwear options earned at 1, 3 and 7 days available in My Skater.
+
+Opening a ranked date requests its leaderboard. Posting is optional. Only Post best sends a score, replay and a pseudonymous token derived from a random local key and that day. Subsequent reads use the token to show the player's rank. The [rankings service](../tools/daily-ranks/README.md) retains scores for 90 dates and only the leader's inputs per date. It checks format and bounds. Scores are client-reported, and physics verification occurs on playback. Offline play, local replays and gear remain available without the service.
+
 ## Trick Match
 
 Play and Level Select focus the 60-second Trick Match button for the six regular parks. Free Skate, Training and debug levels run untimed. The first playable physics tick spends the first of 3,600 ticks, even with no input. Falls consume time, pausing freezes it and the last tick can still bank a line.

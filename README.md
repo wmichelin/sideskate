@@ -10,6 +10,14 @@ Open the project in Godot **4.7** and play. Choose **Play** to browse the parks.
 For a fresh checkout, the unattended setup below installs the pinned engine and
 imports are handled by the check commands.
 
+## Daily Spot
+
+Pick **Daily Spot** on the home screen. Everyone gets the same spot until midnight UTC. Move or ollie to start the 20 seconds. Your highest combo landed before time runs out counts. Retry as often as you want with **R**, the top gamepad face button or **Retry**.
+
+- Land a combo on consecutive days to earn a mint deck on day 1, a pink shirt color on day 3 and a gold hat color on day 7. Equip them in **My Skater**. You keep them if your streak breaks.
+- **Watch mine** replays your best line. The date arrows let you practice old spots without affecting your streak or the rankings.
+- The leaderboard loads when you open Daily Spot. **Post best** shares your score and input replay under a generated name. Only the top replay is kept online. Choose **Watch #1** to see how the leader did it. You can skate and earn rewards offline.
+
 ## Trick Match
 
 Choose **Play**, pick a park and start **Trick Match**. The clock starts as soon as the park loads. Match as many challenges as you can in 60 seconds. Free Skate is the untimed choice on the same screen. Training stays separate.

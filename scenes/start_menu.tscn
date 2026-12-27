@@ -52,15 +52,19 @@ mouse_filter = 2
 
 [node name="Center" type="VBoxContainer" parent="Stage"]
 offset_left = 76.0
-offset_top = 232.0
+offset_top = 240.0
 offset_right = 548.0
-offset_bottom = 648.0
+offset_bottom = 670.0
 alignment = 1
 theme_override_constants/separation = 18
 
 [node name="PlayButton" type="Button" parent="Stage/Center"]
 unique_name_in_owner = true
 text = "Play"
+
+[node name="DailyButton" type="Button" parent="Stage/Center"]
+unique_name_in_owner = true
+text = "Daily Spot"
 
 [node name="SkaterButton" type="Button" parent="Stage/Center"]
 unique_name_in_owner = true

@@ -639,7 +639,7 @@ func _style_story() -> void:
 	_stop_recording()
 	GameSession.return_to_menu()
 	await _scene_ready(GameSession.MENU_SCENE)
-	_check("styles:home_actions", get_tree().current_scene._home.size() == 4)
+	_check("styles:home_actions", get_tree().current_scene._home.size() == 5)
 	GameSession.selected_park = GameSession.ALLEY_LEVEL
 	await _click_at(Vector2(148, 310))
 	await _ticks(4)

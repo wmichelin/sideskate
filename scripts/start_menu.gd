@@ -5,12 +5,13 @@ const CONTROLS_SCENE := preload("res://scenes/controls_panel.tscn")
 @onready var _stage: Control = $Stage
 @onready var _center: VBoxContainer = $Stage/Center
 @onready var _rider: TitleRider = $Stage/Portrait/Showcase/Rider
-@onready var _home: Array[Button] = [%PlayButton, %SkaterButton, %ControlsButton, %TrainingButton]
+@onready var _home: Array[Button] = [%PlayButton, %DailyButton, %SkaterButton, %ControlsButton, %TrainingButton]
 @onready var _reset: Button = %ResetView
 
 var _audio := AudioControls.new()
 var _creator: SkaterCreator
 var _picker: ParkPicker
+var _daily: DailyHub
 var _controls_panel: Control
 var _safe := Rect2()
 var _contacts := {}
@@ -21,13 +22,14 @@ var _transition: Tween
 
 func _ready() -> void:
 	for button in _home:
-		UiChrome.apply_menu_button(button, 32, Vector2(470, 96))
+		UiChrome.apply_menu_button(button, 32, Vector2(470, 82))
 	_style_home()
 	add_child(_audio)
 	_audio.settings_toggled.connect(func(open: bool):
 		_contacts.clear()
 		_stage.visible = not open)
 	%PlayButton.pressed.connect(_play)
+	%DailyButton.pressed.connect(_open_daily)
 	%TrainingButton.pressed.connect(GameSession.start_training)
 	%ControlsButton.pressed.connect(_open_controls)
 	%SkaterButton.pressed.connect(_open_creator)
@@ -35,6 +37,8 @@ func _ready() -> void:
 	_reset.pressed.connect(_reset_view)
 	_home.front().grab_focus()
 	_layout()
+	if GameSession.daily_return_day >= 0:
+		_open_daily()
 
 
 func _style_home() -> void:
@@ -43,7 +47,7 @@ func _style_home() -> void:
 		button.text = button.text.to_upper()
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.add_theme_font_override("font", preload("res://assets/street/Anton-Regular.ttf"))
-		button.add_theme_font_size_override("font_size", 56)
+		button.add_theme_font_size_override("font_size", 50)
 		for state in ["normal", "focus", "hover", "pressed", "hover_pressed"]:
 			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 			button.add_theme_color_override("font_" + state + "_color", Color("#fff9f6"))
@@ -54,9 +58,14 @@ func _style_home() -> void:
 
 
 func _underline(button: Button) -> void:
+	var font_size := button.get_theme_font_size("font_size")
+	var w := button.get_theme_font("font").get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	if button == %DailyButton:
+		for i in 3:
+			var at := Vector2(w + 32 + 15 * i, button.size.y * 0.5 - 16)
+			button.draw_line(at, at + Vector2(-12, 32), [ParkPicker.PINK, UiChrome.highlight, UiChrome.accent][i], 9, true)
 	if not button.has_focus() and not button.is_hovered():
 		return
-	var w := button.get_theme_font("font").get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
 	var y := button.size.y - 4
 	button.draw_colored_polygon(PackedVector2Array([
 		Vector2(-12, y), Vector2(25, y-6), Vector2(w, y-10), Vector2(w+32, y-6),
@@ -79,6 +88,8 @@ func _layout() -> void:
 	$Stage/TitleArt.queue_redraw()
 	if _picker != null:
 		_picker.queue_redraw()
+	if _daily != null:
+		_daily.queue_redraw()
 	_contacts.clear()
 
 
@@ -88,7 +99,7 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _picker != null or _controls_panel != null or _audio.is_open():
+	if _daily != null or _picker != null or _controls_panel != null or _audio.is_open():
 		return
 	if _creator == null and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion):
 		var focus := get_viewport().gui_get_focus_owner()
@@ -182,6 +193,18 @@ func _home_visible(enabled: bool) -> void:
 	_center.visible = enabled
 	_reset.visible = enabled and (_rider.zoom > 1.0 or _rider._yaw != 0)
 	$Stage/Portrait.visible = enabled or _creator != null
+
+
+func _open_daily() -> void:
+	_home_visible(false)
+	_daily = DailyHub.new()
+	_stage.add_child(_daily)
+	_daily.closed.connect(func():
+		_daily.hide()
+		_daily.queue_free()
+		_daily = null
+		_home_visible(true)
+		%DailyButton.grab_focus())
 
 
 func _play() -> void:

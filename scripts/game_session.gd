@@ -38,6 +38,11 @@ const _WEB_FULLSCREEN_JS := """
 var audio := AudioMix.new()
 var progress: ParkProgress
 var daily_progress: DailyProgress
+var daily_ranks := DailyRanks.new()
+var daily_day := -1
+var daily_spot: Dictionary = {}
+var daily_replay := ""
+var daily_return_day := -1
 var skater_look: SkaterLook
 # TestFlight updates share the installed iOS app's data container.
 var _save_prefix := "user://playtest_" if OS.has_feature("ios") and feel_index >= 0 else "user://"
@@ -49,6 +54,7 @@ var _web_fullscreen_done: bool = false
 
 func _ready() -> void:
 	add_child(_loading)
+	add_child(daily_ranks)
 	KeyboardFlips.register_actions()
 	var testing := "--report" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless"
 	audio.setup("" if testing else _save_prefix + "audio.cfg")
@@ -150,7 +156,44 @@ func _load_scene(path: String, timed := false) -> void:
 	_loading.hide()
 
 
+func play_daily(day: int, replay := "", score := 0) -> void:
+	var today := DailySpots.day_now()
+	if _loading.visible or day > today or day <= today - 90:
+		return
+	if not replay.is_empty() and not DailyRun.valid_replay(replay, day, score):
+		return
+	daily_day = day
+	daily_spot = DailySpots.for_day(day)
+	daily_replay = replay
+	play_level(daily_spot.path, false)
+
+
+func daily_best() -> int:
+	return daily_progress.record(daily_day).score if daily_day >= 0 else 0
+
+
+func daily_bank(score: int, replay: String) -> void:
+	if daily_day < 0 or not daily_replay.is_empty() or score <= daily_best():
+		return
+	if DailyRun.valid_replay(replay, daily_day, score):
+		daily_progress.bank(daily_day, DailySpots.day_now(), score, replay)
+		skater_look.reward_days = daily_progress.longest
+
+
+func daily_retry() -> void:
+	play_daily(daily_day)
+
+
+func daily_back() -> void:
+	return_to_menu()
+
+
 func return_to_menu() -> void:
+	if daily_day >= 0:
+		daily_return_day = daily_day
+		daily_day = -1
+		daily_spot = {}
+		daily_replay = ""
 	timed_run = false
 	pending_level_path = ""
 	var tree := get_tree()

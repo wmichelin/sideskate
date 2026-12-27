@@ -340,7 +340,7 @@ async function desktopSmoke() {
   const bolt = pixelsIn(originalMenu, [0.305, 0.035, 0.368, 0.235],
     (r, g, b) => r > 190 && g > 138 && b < 108);
   check('desktop:lightning_bolt', bolt > 0.16, { bolt });
-  check('desktop:four_home_actions', menuRows(originalMenu).length === 4);
+  check('desktop:five_home_actions', menuRows(originalMenu).length === 5);
   const mapFrames = [];
   for (const [index, level] of levels.entries()) {
     if (level === 'first_line') {
@@ -410,7 +410,7 @@ async function phoneTutorial() {
   const page = await boot(context, 'phone');
   const menu = await snapshot(page);
   const rows = menuRows(menu);
-  check('phone:four_home_actions', rows.length === 4, { rows });
+  check('phone:five_home_actions', rows.length === 5, { rows });
   const cdp = await context.newCDPSession(page);
   const tap = async (x, y) => {
     const point = await touchPoint(page, x, y);
@@ -444,7 +444,7 @@ async function phoneTutorial() {
   const schoolYard = await snapshot(page, 'phone-school_yard');
   check('phone:swipe_preview', difference(parks, schoolYard, [0.04, 0.23, 0.59, 0.79]) > 0.08);
   await tap(1120, 72);
-  await tap(300, 590);
+  await tap(300, 625);
   await waitForPark(page);
   const ready = await snapshot(page, 'phone-tutorial-ready');
   await snapshot(page, 'phone-full-viewport', true);
@@ -543,7 +543,7 @@ async function touchSmoke() {
   const page = await boot(context, 'touch');
   const button = await touchPoint(page, 316, 307);
   const skate = await touchPoint(page, 1010, 518);
-  const training = await touchPoint(page, 300, 590);
+  const training = await touchPoint(page, 300, 625);
   const enter = () => page.touchscreen.tap(training.x, training.y);
   await enter();
   await waitForPark(page);
