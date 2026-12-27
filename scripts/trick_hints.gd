@@ -25,12 +25,11 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 	var jump := "right side" if touch else ("Cross" if pad else "Space")
 	var steer := "left thumb" if touch else ("left stick" if pad else "A / D")
 	var axis := "Swipe" if touch else "Right stick"
-	var inputs := PackedStringArray()
 	var in_progress: Array = run.combo(sim.state.spin_yaw).names.slice(game.seen_parts) if air else []
+	# Show the next action only. The cue changes as the jump develops.
 	for move in task.split(TrickMatch.TOGETHER):
 		if pad and move.ends_with("°") and air and sim.rotate_left != sim.rotate_right:
-			inputs.append("Center to stop at " + move)
-			continue
+			return "Center to stop at " + move
 		if TrickMatch.matches_move(move, in_progress) or (move == "Air-out" and game.air_out):
 			continue
 		var slot := TrickRun.TOUCH_FLIPS.find(TrickRun.NAMES.find(move))
@@ -39,10 +38,8 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 				var flick := axis + " " + TrickRun.direction(slot, mirrored, left)
 				if pad and sim.ollie_pressed:
 					flick += " on release"
-				inputs.append(flick)
-			else:
-				inputs.append("Hold Space, tap %d, release" % (KeyboardFlips.SECTORS.find(slot) + 1))
-			continue
+				return flick
+			return "Hold Space, tap %d, release" % (KeyboardFlips.SECTORS.find(slot) + 1)
 		slot = TrickRun.AIR_GRABS.find(TrickRun.GRAB_NAMES.find(move))
 		if slot >= 0 or move == TrickMatch.ANY_GRAB:
 			var grab: String
@@ -51,28 +48,25 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 			else:
 				grab = "Tap %d" % (KeyboardFlips.SECTORS.find(slot) + 1) if slot >= 0 else "Tap 1–8"
 			if not air and move == task:
-				grab = "Ollie, then " + grab
+				grab = "Ollie, then " + grab.to_lower()
 			elif pad and run.active > TrickRun.Kind.OLLIE:
-				grab = "Center, then " + grab
-			inputs.append(grab + " in air")
-			continue
+				grab = "Center   /   " + grab
+			return grab + " in air"
 		if move.ends_with("°"):
 			if pad and not air and task == move:
-				inputs.append("Hold left stick ↑ through ollie for " + move)
-			else:
-				inputs.append("Spin " + move + " with " + ("left stick ↑ / ↓" if pad and sim.state.ollie_in_flight else steer))
-			continue
+				return "Hold left stick ↑ through ollie for " + move
+			return "Spin " + move + " with " + ("left stick ↑ / ↓" if pad and sim.state.ollie_in_flight else steer)
 		match move:
-			"Ollie": inputs.append("Hold %s, then release" % jump)
-			"Spine": inputs.append("Hold toward the next pipe through takeoff")
-			"Air-out": inputs.append("Coast over a pipe lip")
-			"Wallride": inputs.append("Steer into a tall side wall at speed")
-			"Slappy": inputs.append("Roll onto a low curb")
-			"Rail grind": inputs.append("Ollie onto a raised rail")
-			"Grind": inputs.append("Land on a rail or curb")
-			"50-50": inputs.append("Land centered on a rail or curb")
-			"Boardslide": inputs.append("Spin 90° onto a rail or curb")
-			"Manual", "Nose Manual": inputs.append(_balance(move, left, jump, pad, touch))
+			"Ollie": return "Hold %s, then release" % jump
+			"Spine": return "Hold toward the next pipe through takeoff"
+			"Air-out": return "Coast over a pipe lip"
+			"Wallride": return "Steer into a tall side wall at speed"
+			"Slappy": return "Roll onto a low curb"
+			"Rail grind": return "Ollie onto a raised rail"
+			"Grind": return "Land on a rail or curb"
+			"50-50": return "Land centered on a rail or curb"
+			"Boardslide": return "Spin 90° onto a rail or curb"
+			"Manual", "Nose Manual": return _balance(move, left, jump, pad, touch)
 			_:
 				var truck := GrindSolver.TWEAKS.find(TrickRun.GRIND_NAMES.find(move))
 				var index := KeyboardFlips.TRUCK_SECTORS.find(truck)
@@ -80,9 +74,7 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 					var hold: String = KeyboardFlips.TRUCK_KEYS[index]
 					if pad or touch:
 						hold = TrickRun.direction(KeyboardFlips.TRUCK_SECTORS[index], mirrored, left)
-					inputs.append("Drag " + hold + " on rail or curb" if touch else "Hold %s + %s on rail or curb" % [jump, hold])
-	if not inputs.is_empty():
-		return "   ·   ".join(inputs)
+					return "Drag " + hold + " on rail or curb" if touch else "Hold %s + %s on rail or curb" % [jump, hold]
 	var steps := game.prompt(card).split(TrickMatch.LINK)
 	var next := game.step_for(card) + 1
 	if next < steps.size():
@@ -103,3 +95,38 @@ static func _balance(move: String, left: bool, jump: String, pad: bool, touch: b
 	if not touch and not pad:
 		return "Hold %s through landing" % ("J" if left else "L")
 	return "Hold %s %s through landing" % [control, toward]
+
+
+## The endless curb never rolls out by itself. A steering input on release
+## carries the jump into the next lane so the rider can bank on pavement.
+static func match_tip(sim: PlayerSim, pad: bool, touch: bool) -> String:
+	var game := sim.trick_match
+	var bank := "LAND FOR +%d" % game.pending if game.pending else "EXIT"
+	if sim.state.is_grinding():
+		# A truck change still belongs to this rail. Finish it before leaving.
+		if game.step and game.target(game.step_slot) in TrickRun.GRIND_NAMES:
+			return combo_heading(game.prompt(game.step_slot).split(TrickMatch.LINK), game.step)
+		if sim.model.wrap_x > 0 and sim.model.rails[sim.state.grind_rail_id].curb:
+			var exit := "Hold ↑ or ↓ and release Space"
+			if touch:
+				exit = "Hold ↑ or ↓ on the left and lift on the right"
+			elif pad:
+				exit = "Hold ↑ or ↓ and release Cross"
+			return bank + "    /    " + exit
+		return bank + "    /    Jump clear or ride off the end"
+	if game.pending:
+		if sim.tricks.stance != TrickRun.Stance.RIDE:
+			return bank + "    /    Jump and land without holding"
+		return bank
+	if game.step:
+		return combo_heading(game.prompt(game.step_slot).split(TrickMatch.LINK), game.step)
+	var together := game.calls.any(func(card: String): return TrickMatch.TOGETHER in card)
+	var linked := game.calls.any(func(card: String): return TrickMatch.LINK in card)
+	var message := "LAND ANY ONE"
+	if touch and not together and not linked:
+		message += "    /    Swipe on the right"
+	if together:
+		message += "    /    +   One jump"
+	if linked:
+		message += "    /    →   One continuous line"
+	return message

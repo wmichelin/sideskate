@@ -4,7 +4,7 @@ extends RefCounted
 func cases() -> Array:
 	return ["level_pools", "varied_opening", "immediate_clock", "clean_landings", "same_jump", "any_grab", "grab_requirements",
 			"grind_changes", "contact_priority", "keep_line", "grind_limit", "choice_restore", "old_recording", "specific_call",
-			"manual_chain", "wallride_and_spine", "match_replay", "hints", "combo_prompts", "records"]
+			"manual_chain", "wallride_and_spine", "match_replay", "hints", "choice_hints", "curb_exit", "combo_prompts", "records"]
 
 
 func run() -> bool:
@@ -335,7 +335,7 @@ func grind_changes() -> bool:
 	sim.state.grind_rail_id = sim.model.all_rail_ids()[0]
 	sim.tricks.parts = ["Kickflip"]
 	game.observe(sim.model, sim.state, sim.tricks, -1)
-	if game.step != 2:
+	if game.step != 2 or "STEP 3 OF 4" not in TrickHints.match_tip(sim, false, true):
 		return false
 	sim.state.grind_kind = SimState.Grind.NOSEGRIND
 	sim.tricks.parts.append("Nosegrind")
@@ -439,6 +439,58 @@ func hints() -> bool:
 	sim.state.mode = SimState.Mode.AIRBORNE
 	sim.tricks.active = TrickRun.Kind.KICKFLIP
 	return TrickHints.current(sim, false, false, false, false) == "Hold Space through landing"
+
+
+func choice_hints() -> bool:
+	var sim := _park()
+	var game := sim.trick_match
+	game.calls = ["Pop shuv-it", "Kickflip → Manual → Heelflip", "360 flip + Any grab + 180°"]
+	var rules := TrickHints.match_tip(sim, false, true)
+	if "LAND ANY ONE" not in rules or "One jump" not in rules or "continuous line" not in rules:
+		return false
+	_launch(sim, TrickRun.Kind.KICKFLIP)
+	if TrickHints.current(sim, false, false, false, true, 1) != "Hold right side through landing":
+		return false
+	for i in 65:
+		sim.set_input(Vector2.ZERO, false, false, true)
+		sim.tick()
+		if sim.state.is_grounded():
+			break
+	if game.step_slot != 1 or "STEP 3 OF 3" not in TrickHints.match_tip(sim, false, true):
+		return false
+	if TrickHints.current(sim, false, false, false, true, 0) != "Swipe ←" \
+			or TrickHints.current(sim, false, false, false, true, 1) != "Swipe ↓" \
+			or TrickHints.current(sim, false, false, false, true, 2) != "Swipe ↖":
+		return false
+	if "Right stick ↓" not in TrickHints.current(sim, false, false, true, false) \
+			or "tap 2" not in TrickHints.current(sim, false, false, false, false):
+		return false
+	_pop(sim, TrickRun.Kind.HEELFLIP, true)
+	return game.pending == 1 and "without holding" in TrickHints.match_tip(sim, false, true)
+
+
+func curb_exit() -> bool:
+	var sim := _park()
+	var game := sim.trick_match
+	game.calls = ["Pop shuv-it", "Indy", "Slappy"]
+	for i in 127:
+		sim.set_input(Vector2.RIGHT if i < 62 else Vector2.UP, false, false, true)
+		sim.tick()
+		if sim.state.is_grinding():
+			break
+	if not sim.state.is_grinding() or game.pending != 1 or game.cleared or game.prompt(2) == "Slappy":
+		return false
+	for device in 3:
+		var cue := TrickHints.match_tip(sim, device == 1, device == 2)
+		if "LAND FOR +1" not in cue or "Hold ↑ or ↓" not in cue or ["Space", "Cross", "lift on the right"][device] not in cue:
+			return false
+	for i in 90:
+		sim.set_input(Vector2.DOWN, false, false, false, i == 0)
+		sim.tick()
+		if sim.state.is_grounded():
+			break
+	return sim.state.is_grounded() and game.cleared == 1 and not game.pending \
+			and game.prompt(0) == "Pop shuv-it" and game.prompt(1) == "Indy"
 
 
 func combo_prompts() -> bool:
