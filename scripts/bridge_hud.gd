@@ -115,9 +115,10 @@ func _input(event: InputEvent) -> void:
 
 func _begin_hold() -> void:
 	_held = true
-	# A lift followed by a new press can arrive in the same physics interval.
-	# Only the new press should start the next run.
-	if trial != null and trial.finished:
+	# A new press can follow a landing or interruption before the next
+	# physics tick. Keep this press when resetting the trial.
+	if _restart or (trial != null and trial.finished):
+		_restart = false
 		_go_again = true
 		_release = false
 		_selected = TrickRun.NONE
@@ -179,11 +180,13 @@ func _pointer(id: int, down: bool, cancelled: bool, point: Vector2) -> void:
 		_spin_finger = -1
 		queue_redraw()
 	elif id == _finger:
+		if cancelled:
+			interrupt()
+			return
 		_aim(point)
 		_finger = -1
 		_held = false
-		_release = not cancelled
-		_restart = _restart or cancelled
+		_release = true
 		queue_redraw()
 
 

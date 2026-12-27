@@ -65,7 +65,14 @@ func _play(fixture: PlayerRuntimeFixture) -> bool:
 	hud._pointer(1, true, false, HAND)
 	for tick in 70:
 		player._physics_process(DT)
+	# A fresh press after interruption belongs to the next line, even
+	# when both events arrive before the next physics tick.
 	hud.interrupt()
+	hud._pointer(3, true, false, HAND)
+	player._physics_process(DT)
+	if not hud._held or hud._finger != 3 or not hud.trial.started or hud.duel.turns:
+		return false
+	hud._pointer(3, false, true, HAND)
 	player._physics_process(DT)
 	if hud.duel.turns or hud.trial.started:
 		return false
@@ -74,16 +81,29 @@ func _play(fixture: PlayerRuntimeFixture) -> bool:
 		for tick in 320:
 			if tick in [0, 150]:
 				hud._pointer(1, true, false, HAND)
-			if tick == 96 or tick == release:
+			# On the last turn hold the second press through the landing.
+			if tick == 96 or (i != 5 and tick == release):
 				hud._pointer(1, false, false, HAND + Vector2.UP * 100)
 			player._physics_process(DT)
 		if not hud.trial.finished or hud.trial.bank < 3000 or hud.duel.turns != i + 1:
 			return false
-		hud.interrupt()
+		if i == 5:
+			if not hud._held:
+				return false
+			hud._pointer(1, false, true, HAND)
+		else:
+			hud.interrupt()
 		player._physics_process(DT)
-		if not hud.trial.finished or hud.duel.turns != i + 1:
+		if not hud.trial.finished or hud.duel.turns != i + 1 or not hud._between_runs():
 			return false
 	if hud.duel.winner() != 1:
+		return false
+	# A canceled rematch press before the next tick must keep both scores.
+	var scores := hud.duel.best.duplicate()
+	hud._pointer(2, true, false, HAND)
+	hud._pointer(2, false, true, HAND + Vector2.UP * 120)
+	player._physics_process(DT)
+	if not hud.trial.finished or not hud.duel.finished() or hud.duel.best != scores or hud.reset_pending():
 		return false
 	# The rematch lead changes, and the first new press rolls immediately.
 	hud._pointer(2, true, false, HAND)
