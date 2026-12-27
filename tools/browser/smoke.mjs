@@ -344,8 +344,10 @@ async function desktopSmoke() {
   const mapFrames = [];
   for (const [index, level] of levels.entries()) {
     if (level === 'first_line') {
-      await press(page, 'ArrowUp'); // Training wraps above Play.
+      await press(page, 'ArrowUp'); // Training wraps above Quick Lines.
     } else {
+      await press(page, 'ArrowDown');
+      await press(page, 'ArrowDown');
       await press(page, 'Enter', 450);
       const picker = await snapshot(page, level + '-picker');
       await press(page, 'ArrowRight', 460);
@@ -376,6 +378,8 @@ async function desktopSmoke() {
     else await pauseCycle(page, level);
     if (level === 'school_yard') {
       // Restart at a standstill so other movement cannot satisfy the jump check.
+      await press(page, 'ArrowDown');
+      await press(page, 'ArrowDown');
       await press(page, 'Enter', 450);
       await press(page, 'Enter', 1000);
       await waitForPark(page);
@@ -436,14 +440,21 @@ async function phoneTutorial() {
   await tap(110, 650);
   await menuReady(page, 'phone:cancel_to_home');
   // Open the real course and switch the HUD before leaving through Home.
-  await tap(172, 425);
+  await tap(172, 278);
   const score = await waitForPark(page, 'phone-bridge-score');
   await tap(220, 62);
   const line = await snapshot(page, 'phone-bridge-line');
   check('phone:bridge_changes_goal', difference(score, line, [0.025, 0.034, 0.23, 0.135]) > 0.5);
+  await tap(90, 578);
+  const duel = await snapshot(page, 'phone-quick-duel');
+  check('phone:two_player_duel', difference(line, duel, [0.02, 0.03, 0.65, 0.15]) > 0.25);
+  await tap(1018, 64);
+  await tap(1190, 582);
+  const split = await waitForPark(page, 'phone-neon-split');
+  check('phone:change_course', difference(line, split, [0.02, 0.22, 0.98, 0.66]) > 0.26);
   await tap(1187, 62);
   await menuReady(page, 'phone:bridge_home');
-  await tap(316, 281);
+  await tap(236, 425);
   const parks = await snapshot(page, 'phone-picker');
   await finger('touchStart', 630, 300);
   await finger('touchMove', 325, 300);
@@ -549,7 +560,7 @@ async function touchSmoke() {
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel Tablet) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
   });
   const page = await boot(context, 'touch');
-  const button = await touchPoint(page, 316, 307);
+  const button = await touchPoint(page, 235, 425);
   const skate = await touchPoint(page, 1010, 518);
   const training = await touchPoint(page, 300, 625);
   const enter = () => page.touchscreen.tap(training.x, training.y);

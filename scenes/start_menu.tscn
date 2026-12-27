@@ -58,17 +58,17 @@ offset_bottom = 670.0
 alignment = 1
 theme_override_constants/separation = 18
 
-[node name="PlayButton" type="Button" parent="Stage/Center"]
+[node name="BridgeButton" type="Button" parent="Stage/Center"]
 unique_name_in_owner = true
-text = "Play"
+text = "Quick Lines"
 
 [node name="DailyButton" type="Button" parent="Stage/Center"]
 unique_name_in_owner = true
 text = "Daily Spot"
 
-[node name="BridgeButton" type="Button" parent="Stage/Center"]
+[node name="PlayButton" type="Button" parent="Stage/Center"]
 unique_name_in_owner = true
-text = "Bridge Run"
+text = "Skate Parks"
 
 [node name="SkaterButton" type="Button" parent="Stage/Center"]
 unique_name_in_owner = true

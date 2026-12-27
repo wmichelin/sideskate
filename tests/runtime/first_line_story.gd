@@ -72,9 +72,20 @@ func _charge(down: bool) -> void:
 		host._key(KEY_SPACE, down)
 
 
+func _parks(menu: Control) -> void:
+	if device != "touch":
+		for _i in 2:
+			await _choose(null, KEY_DOWN, JOY_BUTTON_DPAD_DOWN)
+	await _choose(menu.get_node("%PlayButton"))
+
+
 func _training(menu: Control) -> void:
 	if device != "touch":
-		await _choose(null, KEY_UP, JOY_BUTTON_DPAD_UP)
+		# Closing the picker returns focus to Skate Parks. A fresh title
+		# screen starts at Quick Lines, one wrap away from Training.
+		var from_parks := menu.get_viewport().gui_get_focus_owner() == menu.get_node("%PlayButton")
+		for _i in (3 if from_parks else 1):
+			await _choose(null, KEY_UP, JOY_BUTTON_DPAD_UP)
 	await _choose(menu.get_node("%TrainingButton"))
 
 
@@ -85,7 +96,7 @@ func _ride() -> void:
 	if not await host._scene_ready(GameSession.MENU_SCENE):
 		return
 	var menu := host.get_tree().current_scene as Control
-	await _choose(menu.get_node("%PlayButton"))
+	await _parks(menu)
 	if not host._check(device + ":picker", menu._picker != null and menu._picker._index == 0):
 		return
 	await _right()
@@ -157,7 +168,7 @@ func _ride() -> void:
 	GameSession.return_to_menu()
 	await host._scene_ready(GameSession.MENU_SCENE)
 	menu = host.get_tree().current_scene
-	await _choose(menu.get_node("%PlayButton"))
+	await _parks(menu)
 	host._check(device + ":remember_park", menu._picker._index == 1)
 	await _choose(menu._picker._skate)
 	await host._scene_ready(GameSession.GAMEPLAY_SCENE)

@@ -5,7 +5,7 @@ const CONTROLS_SCENE := preload("res://scenes/controls_panel.tscn")
 @onready var _stage: Control = $Stage
 @onready var _center: VBoxContainer = $Stage/Center
 @onready var _rider: TitleRider = $Stage/Portrait/Showcase/Rider
-@onready var _home: Array[Button] = [%PlayButton, %DailyButton, %BridgeButton, %SkaterButton, %ControlsButton, %TrainingButton]
+@onready var _home: Array[Button] = [%BridgeButton, %DailyButton, %PlayButton, %SkaterButton, %ControlsButton, %TrainingButton]
 @onready var _reset: Button = %ResetView
 
 var _audio := AudioControls.new()
@@ -30,7 +30,7 @@ func _ready() -> void:
 		_stage.visible = not open)
 	%PlayButton.pressed.connect(_play)
 	%DailyButton.pressed.connect(_open_daily)
-	%BridgeButton.pressed.connect(GameSession.play_level.bind(BridgeTrial.COURSE, false))
+	%BridgeButton.pressed.connect(_quick_lines)
 	%TrainingButton.pressed.connect(GameSession.start_training)
 	%ControlsButton.pressed.connect(_open_controls)
 	%SkaterButton.pressed.connect(_open_creator)
@@ -40,6 +40,11 @@ func _ready() -> void:
 	_layout()
 	if GameSession.daily_return_day >= 0:
 		_open_daily()
+
+
+func _quick_lines() -> void:
+	GameSession.quick_line_goal = false
+	GameSession.play_level(GameSession.quick_course, false)
 
 
 func _style_home() -> void:
@@ -61,6 +66,11 @@ func _style_home() -> void:
 func _underline(button: Button) -> void:
 	var font_size := button.get_theme_font_size("font_size")
 	var w := button.get_theme_font("font").get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	if button == %BridgeButton:
+		var corner := Vector2(w + 22.0, button.size.y * 0.5 - 19)
+		button.draw_colored_polygon(PackedVector2Array([
+			corner, corner + Vector2(98, 0), corner + Vector2(90, 38), corner + Vector2(-8, 38)]), UiChrome.highlight)
+		button.draw_string(UiChrome.BOLD, corner + Vector2(0, 27), "1–2P", HORIZONTAL_ALIGNMENT_CENTER, 89, 22, UiChrome.ink)
 	if button == %DailyButton:
 		for i in 3:
 			var at := Vector2(w + 32 + 15 * i, button.size.y * 0.5 - 16)

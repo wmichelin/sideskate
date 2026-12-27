@@ -224,6 +224,13 @@ func _check_scene(label: String) -> bool:
 	return true
 
 
+func _open_parks() -> void:
+	await _tap(KEY_DOWN)
+	await _tap(KEY_DOWN)
+	_check("skate_parks_focused", get_viewport().gui_get_focus_owner() == get_tree().current_scene.get_node("%PlayButton"))
+	await _tap(KEY_ENTER)
+
+
 func _gameplay() -> void:
 	report.scenarios.append("gameplay")
 	GameSession.return_to_menu()
@@ -234,7 +241,7 @@ func _gameplay() -> void:
 	await _tap(KEY_W)
 	_check("keyboard_menu_navigation_back", get_viewport().gui_get_focus_owner() == first_button)
 	await _capture("keyboard-menu")
-	await _tap(KEY_ENTER)
+	await _open_parks()
 	_check("keyboard_park_picker", get_tree().current_scene._picker != null)
 	await _tap(KEY_ENTER)
 	await _scene_ready(GameSession.GAMEPLAY_SCENE)
@@ -315,9 +322,9 @@ func _gameplay() -> void:
 	await _ticks(1)
 	_check("pad_menu_navigation", get_viewport().gui_get_focus_owner() != first_button)
 	await _capture("pad-menu")
-	_pad(JOY_BUTTON_DPAD_UP, true)
+	_pad(JOY_BUTTON_DPAD_DOWN, true)
 	await _ticks(1)
-	_pad(JOY_BUTTON_DPAD_UP, false)
+	_pad(JOY_BUTTON_DPAD_DOWN, false)
 	await _ticks(2)
 	_pad(JOY_BUTTON_A, true)
 	await _ticks(1)
@@ -376,7 +383,7 @@ func _pause_cycle() -> void:
 	await _scene_ready(GameSession.MENU_SCENE)
 	_check("quit_returns_to_menu", not get_tree().paused and get_tree().current_scene.scene_file_path == GameSession.MENU_SCENE)
 	await _capture("returned-menu")
-	await _tap(KEY_ENTER)
+	await _open_parks()
 	await _tap(KEY_ENTER)
 	await _scene_ready(GameSession.GAMEPLAY_SCENE)
 	_check("menu_reload", _sim() != null)
@@ -512,7 +519,7 @@ func _match_story() -> void:
 	GameSession.selected_park = GameSession.ALLEY_LEVEL
 	GameSession.return_to_menu()
 	await _scene_ready(GameSession.MENU_SCENE)
-	await _tap(KEY_ENTER)
+	await _open_parks()
 	await _capture("match-picker")
 	await _tap(KEY_ENTER)
 	await _scene_ready(GameSession.GAMEPLAY_SCENE)
@@ -558,7 +565,7 @@ func _match_story() -> void:
 	await _match_single("keyboard")
 	GameSession.return_to_menu()
 	await _scene_ready(GameSession.MENU_SCENE)
-	await _tap(KEY_ENTER)
+	await _open_parks()
 	await _tap(KEY_DOWN)
 	await _tap(KEY_ENTER)
 	await _scene_ready(GameSession.GAMEPLAY_SCENE)
@@ -663,9 +670,9 @@ func _style_story() -> void:
 	_stop_recording()
 	GameSession.return_to_menu()
 	await _scene_ready(GameSession.MENU_SCENE)
-	_check("styles:home_actions", get_tree().current_scene._home.size() == 5)
+	_check("styles:home_actions", get_tree().current_scene._home.size() == 6)
 	GameSession.selected_park = GameSession.ALLEY_LEVEL
-	await _click_at(Vector2(148, 310))
+	await _click_at(Vector2(148, 425))
 	await _ticks(4)
 	var menu := get_tree().current_scene
 	for path: String in GameSession.PARKS:
@@ -2324,7 +2331,7 @@ func _lava_exit_story() -> void:
 	pause.get_node("%QuitButton").grab_focus()
 	await _tap(KEY_ENTER)
 	await _scene_ready(GameSession.MENU_SCENE)
-	await _tap(KEY_ENTER)
+	await _open_parks()
 	await _tap(KEY_ENTER)
 	await _scene_ready(GameSession.GAMEPLAY_SCENE)
 	var replacement := _sim()
