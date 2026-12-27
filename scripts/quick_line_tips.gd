@@ -86,7 +86,7 @@ static func hint(line: BridgeTrial, touch: bool, pad: bool, goals: bool, marks: 
 		return "Jump to a new rail or land the exit to grow your multiplier."
 	if goals and marks == BridgeTrial.ALL:
 		return "All three marks are yours. Try the next course."
-	var spin := "Hold SPIN with your other thumb as you jump." if touch else "Hold left or right as you jump to add a spin."
+	var spin := "Drag on the left while airborne to spin." if touch else "Steer left or right in the air to spin."
 	match line.course:
 		BridgeTrial.SPLIT:
 			var street := line.marks & BridgeTrial.STREET

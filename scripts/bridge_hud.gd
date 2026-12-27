@@ -2,6 +2,8 @@ class_name BridgeHud
 extends QuickLineView
 ## Input and session transitions. The trial owns skating on the physics tick.
 
+const MOVE_KEYS := [KEY_A, KEY_D, KEY_W, KEY_S, KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_Q, KEY_E]
+
 var _toggle_duel := false
 var player: Node
 # The pad that started a line owns it between holds, including in the air.
@@ -11,6 +13,8 @@ var _restart := false
 var _finger := -1
 var _origin := Vector2.ZERO
 var _key := KEY_NONE
+var _keys: Array[Key] = []
+var _pad_axis := Vector2.ZERO
 var _release := false
 var _released_flip := TrickRun.NONE
 var _pad_button := -1
@@ -58,11 +62,15 @@ func _input(event: InputEvent) -> void:
 	if _leaving or GameSession._loading.visible:
 		return
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
-		if line_pad != -1 and event.device != line_pad:
+		if event.device != line_pad and (line_pad != -1 or in_play() or _steering_finger != -1):
 			get_viewport().set_input_as_handled()
 			return
 	if event.is_action_pressed("menu_back") or event.is_action_pressed("ui_cancel"):
 		_home()
+	elif event is InputEventJoypadMotion:
+		if event.axis not in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
+			return
+		_pad_move(event)
 	elif event is InputEventJoypadButton:
 		if event.pressed:
 			_pad = true
@@ -70,6 +78,15 @@ func _input(event: InputEvent) -> void:
 		_pad_input(event)
 	elif event is InputEventKey and not event.echo:
 		var code: Key = event.physical_keycode
+		if code in MOVE_KEYS:
+			if not event.pressed:
+				_keys.erase(code)
+			elif line_pad == -1 and not event.is_command_or_control_pressed() and not event.alt_pressed:
+				if not code in _keys:
+					_keys.append(code)
+				_pad = false
+				_touch = false
+			return
 		if (event.is_command_or_control_pressed() or event.alt_pressed) and (event.pressed or code != _key):
 			return
 		_pad = false
@@ -89,7 +106,7 @@ func _input(event: InputEvent) -> void:
 				_restart = true
 		elif code == KEY_SPACE or (code >= KEY_1 and code <= KEY_8):
 			_touch = false
-			if event.pressed and _finger == -1 and _pad_button == -1:
+			if event.pressed and line_pad == -1 and _finger == -1 and _pad_button == -1:
 				if _key == KEY_NONE:
 					_key = code
 					_begin_hold()
@@ -108,7 +125,15 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.device != InputEvent.DEVICE_ID_EMULATION:
 		_pad = false
 		_pointer(-2, event.pressed, event.canceled, make_canvas_position_local(event.position))
-	elif event is InputEventScreenDrag and _finger == event.index or event is InputEventMouseMotion and _finger == -2:
+	elif event is InputEventScreenDrag:
+		var point := make_canvas_position_local(event.position)
+		if event.index == _steering_finger:
+			var delta := point - _steering_start
+			_thumb = TouchControls.steering_input(delta.x, delta.y)
+			queue_redraw()
+		elif event.index == _finger:
+			_aim(point)
+	elif event is InputEventMouseMotion and _finger == -2:
 		_aim(make_canvas_position_local(event.position))
 	else:
 		return
@@ -134,10 +159,35 @@ func _end_hold() -> void:
 	_held = false
 	if trial == null or not trial.started or trial.finished:
 		line_pad = -1
+		_pad_axis = Vector2.ZERO
 	if not _release:
 		_released_flip = _selected
 		_release = true
 	_selected = TrickRun.NONE
+
+
+# Input.get_axis combines every controller. Keep both axes with the pad that
+# started the line, even while the player has released the jump button.
+func _pad_move(event: InputEventJoypadMotion) -> void:
+	# Stick centering on the results screen must not drop the pad that
+	# still owns the jump button. Wait for its release before handoff.
+	if trial != null and trial.finished and not _go_again:
+		return
+	var horizontal := event.axis == JOY_AXIS_LEFT_X
+	var deadzone := InputMap.action_get_deadzone(&"stick_left" if horizontal else &"move_up")
+	var value := signf(event.axis_value) * maxf(0.0, absf(event.axis_value) - deadzone) / (1.0 - deadzone)
+	if line_pad == -1:
+		if absf(value) < 0.15 or not _keys.is_empty():
+			return
+		line_pad = event.device
+		_pad = true
+		_touch = false
+	if horizontal:
+		_pad_axis.x = value
+	else:
+		_pad_axis.y = -value
+	if not _held and not in_play() and _pad_axis == Vector2.ZERO:
+		line_pad = -1
 
 
 func _pad_input(event: InputEventJoypadButton) -> void:
@@ -162,7 +212,7 @@ func _pad_input(event: InputEventJoypadButton) -> void:
 	queue_redraw()
 
 
-# The second thumb can arrive before the first press has moved the skater.
+# Keep device ownership from the first press through the last landing.
 func in_play() -> bool:
 	return _go_again or (trial != null and not trial.finished and (trial.started or _held))
 
@@ -182,20 +232,24 @@ func _pointer(id: int, down: bool, cancelled: bool, point: Vector2) -> void:
 				_duel_action()
 			else:
 				_restart = true
-		elif _button_area(SPIN).has_point(point) and _between_runs() and duel == null:
+		elif _button_area(DUEL).has_point(point) and _between_runs() and duel == null:
 			_duel_action()
 		elif _button_area(NEXT).has_point(point) and _between_runs() and duel == null:
 			_next_course()
-		elif _touch and _button_area(SPIN).has_point(point) and in_play():
-			if _spin_finger == -1:
-				_spin_finger = id
+		elif line_pad != -1:
+			return
+		elif id >= 0 and point.x < size.x * 0.5:
+			if _steering_finger == -1:
+				_steering_start = point
+				_steering_finger = id
 				queue_redraw()
 		elif _finger == -1 and _key == KEY_NONE and _pad_button == -1:
 			_origin = point
 			_finger = id
 			_begin_hold()
-	elif id == _spin_finger:
-		_spin_finger = -1
+	elif id == _steering_finger:
+		_steering_finger = -1
+		_thumb = Vector2.ZERO
 		queue_redraw()
 	elif id == _finger:
 		if cancelled:
@@ -229,10 +283,17 @@ func interrupt() -> void:
 	queue_redraw()
 
 
+func _clear_steering() -> void:
+	_keys.clear()
+	_pad_axis = Vector2.ZERO
+	_steering_finger = -1
+	_thumb = Vector2.ZERO
+
+
 func _clear_input() -> void:
 	line_pad = -1
 	_pad_button = -1
-	_spin_finger = -1
+	_clear_steering()
 	_key = KEY_NONE
 	_finger = -1
 	_held = false
@@ -275,18 +336,14 @@ func reset_trial(sim: PlayerSim) -> void:
 	queue_redraw()
 
 
-func _spin_direction() -> int:
-	if _spin_finger != -1:
-		return 1
+func _movement() -> Vector2:
 	if line_pad != -1:
-		# get_axis merges all connected sticks. Apply the same deadzone to
-		# the active stick before comparing with the park threshold.
-		var stick := Input.get_joy_axis(line_pad, JOY_AXIS_LEFT_X)
-		var threshold := lerpf(InputMap.action_get_deadzone(&"stick_left"), 1.0, 0.25)
-		return int(stick > threshold) - int(stick < -threshold)
-	var keys := Input.get_axis("move_left", "move_right")
-	keys += int(Input.is_physical_key_pressed(KEY_RIGHT)) - int(Input.is_physical_key_pressed(KEY_LEFT))
-	return int(keys > 0.25) - int(keys < -0.25)
+		return _pad_axis
+	if _steering_finger != -1:
+		return Vector2(_thumb.x, -_thumb.y)
+	return Vector2(
+		int(KEY_RIGHT in _keys or KEY_D in _keys) - int(KEY_LEFT in _keys or KEY_A in _keys),
+		int(KEY_UP in _keys or KEY_W in _keys) - int(KEY_DOWN in _keys or KEY_S in _keys))
 
 
 ## Called only by Player on the physics clock. A fresh press after landing
@@ -296,13 +353,14 @@ func play_tick(sim: PlayerSim) -> bool:
 		return false
 	if trial == null:
 		reset_trial(sim)
-	if trial.finished or (not trial.started and not _held):
+	if trial.finished:
 		_release = false
-		if not _held:
-			_selected = TrickRun.NONE
 		return false
-	trial.step(sim, _held, _release, _released_flip if _release else TrickRun.NONE, _spin_direction())
+	var rotation := int(KEY_E in _keys) - int(KEY_Q in _keys)
+	trial.step(sim, _held, _release, _released_flip if _release else TrickRun.NONE, rotation, _movement())
 	_release = false
+	if not trial.started:
+		return false
 	var state := sim.state
 	_air = state.is_airborne()
 	_on_rail = state.is_grinding() and trial.caught
@@ -315,7 +373,7 @@ func play_tick(sim: PlayerSim) -> bool:
 	if _caption.length() > 74:
 		_caption = "%d moves   /   …   +   " % moves.size() + "  +  ".join(moves.slice(-3)).replace("Grind", "50-50")
 	if trial.finished:
-		_spin_finger = -1
+		_clear_steering()
 		if not _held:
 			line_pad = -1
 		if duel != null:

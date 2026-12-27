@@ -20,12 +20,12 @@ static func page(topic: Topic, touch: bool, mirrored: bool, left: bool) -> Array
 
 static func _quick_lines(touch: bool) -> Array:
 	return [
-		["Bridge Run", "Hold to roll. Lift in gold to jump."] if touch else
+		["Bridge Run", "Hold on the right. Lift in gold to jump."] if touch else
 			["Bridge Run · Space / Pad A", "Hold to roll. Release in gold to jump."],
 		["Flip · Swipe as you lift", "Two different flips add 1 to the multiplier."] if touch else
 			["Hold 1–8 or Pad X / Y", "Two different flips add 1 to the multiplier."],
-		["Spin", "Hold SPIN with your other thumb."] if touch else
-			["Spin · A / D, ← / →, left stick", "Hold left or right as you jump."],
+		["Drag on the left", "Steer on the ground. Spin in the air."] if touch else
+			["WASD / arrows / left stick", "Steer on the ground. Spin in the air."],
 		["Score / Line" if touch else "Score / Line · Tab / RB", "Beat your best or collect three marks."],
 		["Next / Retry" if touch else "Next · C / D-pad ↑   Retry · R / LB", "Change course or restart a solo run."],
 		["Neon Split", "Flip in mint for street. Gold links both rails."],

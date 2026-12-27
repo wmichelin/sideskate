@@ -85,18 +85,20 @@ func _ring(node: Control, center: Vector2, radius: float, tint: Color) -> void:
 
 
 func _draw_steering() -> void:
-	var c := steering.size * 0.5
-	# A small anchor and a single open arc leave the park visible under the thumb.
-	var offset := direction.limit_length() * 50.0
-	var tint := MINT if airborne else PAPER
-	steering.draw_circle(c, 3.0, Color(tint, 0.30), true, -1, true)
+	draw_steering_hint(steering, steering.size * 0.5, direction, MINT if airborne else PAPER)
+
+
+# A small anchor and a single open arc leave the park visible under the thumb.
+static func draw_steering_hint(node: Control, c: Vector2, axis: Vector2, tint: Color) -> void:
+	var offset := axis.limit_length() * 50.0
+	node.draw_circle(c, 3.0, Color(tint, 0.30), true, -1, true)
 	if offset.length() < 5.0:
 		return
 	var angle := offset.angle()
 	var point := c + offset
-	steering.draw_line(c, point, Color(tint, 0.17), 1.5, true)
-	steering.draw_arc(c, 55, angle - 0.47, angle + 0.47, 20, Color(tint, 0.28), 1.5, true)
-	steering.draw_circle(point, 7, Color(tint, 0.40), false, 2, true)
+	node.draw_line(c, point, Color(tint, 0.17), 1.5, true)
+	node.draw_arc(c, 55, angle - 0.47, angle + 0.47, 20, Color(tint, 0.28), 1.5, true)
+	node.draw_circle(point, 7, Color(tint, 0.40), false, 2, true)
 
 
 func _draw_trick() -> void:

@@ -25,7 +25,8 @@ func topic_navigation() -> bool:
 			and parks.contains("Left half") and parks.contains("Right half")
 	panel._tabs[ControlsCatalog.Topic.QUICK].pressed.emit()
 	var quick := _text(panel)
-	ok = ok and quick.contains("other thumb") and quick.contains("2P Duel") and quick.contains("different flips")
+	ok = ok and quick.contains("Drag on the left") and not quick.contains("Hold SPIN") \
+			and quick.contains("2P Duel") and quick.contains("different flips")
 	for course in BridgeTrial.TITLES:
 		ok = ok and quick.contains(course)
 	# Picking up a controller changes the hints without losing the open topic.

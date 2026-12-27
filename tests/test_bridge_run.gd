@@ -47,7 +47,7 @@ func _screen_edges(hud: BridgeHud) -> bool:
 		var frame := hud.get_transform()
 		var clear := Rect2(safe.position + safe.size * Vector2(0.15, 0.15), safe.size * Vector2(0.70, 0.65))
 		var buttons: Array[Rect2] = []
-		for area: Rect2 in [hud.HOME, hud.RETRY, hud.SOUND, hud.LINE, hud.SCORE, hud.SPIN, hud.NEXT]:
+		for area: Rect2 in [hud.HOME, hud.RETRY, hud.SOUND, hud.LINE, hud.SCORE, hud.DUEL, hud.NEXT]:
 			var hit := frame * hud._button_area(area)
 			if not safe.grow(0.1).encloses(hit) or hit.intersects(clear) or hit.size.x < 88 or hit.size.y < 88:
 				return false
@@ -61,16 +61,25 @@ func _screen_edges(hud: BridgeHud) -> bool:
 			var drawn := frame * at_edge
 			if not safe.encloses(drawn) or drawn.intersects(clear):
 				return false
-		# A press near the bottom left should stay on Spin, even on iPad.
+		# The bottom left belongs to steering once the Duel button disappears.
 		hud._touch = true
 		hud._pointer(4, true, false, frame.affine_inverse() * safe.get_center())
 		var thumb := frame.affine_inverse() * Vector2(safe.position.x + 76, safe.end.y - 64)
 		hud._pointer(5, true, false, thumb)
-		if hud._spin_finger != 5 or hud._finger != 4:
+		if hud._steering_finger != 5 or hud._finger != 4 or hud._movement() != Vector2.ZERO:
 			return false
 		hud.interrupt()
 	hud._layout()
 	return true
+
+
+func _steer_right(hud: BridgeHud) -> void:
+	var start := Vector2(330, 375)
+	hud._pointer(2, true, false, start)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 2
+	drag.position = hud.get_transform() * (start + Vector2.RIGHT * 98)
+	hud._input(drag)
 
 
 func _exercise(fixture: PlayerRuntimeFixture) -> bool:
@@ -123,8 +132,8 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 	if player.get_sim() == original or player.get_sim().state.tick != 1:
 		return false
 	hud._touch = true
-	hud._pointer(2, true, false, BridgeHud.SPIN.get_center())
-	if not hud._held or hud._finger != 1 or hud._spin_finger != 2:
+	_steer_right(hud)
+	if not hud._held or hud._finger != 1 or hud._steering_finger != 2:
 		return false
 	for tick in range(1, 260):
 		if tick == 96:
@@ -134,7 +143,7 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 		if tick == 189:
 			hud._pointer(1, false, false, start + Vector2.DOWN * 120)
 		player._physics_process(DT)
-	if not hud.trial.finished or hud.trial.bank <= best or hud._spin_finger != -1:
+	if not hud.trial.finished or hud.trial.bank <= best or hud._steering_finger != -1:
 		return false
 	best = hud.trial.bank
 	hud._pointer(2, true, false, BridgeHud.LINE.get_center())
@@ -230,7 +239,7 @@ func _curb_entry(player: Node) -> bool:
 		if tick in [0, 51, 151]:
 			hud._pointer(1, true, false, hand)
 		if tick == 6:
-			hud._pointer(2, true, false, BridgeHud.SPIN.get_center())
+			_steer_right(hud)
 		if tick in [22, 96, 204]:
 			if tick == 22:
 				var dx := hud._where - hud.trial.start
@@ -364,7 +373,7 @@ func _fast_releases(player: Node) -> bool:
 	hud._touch = true
 	var hand := Vector2(900, 460)
 	hud._pointer(1, true, false, hand)
-	hud._pointer(2, true, false, BridgeHud.SPIN.get_center())
+	_steer_right(hud)
 	for tick in 270:
 		if tick == 96:
 			hud._pointer(1, false, false, hand + Vector2.UP * 100)
@@ -439,9 +448,11 @@ func _relay_spins(player: Node) -> bool:
 			spin.pressed = true
 			jump = InputEventKey.new()
 			jump.physical_keycode = KEY_1
-		Input.parse_input_event(spin.duplicate())
 		var started := false
 		for frame in 380:
+			# Left reverses on flat ground. Begin the spin after takeoff.
+			if frame == 87:
+				_send(spin.duplicate())
 			if frame in [0, 86, 118, 170, 202, 254]:
 				jump.pressed = frame in [0, 118, 202]
 				Input.parse_input_event(jump.duplicate())

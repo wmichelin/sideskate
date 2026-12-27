@@ -17,7 +17,7 @@ const LINE := Rect2(132, 0, 110, 94)
 const SOUND := Rect2(892, 0, 100, 94)
 const RETRY := Rect2(992, 0, 144, 94)
 const HOME := Rect2(1136, 0, 132, 94)
-const SPIN := Rect2(12, 568, 140, 140)
+const DUEL := Rect2(12, 568, 140, 140)
 const NEXT := Rect2(1120, 568, 148, 140)
 const HEADER := Rect2(424, 12, 432, 62)
 const GUIDE := Rect2(307, 610, 666, 96)
@@ -41,7 +41,9 @@ var _new_marks := 0
 var _new_board := false
 var _previous := -1.0
 var _film := 0
-var _spin_finger := -1
+var _steering_finger := -1
+var _steering_start := Vector2.ZERO
+var _thumb := Vector2.ZERO
 var _selected := TrickRun.NONE
 var _held := false
 var _touch := false
@@ -128,8 +130,10 @@ func _draw() -> void:
 	if _between_runs() and duel == null:
 		_next_button()
 		_duel_button()
-	elif _touch and trial.started and not trial.finished:
-		_spin_button()
+	if _steering_finger != -1:
+		var margin := Vector2.ONE * 60 - _room
+		var center := _steering_start.clamp(margin, size - margin)
+		TouchControls.Pad.draw_steering_hint(self, center, _thumb, MINT if _air else PAPER)
 
 
 func _top_button(hit: Rect2, title: String, width: float, bg := SHADE, ink := PAPER) -> void:
@@ -159,16 +163,6 @@ func _top_buttons(tint: Color) -> void:
 	else:
 		for r in [10, 16]:
 			draw_arc(c, r, -0.72, 0.72, 14, PAPER, 2.5, true)
-
-
-func _spin_button() -> void:
-	var c := _button_area(SPIN).get_center()
-	var spinning := _spin_finger != -1
-	var color := INK if spinning else PAPER
-	_panel(Rect2(c - Vector2(43, 42), Vector2(86, 84)), MINT if spinning else SHADE, 6)
-	draw_arc(c + Vector2(0, -13), 15, -2.0, 2.6, 24, color, 4, true)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(-23,-12), c + Vector2(-16,3), c + Vector2(-5,-10)]), color)
-	_label("SPIN", c.x - 34, c.y + 31, 68, 22, color)
 
 
 func _next_button() -> void:
@@ -322,9 +316,9 @@ func _ready_prompt(tint: Color) -> void:
 		heading = QuickLineTips.task(trial.course, _film)
 	_label(heading, 326, 642, 628, 28, tint)
 	_meter(true)
-	var help := "Hold to roll. Lift in gold. Swipe up to flip." if _touch else "Hold Space or click. Release in gold. Try 1 to kickflip."
+	var help := "Steer on the left. Hold on the right. Lift or swipe in gold." if _touch else "Steer with WASD. Hold Space. Release in gold."
 	if _pad:
-		help = "Hold A or X. Release in gold. RB changes goals."
+		help = "Steer with the left stick. Release A or X in gold."
 	if trial.course == BridgeTrial.SPLIT:
 		help = "First jump in gold. Then flip in mint or wait for gold."
 	elif trial.course == BridgeTrial.RELAY:
@@ -421,7 +415,7 @@ func _results() -> void:
 			heading = "TIED YOUR " + label
 		else:
 			heading = "%d TO BEAT YOUR %s" % [target + 1 - trial.bank, label]
-	var retry := "HOLD A, X OR Y" if _pad else ("HOLD" if _touch else "HOLD SPACE OR 1–8")
+	var retry := "HOLD A, X OR Y" if _pad else ("HOLD ON THE RIGHT" if _touch else "HOLD SPACE OR 1–8")
 	_summary(heading, color, retry + " TO GO AGAIN",
 			_caption if trial.bank else QuickLineTips.miss_detail(trial), hint)
 
@@ -436,7 +430,7 @@ func _summary(heading: String, color: Color, action: String, detail: String, tip
 
 
 func _duel_button() -> void:
-	var c := _button_area(SPIN).get_center()
+	var c := _button_area(DUEL).get_center()
 	_panel(Rect2(c - Vector2(55, 42), Vector2(110, 84)), SHADE, 6)
 	var key := "DOWN " if _pad else ("" if _touch else "P ")
 	_label(key + "2P", c.x - 47, c.y - 5, 94, 22, GOLD)
@@ -446,7 +440,7 @@ func _duel_button() -> void:
 func _duel_ready(tint: Color) -> void:
 	_label("PLAYER %d   /   BEST LINE WINS" % (duel.player() + 1), 326, 642, 628, 28, tint)
 	_meter(true)
-	var help := "Three tries each. Hold to roll. Lift in gold." if _touch else "Three tries each. Hold Space. Release in gold."
+	var help := "Three tries each. Hold on the right. Lift in gold." if _touch else "Three tries each. Hold Space. Release in gold."
 	if _pad:
 		help = "Three tries each. Hold A or X. Release in gold."
 	_label(help, 324, 693, 632, 22, PAPER, BOLD)
@@ -491,5 +485,5 @@ func _pass() -> void:
 		detail = "%d   vs   %d" % [duel.best[0], duel.best[1]]
 		tip = "Player %d starts the rematch" % (2 - duel.lead)
 		action = "REMATCH"
-	var hold := "HOLD A, X OR Y" if _pad else ("HOLD" if _touch else "HOLD SPACE OR 1–8")
+	var hold := "HOLD A, X OR Y" if _pad else ("HOLD ON THE RIGHT" if _touch else "HOLD SPACE OR 1–8")
 	_summary(heading, tint, hold + " FOR " + action, detail + "   /   " + challenge, tip)

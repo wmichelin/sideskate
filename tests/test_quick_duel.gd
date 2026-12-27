@@ -55,8 +55,8 @@ func _play(fixture: PlayerRuntimeFixture) -> bool:
 	var hud: BridgeHud = player.bridge
 	player._physics_process(DT)
 	hud._touch = true
-	hud._pointer(9, true, false, BridgeHud.SPIN.get_center())
-	hud._pointer(9, false, false, BridgeHud.SPIN.get_center())
+	hud._pointer(9, true, false, BridgeHud.DUEL.get_center())
+	hud._pointer(9, false, false, BridgeHud.DUEL.get_center())
 	if hud.duel != null:
 		return false
 	player._physics_process(DT)
