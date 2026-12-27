@@ -3,7 +3,7 @@ extends RefCounted
 
 func cases() -> Array:
 	return ["level_pools", "varied_opening", "immediate_clock", "clean_landings", "same_jump", "any_grab", "grab_requirements",
-			"grind_changes",
+			"grind_changes", "contact_priority", "keep_line", "grind_limit", "choice_restore", "old_recording", "specific_call",
 			"manual_chain", "wallride_and_spine", "match_replay", "hints", "combo_prompts", "records"]
 
 
@@ -37,10 +37,27 @@ func level_pools() -> bool:
 		for i in 150:
 			sim.state.facing = "l"
 			sim.state.position.x += 55
-			if game.prompt(i) != other.prompt(i) or game.prompt(i) == game.prompt(i + 1):
+			var old := game.calls.duplicate()
+			var slot := (i * 17 + i / 5) % TrickMatch.SLOTS
+			game._refill(slot)
+			other._refill(slot)
+			if game.calls != other.calls or not _playable(game) or game.prompt(slot) in old:
 				return false
+			for unchanged in TrickMatch.SLOTS:
+				if unchanged != slot and game.prompt(unchanged) != old[unchanged]:
+					return false
 	var flat := ParkModel.new()
 	return TrickMatch.new(flat, 2).obstacles.is_empty()
+
+
+func _playable(game: TrickMatch) -> bool:
+	var simple := false
+	for move in game.calls:
+		if game.calls.count(move) != 1:
+			return false
+		if move == "Ollie" or TrickRun.NAMES.find(move) in TrickRun.TOUCH_FLIPS:
+			simple = true
+	return simple and game.calls.size() == 3
 
 
 func varied_opening() -> bool:
@@ -55,19 +72,22 @@ func varied_opening() -> bool:
 			if move != "Ollie" and not flip and not grab:
 				return false
 		seen[game.prompt()] = true
-		if game.prompt() == game.prompt(1) or game.prompt(2) not in game.obstacles:
+		if not _playable(game) or game.prompt(2) not in game.obstacles:
 			return false
-		# Looking ahead cannot affect the current pair, including on restore.
-		game.prompt(24)
-		game.pending = 1
+		var opening := game.calls.duplicate()
+		var slot := seed_value % TrickMatch.SLOTS
+		game._refill(slot)
+		game.ticks_left -= 1
 		var restored := TrickMatch.new(model, 999)
 		if not restored.restore(SimSnapshot.fields(game, TrickMatch.FIELDS), 0):
 			return false
-		if restored.prompt() != game.prompt() or restored.prompt(23) != game.prompt(23):
+		if restored.calls != game.calls or not _playable(restored):
 			return false
 		restored.cancel_line()
-		game.cancel_line()
-		if restored.prompt() != game.prompt():
+		if restored.calls != opening:
+			return false
+		restored._refill(slot)
+		if restored.calls != game.calls:
 			return false
 	return seen.size() == 1 + TrickRun.TOUCH_FLIPS.size() + TrickRun.AIR_GRABS.size()
 
@@ -106,21 +126,31 @@ func _pop(sim: PlayerSim, kind: int, hold := false) -> void:
 func clean_landings() -> bool:
 	var sim := _park()
 	var game := sim.trick_match
-	game._sequence = ["Kickflip", "Heelflip", "Pop shuv-it"]
-	_pop(sim, TrickRun.Kind.HEELFLIP)
-	if game.cleared != 0 or game.prompt() != "Kickflip":
-		return false
-	_pop(sim, TrickRun.Kind.KICKFLIP, true)
-	if game.cleared != 0 or game.pending != 1 or game.prompt() != "Heelflip":
+	game.calls = ["Kickflip", "Heelflip", "Pop shuv-it"]
+	_pop(sim, TrickRun.Kind.IMPOSSIBLE)
+	if game.cleared != 0:
 		return false
 	_pop(sim, TrickRun.Kind.HEELFLIP)
-	return game.cleared == 2 and game.pending == 0 and game.prompt() == "Pop shuv-it"
+	if game.cleared != 1 or game.prompt() != "Kickflip" or game.prompt(1) == "Heelflip":
+		return false
+	var before := game.calls.duplicate()
+	_pop(sim, TrickRun.Kind.POP_SHUV, true)
+	if game.cleared != 1 or game.pending != 1 or game.prompt(2) == "Pop shuv-it":
+		return false
+	sim.begin_fall()
+	if game.cleared != 1 or game.pending or game.calls != before:
+		return false
+	for i in 130:
+		sim.tick()
+	_pop(sim, TrickRun.Kind.POP_SHUV, true)
+	_pop(sim, TrickRun.Kind.KICKFLIP)
+	return game.cleared == 3 and game.pending == 0 and game.prompt(1) == before[1]
 
 
 func same_jump() -> bool:
 	var sim := _park()
 	var game := sim.trick_match
-	game._sequence[0] = "Kickflip + Indy + 180°"
+	game.calls = ["Kickflip + Indy + 180°", "Heelflip", "Slappy"]
 	var run := sim.tricks
 	run.stance = TrickRun.Stance.MANUAL
 	run.parts = ["Kickflip", "Manual"]
@@ -143,7 +173,7 @@ func any_grab() -> bool:
 		var game := sim.trick_match
 		if prompt not in game.lines:
 			return false
-		game._sequence[0] = prompt
+		game.calls[0] = prompt
 		_launch(sim, TrickRun.Kind.TRE_FLIP)
 		if "Swipe any way in air" not in TrickHints.current(sim, false, false, false, true) \
 				or "Right stick any way in air" not in TrickHints.current(sim, false, false, true, false) \
@@ -166,7 +196,7 @@ func any_grab() -> bool:
 func grab_requirements() -> bool:
 	var sim := _park()
 	var game := sim.trick_match
-	game._sequence[0] = "360 flip + Any grab + 180°"
+	game.calls = ["360 flip + Any grab + 180°", "Heelflip", "Slappy"]
 	for incomplete in [["360 flip", "180°"], ["360 flip", "Indy"], ["Kickflip", "Indy", "180°"]]:
 		sim.tricks.parts = incomplete
 		game.observe(sim.model, sim.state, sim.tricks, -1)
@@ -176,16 +206,131 @@ func grab_requirements() -> bool:
 	sim.tricks.stance = TrickRun.Stance.RIDE
 	sim.tricks.parts.append_array(["360 flip", "180°"])
 	game.observe(sim.model, sim.state, sim.tricks, -1)
-	game._sequence[0] = "Method + 180°"
+	game.calls[0] = "Method + 180°"
 	sim.tricks.parts = ["Indy", "180°"]
 	game.observe(sim.model, sim.state, sim.tricks, -1)
 	return game.cleared == 0
 
 
+func contact_priority() -> bool:
+	var sim := _park()
+	var game := sim.trick_match
+	game.calls = ["Kickflip", "Indy", "Kickflip + Indy"]
+	sim.tricks.parts = ["Kickflip", "Indy"]
+	game.observe(sim.model, sim.state, sim.tricks, -1)
+	if game.cleared != 1 or game.prompt() != "Kickflip" or game.prompt(1) != "Indy" or game.prompt(2) == "Kickflip + Indy":
+		return false
+	# One jump to manual can progress a linked call without also taking a single.
+	game.calls = ["Kickflip", "Manual", "Kickflip → Manual → Heelflip"]
+	sim.tricks.parts = ["Kickflip", "Manual"]
+	sim.tricks.stance = TrickRun.Stance.MANUAL
+	game.observe(sim.model, sim.state, sim.tricks, -1)
+	if game.step_slot != 2 or game.step != 2 or game.pending:
+		return false
+	# A completed line wins a tie with a matching single.
+	game.calls[0] = "Heelflip"
+	sim.tricks.parts.append("Heelflip")
+	sim.tricks.stance = TrickRun.Stance.RIDE
+	game.observe(sim.model, sim.state, sim.tricks, -1)
+	return game.cleared == 2 and game.prompt() == "Heelflip" and game.prompt(2) != "Kickflip → Manual → Heelflip"
+
+
+func specific_call() -> bool:
+	var sim := _park()
+	var game := sim.trick_match
+	game.calls = ["Ollie", "Indy", "Kickflip"]
+	sim.tricks.parts = ["Ollie", "Indy"]
+	game.observe(sim.model, sim.state, sim.tricks, -1)
+	if game.cleared != 1 or game.prompt() != "Ollie" or game.prompt(1) == "Indy":
+		return false
+	game.calls = ["Grind", "Kickflip", "Nosegrind"]
+	sim.state.mode = SimState.Mode.GRINDING
+	sim.state.grind_rail_id = sim.model.all_rail_ids()[0]
+	sim.state.grind_kind = SimState.Grind.NOSEGRIND
+	sim.tricks.parts = ["Nosegrind"]
+	game.observe(sim.model, sim.state, sim.tricks, -1)
+	return game.pending == 1 and game.prompt() == "Grind" and game.prompt(2) != "Nosegrind"
+
+
+func keep_line() -> bool:
+	var sim := _park()
+	var game := sim.trick_match
+	game.calls = ["Kickflip", "Manual → Kickflip", "Heelflip"]
+	sim.tricks.stance = TrickRun.Stance.MANUAL
+	sim.tricks.parts = ["Manual"]
+	game.observe(sim.model, sim.state, sim.tricks, -1)
+	sim.tricks.parts.append("Heelflip")
+	game.observe(sim.model, sim.state, sim.tricks, -1)
+	if game.step_slot != 1 or game.step != 1 or game.pending != 1:
+		return false
+	var copy := TrickMatch.new(sim.model, 99)
+	if not copy.restore(SimSnapshot.fields(game, TrickMatch.FIELDS), 2):
+		return false
+	sim.tricks.stance = TrickRun.Stance.RIDE
+	sim.tricks.parts.append("Kickflip")
+	for challenge in [game, copy]:
+		challenge.observe(sim.model, sim.state, sim.tricks, -1)
+	return game.cleared == 2 and game.prompt() == "Kickflip" and game.prompt(1) != "Manual → Kickflip" \
+			and game.calls == copy.calls and game.cleared == copy.cleared
+
+
+func grind_limit() -> bool:
+	var sim := _park()
+	var game := sim.trick_match
+	game.calls = ["Grind", "Nosegrind", "Kickflip"]
+	var initial := game.calls.duplicate()
+	sim.state.mode = SimState.Mode.GRINDING
+	sim.state.grind_rail_id = sim.model.all_rail_ids()[0]
+	sim.tricks.parts = ["Grind"]
+	game.observe(sim.model, sim.state, sim.tricks, -1)
+	for i in 10:
+		var old := sim.state.grind_kind
+		sim.state.grind_kind = SimState.Grind.NOSEGRIND if i % 2 == 0 else SimState.Grind.FIFTY_FIFTY
+		game.observe(sim.model, sim.state, sim.tricks, old)
+	if game.pending != 1 or game.cleared or game.prompt(1) != "Nosegrind":
+		return false
+	game.ticks_left = 1
+	game.observe(sim.model, sim.state, sim.tricks, sim.state.grind_kind)
+	return game.calls == initial and not game.pending and not game.cleared
+
+
+func choice_restore() -> bool:
+	var sim := _park()
+	var snapshot := sim.gameplay_snapshot()
+	var original := sim.gameplay_hash()
+	for mutation in [{"calls": []}, {"calls": ["Kickflip", "Kickflip", "Grind"]},
+			{"calls": ["Kickflip", "Spine", "Mystery"]}, {"step_slot": 3}, {"step": 16},
+			{"pending": 1, "ticks_left": 3500}, {"saved_calls": [123]}, {"rail_claimed": 1}]:
+		var bad := snapshot.duplicate(true)
+		bad.trick_match.merge(mutation, true)
+		if sim.restore_snapshot(bad) or sim.gameplay_hash() != original:
+			return false
+	var changed := snapshot.duplicate(true)
+	changed.trick_match.calls.reverse()
+	return sim.restore_snapshot(changed) and sim.gameplay_hash() != original
+
+
+func old_recording() -> bool:
+	# Strict-queue debug captures lack enough information to restore the
+	# player's choices. Reject those while continuing to load free skate.
+	var sim := _park()
+	var snapshot := sim.gameplay_snapshot()
+	snapshot.trick_match = SimSnapshot.fields(sim.trick_match,
+			["run_seed", "ticks_left", "cleared", "pending", "step", "seen_parts", "air_out"])
+	var target := PlayerSim.new()
+	if not target.setup_from_model(sim.model):
+		return false
+	var before := target.gameplay_hash()
+	if target.restore_snapshot(snapshot) or target.gameplay_hash() != before:
+		return false
+	snapshot.erase("trick_match")
+	return target.restore_snapshot(snapshot) and target.trick_match == null
+
+
 func grind_changes() -> bool:
 	var sim := _park()
 	var game := sim.trick_match
-	game._sequence[0] = "Kickflip → 50-50 → Nosegrind → Heelflip + Indy"
+	game.calls[0] = "Kickflip → 50-50 → Nosegrind → Heelflip + Indy"
 	sim.state.mode = SimState.Mode.GRINDING
 	sim.state.grind_rail_id = sim.model.all_rail_ids()[0]
 	sim.tricks.parts = ["Kickflip"]
@@ -206,7 +351,7 @@ func grind_changes() -> bool:
 func manual_chain() -> bool:
 	var sim := _park()
 	var game := sim.trick_match
-	game._sequence[0] = "Kickflip → Manual → Heelflip"
+	game.calls[0] = "Kickflip → Manual → Heelflip"
 	_pop(sim, TrickRun.Kind.KICKFLIP, true)
 	if game.step != 2:
 		return false
@@ -223,14 +368,14 @@ func manual_chain() -> bool:
 func wallride_and_spine() -> bool:
 	var sim := _park(GameSession.PARK_LEVEL)
 	var game := sim.trick_match
-	game._sequence[0] = "Wallride → Kickflip"
+	game.calls[0] = "Wallride → Kickflip"
 	sim.state.mode = SimState.Mode.WALLRIDE
 	sim.tricks.parts = ["Wallride"]
 	game.observe(sim.model, sim.state, sim.tricks, -1)
 	sim.state.mode = SimState.Mode.GROUNDED
 	sim.tricks.parts.append("Kickflip")
 	game.observe(sim.model, sim.state, sim.tricks, -1)
-	game._sequence[1] = "Spine + Indy"
+	game.calls[1] = "Spine + Indy"
 	sim.state.mode = SimState.Mode.AIRBORNE
 	sim.tricks.parts = ["Spine"]
 	game.observe(sim.model, sim.state, sim.tricks, -1)
@@ -270,7 +415,7 @@ func match_replay() -> bool:
 
 func hints() -> bool:
 	var sim := _park()
-	sim.trick_match._sequence[0] = "Kickflip"
+	sim.trick_match.calls[0] = "Kickflip"
 	for mirror in [true, false]:
 		for left in [true, false]:
 			var arrow := "↑" if left == mirror else "↓"
@@ -278,18 +423,18 @@ func hints() -> bool:
 					or TrickHints.current(sim, mirror, left, false, true) != "Swipe " + arrow:
 				return false
 	var game := sim.trick_match
-	game._sequence[0] = "180°"
+	game.calls[0] = "180°"
 	if not TrickHints.current(sim, false, false, true, false).contains("left stick ↑ through ollie"):
 		return false
 	for prompt in game.singles + game.obstacles + game.pairs + game.lines:
-		game._sequence[0] = prompt
+		game.calls[0] = prompt
 		for index in prompt.split(TrickMatch.LINK).size():
 			game.step = index
 			for device in 3:
 				var cue := TrickHints.current(sim, false, false, device == 1, device == 2)
 				if cue == "Land clean to bank" or cue.is_empty():
 					return false
-	game._sequence[0] = "Kickflip → Manual → Heelflip"
+	game.calls[0] = "Kickflip → Manual → Heelflip"
 	game.step = 0
 	sim.state.mode = SimState.Mode.AIRBORNE
 	sim.tricks.active = TrickRun.Kind.KICKFLIP

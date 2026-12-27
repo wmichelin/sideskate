@@ -70,7 +70,7 @@ func _draw_banner() -> void:
 			UiChrome.ink if _flash else UiChrome.accent, DISPLAY)
 	if game.pending:
 		_text("Land for +%d" % game.pending, WIDTH - 132, 99, 128, 16, UiChrome.ink if _flash else UiChrome.highlight)
-	var prompt := game.prompt()
+	var prompt := game.prompt(game.step_slot)
 	var steps := prompt.split(TrickMatch.LINK)
 	if TrickHints.is_combo(prompt):
 		banner.draw_rect(Rect2(136, 0, WIDTH - 272, 28), UiChrome.accent)
@@ -87,10 +87,10 @@ func _draw_banner() -> void:
 		_draw_steps(steps, game.step, y)
 		y += ROW_HEIGHT
 	banner.draw_rect(Rect2(0, y, WIDTH, ROW_HEIGHT), Color(UiChrome.ink, 0.92))
-	_text("NEXT", 0, y + 23, 86, 16, UiChrome.accent)
-	_draw_preview(game.prompt(1), 86, y, PAPER)
+	_text("OR", 0, y + 23, 86, 16, UiChrome.accent)
+	_draw_preview(game.prompt((game.step_slot + 1) % TrickMatch.SLOTS), 86, y, PAPER)
 	banner.draw_line(Vector2(472, y + 8), Vector2(472, y + 25), PINK, 3)
-	_draw_preview(game.prompt(2), 484, y, Color("#c9c6e2"))
+	_draw_preview(game.prompt((game.step_slot + 2) % TrickMatch.SLOTS), 484, y, Color("#c9c6e2"))
 
 
 func _draw_steps(steps: PackedStringArray, current: int, y: float) -> void:

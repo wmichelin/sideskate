@@ -15,9 +15,11 @@ static func combo_heading(steps: PackedStringArray, step: int) -> String:
 	return heading
 
 
-static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch: bool) -> String:
+static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch: bool, card := -1) -> String:
 	var game := sim.trick_match
-	var task := game.target()
+	if card < 0:
+		card = game.step_slot
+	var task := game.target(card)
 	var air := sim.state.is_airborne()
 	var run := sim.tricks
 	var jump := "right side" if touch else ("Cross" if pad else "Space")
@@ -81,9 +83,10 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 					inputs.append("Drag " + hold + " on rail or curb" if touch else "Hold %s + %s on rail or curb" % [jump, hold])
 	if not inputs.is_empty():
 		return "   ·   ".join(inputs)
-	var steps := game.prompt().split(TrickMatch.LINK)
-	if game.step + 1 < steps.size():
-		var following := steps[game.step + 1]
+	var steps := game.prompt(card).split(TrickMatch.LINK)
+	var next := game.step_for(card) + 1
+	if next < steps.size():
+		var following := steps[next]
 		if following in ["Manual", "Nose Manual"]:
 			return _balance(following, left, jump, pad, touch)
 		if following == "50-50":

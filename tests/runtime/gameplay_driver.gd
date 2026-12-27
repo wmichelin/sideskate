@@ -462,9 +462,10 @@ func _story(story: String) -> void:
 
 
 ## Play the seeded single shown by the HUD, including grabs that need an ollie first.
-func _match_single(device: String) -> void:
+func _match_single(device: String, choice := 0) -> void:
 	var game := _sim().trick_match
-	var target := game.prompt()
+	var shown := game.calls.duplicate()
+	var target := game.prompt(choice)
 	var before := game.cleared
 	var flip := TrickRun.TOUCH_FLIPS.find(TrickRun.NAMES.find(target))
 	var grab := TrickRun.AIR_GRABS.find(TrickRun.GRAB_NAMES.find(target))
@@ -499,6 +500,10 @@ func _match_single(device: String) -> void:
 				await _ticks(3)
 				await _tap(KEY_1 + KeyboardFlips.SECTORS.find(grab))
 	_check("match:" + device, await _until(func(): return game.cleared == before + 1, 65), {"target": target})
+	var after := game.calls.duplicate()
+	for card in TrickMatch.SLOTS:
+		_check("match:%s:refill_%d" % [device, card], (after[card] != shown[card]) == (card == choice),
+				{"calls": shown, "chosen": choice, "after": after})
 
 
 func _match_story() -> void:
@@ -526,7 +531,8 @@ func _match_story() -> void:
 	await _tap(KEY_ESCAPE)
 	var canvas := RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS
 	var before := RenderingServer.get_rendering_info(canvas)
-	await _match_single("pad")
+	# Choose the second call first. The touch player can still take the first.
+	await _match_single("pad", 1)
 	await _ticks(4)
 	await _capture("match-pad")
 	if RenderingServer.get_rendering_device() != null:
@@ -539,7 +545,7 @@ func _match_story() -> void:
 	await _ticks(2)
 	await _capture("match-touch")
 	PlatformCaps.clear_overrides()
-	_check("match:park_prompt", game.cleared == 2 and game.prompt() in game.obstacles)
+	_check("match:park_prompt", game.cleared == 2 and game.prompt(2) in game.obstacles)
 	await _capture("match-obstacle")
 	await _ticks(game.ticks_left + 2)
 	_check("match:results", get_tree().paused and game.ticks_left == 0 and sim.state.tick == 3600
