@@ -71,5 +71,6 @@ func records() -> bool:
 	profile.finish_bridge(412, BridgeTrial.LINK | BridgeTrial.FLIP_OUT)
 	var loaded := ParkProgress.new(path)
 	var ok := loaded.bridge_record() == {"best": 3086, "marks": BridgeTrial.ALL} and loaded.match_best("Park") == 4
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	for suffix in ["", ".bak"]:
+		DirAccess.remove_absolute(path + suffix)
 	return ok

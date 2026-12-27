@@ -2,7 +2,8 @@ class_name ParkProgress
 extends RefCounted
 ## One local profile. Keep deterministic replays independent of record history.
 
-var _records := ConfigFile.new()
+var _records: ConfigFile
+var save_failed := false
 var _path: String
 var completed := 0
 var grabs := 0
@@ -52,22 +53,30 @@ func complete(events: int, landed_grabs := 0) -> int:
 
 func _init(path: String) -> void:
 	_path = path
-	if not path.is_empty() and FileAccess.file_exists(path) and _records.load(path) != OK:
+	_records = ProfileFile.read(path)
+	if _records == null:
 		push_warning("Could not load park records. Leaving the existing file untouched.")
-		_path = ""
-	var saved := int(_records.get_value(SchoolMissions.PARK, "missions_v1", 0))
+		save_failed = true
+		_records = ConfigFile.new()
+	var saved := _number(SchoolMissions.PARK, "missions_v1")
+	var legacy: Variant = _records.get_value(SchoolMissions.PARK, "legacy_access", false)
 	_legacy_access = (saved & SchoolMissions.LEGACY_BASICS) == SchoolMissions.LEGACY_BASICS \
-			or _records.get_value(SchoolMissions.PARK, "legacy_access", false)
+			or (legacy is bool and legacy)
 	for id in SchoolMissions.NAMES:
 		completed |= saved & id
-	grabs = int(_records.get_value(SchoolMissions.PARK, "grabs", 0)) & SchoolMissions.ALL_GRABS
+	grabs = _number(SchoolMissions.PARK, "grabs") & SchoolMissions.ALL_GRABS
+
+
+func _number(section: String, key: String) -> int:
+	var value: Variant = _records.get_value(section, key, 0)
+	return value if value is int and value >= 0 else 0
 
 
 func record(park: String) -> Dictionary:
 	return {
-		"medals": int(_records.get_value(park, "medals", 0)) & 7,
-		"score": int(_records.get_value(park, "score", 0)),
-		"combo": int(_records.get_value(park, "combo", 0)),
+		"medals": _number(park, "medals") & 7,
+		"score": _number(park, "score"),
+		"combo": _number(park, "combo"),
 	}
 
 
@@ -84,7 +93,7 @@ func update(park: String, goals: ParkGoals, run: TrickRun) -> int:
 
 
 func match_best(park: String) -> int:
-	return int(_records.get_value(park, "trick_match", 0))
+	return _number(park, "trick_match")
 
 
 func finish_match(park: String, count: int) -> bool:
@@ -97,8 +106,8 @@ func finish_match(park: String, count: int) -> bool:
 
 func bridge_record() -> Dictionary:
 	return {
-		"best": maxi(0, int(_records.get_value(BridgeTrial.COURSE, "best", 0))),
-		"marks": int(_records.get_value(BridgeTrial.COURSE, "marks", 0)) & BridgeTrial.ALL,
+		"best": _number(BridgeTrial.COURSE, "best"),
+		"marks": _number(BridgeTrial.COURSE, "marks") & BridgeTrial.ALL,
 	}
 
 
@@ -114,5 +123,7 @@ func finish_bridge(bank: int, marks: int) -> void:
 
 
 func _save() -> void:
-	if not _path.is_empty() and _records.save(_path) != OK:
+	var was_failed := save_failed
+	save_failed = ProfileFile.save(_path, _records) != OK
+	if save_failed and not was_failed:
 		push_warning("Could not save park records on this device.")
