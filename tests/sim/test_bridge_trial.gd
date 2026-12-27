@@ -1,11 +1,11 @@
 extends RefCounted
 
 func cases() -> Array:
-	return ["landing_window", "regrinds", "curb_boardslide", "must_reach_a_rail", "score_repeated_hops", "mix", "records"]
+	return ["landing_window", "regrinds", "curb_boardslide", "must_reach_a_rail", "score_repeated_hops", "immediate_exit", "mix", "records"]
 
 
 func run() -> bool:
-	return landing_window() and regrinds() and curb_boardslide() and must_reach_a_rail() and score_repeated_hops() and mix() and records()
+	return landing_window() and regrinds() and curb_boardslide() and must_reach_a_rail() and score_repeated_hops() and immediate_exit() and mix() and records()
 
 
 func landing_window() -> bool:
@@ -138,6 +138,31 @@ func score_repeated_hops() -> bool:
 				or trial.bank != (final.points - flat) * (previous + 1 + spin) + flat:
 			print("Unexpected multiplier ", trial.bank, " ", previous, " ", final)
 			return false
+	return true
+
+
+# On tick 201 the rider can jump again before traveling any distance
+# on the second contact. That must count as returning to the same rail.
+func immediate_exit() -> bool:
+	var sim := PlayerSim.new()
+	for course in [BridgeTrial.COURSE, BridgeTrial.SPLIT]:
+		if not sim.setup_from_text(FileAccess.get_file_as_string(course)):
+			return false
+		for exit_tick in [201, 202]:
+			sim.setup_from_model(sim.model)
+			var trial := BridgeTrial.new(sim.model)
+			for tick in 300:
+				var pop := tick in [96, 156, exit_tick]
+				var flip := TrickRun.Kind.HEELFLIP if tick == 156 else TrickRun.Kind.KICKFLIP
+				trial.step(sim, not pop and tick < exit_tick, pop, flip)
+				if trial.finished:
+					break
+			var expected := 6412 if exit_tick == 201 else 6456
+			var marks := BridgeTrial.ALL if course == BridgeTrial.COURSE else 0
+			if not trial.finished or not trial.repeated_grind() or trial.mixed or trial.marks != marks \
+					or trial.multiplier(sim.tricks.combo()) != 4 or trial.bank != expected:
+				print("Immediate exit ", sim.model.name, " ", exit_tick, " ", trial.names, " ", trial.marks, " ", trial.bank)
+				return false
 	return true
 
 

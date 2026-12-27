@@ -51,7 +51,8 @@ var early := false
 var first_flip := TrickRun.NONE
 var mixed := false
 var _hop_points := 0
-var _moves_at_grind := 0
+var _repeated_rail := false
+var _flip_marks := 0
 var _repeat_moves := 0
 
 
@@ -91,17 +92,8 @@ func _contact(id: String) -> void:
 		last_jump = -1.0
 
 
-# Keep the base points for a hop back onto the same obstacle. Only a
-# new obstacle or a clean exit can grow the Quick Lines multiplier.
-func _record_grind(run: TrickRun) -> void:
-	var moves := run.parts.size() - run.parts.count(TrickRun.NAMES[TrickRun.Kind.OLLIE])
-	if run.rails.size() > 1 and run.rails[-1] == run.rails[-2]:
-		_repeat_moves += moves - _moves_at_grind
-	_moves_at_grind = moves
-
-
 func repeated_grind() -> bool:
-	return _repeat_moves > 0
+	return _repeated_rail or _repeat_moves > 0
 
 
 # A single swipe, number or pad button does the same work in Quick Lines.
@@ -113,21 +105,30 @@ func _flip_credit(kind: int) -> int:
 # Count different flips only when landing on a new obstacle or riding away.
 # At contact the trick has landed, but the new grind starts on the next tick.
 func _land(run: TrickRun, start: int, before: int, rail: String) -> void:
+	# Only a scored grind can be repeated. Touching the beginning of
+	# the curb and immediately jumping has not earned that grind yet.
 	var repeat: bool = not rail.is_empty() and not run.rails.is_empty() and rail == run.rails.back()
-	var added := 0
+	if repeat:
+		# An immediate jump can leave the rail without recording any
+		# grind distance. Count the hop at contact even in that case.
+		if rail != curb_id:
+			_repeated_rail = true
+		_hop_points += run.base - before
 	for i in range(start, run.parts.size()):
 		var kind := TrickRun.NAMES.find(run.parts[i])
-		if kind <= TrickRun.Kind.OLLIE:
-			continue
 		if repeat:
-			added += _flip_credit(kind)
-		elif first_flip == TrickRun.NONE:
-			first_flip = kind
-		elif first_flip != kind:
-			mixed = true
-	if repeat:
-		# Keep the trick and spin once, outside the line's multiplier.
-		_hop_points += run.base - before + added
+			_hop_points += _flip_credit(kind)
+			if kind != TrickRun.Kind.OLLIE:
+				_repeat_moves += 1 # Includes spins.
+		elif kind > TrickRun.Kind.OLLIE:
+			if not rails.is_empty() and rail == rails[0].id:
+				_flip_marks |= FLIP_IN
+			elif rail.is_empty() and caught:
+				_flip_marks |= FLIP_OUT
+			if first_flip == TrickRun.NONE:
+				first_flip = kind
+			elif first_flip != kind:
+				mixed = true
 
 
 func multiplier(combo: Dictionary) -> int:
@@ -162,8 +163,9 @@ func step(sim: PlayerSim, held: bool, release: bool, trick := TrickRun.NONE, spi
 	sim.tick()
 	if airborne and state.has_support() and not state.falling:
 		_land(sim.tricks, start_move, before, state.grind_rail_id if state.is_grinding() else "")
-	if sim.tricks.rails.size() > grinds:
-		_record_grind(sim.tricks)
+	# TrickRun adds the grind itself only after moving along the rail.
+	if grinds > 0 and sim.tricks.rails.size() > grinds and sim.tricks.rails[-1] == sim.tricks.rails[-2]:
+		_repeat_moves += 1
 	charged = is_equal_approx(sim.ollie_charge, 1.0)
 	if state.is_grinding():
 		_contact(state.grind_rail_id)
@@ -183,7 +185,9 @@ func _stamps(contacts: Array) -> int:
 	if not caught or not contacts.has(curb_id) or not contacts.has(rails[0].id):
 		return 0
 	if course == COURSE:
-		return _measure(contacts)
+		return LINK | _flip_marks
+	if _repeated_rail:
+		return 0
 	# A second attempt on the approach curb is fine. Each raised rail
 	# must then appear exactly once in route order.
 	var approach := 0
@@ -204,31 +208,8 @@ func _stamps(contacts: Array) -> int:
 	var result := 0
 	if not has_next_rail():
 		result = BOTH
-	elif _measure(contacts) & FLIP_OUT:
+	elif _flip_marks & FLIP_OUT:
 		result = STREET
 	if result != 0 and mixed:
 		result |= MIX
-	return result
-
-
-func _measure(contacts: Array) -> int:
-	var result := LINK
-	var flip := false
-	var passed_rail := false
-	var contact := 0
-	for part in names:
-		if part == "Slappy" or TrickRun.GRIND_NAMES.has(part):
-			# TrickRun records one ID per grind. A Boardslide can be a
-			# curb landing too, so the pose alone cannot identify a rail.
-			if contacts[contact] == rails[0].id and not passed_rail:
-				if flip:
-					result |= FLIP_IN
-				passed_rail = true
-			contact += 1
-			flip = false
-		elif TrickRun.NAMES.find(part) > TrickRun.Kind.OLLIE:
-			flip = true
-	# A regrind is still part of the rail. Only the last exit counts.
-	if flip and passed_rail:
-		result |= FLIP_OUT
 	return result
