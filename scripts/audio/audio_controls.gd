@@ -10,6 +10,8 @@ var shortcuts := VBoxContainer.new()
 var _page := ColorRect.new()
 var _panel := VBoxContainer.new()
 var _page_mute := Button.new()
+var _info := Button.new()
+var _notices: GameNotices
 var _game := HSlider.new()
 var _music := HSlider.new()
 var _safe := Rect2()
@@ -35,17 +37,26 @@ func _ready() -> void:
 	_slider(_game, "Game", UiChrome.accent)
 	_slider(_music, "Music", UiChrome.highlight)
 	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 28)
+	actions.add_theme_constant_override("separation", 20)
 	_panel.add_child(actions)
-	_button(actions, _page_mute, "Mute", _toggle_mute, 346)
-	_button(actions, Button.new(), "Back", close_settings, 346)
+	_button(actions, _page_mute, "Mute", _toggle_mute, 200, 24)
+	_button(actions, _info, "Privacy & credits", _open_notices, 280, 24)
+	_button(actions, Button.new(), "Back", close_settings, 200, 24)
+	# The wide slider can otherwise win Godot's left/right focus search.
+	_music.focus_neighbor_bottom = _music.get_path_to(_info)
+	var buttons := actions.get_children()
+	for i in buttons.size():
+		var button: Button = buttons[i]
+		button.focus_neighbor_left = button.get_path_to(buttons[i - 1])
+		button.focus_neighbor_right = button.get_path_to(buttons[(i + 1) % buttons.size()])
+		button.focus_neighbor_top = button.get_path_to(_music)
 	_sync_mute()
 	_layout()
 
 
-func _button(parent: Control, button: Button, caption: String, action: Callable, width: float) -> void:
+func _button(parent: Control, button: Button, caption: String, action: Callable, width: float, font_size := 26) -> void:
 	button.text = caption
-	UiChrome.apply_menu_button(button, 26, Vector2(width, 88))
+	UiChrome.apply_menu_button(button, font_size, Vector2(width, 88))
 	parent.add_child(button)
 	button.pressed.connect(action)
 
@@ -121,7 +132,25 @@ func open_settings() -> void:
 	_game.grab_focus()
 
 
+func _open_notices() -> void:
+	_panel.hide()
+	_notices = GameNotices.new()
+	_notices.closed.connect(_close_notices)
+	_page.add_child(_notices)
+	_layout()
+
+
+func _close_notices() -> void:
+	_notices.hide()
+	_notices.queue_free()
+	_notices = null
+	_panel.show()
+	_info.grab_focus()
+
+
 func close_settings() -> void:
+	if _notices != null:
+		_close_notices()
 	GameSession.audio.save()
 	_page.hide()
 	shortcuts.show()
@@ -131,7 +160,10 @@ func close_settings() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_open() and (event.is_action_pressed("menu_back") or event.is_action_pressed("ui_cancel")):
-		close_settings()
+		if _notices != null:
+			_close_notices()
+		else:
+			close_settings()
 		get_viewport().set_input_as_handled()
 
 
@@ -148,3 +180,6 @@ func _layout() -> void:
 	_panel.reset_size()
 	_panel.scale = Vector2.ONE * fit
 	_panel.position = _safe.get_center() - _panel.size * fit / 2.0
+	if _notices != null:
+		_notices.scale = Vector2.ONE * fit
+		_notices.position = _safe.get_center() - _notices.size * fit / 2.0
