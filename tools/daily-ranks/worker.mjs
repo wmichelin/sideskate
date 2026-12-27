@@ -62,7 +62,8 @@ async function board(db, day, player, run) {
     // private player digest breaks ties between identical millisecond stamps.
     queries.push(db.prepare(`INSERT INTO scores (day, player, score, reached) VALUES (?, ?, ?, ?)
       ON CONFLICT(day, player) DO UPDATE SET score = excluded.score, reached = excluded.reached
-      WHERE excluded.score > scores.score`).bind(day, player, score, reached));
+      WHERE excluded.score > scores.score
+        OR (excluded.score = scores.score AND excluded.reached < scores.reached)`).bind(day, player, score, reached));
     queries.push(db.prepare(`INSERT INTO leaders (day, player, score, reached, replay) VALUES (?, ?, ?, ?, ?)
       ON CONFLICT(day) DO UPDATE SET player = excluded.player, score = excluded.score,
         reached = excluded.reached, replay = excluded.replay

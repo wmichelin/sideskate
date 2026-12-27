@@ -132,6 +132,22 @@ test("the full ranking includes players below the top ten and better scores repl
   assert.equal(up.replay, tape(2000).toString("base64"));
 });
 
+test("out-of-order ties choose the same runner for the top row and the replay", async () => {
+  const first = await post("b", 3500, 110);
+  const second = await post("a", 3500, 111);
+  assert.equal(first.rank, 1);
+  const runnerUp = second.rank === 2 ? "a" : "b";
+  // Simulate a third upload already in transit while both writes committed.
+  await db.batch([
+    db.prepare("UPDATE scores SET reached = reached + 60000 WHERE score = 3500"),
+    db.prepare("UPDATE leaders SET reached = reached + 60000 WHERE score = 3500"),
+  ]);
+  const earlier = await post(runnerUp, 3500, 95);
+  assert.equal(earlier.rank, 1);
+  assert.equal(earlier.top[0].name, earlier.name);
+  assert.equal(earlier.replay, tape(3500, 95).toString("base64"));
+});
+
 test("excessive writes are rate limited but the leaderboard stays readable", async () => {
   const responses = await Promise.all(Array.from({ length: 24 }, () => request("8", { score: 0 })));
   assert(responses.some(response => response.status === 429));
