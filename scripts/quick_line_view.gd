@@ -181,13 +181,12 @@ func _score() -> void:
 		status = "NEW BEST" if trial.bank > target else ("LANDED" if trial.bank else "NO SCORE")
 		if trial.bank and trial.mixed:
 			status += "   /   MIX ×%d" % _multiplier
-		if target:
+		if trial.bank and target:
 			right = "VS " + right.trim_prefix("YOUR ")
 			value = "%+d" % (trial.bank - target)
-		else:
+		elif trial.bank:
 			right = "IN THE LINE"
-			if trial.names:
-				value = "1 MOVE" if trial.names.size() == 1 else "%d MOVES" % trial.names.size()
+			value = "1 MOVE" if trial.names.size() == 1 else "%d MOVES" % trial.names.size()
 	_score_pair(status, str(_combo), right, value, better)
 
 
@@ -382,7 +381,7 @@ func _results() -> void:
 			heading = "%d TO BEAT YOUR %s" % [target + 1 - trial.bank, label]
 	_panel(Rect2(176, 456, 928, 226), Color(INK,0.96), 28)
 	_label(heading, 236, 518, 808, 51, color)
-	_label(_caption if _caption else "Missed the rail", 215, 558, 850, 23, PAPER, BOLD)
+	_label(_caption if trial.bank else QuickLineTips.miss_detail(trial), 215, 558, 850, 23, PAPER, BOLD)
 	_label(hint, 212, 602, 856, 24, GOLD, BOLD)
 	_label("HOLD A, X OR Y TO GO AGAIN" if _pad else ("HOLD TO GO AGAIN" if _touch else "HOLD SPACE OR 1–8 TO GO AGAIN"), 212, 657, 856, 29, PAPER)
 

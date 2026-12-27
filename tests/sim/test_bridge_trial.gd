@@ -32,6 +32,8 @@ func landing_window() -> bool:
 				if run.finished:
 					break
 			var expected := 0 if first < 88 or first > 109 else (1 | style << 1)
+			if first == 87 and QuickLineTips.miss_detail(run) != "4 cm before gold":
+				return false
 			var park := sim.tricks.combo()
 			var flips := int(bool(style & 1)) + int(bool(style & 2))
 			var points: int = (park.points + 200 * flips) * (park.multiplier + int(flips == 2))

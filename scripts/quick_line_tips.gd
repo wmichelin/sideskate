@@ -54,6 +54,17 @@ static func outcome(line: BridgeTrial) -> String:
 	return "FLIP IN   /   FLIP OUT" if line.marks == BridgeTrial.ALL else "LINE LANDED"
 
 
+static func miss_detail(line: BridgeTrial) -> String:
+	if line.caught:
+		return "Reached rail %d" % line.rail_number
+	if line.takeoff < 0:
+		return "No jump from the curb" if line.last_jump < 0 else "Reached the curb   /   No jump to the rail"
+	if line.early:
+		var gap := ceili(line.edge - BridgeTrial.WINDOW - line.takeoff)
+		return "%d cm before gold" % gap if gap < 100 else "%.1f m before gold" % (gap / 100.0)
+	return "Gold timing   /   %d%% charge" % roundi(line.takeoff_charge * 100.0)
+
+
 static func mix(first: int, touch: bool, pad: bool) -> String:
 	if touch:
 		return "Swipe a different way for a Mix bonus."

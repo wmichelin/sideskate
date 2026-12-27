@@ -38,6 +38,7 @@ var edge: float
 var end: float
 var curb_id := ""
 var takeoff := -1.0
+var takeoff_charge := 0.0
 var rail_start: float
 var started := false
 var caught: bool:
@@ -84,6 +85,7 @@ func _contact(id: String) -> void:
 	if id == curb_id:
 		# An early jump may land back on the curb. Offer the gap again.
 		takeoff = -1.0
+		takeoff_charge = 0.0
 		early = false
 	elif has_next_rail() and id == rails[rail_number].id:
 		rail_start = rails[rail_number].x_min
@@ -152,6 +154,7 @@ func step(sim: PlayerSim, held: bool, release: bool, trick := TrickRun.NONE, spi
 		last_jump = state.position.x
 	if pop and not caught:
 		takeoff = state.position.x
+		takeoff_charge = sim.ollie_charge
 		early = takeoff < edge - WINDOW
 	var beyond := state.position.x >= edge and not state.is_grinding()
 	sim.set_input(Vector2.RIGHT, false, false, held and state.has_support(), pop,

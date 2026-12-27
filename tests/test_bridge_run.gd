@@ -149,7 +149,7 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 	hud._pointer(1, true, false, start)
 	for tick in 135:
 		player._physics_process(DT)
-	if not hud.trial.finished:
+	if not hud.trial.finished or QuickLineTips.miss_detail(hud.trial) != "No jump from the curb":
 		return false
 	fixture.main.propagate_notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	fixture.main.propagate_notification(Node.NOTIFICATION_APPLICATION_RESUMED)
@@ -231,6 +231,8 @@ func _curb_recharge(player: Node) -> bool:
 		if lift == 89:
 			var hint := QuickLineTips.hint(hud.trial, true, false, false, 0)
 			if hud.trial.bank or not hint.contains("Hold again before landing"):
+				return false
+			if QuickLineTips.miss_detail(hud.trial) != "Gold timing   /   87% charge":
 				return false
 		elif not hud.trial.caught or not hud.trial.mixed or hud.trial.bank <= 0:
 			return false
