@@ -24,6 +24,24 @@ class IosRelease(unittest.TestCase):
             with self.subTest(args=args), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 ios.parse_args(args)
 
+    def test_daily_spot_privacy(self):
+        disclosures = [
+            {"NSPrivacyCollectedDataType": "NSPrivacyCollectedDataType" + name,
+             "NSPrivacyCollectedDataTypeLinked": True, "NSPrivacyCollectedDataTypeTracking": False,
+             "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]}
+            for name in ["GameplayContent", "UserID"]
+        ]
+        valid = {"NSPrivacyTracking": False, "NSPrivacyCollectedDataTypes": disclosures}
+        ios.verify_privacy(valid)
+        for change in ({"NSPrivacyTracking": True}, {"NSPrivacyTrackingDomains": ["example.test"]},
+                       {"NSPrivacyCollectedDataTypes": []}, {"NSPrivacyCollectedDataTypes": disclosures[:1]}):
+            with self.subTest(change=change), self.assertRaises(RuntimeError):
+                ios.verify_privacy(valid | change)
+        for change in ({"NSPrivacyCollectedDataTypeTracking": True}, {"NSPrivacyCollectedDataTypeLinked": False},
+                       {"NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAnalytics"]}):
+            with self.subTest(change=change), self.assertRaises(RuntimeError):
+                ios.verify_privacy(valid | {"NSPrivacyCollectedDataTypes": [disclosures[0] | change, disclosures[1]]})
+
     def run_build(self, action, archive_team=None, fail_verify=False):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)

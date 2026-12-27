@@ -80,6 +80,22 @@ def prepare_project(team: str, bundle_id: str, build: str, simulator: bool, skat
     return project / "SideSkate.xcodeproj"
 
 
+def verify_privacy(manifest: dict) -> None:
+    # A player's posted score and inputs are linked to their day-specific alias.
+    # Validate the built plist, including any changes to the exporter bit masks.
+    if manifest.get("NSPrivacyTracking") is not False or manifest.get("NSPrivacyTrackingDomains"):
+        raise RuntimeError("Unexpected tracking declaration")
+    disclosures = manifest.get("NSPrivacyCollectedDataTypes", [])
+    expected = {"NSPrivacyCollectedDataTypeGameplayContent", "NSPrivacyCollectedDataTypeUserID"}
+    if len(disclosures) != 2 or {item.get("NSPrivacyCollectedDataType") for item in disclosures} != expected:
+        raise RuntimeError("Expected Daily Spot gameplay content and player ID disclosures")
+    for item in disclosures:
+        if (item.get("NSPrivacyCollectedDataTypeLinked") is not True
+                or item.get("NSPrivacyCollectedDataTypeTracking") is not False
+                or item.get("NSPrivacyCollectedDataTypePurposes") != ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]):
+            raise RuntimeError("Expected Daily Spot data only for app functionality")
+
+
 def verify_app(app: Path, platform: str, bundle_id: str, build: str) -> None:
     info = plistlib.loads((app / "Info.plist").read_bytes())
     orientations = {"UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"}
@@ -95,6 +111,7 @@ def verify_app(app: Path, platform: str, bundle_id: str, build: str) -> None:
     for asset in ("SideSkate", "Assets.car", "PrivacyInfo.xcprivacy", "SideSkate.pck"):
         if not (app / asset).stat().st_size:
             raise RuntimeError(f"Empty app asset: {asset}")
+    verify_privacy(plistlib.loads((app / "PrivacyInfo.xcprivacy").read_bytes()))
     if godot.file_hash(app / "SideSkate.pck") != godot.file_hash(OUTPUT / "project/SideSkate.pck"):
         raise RuntimeError("Built game pack differs from the audited export")
     print(f"PASS: {info['CFBundleShortVersionString']} ({build}) {app}")
