@@ -7,6 +7,7 @@ const MUSIC_DB := -14.0
 var game_level := 100
 var music_level := 100
 var muted := false
+var save_failed := false
 var _path := ""
 
 
@@ -19,12 +20,19 @@ func setup(path: String) -> void:
 		AudioServer.add_bus(AudioServer.bus_count)
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, GAME_BUS)
 	_path = path
-	var config := ConfigFile.new()
-	if not path.is_empty() and config.load(path) == OK:
-		game_level = clampi(int(config.get_value("audio", "game", 100)), 0, 100)
-		music_level = clampi(int(config.get_value("audio", "music", 100)), 0, 100)
-		muted = config.get_value("audio", "muted", false) == true
+	var config := ProfileFile.read(path)
+	save_failed = config == null
+	if config != null:
+		game_level = _level(config, "game")
+		music_level = _level(config, "music")
+		var saved: Variant = config.get_value("audio", "muted", false)
+		muted = saved is bool and saved
 	apply_levels()
+
+
+func _level(config: ConfigFile, key: String) -> int:
+	var value: Variant = config.get_value("audio", key, 100)
+	return clampi(value, 0, 100) if value is int else 100
 
 
 func apply_levels() -> void:
@@ -47,5 +55,7 @@ func save() -> void:
 	config.set_value("audio", "game", game_level)
 	config.set_value("audio", "music", music_level)
 	config.set_value("audio", "muted", muted)
-	if config.save(_path) != OK:
+	var was_failed := save_failed
+	save_failed = ProfileFile.save(_path, config) != OK
+	if save_failed and not was_failed:
 		push_warning("Could not save audio settings")

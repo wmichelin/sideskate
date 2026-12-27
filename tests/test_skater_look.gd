@@ -5,11 +5,11 @@ const MENU := preload("res://scenes/start_menu.tscn")
 
 
 func cases() -> Array:
-	return ["local_profile", "wardrobe", "stance", "independent_instances", "preview_cancel_and_save"]
+	return ["local_profile", "damaged_outfit", "wardrobe", "stance", "independent_instances", "preview_cancel_and_save"]
 
 
 func run() -> bool:
-	return local_profile() and wardrobe() and stance() and independent_instances() and preview_cancel_and_save()
+	return local_profile() and damaged_outfit() and wardrobe() and stance() and independent_instances() and preview_cancel_and_save()
 
 
 func local_profile() -> bool:
@@ -46,6 +46,29 @@ func local_profile() -> bool:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	return ok and partial.choices.Hat == 0 and partial.choices.Headwear == 0 \
 		and partial.choices.Shades == 0 and partial.choices.Cargo == 2
+
+
+func damaged_outfit() -> bool:
+	var path := "user://test-skater-%d.cfg" % Time.get_ticks_usec()
+	var legacy := path + ".legacy"
+	var look := SkaterLook.new(7)
+	var ok := look.save(legacy) == OK
+	look.choices.Stance = 1
+	look.choices.Deck = 1
+	look.choices.Headwear = 6
+	ok = ok and look.save(path) == OK
+	look.choices.Cut = 1
+	ok = ok and look.save(path) == OK and ProfileFile.replace_text(path, "damaged") == OK
+	var restored := SkaterLook.new(7)
+	restored.read(path, legacy)
+	ok = ok and restored.goofy and restored.choices.Headwear == 6 and restored.choices.Deck == 1
+	DirAccess.remove_absolute(path + ".bak")
+	restored.read(path, legacy)
+	ok = ok and not restored.goofy and restored.choices.Headwear == 0 \
+			and restored.save(path) == ERR_FILE_CORRUPT and FileAccess.get_file_as_string(path) == "damaged"
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(legacy)
+	return ok
 
 
 func _color(rider: Node, part: String) -> Color:

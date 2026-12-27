@@ -88,10 +88,10 @@ func option_count(part: String) -> int:
 func read(path: String, legacy_path := "") -> void:
 	# Keep the newer outfit when both profiles exist. Older saves use the
 	# same option indices and keep their own file until the player saves.
-	if not legacy_path.is_empty() and not FileAccess.file_exists(path):
-		path = legacy_path
-	var file := ConfigFile.new()
-	if path.is_empty() or not FileAccess.file_exists(path) or file.load(path) != OK:
+	var file := ProfileFile.read(path)
+	if (file == null or not file.has_section("skater")) and not legacy_path.is_empty():
+		file = ProfileFile.read(legacy_path)
+	if file == null or not file.has_section("skater"):
 		return
 	# Legacy Style 0/1/2 meant beanie, cap or bare curls.
 	var legacy: Variant = file.get_value("skater", "Style", 0)
@@ -109,4 +109,4 @@ func save(path: String) -> Error:
 	var file := ConfigFile.new()
 	for part in choices:
 		file.set_value("skater", part, choices[part])
-	return file.save(path)
+	return ProfileFile.save(path, file)
