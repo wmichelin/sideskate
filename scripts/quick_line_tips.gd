@@ -63,6 +63,8 @@ static func hint(line: BridgeTrial, touch: bool, pad: bool, goals: bool, marks: 
 		return "Keep holding until the gold strip."
 	if not line.bank:
 		return "Hold again on the rail. Wait for a full charge."
+	if line.repeated_grind() and not goals:
+		return "Jump to a new rail or land the exit to grow your multiplier."
 	if goals and marks == BridgeTrial.ALL:
 		return "All three marks are yours. Try the next course."
 	var spin := "Hold SPIN with your other thumb as you jump." if touch else "Hold left or right as you jump to add a spin."

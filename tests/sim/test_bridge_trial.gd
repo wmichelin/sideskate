@@ -1,11 +1,11 @@
 extends RefCounted
 
 func cases() -> Array:
-	return ["landing_window", "regrinds", "curb_boardslide", "must_reach_a_rail", "records"]
+	return ["landing_window", "regrinds", "curb_boardslide", "must_reach_a_rail", "score_repeated_hops", "records"]
 
 
 func run() -> bool:
-	return landing_window() and regrinds() and curb_boardslide() and must_reach_a_rail() and records()
+	return landing_window() and regrinds() and curb_boardslide() and must_reach_a_rail() and score_repeated_hops() and records()
 
 
 func landing_window() -> bool:
@@ -104,6 +104,34 @@ func must_reach_a_rail() -> bool:
 				return false
 			if sim.tricks.best_combo == 0:
 				return false # The curb still scores in regular skating.
+	return true
+
+
+func score_repeated_hops() -> bool:
+	var sim := PlayerSim.new()
+	if not sim.setup_from_text(FileAccess.get_file_as_string(BridgeTrial.COURSE)):
+		return false
+	for spin in [0, 1]:
+		sim.setup_from_model(sim.model)
+		var trial := BridgeTrial.new(sim.model)
+		var previous := 0
+		for tick in 480:
+			var pop := tick > 0 and tick % 9 == 0
+			var grinds := sim.tricks.rails.size()
+			trial.step(sim, not pop, pop, TrickRun.Kind.IMPOSSIBLE, spin)
+			if sim.tricks.rails.size() > grinds:
+				var mult := trial.multiplier(sim.tricks.combo())
+				var repeats: bool = grinds > 0 and sim.tricks.rails[-1] == sim.tricks.rails[-2]
+				if (repeats and mult != previous) or (not repeats and mult <= previous):
+					return false
+				previous = mult
+			if trial.finished:
+				break
+		var final := sim.tricks.combo()
+		if not trial.repeated_grind() or trial.bank <= 0 or trial.bank >= sim.tricks.award \
+				or trial.bank != final.points * (previous + 1 + spin):
+			print("Unexpected multiplier ", trial.bank, " ", previous, " ", final)
+			return false
 	return true
 
 

@@ -281,7 +281,8 @@ func play_tick(sim: PlayerSim) -> bool:
 	_on_rail = state.is_grinding() and trial.caught
 	_where = state.position.x
 	var live := sim.tricks.combo(state.spin_yaw if _air else 0.0)
-	_combo = trial.bank if trial.finished else live.total
+	_combo = trial.bank if trial.finished else trial.points(live)
+	_multiplier = trial.multiplier(live)
 	_caption = "  +  ".join(trial.names if trial.finished else live.names).replace("Grind", "50-50")
 	if trial.finished:
 		_spin_finger = -1

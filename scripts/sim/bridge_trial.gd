@@ -47,6 +47,8 @@ var bank := 0
 var marks := 0
 var names: Array = []
 var early := false
+var _moves_at_grind := 0
+var _repeat_moves := 0
 
 
 func _init(model: ParkModel) -> void:
@@ -85,6 +87,27 @@ func _contact(id: String) -> void:
 		last_jump = -1.0
 
 
+# Keep the base points for a hop back onto the same obstacle. Only a
+# new obstacle or a clean exit can grow the Quick Lines multiplier.
+func _record_grind(run: TrickRun) -> void:
+	var moves := run.parts.size() - run.parts.count(TrickRun.NAMES[TrickRun.Kind.OLLIE])
+	if run.rails.size() > 1 and run.rails[-1] == run.rails[-2]:
+		_repeat_moves += moves - _moves_at_grind
+	_moves_at_grind = moves
+
+
+func repeated_grind() -> bool:
+	return _repeat_moves > 0
+
+
+func multiplier(combo: Dictionary) -> int:
+	return maxi(1, combo.multiplier - _repeat_moves)
+
+
+func points(combo: Dictionary) -> int:
+	return combo.points * multiplier(combo)
+
+
 func step(sim: PlayerSim, held: bool, release: bool, trick := TrickRun.NONE, spin := 0) -> void:
 	if finished or (not started and not held):
 		return
@@ -99,7 +122,10 @@ func step(sim: PlayerSim, held: bool, release: bool, trick := TrickRun.NONE, spi
 	var beyond := state.position.x >= edge and not state.is_grinding()
 	sim.set_input(Vector2.RIGHT, false, false, held and state.has_support(), pop,
 			spin < 0, spin > 0, true, false, 0.0, trick if pop else TrickRun.NONE)
+	var grinds := sim.tricks.rails.size()
 	sim.tick()
+	if sim.tricks.rails.size() > grinds:
+		_record_grind(sim.tricks)
 	charged = is_equal_approx(sim.ollie_charge, 1.0)
 	if state.is_grinding():
 		_contact(state.grind_rail_id)
@@ -107,7 +133,7 @@ func step(sim: PlayerSim, held: bool, release: bool, trick := TrickRun.NONE, spi
 		# The approach curb scores in Free Skate. Here the player has
 		# to reach the raised rail to post a solo score or win a turn.
 		if caught and sim.tricks.rails.has(rails[0].id):
-			bank = sim.tricks.award
+			bank = points(sim.tricks.combo())
 			names = sim.tricks.parts.duplicate()
 			marks = _stamps(sim.tricks.rails)
 		finished = true

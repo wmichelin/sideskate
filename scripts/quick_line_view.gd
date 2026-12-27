@@ -34,6 +34,7 @@ var _selected := TrickRun.NONE
 var _held := false
 var _touch := false
 var _combo := 0
+var _multiplier := 1
 var _caption := ""
 var _where := 0.0
 var _on_rail := false
@@ -168,9 +169,9 @@ func _score() -> void:
 			right = "BOTH RAILS"
 			target = _rails
 	var better := _combo > target and target > 0
-	var status := "LIVE COMBO"
+	var status := "LIVE COMBO   ×%d" % _multiplier
 	var value := str(target) if target else "—"
-	if better:
+	if better and trial.caught:
 		status = "LAND FOR A RECORD"
 	if trial.finished:
 		status = "NEW BEST" if trial.bank > target else ("LANDED" if trial.bank else "NO SCORE")
@@ -371,8 +372,8 @@ func _duel_score() -> void:
 		return
 	var other := 1 - duel.player()
 	var target := duel.best[other]
-	var label := "P%d   /   LIVE" % (duel.player() + 1)
-	if target > 0 and _combo > target and duel.best[duel.player()] <= target:
+	var label := "P%d   /   LIVE   ×%d" % [duel.player() + 1, _multiplier]
+	if trial.caught and target > 0 and _combo > target and duel.best[duel.player()] <= target:
 		label = "LAND TO LEAD"
 	_score_pair(label, str(_combo), "P%d   /   BEST" % (other + 1), str(target), _combo > target)
 
