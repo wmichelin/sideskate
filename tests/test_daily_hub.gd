@@ -7,8 +7,8 @@ class LocalBoard extends DailyRanks:
 	var reads := []
 	var posts := []
 
-	func _request(day: int, body: String) -> void:
-		if body.is_empty():
+	func _request(day: int, method: HTTPClient.Method, body := "") -> void:
+		if method == HTTPClient.METHOD_GET:
 			reads.append(day)
 		else:
 			posts.append([day, JSON.parse_string(body)])
