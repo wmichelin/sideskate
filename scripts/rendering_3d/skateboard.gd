@@ -44,9 +44,13 @@ static func grind_pose(kind: int, face: float, slide_side: float, size: Vector3,
 static func build(size: Vector3, design := 0) -> ArrayMesh:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_uv(Vector2.ZERO)
 	var worn := ShaderMaterial.new()
 	worn.shader = preload("res://assets/street/deck.gdshader")
 	worn.set_shader_parameter("abrasion", preload("res://assets/street/concrete.jpg"))
+	var art := BoardGraphics.sheet(design)
+	if art != null:
+		worn.set_shader_parameter("graphic", art)
 	surface.set_material(worn)
 	for side: float in [-1.0, 1.0]:
 		_deck_half(surface, size, side, design)
@@ -65,7 +69,8 @@ static func _deck_half(st: SurfaceTool, size: Vector3, side: float, design: int)
 	var stations := [Vector3(0, 1, 0), Vector3(0.1, 1, 0), Vector3(0.59, 1, 0),
 		Vector3(0.65, 1, 0), Vector3(0.73, 1, 0), Vector3(0.86, 0.92, 0.16),
 		Vector3(0.95, 0.68, 0.27), Vector3(1, 0.34, 0.32)]
-	var color := Color("#b53921") if design == 0 else UiChrome.accent
+	var printed := BoardGraphics.sheet(design) != null
+	var color := Color("#b53921") if design == BoardGraphics.CLASSIC else UiChrome.accent
 	var ply := Vector3.DOWN * size.y * 0.24
 	var a := Vector3.ZERO
 	var b := Vector3.ZERO
@@ -75,10 +80,14 @@ static func _deck_half(st: SurfaceTool, size: Vector3, side: float, design: int)
 		var d := Vector3(c.x, c.y, -c.z)
 		if i > 0:
 			var grip := Color("#222124")
-			if design == 1:
+			if printed and i == 4 and side > 0:
+				grip = BoardGraphics.STRIPES[design]
+			elif design == BoardGraphics.MINT:
 				grip = UiChrome.accent if i == 4 else Color("#271c51")
 			_quad(st, a, b, d, c, grip)
-			if i == 2:
+			if printed:
+				_print_panel(st, size, BoardGraphics.region(design), a + ply, b + ply, d + ply, c + ply)
+			elif i == 2:
 				var edge := b.lerp(d, 0.20)
 				_quad(st, a + ply, b + ply, edge + ply, c + ply, Color("#e9c296") if design == 0 else Color("#ff2479"))
 				_triangle(st, edge + ply, d + ply, c + ply, color)
@@ -89,6 +98,19 @@ static func _deck_half(st: SurfaceTool, size: Vector3, side: float, design: int)
 		a = c
 		b = d
 	_quad(st, a, b, b + ply, a + ply, MAPLE)
+
+
+## Project across the full length including the curved ends. UV zero is
+## reserved for the unprinted grip, maple edges, trucks and wheels.
+static func _print_panel(st: SurfaceTool, size: Vector3, rect: Rect2,
+		a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	st.set_color(Color.WHITE)
+	st.set_normal((c - a).cross(b - a).normalized())
+	for point: Vector3 in [a, b, c, a, c, d]:
+		var uv := Vector2(0.5 - point.z / size.z, 0.5 - point.x / size.x)
+		st.set_uv(rect.position + uv * rect.size)
+		st.add_vertex(point)
+	st.set_uv(Vector2.ZERO)
 
 
 static func _cylinder(st: SurfaceTool, center: Vector3, radius: float, width: float, color: Color) -> void:
