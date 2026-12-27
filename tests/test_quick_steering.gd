@@ -59,6 +59,8 @@ func _touch_steering() -> bool:
 	if sim.state.position.x >= sim.model.spawn_x or sim.state.position.y <= sim.model.spawn_z or sim.ollie_charge != 0:
 		print("Left thumb did not steer before charging")
 		return false
+	if _hud._curb_cue != "ROLL RIGHT" or _hud._gold_ready(true):
+		return false
 	var depth := sim.state.position.y
 	# A fresh left finger cannot steal movement. The first finger can
 	# cross the midpoint, brake and reverse without launching a trick.
@@ -67,6 +69,8 @@ func _touch_steering() -> bool:
 	_drag(1, RIGHT)
 	_step(26)
 	if sim.state.tangent_velocity.x <= 0 or sim.state.position.y != depth or _hud._held:
+		return false
+	if _hud._curb_cue != "STEER DOWN TO THE CURB":
 		return false
 	_finger(1, false, RIGHT, true)
 	_finger(2, false, LEFT)

@@ -39,7 +39,9 @@ half a second, then release. Repeat with a tap of 1 during the hold to kickflip.
 
 ## Quick Lines
 
-The first home action opens Bridge Run. Next cycles through Neon Split and Pier Relay. Steering and rail catches are assisted. Hold to roll, lift in the gold band to jump and swipe on release to flip. Hold Spin with a second finger for rotation. A pink notch shows the previous takeoff. Hold again after the result to start on the next physics tick without reloading the scene. See [controls and courses](../README.md#quick-lines).
+Quick Lines opens Bridge Run. Next cycles through Neon Split and Pier Relay. The left thumb, WASD, arrows and left stick share the same `SteeringInput` as park skating. Drag to steer and brake on the ground or rotate in the air. On touch, each thumb retains its half even when it crosses the middle. Hold on the right to charge, lift in the gold band to jump and swipe on release to flip.
+
+A hold without steering starts a straight approach. The first deliberate movement starts the run on its own and disables the straight approach for the rest of that attempt. Centering or lifting then allows coasting. Rail catches stay assisted. The cue points back toward the curb when the player leaves the lane. Each attempt lasts up to eight seconds. A pink notch shows the previous takeoff. Hold again after the result to start on the next physics tick without reloading the scene. See [controls and courses](../README.md#quick-lines).
 
 `QuickLineView` places the score at the safe top edge and the jump meter, in-air cue or result at the safe bottom edge. Buttons and their larger touch areas follow the same corners, including on iPad and wide phones. Keep the middle clear so the board, rail and landing stay visible.
 
@@ -300,7 +302,7 @@ Tunable sim values sync into `SimTolerances` / `PlayerSim` each physics tick. Ca
 
 ## Mobile touch controls
 
-The **Controls** guide in either menu follows the active input device. These gestures apply in the parks, Tutorial and Daily Spot. Quick Lines uses the assisted controls above.
+The **Controls** guide in either menu follows the active input device. These gestures apply in the parks, Tutorial and Daily Spot. Quick Lines shares steering and air rotation. See its jump timing and rail assists above.
 
 | Move | Gesture |
 |------|---------|

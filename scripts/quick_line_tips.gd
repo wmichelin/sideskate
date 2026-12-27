@@ -37,7 +37,21 @@ static func task(course: String, marks: int) -> String:
 	return "ALL THREE MARKS   /   FREESTYLE"
 
 
+## A free approach can start beside the curb, in reverse or without a jump hold.
+static func approach(state: SimState, curb: RailSurface) -> String:
+	if not state.is_grounded() or state.falling:
+		return ""
+	if state.tangent_velocity.x <= 0:
+		return "ROLL RIGHT"
+	var gap := curb.z - state.position.y
+	if absf(gap) > RailSurface.CURB_CATCH:
+		return "STEER UP TO THE CURB" if gap > 0 else "STEER DOWN TO THE CURB"
+	return ""
+
+
 static func outcome(line: BridgeTrial) -> String:
+	if line.timed_out:
+		return "TIME’S UP"
 	if not line.caught:
 		if line.early:
 			return "EARLY JUMP"
@@ -74,6 +88,8 @@ static func mix(first: int, touch: bool, pad: bool) -> String:
 
 
 static func hint(line: BridgeTrial, touch: bool, pad: bool, goals: bool, marks: int) -> String:
+	if line.timed_out:
+		return "Roll right and land your line in eight seconds."
 	if not line.caught:
 		if line.early:
 			return "Hold longer. Release inside the gold strip."

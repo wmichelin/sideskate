@@ -50,6 +50,7 @@ var _touch := false
 var _combo := 0
 var _multiplier := 1
 var _caption := ""
+var _curb_cue := ""
 var _where := 0.0
 var _on_rail := false
 var _air := false
@@ -276,7 +277,9 @@ func _controls(tint: Color) -> void:
 # Riding straight onto the curb keeps the initial charge. An extra
 # jump spends it, so the next takeoff needs a fresh hold.
 func _gold_ready(approach: bool) -> bool:
-	return trial.charged or (trial.last_jump < 0.0 if approach else not trial.has_next_rail())
+	if approach:
+		return _curb_cue.is_empty() and (not trial.started or trial.charged or (_held and trial.last_jump < 0.0))
+	return trial.charged or not trial.has_next_rail()
 
 
 func _approach() -> void:
@@ -287,6 +290,12 @@ func _approach() -> void:
 		sub = "Pink marks your last jump"
 	if _where >= trial.edge:
 		prompt = "PAST THE EDGE"
+	elif _curb_cue:
+		prompt = _curb_cue
+		sub = "Line up with the yellow curb"
+	elif not _held and trial.last_jump < 0:
+		prompt = "HOLD ON THE RIGHT" if _touch else ("HOLD A" if _pad else "HOLD SPACE")
+		sub = "Lift or swipe in gold" if _touch else "Release in gold to jump"
 	elif not _gold_ready(true):
 		prompt = "CHARGING" if _held else "HOLD AGAIN"
 		sub = "Hold until gold lights up"

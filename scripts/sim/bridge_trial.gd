@@ -45,6 +45,7 @@ var caught: bool:
 	get:
 		return rail_number > 0
 var finished := false
+var timed_out := false
 var bank := 0
 var marks := 0
 var names: Array = []
@@ -193,7 +194,10 @@ func step(sim: PlayerSim, held: bool, release: bool, trick := TrickRun.NONE, spi
 			names = sim.tricks.parts.duplicate()
 			marks = _stamps(sim.tricks.rails)
 		finished = true
-	elif state.falling or not state.alive or state.tick >= 480 or (beyond and state.is_grounded() and not caught):
+	elif state.falling or not state.alive or (beyond and state.is_grounded() and not caught):
+		finished = true
+	elif state.tick >= 480:
+		timed_out = true
 		finished = true
 
 

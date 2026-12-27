@@ -330,6 +330,7 @@ func reset_trial(sim: PlayerSim) -> void:
 		_rails = GameSession.progress.split_best(false)
 	_combo = 0
 	_caption = ""
+	_curb_cue = ""
 	_where = trial.start
 	_air = false
 	_on_rail = false
@@ -365,6 +366,8 @@ func play_tick(sim: PlayerSim) -> bool:
 	_air = state.is_airborne()
 	_on_rail = state.is_grinding() and trial.caught
 	_where = state.position.x
+	if not trial.caught and trial.takeoff < 0:
+		_curb_cue = QuickLineTips.approach(state, sim.model.rails[trial.curb_id])
 	var live := sim.tricks.combo(state.spin_yaw if _air else 0.0)
 	_combo = trial.bank if trial.finished else trial.points(live)
 	_multiplier = trial.multiplier(live)

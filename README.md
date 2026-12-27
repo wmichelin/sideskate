@@ -12,7 +12,9 @@ imports are handled by the check commands.
 
 ## Quick Lines
 
-Hold to roll. Lift inside the gold band to jump from the curb to the rail. Swipe as you lift to flip. Hold again on the rail and swipe off the end. Use your other thumb on **Spin** to add a turn. After landing, hold again to start the next attempt. Pink marks your previous jump.
+Drag on the left half to steer. Move right toward the curb, move up or down to change lanes, or pull back to brake and reverse. Lift to coast. In the air, drag to spin and lift to stop turning.
+
+Hold on the right half to charge a jump. Holding alone starts a straight approach until you steer. Lift inside the gold band to jump from the curb to the rail, or swipe as you lift to flip. Hold again on the rail and swipe off the end. Land your line within eight seconds. Hold again after landing for the next attempt. Pink marks your previous jump.
 
 **Score** tracks your best landed line. Reach the first raised rail and land clean to score. Each flip is worth 300 points. Land two different flips as you reach new obstacles or finish the line for **Mix**, one extra step on your multiplier. Hops back onto the same obstacle earn their points once. **Line** hides points and saves your marks across attempts.
 
@@ -29,7 +31,7 @@ Choose **2P Duel** between attempts. Pass the same device back and forth for thr
 | Action | Keyboard | Controller |
 |---|---|---|
 | Hold, then release | Space or 1–8 for flips | A, X for kickflip or Y for heelflip |
-| Spin | A/D or ←/→ | Left stick |
+| Steer on the ground or spin in the air | WASD or arrows | Left stick |
 | Score / Line | Tab | Right shoulder |
 | Restart a solo attempt | R | Left shoulder |
 | Next course | C | D-pad ↑ |

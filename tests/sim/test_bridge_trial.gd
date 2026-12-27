@@ -1,11 +1,11 @@
 extends RefCounted
 
 func cases() -> Array:
-	return ["steer_then_coast", "ground_turn", "landing_window", "regrinds", "curb_boardslide", "must_reach_a_rail", "score_repeated_hops", "immediate_exit", "mix", "records"]
+	return ["steer_then_coast", "turn_away", "ground_turn", "landing_window", "regrinds", "curb_boardslide", "must_reach_a_rail", "score_repeated_hops", "immediate_exit", "mix", "records"]
 
 
 func run() -> bool:
-	return steer_then_coast() and ground_turn() and landing_window() and regrinds() and curb_boardslide() and must_reach_a_rail() and score_repeated_hops() and immediate_exit() and mix() and records()
+	return steer_then_coast() and turn_away() and ground_turn() and landing_window() and regrinds() and curb_boardslide() and must_reach_a_rail() and score_repeated_hops() and immediate_exit() and mix() and records()
 
 
 func steer_then_coast() -> bool:
@@ -26,6 +26,16 @@ func steer_then_coast() -> bool:
 	for i in 25:
 		run.step(sim, false, false, TrickRun.NONE, 0, Vector2.RIGHT)
 	return sim.state.tangent_velocity.x > 0 and sim.state.facing == "r" and not run.finished
+
+
+func turn_away() -> bool:
+	var sim := PlayerSim.new()
+	if not sim.setup_from_text(FileAccess.get_file_as_string(BridgeTrial.COURSE)):
+		return false
+	var run := BridgeTrial.new(sim.model)
+	for i in 480:
+		run.step(sim, false, false, TrickRun.NONE, 0, Vector2.DOWN if i < 16 else Vector2.ZERO)
+	return run.finished and run.timed_out and not run.bank and not run.marks
 
 
 func ground_turn() -> bool:
