@@ -8,7 +8,7 @@ extends Node
 func _ready() -> void:
 	GameSession.controller_disconnected.connect(_controller_disconnected)
 	_setup_environment()
-	if GameSession.pending_level_path == BridgeTrial.COURSE:
+	if GameSession.pending_level_path in BridgeTrial.COURSES:
 		for old in [$TouchControls, $TrickHud, $PauseMenu, $LineGuide]:
 			old.hide()
 			old.process_mode = Node.PROCESS_MODE_DISABLED
@@ -150,7 +150,7 @@ func _setup_environment() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if GameSession.pending_level_path == BridgeTrial.COURSE:
+	if GameSession.pending_level_path in BridgeTrial.COURSES:
 		return
 	if event.is_action_pressed("menu_back") or event.is_action_pressed("ui_cancel"):
 		if _pause_menu != null and _pause_menu.has_method("toggle_pause"):

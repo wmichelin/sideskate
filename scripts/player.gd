@@ -101,7 +101,7 @@ var switch_look := 0.0
 
 
 func _ready() -> void:
-	if GameSession.daily_day < 0 and GameSession.feel_index >= 0 and GameSession.pending_level_path != BridgeTrial.COURSE:
+	if GameSession.daily_day < 0 and GameSession.feel_index >= 0 and GameSession.pending_level_path not in BridgeTrial.COURSES:
 		SkateFeel.configure(self, GameSession.feel_index)
 	_configure_body()
 	depth = get_node_or_null("PseudoDepthBody") as PseudoDepthBody

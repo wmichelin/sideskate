@@ -55,7 +55,7 @@ func _rebuild() -> void:
 				pipe.height_at_theta(depths[i], PI * 0.5) + 0.6)
 			_strip(paint, a, b, Vector3(2.2, 0, 0), color)
 	var endless_rails: bool = model.wrap_x > 0 and not model.rails.is_empty() and not model.rails.values()[0].curb
-	if level.level_path == BridgeTrial.COURSE:
+	if level.level_path in BridgeTrial.COURSES:
 		var approach := BridgeTrial.new(model)
 		var z := model.spawn_z
 		for side in [-1.0, 1.0]:
@@ -65,7 +65,13 @@ func _rebuild() -> void:
 				var start := a + Vector3(i * 45, side * 15, 0)
 				_strip(paint, start, start + Vector3(21, side * 29, 0), Vector3(6, 0, 0), GOLD)
 		_takeoff(paint, Vector3(approach.edge - 210, z, 0.6), 56)
-		_takeoff(paint, Vector3(approach.end - 88, z, 0.6), 56)
+		for rail: RailSurface in approach.rails:
+			_takeoff(paint, Vector3(rail.x_max - 88, z, 0.6), 56)
+			if rail == approach.rails[0] and approach.course == BridgeTrial.SPLIT:
+				for side in [-1.0, 1.0]:
+					var a := Vector3(rail.x_max - BridgeTrial.STREET_FAR, z + side * 40.0, 0.6)
+					var gap := BridgeTrial.STREET_FAR - BridgeTrial.STREET_NEAR
+					_strip(paint, a, a + Vector3(gap, 0, 0), Vector3(0, 7, 0), MINT)
 	elif endless_rails:
 		for rail: RailSurface in model.rails.values():
 			_rail_approach(paint, model, rail)

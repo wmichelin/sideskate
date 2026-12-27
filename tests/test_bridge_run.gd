@@ -10,6 +10,8 @@ func run() -> bool:
 	var previous := GameSession.pending_level_path
 	var timed := GameSession.timed_run
 	var active_pad := GameSession._active_pad
+	var goals := GameSession.quick_line_goal
+	GameSession.quick_line_goal = false
 	GameSession.progress = ParkProgress.new("")
 	GameSession.skater_look = SkaterLook.new()
 	GameSession.pending_level_path = BridgeTrial.COURSE
@@ -17,6 +19,10 @@ func run() -> bool:
 	var fixture := PlayerRuntimeFixture.new()
 	var ok := fixture.setup(BridgeTrial.COURSE) and _exercise(fixture)
 	fixture.teardown()
+	ok = ok and _course(BridgeTrial.SPLIT, false, [96, 175], BridgeTrial.STREET | BridgeTrial.MIX)
+	ok = ok and _course(BridgeTrial.SPLIT, false, [96, 194], BridgeTrial.BOTH | BridgeTrial.MIX)
+	ok = ok and _course(BridgeTrial.RELAY, true, [86, 170, 254], BridgeTrial.PAIR | BridgeTrial.TRIPLE)
+	GameSession.quick_line_goal = goals
 	GameSession.progress = profile
 	GameSession.skater_look = look
 	GameSession.pending_level_path = previous
@@ -164,3 +170,44 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 	hud._pointer(1, false, false, start)
 	player._physics_process(DT)
 	return not hud.trial.started and fixture.player.get_sim().state.tick == 0
+
+
+func _course(path: String, goals: bool, releases: Array, expected_marks: int) -> bool:
+	GameSession.quick_line_goal = goals
+	GameSession.pending_level_path = path
+	var fixture := PlayerRuntimeFixture.new()
+	var ok := fixture.setup(path)
+	if ok:
+		ok = _skate(fixture, path, goals, releases, expected_marks)
+	fixture.teardown()
+	return ok
+
+
+func _skate(fixture: PlayerRuntimeFixture, path: String, goals: bool, releases: Array, expected: int) -> bool:
+	var player: Node = fixture.player
+	player.completed_tick.disconnect(fixture.main.get_node("SkateAudio").observe_tick)
+	var hud: BridgeHud = player.bridge
+	if hud == null or hud._line != goals or fixture.main.get_node("TouchControls").visible:
+		return false
+	player._physics_process(DT)
+	var point := Vector2(860, 405)
+	hud._touch = true
+	var jump := 0
+	for frame in 480:
+		if frame == 0 or (jump > 0 and frame == releases[jump - 1] + 28 and jump < releases.size()):
+			hud._pointer(2, true, false, point)
+		if jump < releases.size() and frame == releases[jump]:
+			hud._pointer(2, false, false, point + (Vector2.UP if jump % 2 == 0 else Vector2.DOWN) * 100)
+			jump += 1
+		player._physics_process(DT)
+		if hud.trial.finished:
+			break
+	var line := hud.trial
+	if line.course != path or line.marks != expected or line.bank <= 0 or not hud._between_runs():
+		print("Incorrect course result ", path, line.names, line.marks)
+		return false
+	var saved := GameSession.progress.bridge_record(path)
+	if goals:
+		return saved.marks == expected and saved.best == 0
+	var street := bool(expected & BridgeTrial.STREET)
+	return saved.marks == 0 and GameSession.progress.split_best(street) == line.bank

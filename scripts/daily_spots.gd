@@ -90,6 +90,11 @@ static func for_day(day: int) -> Dictionary:
 
 
 static func style_for(title: String) -> Dictionary:
-	if title == "Bridge Run":
-		return STYLES.bridge
+	match title:
+		"Bridge Run":
+			return STYLES.bridge
+		"Neon Split":
+			return STYLES.arcade
+		"Pier Relay":
+			return STYLES.pier
 	return STYLES[SPOTS[title].style] if SPOTS.has(title) else {}

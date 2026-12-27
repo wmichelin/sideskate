@@ -1,0 +1,93 @@
+class_name QuickLineTips
+extends RefCounted
+## One next move, based on the obstacles and tricks that actually counted.
+
+static func stamps(course: String) -> Array:
+	match course:
+		BridgeTrial.SPLIT:
+			return ["STREET", "BOTH", "MIX"]
+		BridgeTrial.RELAY:
+			return ["PAIR", "TRIPLE", "SPIN"]
+	return ["LINK", "FLIP IN", "FLIP OUT"]
+
+
+static func task(course: String, marks: int) -> String:
+	match course:
+		BridgeTrial.SPLIT:
+			if not marks & BridgeTrial.STREET:
+				return "FLIP FROM RAIL ONE TO THE STREET"
+			if not marks & BridgeTrial.BOTH:
+				return "LINK BOTH RAILS"
+			if not marks & BridgeTrial.MIX:
+				return "LAND TWO DIFFERENT FLIPS"
+		BridgeTrial.RELAY:
+			if not marks & BridgeTrial.PAIR:
+				return "LINK THE FIRST TWO RAILS"
+			if not marks & BridgeTrial.TRIPLE:
+				return "LINK ALL THREE RAILS"
+			if not marks & BridgeTrial.SPIN:
+				return "ADD A SPIN AND LINK ALL THREE"
+		_:
+			if not marks & BridgeTrial.LINK:
+				return "LINK THE CURB AND RAIL"
+			if not marks & BridgeTrial.FLIP_IN:
+				return "FLIP ONTO THE RAIL"
+			if not marks & BridgeTrial.FLIP_OUT:
+				return "FLIP OFF THE RAIL"
+	return "ALL THREE MARKS   /   FREESTYLE"
+
+
+static func outcome(line: BridgeTrial) -> String:
+	if not line.caught:
+		if line.early:
+			return "EARLY JUMP"
+		return "MISSED THE RAIL" if line.takeoff >= 0 else "PAST THE EDGE"
+	if not line.bank:
+		return "MISSED THE LANDING"
+	if not line.marks:
+		return "ONE RAIL" if line.rail_number == 1 else "LINE LANDED"
+	match line.course:
+		BridgeTrial.SPLIT:
+			return "STREET FINISH" if line.marks & BridgeTrial.STREET else "BOTH RAILS"
+		BridgeTrial.RELAY:
+			return "THREE RAILS" if line.marks & BridgeTrial.TRIPLE else "TWO RAILS"
+	return "FLIP IN   /   FLIP OUT" if line.marks == BridgeTrial.ALL else "LINE LANDED"
+
+
+static func hint(line: BridgeTrial, touch: bool, pad: bool, goals: bool, marks: int) -> String:
+	if not line.caught:
+		if line.early:
+			return "Hold longer. Release inside the gold strip."
+		if line.takeoff < 0:
+			return "Release before the curb ends."
+		return "Keep holding until the gold strip."
+	if not line.bank:
+		return "Hold again on the rail. Wait for a full charge."
+	if goals and marks == BridgeTrial.ALL:
+		return "All three marks are yours. Try the next course."
+	var spin := "Hold SPIN with your other thumb as you jump." if touch else "Hold left or right as you jump to add a spin."
+	match line.course:
+		BridgeTrial.SPLIT:
+			var street := line.marks & BridgeTrial.STREET
+			if not line.marks or (goals and not marks & BridgeTrial.STREET):
+				return "Flip off in mint for street. Wait for gold for both rails."
+			if street and (not goals or not marks & BridgeTrial.BOTH):
+				return "Wait for gold on the first rail to reach the second."
+			if not (marks if goals else line.marks) & BridgeTrial.MIX:
+				return "Use two different swipes in one line." if touch else ("Try X in, Y out." if pad else "Try 1 in, 2 out.")
+			if not street:
+				return "Flip off the first rail in mint for a street record."
+		BridgeTrial.RELAY:
+			if line.rail_number < 3:
+				return "Hold again as you land. Release in gold on each rail."
+			if not line.marks:
+				return "Link all three without jumping back onto the same rail."
+		_:
+			var earned := marks if goals else line.marks
+			if not earned & BridgeTrial.FLIP_IN:
+				return "Swipe up in gold to flip onto the rail." if touch else ("Hold X to flip onto the rail." if pad else "Hold 1 instead of Space to flip onto the rail.")
+			if not earned & BridgeTrial.FLIP_OUT:
+				return "Swipe again before the rail ends." if touch else ("Hold and release Y on the rail." if pad else "Hold and release 2 on the rail to flip out.")
+	if not line.names.any(func(part: String): return part.ends_with("°")):
+		return spin
+	return "Try a diagonal swipe for a different flip." if touch else ("Try swapping X and Y." if pad else "Try a different flip with keys 1–8.")

@@ -21,6 +21,8 @@ const NYC_LEVEL := "res://levels/new_york.ssk"
 const PARKS := [ALLEY_LEVEL, YARD_LEVEL, MALL_LEVEL, PARK_LEVEL, MEXICO_LEVEL, NYC_LEVEL]
 var feel_index := SkateFeel.HIGH_POP if OS.has_feature("skate_preview") else -1
 var selected_park := ALLEY_LEVEL
+var quick_course := BridgeTrial.COURSE
+var quick_line_goal := false
 var timed_run := false
 var _loading := preload("res://scripts/park_loading.gd").new()
 # Reset the checklist on explicit entry only. Switching lessons retains the run.
