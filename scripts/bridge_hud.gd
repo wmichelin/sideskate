@@ -142,7 +142,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _begin_hold(device := -1) -> void:
-	line_pad = device
+	if device >= 0 and device != line_pad:
+		_take_pad(device)
 	_held = true
 	# A new press can follow a landing or interruption before the next
 	# physics tick. Keep this press when resetting the trial.
@@ -166,6 +167,19 @@ func _end_hold() -> void:
 	_selected = TrickRun.NONE
 
 
+static func _pad_strength(value: float, action: StringName) -> float:
+	var deadzone := InputMap.action_get_deadzone(action)
+	return signf(value) * maxf(0.0, absf(value) - deadzone) / (1.0 - deadzone)
+
+
+func _take_pad(device: int) -> void:
+	# A stick tilted on the results screen may send no new motion at retry.
+	line_pad = device
+	_pad_axis = Vector2(
+		_pad_strength(Input.get_joy_axis(device, JOY_AXIS_LEFT_X), &"stick_left"),
+		-_pad_strength(Input.get_joy_axis(device, JOY_AXIS_LEFT_Y), &"move_up"))
+
+
 # Input.get_axis combines every controller. Keep both axes with the pad that
 # started the line, even while the player has released the jump button.
 func _pad_move(event: InputEventJoypadMotion) -> void:
@@ -174,12 +188,11 @@ func _pad_move(event: InputEventJoypadMotion) -> void:
 	if trial != null and trial.finished and not _go_again:
 		return
 	var horizontal := event.axis == JOY_AXIS_LEFT_X
-	var deadzone := InputMap.action_get_deadzone(&"stick_left" if horizontal else &"move_up")
-	var value := signf(event.axis_value) * maxf(0.0, absf(event.axis_value) - deadzone) / (1.0 - deadzone)
+	var value := _pad_strength(event.axis_value, &"stick_left" if horizontal else &"move_up")
 	if line_pad == -1:
 		if absf(value) < 0.15 or not _keys.is_empty():
 			return
-		line_pad = event.device
+		_take_pad(event.device)
 		_pad = true
 		_touch = false
 	if horizontal:
@@ -357,7 +370,7 @@ func play_tick(sim: PlayerSim) -> bool:
 	if trial.finished:
 		_release = false
 		return false
-	var rotation := int(KEY_E in _keys) - int(KEY_Q in _keys)
+	var rotation := 0 if line_pad != -1 else int(KEY_E in _keys) - int(KEY_Q in _keys)
 	trial.step(sim, _held, _release, _released_flip if _release else TrickRun.NONE, rotation, _movement())
 	_release = false
 	if not trial.started:
@@ -376,10 +389,12 @@ func play_tick(sim: PlayerSim) -> bool:
 	if _caption.length() > 74:
 		_caption = "%d moves   /   …   +   " % moves.size() + "  +  ".join(moves.slice(-3)).replace("Grind", "50-50")
 	if trial.finished:
-		_clear_steering()
 		if not _held:
 			line_pad = -1
+		# A solo player can keep steering through Retry. Pass a neutral
+		# device to the other skater when playing a Duel.
 		if duel != null:
+			_clear_steering()
 			duel.bank(trial.bank)
 			queue_redraw()
 			return true

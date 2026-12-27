@@ -143,8 +143,9 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 		if tick == 189:
 			hud._pointer(1, false, false, start + Vector2.DOWN * 120)
 		player._physics_process(DT)
-	if not hud.trial.finished or hud.trial.bank <= best or hud._steering_finger != -1:
+	if not hud.trial.finished or hud.trial.bank <= best:
 		return false
+	hud._pointer(2, false, false, Vector2(350, 440))
 	best = hud.trial.bank
 	hud._pointer(2, true, false, BridgeHud.LINE.get_center())
 	player._physics_process(DT)

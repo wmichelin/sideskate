@@ -8,7 +8,35 @@ var _fixture := PlayerRuntimeFixture.new()
 var _hud: BridgeHud
 
 
+func cases() -> Array:
+	return ["steering", "late_charge", "pad_retry", "pad_exclusive", "thumb_retry"]
+
+
 func run() -> bool:
+	return steering() and late_charge() and pad_retry() and pad_exclusive() and thumb_retry()
+
+
+func steering() -> bool:
+	return _exercise(_steering)
+
+
+func late_charge() -> bool:
+	return _exercise(_late_charge)
+
+
+func pad_retry() -> bool:
+	return _exercise(_handoff)
+
+
+func pad_exclusive() -> bool:
+	return _exercise(_pad_exclusive)
+
+
+func thumb_retry() -> bool:
+	return _exercise(_thumb_retry)
+
+
+func _exercise(scenario: Callable) -> bool:
 	var path := GameSession.pending_level_path
 	var pad := GameSession._active_pad
 	GameSession.pending_level_path = BridgeTrial.COURSE
@@ -17,11 +45,15 @@ func run() -> bool:
 		_fixture.player.completed_tick.disconnect(_fixture.main.get_node("SkateAudio").observe_tick)
 		_hud = _fixture.player.bridge
 		_step()
-		ok = _touch_steering() and _two_thumbs() and _keys_or_pad(false) and _keys_or_pad(true) and _handoff()
+		ok = scenario.call()
 	_fixture.teardown()
 	GameSession.pending_level_path = path
 	GameSession._active_pad = pad
 	return ok
+
+
+func _steering() -> bool:
+	return _touch_steering() and _two_thumbs() and _keys_or_pad(false) and _keys_or_pad(true)
 
 
 func _step(count := 1) -> PlayerSim:
@@ -182,4 +214,72 @@ func _handoff() -> bool:
 	_move(true, false, 0.0)
 	jump.pressed = false
 	_send(jump)
-	return _hud._between_runs() and _hud.line_pad == -1
+	if not _hud._between_runs() or _hud.line_pad != -1:
+		return false
+	# A controller may already be tilted when it claims the next attempt.
+	# Feed Input itself so the held value remains available at button-down.
+	var stick := InputEventJoypadMotion.new()
+	stick.device = jump.device
+	stick.axis = JOY_AXIS_LEFT_X
+	stick.axis_value = -1.0
+	Input.parse_input_event(stick)
+	Input.flush_buffered_events()
+	var idle := _hud._between_runs() and _hud.line_pad == -1
+	jump.pressed = true
+	_send(jump)
+	var sim := _step()
+	var left := sim.last_wish.x < 0 and sim.state.tangent_velocity.x < 0
+	stick.axis_value = 0
+	Input.parse_input_event(stick)
+	Input.flush_buffered_events()
+	_step()
+	return idle and left and sim.last_wish == Vector2.ZERO
+
+
+func _late_charge() -> bool:
+	_finger(1, true, LEFT)
+	_drag(1, LEFT + Vector2.RIGHT * 90)
+	for tick in 120:
+		var sim := _step()
+		if sim.state.position.x >= _hud.trial.edge - BridgeTrial.WINDOW:
+			break
+	if _hud._gold_ready(true) or _hud.trial.finished:
+		return false
+	_finger(2, true, RIGHT)
+	_step(4)
+	var early := _hud._gold_ready(true)
+	var full := _step(12)
+	return not early and _hud._gold_ready(true) and full.state.position.x < _hud.trial.edge
+
+
+func _pad_exclusive() -> bool:
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_Q
+	key.pressed = true
+	_send(key)
+	var jump := InputEventJoypadButton.new()
+	jump.device = 4
+	jump.button_index = JOY_BUTTON_X
+	jump.pressed = true
+	_send(jump)
+	_step(96)
+	jump.pressed = false
+	_send(jump)
+	var sim := _step(4)
+	return sim.state.is_airborne() and not sim.rotate_left and is_zero_approx(sim.state.spin_yaw)
+
+
+func _thumb_retry() -> bool:
+	_finger(1, true, LEFT)
+	_drag(1, LEFT + Vector2.RIGHT * 90)
+	_finger(2, true, RIGHT)
+	_step(135)
+	_finger(2, false, RIGHT)
+	if not _hud._between_runs():
+		return false
+	# Hold on the right to play again without lifting the steering thumb.
+	_finger(2, true, RIGHT)
+	var sim := _step()
+	_drag(1, LEFT + Vector2.LEFT * 90)
+	_step(8)
+	return sim.last_wish.x < 0 and sim.state.tangent_velocity.x < 0 and sim.ollie_charge > 0

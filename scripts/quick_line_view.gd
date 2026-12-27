@@ -131,7 +131,7 @@ func _draw() -> void:
 	if _between_runs() and duel == null:
 		_next_button()
 		_duel_button()
-	if _steering_finger != -1:
+	if _steering_finger != -1 and not _between_runs():
 		var margin := Vector2.ONE * 60 - _room
 		var center := _steering_start.clamp(margin, size - margin)
 		TouchControls.Pad.draw_steering_hint(self, center, _thumb, MINT if _air else PAPER)
@@ -278,7 +278,7 @@ func _controls(tint: Color) -> void:
 # jump spends it, so the next takeoff needs a fresh hold.
 func _gold_ready(approach: bool) -> bool:
 	if approach:
-		return _curb_cue.is_empty() and (not trial.started or trial.charged or (_held and trial.last_jump < 0.0))
+		return _curb_cue.is_empty() and (not trial.started or trial.charged)
 	return trial.charged or not trial.has_next_rail()
 
 

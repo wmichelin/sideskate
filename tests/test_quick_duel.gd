@@ -77,6 +77,11 @@ func _play(fixture: PlayerRuntimeFixture) -> bool:
 	if hud.duel.turns or hud.trial.started:
 		return false
 	for i in 6:
+		# A thumb still resting on the left at landing must not own the
+		# next player's steering.
+		hud._pointer(7, true, false, Vector2(360, 370))
+		if hud._steering_finger != 7:
+			return false
 		var release := 175 if i % 2 == 0 else 194
 		for tick in 320:
 			if tick in [0, 150]:
@@ -85,8 +90,9 @@ func _play(fixture: PlayerRuntimeFixture) -> bool:
 			if tick == 96 or (i != 5 and tick == release):
 				hud._pointer(1, false, false, HAND + Vector2.UP * 100)
 			player._physics_process(DT)
-		if not hud.trial.finished or hud.trial.bank < 3000 or hud.duel.turns != i + 1:
+		if not hud.trial.finished or hud.trial.bank < 3000 or hud.duel.turns != i + 1 or hud._steering_finger != -1:
 			return false
+		hud._pointer(7, false, false, Vector2(360, 370))
 		if i == 5:
 			if not hud._held:
 				return false
