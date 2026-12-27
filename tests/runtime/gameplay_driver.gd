@@ -1267,7 +1267,9 @@ func _pipe_flip_story() -> void:
 		_check(label + ":flick", sim.tricks.grab == TrickRun.Grab.INDY
 				and sim.state.is_hanging() != fly_out, _snapshot())
 		_skater_pose(label, SkaterAnimationController.GRABS[TrickRun.Grab.INDY])
-		await _ticks(5)
+		# Indy lasts 12 ticks. Leave room for up to eight physics steps
+		# before a slow renderer presents the next frame.
+		await _ticks(3)
 		await _capture(label, func(): return (sim.state.is_airborne()
 				and sim.tricks.grab == TrickRun.Grab.INDY))
 		reached = await _until(func(): return sim.state.is_grounded(), 70)
