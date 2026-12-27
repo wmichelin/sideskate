@@ -12,6 +12,7 @@ const WIDTH := 720.0
 @onready var touch: TouchControls = $"../TouchControls"
 var _banner := Control.new()
 var _retry := Button.new()
+var _dim := ColorRect.new()
 var _results: VBoxContainer
 var _spot: Dictionary
 var _chase: DailyChase
@@ -32,13 +33,37 @@ func _ready() -> void:
 	_retry.focus_mode = Control.FOCUS_NONE
 	_retry.pressed.connect(_restart)
 	add_child(_retry)
+	_dim.color = Color(UiChrome.ink, 0.84)
+	add_child(_dim)
+	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dim.hide()
 	_layout()
 	get_viewport().size_changed.connect(_layout)
 
 
 func _restart() -> void:
-	if not GameSession._loading.visible:
-		GameSession.daily_retry()
+	if GameSession._loading.visible or GameSession.daily_day < 0 or player.daily == null:
+		return
+	if not GameSession.can_play_daily(GameSession.daily_day):
+		GameSession.daily_back()
+		return
+	player.retry_daily()
+	_chase = DailyChase.new(GameSession.daily_best(), _spot.medals)
+	_flash = 0
+	if _results == null:
+		return
+	_dim.hide()
+	_results.queue_free()
+	_results = null
+	_banner.show()
+	_retry.show()
+	touch.process_mode = Node.PROCESS_MODE_ALWAYS
+	touch.visible = PlatformCaps.should_show_touch_controls() and not GameSession.using_gamepad
+	layer = 25
+	process_mode = Node.PROCESS_MODE_INHERIT
+	set_physics_process(true)
+	_layout()
+	get_tree().paused = false
 
 
 func _input(event: InputEvent) -> void:
@@ -145,14 +170,11 @@ func _finish(sim: PlayerSim, daily: DailyRun) -> void:
 	$"../TrickHud".hide()
 	layer = 115
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var dim := ColorRect.new()
-	dim.color = Color(UiChrome.ink, 0.84)
-	add_child(dim)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dim.show()
 	_results = VBoxContainer.new()
 	_results.name = "Results"
 	_results.add_theme_constant_override("separation", 14)
-	add_child(_results)
+	_dim.add_child(_results)
 	var best := sim.tricks.best_combo
 	var medal := _chase.medal(best)
 	var heading := "DAILY SPOT" if not daily.watching else "LINE REPLAY"

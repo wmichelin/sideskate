@@ -59,6 +59,7 @@ var last_surface: Dictionary = {}
 var _level: RampLevel
 var _sim: PlayerSim
 var daily: DailyRun
+var _retry_daily := false
 var bridge: BridgeHud
 var _wait_for_ollie_release := false
 var keyboard_flips := KeyboardFlips.new()
@@ -155,6 +156,12 @@ func _boot_sim() -> void:
 	_capture_pose_snapshots()
 
 
+func retry_daily() -> void:
+	if daily != null:
+		cancel_controls()
+		_retry_daily = true
+
+
 func _on_level_rebuilt() -> void:
 	_boot_sim()
 
@@ -222,6 +229,17 @@ func _physics_process(_delta: float) -> void:
 				$"../SkateAudio/Contact".stop()
 		return
 	if daily != null:
+		if _retry_daily and GameSession.daily_day >= 0:
+			_retry_daily = false
+			GameSession.daily_replay = ""
+			_last_wish = Vector2.ZERO
+			_pose_snap_ready = false
+			_board_force_snap = true
+			_pose_curr = null
+			_boot_sim()
+			$"../SkateAudio/Impact".stop()
+			_publish_tick()
+			return
 		if GameSession._loading.visible or daily.finished(_sim):
 			return
 		if daily.watching:

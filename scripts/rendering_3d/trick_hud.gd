@@ -68,6 +68,9 @@ func _physics_process(delta: float) -> void:
 		return
 	var run := sim.tricks
 	var daily := sim.daily_elapsed >= 0
+	if sim.daily_elapsed == 0:
+		_feedback = 0.0
+		best_line = ""
 	var watching: bool = daily and player.daily.watching
 	var lower := guide.visible or sim.trick_match != null or daily
 	_feedback = maxf(0.0, _feedback - delta)

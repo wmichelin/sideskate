@@ -175,9 +175,13 @@ func _load_scene(path: String, timed := false) -> void:
 	_loading.hide()
 
 
-func play_daily(day: int, replay := "", score := 0) -> void:
+func can_play_daily(day: int) -> bool:
 	var today := DailySpots.day_now()
-	if _loading.visible or day > today or day <= today - 90:
+	return day <= today and day > today - 90
+
+
+func play_daily(day: int, replay := "", score := 0) -> void:
+	if _loading.visible or not can_play_daily(day):
 		return
 	if not replay.is_empty() and not DailyRun.valid_replay(replay, day, score):
 		return
@@ -197,10 +201,6 @@ func daily_bank(score: int, replay: String) -> void:
 	if DailyRun.valid_replay(replay, daily_day, score):
 		daily_progress.bank(daily_day, DailySpots.day_now(), score, replay)
 		skater_look.reward_days = daily_progress.longest
-
-
-func daily_retry() -> void:
-	play_daily(daily_day)
 
 
 func daily_back() -> void:
