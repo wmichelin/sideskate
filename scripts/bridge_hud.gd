@@ -266,7 +266,9 @@ func play_tick(sim: PlayerSim) -> bool:
 		if not _held:
 			_selected = TrickRun.NONE
 		return false
-	var spin := int(Input.is_action_pressed("move_right")) - int(Input.is_action_pressed("move_left"))
+	# Match the park spin threshold across A/D, arrows and the left stick.
+	var axis := Input.get_axis("move_left", "move_right") + Input.get_axis("stick_left", "stick_right")
+	var spin := int(axis > 0.25) - int(axis < -0.25)
 	if _spin_finger != -1:
 		spin = 1
 	trial.step(sim, _held, _release, _selected, spin)

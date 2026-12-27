@@ -179,6 +179,8 @@ func _course(path: String, goals: bool, releases: Array, expected_marks: int) ->
 	var ok := fixture.setup(path)
 	if ok:
 		ok = _skate(fixture, path, goals, releases, expected_marks)
+	if ok and goals and path == BridgeTrial.RELAY:
+		ok = _relay_spins(fixture.player)
 	fixture.teardown()
 	return ok
 
@@ -211,3 +213,44 @@ func _skate(fixture: PlayerRuntimeFixture, path: String, goals: bool, releases: 
 		return saved.marks == expected and saved.best == 0
 	var street := bool(expected & BridgeTrial.STREET)
 	return saved.marks == 0 and GameSession.progress.split_best(street) == line.bank
+
+
+# Use physical inputs here because stick_left/right and move_left/right
+# are separate actions. The last relay mark must work on every device.
+func _relay_spins(player: Node) -> bool:
+	var hud: BridgeHud = player.bridge
+	for direction in [JOY_AXIS_LEFT_X, KEY_RIGHT, KEY_A]:
+		var spin: InputEvent
+		var jump: InputEvent
+		if direction == JOY_AXIS_LEFT_X:
+			spin = InputEventJoypadMotion.new()
+			spin.axis = JOY_AXIS_LEFT_X
+			spin.axis_value = -1.0
+			jump = InputEventJoypadButton.new()
+			jump.button_index = JOY_BUTTON_X
+		else:
+			spin = InputEventKey.new()
+			spin.physical_keycode = direction
+			spin.pressed = true
+			jump = InputEventKey.new()
+			jump.physical_keycode = KEY_1
+		Input.parse_input_event(spin.duplicate())
+		var started := false
+		for frame in 380:
+			if frame in [0, 86, 118, 170, 202, 254]:
+				jump.pressed = frame in [0, 118, 202]
+				Input.parse_input_event(jump.duplicate())
+				Input.flush_buffered_events()
+			player._physics_process(DT)
+			if frame == 0:
+				started = hud.trial.started and not hud.trial.finished
+		if spin is InputEventJoypadMotion:
+			spin.axis_value = 0.0
+		else:
+			spin.pressed = false
+		Input.parse_input_event(spin)
+		Input.flush_buffered_events()
+		if not started or not hud.trial.finished or hud.trial.marks != BridgeTrial.ALL:
+			print("Missing relay spin ", direction, " ", hud.trial.names)
+			return false
+	return GameSession.progress.bridge_record(BridgeTrial.RELAY).marks == BridgeTrial.ALL
