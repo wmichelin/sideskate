@@ -70,6 +70,21 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 	player._physics_process(DT)
 	if player.get_sim() == original or player.get_sim().state.tick != 1:
 		return false
+	hud._touch = true
+	hud._pointer(2, true, false, BridgeHud.SPIN.get_center())
+	if not hud._held or hud._finger != 1 or hud._spin_finger != 2:
+		return false
+	for tick in range(1, 260):
+		if tick == 96:
+			hud._pointer(1, false, false, start + Vector2.UP * 120)
+		if tick == 154:
+			hud._pointer(1, true, false, start)
+		if tick == 189:
+			hud._pointer(1, false, false, start + Vector2.DOWN * 120)
+		player._physics_process(DT)
+	if not hud.trial.finished or hud.trial.bank <= best or hud._spin_finger != -1:
+		return false
+	best = hud.trial.bank
 	hud._pointer(2, true, false, BridgeHud.LINE.get_center())
 	player._physics_process(DT)
 	if hud._held or hud.trial.started or not hud._line:

@@ -39,7 +39,7 @@ half a second, then release. Repeat with a tap of 1 during the hold to kickflip.
 
 ## Bridge Run
 
-Bridge Run is a short, assisted curb-to-rail course. The player controls takeoff, flips and optional spin. Steering and rail catches are automatic. Hold anywhere away from the top buttons and lift in gold to jump. Swipe on release for a flip. The same board-relative directions work here and in the parks. Hold and swipe again from the rail to choose the exit. A pink notch shows the previous takeoff. A fresh press after the result starts a new attempt without reloading the scene.
+Bridge Run is a short, assisted curb-to-rail course. The player controls takeoff, flips and optional spin. Steering and rail catches are automatic. Hold anywhere away from the top buttons and lift in gold to jump. Swipe on release for a flip. The same board-relative directions work here and in the parks. Hold and swipe again from the rail to choose the exit. Hold Spin with a second finger to add rotation. A pink notch shows the previous takeoff. A fresh press after the result starts a new attempt without reloading the scene.
 
 Score tracks the best landed combo. Line hides points and keeps three marks for linking the curb and rail, flipping onto the rail and flipping off it. The two goals use the same physics and keep independent local records in ParkProgress. Tapping Home or pressing Escape returns to the title. On keyboard, use Space or 1–8, Tab to switch goals and R to reset. On a controller hold A, X or Y for an ollie, kickflip or heelflip. Use the right shoulder to swap goals and the left to reset.
 

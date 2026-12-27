@@ -15,6 +15,7 @@ const LINE := Rect2(170, 19, 125, 86)
 const RETRY := Rect2(962, 19, 144, 86)
 const SOUND := Rect2(861, 19, 88, 86)
 const HOME := Rect2(1119, 19, 136, 86)
+const SPIN := Rect2(27, 514, 126, 132)
 const BAR := Rect2(276, 577, 728, 15)
 
 var trial: BridgeTrial
@@ -27,6 +28,7 @@ var _film := 0
 var _switch := -1
 var _restart := false
 var _finger := -1
+var _spin_finger := -1
 var _origin := Vector2.ZERO
 var _key := KEY_NONE
 var _selected := TrickRun.NONE
@@ -148,10 +150,17 @@ func _pointer(id: int, down: bool, cancelled: bool, point: Vector2) -> void:
 			queue_redraw()
 		elif RETRY.has_point(point):
 			_restart = true
+		elif _touch and trial != null and trial.started and not trial.finished and SPIN.has_point(point):
+			if _spin_finger == -1:
+				_spin_finger = id
+				queue_redraw()
 		elif _finger == -1 and _key == KEY_NONE and _pad_button == -1:
 			_origin = point
 			_finger = id
 			_held = true
+	elif id == _spin_finger:
+		_spin_finger = -1
+		queue_redraw()
 	elif id == _finger:
 		_aim(point)
 		_finger = -1
@@ -169,7 +178,7 @@ func _aim(point: Vector2) -> void:
 
 
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and (_held or _release):
+	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and (_held or _release or _spin_finger != -1):
 		_restart = true
 
 
@@ -182,6 +191,7 @@ func reset_trial(sim: PlayerSim) -> void:
 		_line = bool(_switch)
 	if _restart or _switch >= 0:
 		_pad_button = -1
+		_spin_finger = -1
 		_key = KEY_NONE
 		_finger = -1
 		_held = false
@@ -213,6 +223,8 @@ func play_tick(sim: PlayerSim) -> bool:
 			_selected = TrickRun.NONE
 		return false
 	var spin := int(Input.is_action_pressed("move_right")) - int(Input.is_action_pressed("move_left"))
+	if _spin_finger != -1:
+		spin = 1
 	trial.step(sim, _held, _release, _selected, spin)
 	if _release:
 		_selected = TrickRun.NONE
@@ -225,6 +237,7 @@ func play_tick(sim: PlayerSim) -> bool:
 	_combo = trial.bank if trial.finished else live.total
 	_caption = "  +  ".join(trial.names if trial.finished else live.names).replace("Grind", "50-50")
 	if trial.finished:
+		_spin_finger = -1
 		_previous = trial.takeoff
 		if _line:
 			_film |= trial.marks
@@ -283,6 +296,13 @@ func _draw() -> void:
 		_results()
 	else:
 		_controls(tint)
+		if _touch and trial.started:
+			var spinning := _spin_finger != -1
+			_panel(SPIN, MINT if spinning else INK, 8)
+			var color := INK if spinning else PAPER
+			draw_arc(Vector2(90, 560), 23, -2.0, 2.6, 24, color, 5, true)
+			draw_colored_polygon(PackedVector2Array([Vector2(56, 561), Vector2(65, 584), Vector2(83, 566)]), color)
+			_label("SPIN", 38, 624, 103, 30, color)
 
 
 func _score() -> void:
@@ -386,7 +406,7 @@ func _results() -> void:
 			heading = "FLIP IN   /   FLIP OUT"
 			hint = "Try a new swipe direction." if _touch else "Try a different flip with keys 1–8."
 			if not _line:
-				hint = "Grind a little longer before you flip out." if _touch else "Hold an arrow in the air to add a spin."
+				hint = "Hold SPIN with your other thumb as you jump." if _touch else "Hold an arrow in the air to add a spin."
 		elif not trial.marks & BridgeTrial.FLIP_IN:
 			hint = "Swipe up in gold to flip onto the rail." if _touch else "Hold 1 instead of SPACE to flip onto the rail."
 		else:
