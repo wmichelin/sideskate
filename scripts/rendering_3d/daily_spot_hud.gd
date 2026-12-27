@@ -13,14 +13,16 @@ const WIDTH := 720.0
 var _banner := Control.new()
 var _retry := Button.new()
 var _results: VBoxContainer
-var _best_before := 0
+var _spot: Dictionary
+var _chase: DailyChase
 var _flash := 0
 
 
 func _ready() -> void:
 	layer = 25
 	process_physics_priority = 14
-	_best_before = GameSession.daily_best()
+	_spot = GameSession.daily_spot
+	_chase = DailyChase.new(GameSession.daily_best(), _spot.medals)
 	_banner.size = Vector2(WIDTH, 136)
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.draw.connect(_draw_banner)
@@ -71,8 +73,10 @@ func _layout() -> void:
 func _physics_process(_delta: float) -> void:
 	var sim: PlayerSim = player.get_sim()
 	var daily: DailyRun = player.daily
-	if sim == null or daily == null or GameSession._loading.visible:
+	if GameSession.daily_day < 0 or sim == null or daily == null or GameSession._loading.visible:
 		return
+	if not daily.watching:
+		_chase.observe(sim, daily.finished(sim))
 	if daily.finished(sim):
 		_finish(sim, daily)
 		return
@@ -90,29 +94,31 @@ func _text(value: String, x: float, y: float, width: float, size: int, color: Co
 	_banner.draw_string(font, Vector2(x, y), value, HORIZONTAL_ALIGNMENT_CENTER, width, size, color)
 
 
-func _medal(score: int) -> int:
-	for i in [2, 1, 0]:
-		if score >= GameSession.daily_spot.medals[i]:
-			return i
-	return -1
-
-
 func _draw_banner() -> void:
 	var sim: PlayerSim = player.get_sim()
 	var daily: DailyRun = player.daily
-	if sim == null or daily == null or daily.finished(sim):
+	if GameSession.daily_day < 0 or sim == null or daily == null or daily.finished(sim):
 		return
 	var best := sim.tricks.best_combo
-	var index := _medal(best)
+	var index := _chase.medal(best)
 	var remaining := daily.duration - sim.daily_elapsed
 	var clock := PINK if remaining <= 300 and not daily.watching else UiChrome.highlight
 	_banner.draw_rect(Rect2(0, 0, WIDTH, 80), Color(UiChrome.ink, 0.94))
 	_banner.draw_rect(Rect2(0, 0, 118, 80), UiChrome.panel)
 	_banner.draw_rect(Rect2(WIDTH - 162, 0, 162, 80), UiChrome.accent if _flash else UiChrome.panel)
 	_text("0:%02d" % ceili(remaining / 60.0), 0, 58, 118, 40, clock, DISPLAY)
-	var spot: String = GameSession.daily_spot.name
-	_text("LINE REPLAY" if daily.watching else "DAILY SPOT", 118, 24, 440, 16, UiChrome.accent)
-	_text(spot.to_upper(), 130, 65, 416, 33, PAPER, DISPLAY)
+	var spot: String = _spot.name
+	if daily.watching:
+		_text("LINE REPLAY", 118, 24, 440, 16, UiChrome.accent)
+		_text(spot.to_upper(), 130, 65, 416, 33, PAPER, DISPLAY)
+	else:
+		var reached := _chase.gap(best) == 0
+		var target_color := UiChrome.accent if reached else UiChrome.highlight
+		_text("PRIOR BEST" if _chase.before else "BRONZE", 122, 24, 159, 17, target_color)
+		_text(str(_chase.target), 125, 66, 154, 37, PAPER, DISPLAY)
+		_banner.draw_line(Vector2(283, 14), Vector2(283, 66), Color("#504575"), 2)
+		_text(spot.to_upper(), 293, 24, 254, 17, Color("#cec6eb"))
+		_text(_chase.status(best), 293, 65, 254, 32, UiChrome.accent if _chase.can_land or reached else PAPER, DISPLAY)
 	var title: String = "BEST LINE" if index < 0 else ParkGoals.MEDALS[index].to_upper()
 	var color: Color = PAPER if index < 0 else MEDALS[index]
 	_text(title, 558, 24, 162, 16, UiChrome.ink if _flash else color)
@@ -121,16 +127,19 @@ func _draw_banner() -> void:
 	_banner.draw_rect(Rect2(0, 80, WIDTH * remaining / daily.duration, 5), clock)
 	if sim.daily_elapsed == 0 and not daily.watching:
 		_banner.draw_rect(Rect2(0, 85, WIDTH, 44), UiChrome.ink)
-		var target := "Land your best combo in 20 seconds."
-		if _best_before > 0:
-			target = "Beat %d in one combo." % _best_before
-		_text("Move or ollie to start. " + target, 8, 114, WIDTH - 16, 20, PAPER)
+		var tip := "Arrows to steer. F to flip. Best combo wins."
+		if touch.is_overlay_active():
+			tip = "Steer on the left. Swipe on the right to flip."
+		elif GameSession.using_gamepad:
+			tip = "Left stick to steer. Flick the right stick to flip."
+		_text(tip, 8, 114, WIDTH - 16, 20, PAPER)
 
 
 func _finish(sim: PlayerSim, daily: DailyRun) -> void:
 	set_physics_process(false)
 	_banner.hide()
 	_retry.hide()
+	var mobile := touch.is_overlay_active()
 	touch.hide()
 	touch.process_mode = Node.PROCESS_MODE_DISABLED
 	$"../TrickHud".hide()
@@ -145,15 +154,15 @@ func _finish(sim: PlayerSim, daily: DailyRun) -> void:
 	_results.add_theme_constant_override("separation", 14)
 	add_child(_results)
 	var best := sim.tricks.best_combo
-	var medal := _medal(best)
+	var medal := _chase.medal(best)
 	var heading := "DAILY SPOT" if not daily.watching else "LINE REPLAY"
-	_result_label(heading + "    /    " + GameSession.daily_spot.name.to_upper(), 24, PAPER)
+	_result_label(heading + "    /    " + _spot.name.to_upper(), 24, PAPER)
 	if daily.invalid:
 		_result_label("REPLAY UNAVAILABLE", 56, PINK, DISPLAY)
 		_result_label("This line could not be reproduced.", 22, PAPER)
 	else:
 		var title: String = "BEST LINE" if not daily.watching else "REPLAY SCORE"
-		if not daily.watching and best > _best_before:
+		if not daily.watching and best > _chase.before:
 			title = "NEW PERSONAL BEST"
 		if medal >= 0:
 			title += "    /    " + ParkGoals.MEDALS[medal].to_upper()
@@ -162,20 +171,19 @@ func _finish(sim: PlayerSim, daily: DailyRun) -> void:
 		if best > 0:
 			_result_label($"../TrickHud".best_line, 21, PAPER)
 		if not daily.watching:
-			var stats := PackedStringArray()
-			if _best_before > 0 and best <= _best_before:
-				stats.append("Personal best   %d" % _best_before)
-			if medal < 2:
-				stats.append("%d more for %s" % [GameSession.daily_spot.medals[medal + 1] - best,
-						ParkGoals.MEDALS[medal + 1]])
+			var stats := _chase.result(best)
 			if not stats.is_empty():
-				_result_label("     /     ".join(stats), 21, PAPER)
+				_result_label(stats, 22, PAPER)
+			_result_label(_chase.tip(best, mobile, GameSession.using_gamepad, _spot.hint),
+					23, UiChrome.highlight)
 	var retry := Button.new()
 	var back := Button.new()
 	for button in [retry, back]:
 		UiChrome.apply_menu_button(button, 28, Vector2(520, 88))
 		_results.add_child(button)
 	retry.text = "Skate this spot" if daily.watching else "Retry"
+	if not daily.watching and maxi(_chase.before, best) > 0:
+		retry.text = "Retry    /    Beat %d" % maxi(_chase.before, best)
 	retry.pressed.connect(_restart)
 	back.text = "Back to Daily Spot"
 	back.pressed.connect(GameSession.daily_back)
