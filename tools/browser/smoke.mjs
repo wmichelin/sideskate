@@ -298,8 +298,10 @@ async function finishSchool(page) {
     if (toast) return;
     const buffer = Buffer.from(data, 'base64');
     const frame = PNG.sync.read(buffer);
-    notice = pixelsIn(frame, [0.665, 0.20, 0.70, 0.28], accent);
-    caption = pixelsIn(frame, [0.83, 0.20, 0.89, 0.28], (r, g, b) => Math.min(r, g, b) > 200);
+    // The completion toast is directly under the compact 88px training
+    // card. Check the mark and the last word so "First Flip" cannot pass.
+    notice = pixelsIn(frame, [0.665, 0.16, 0.70, 0.225], accent);
+    caption = pixelsIn(frame, [0.815, 0.16, 0.865, 0.225], (r, g, b) => Math.min(r, g, b) > 200);
     if (notice > 0.015 && caption > 0.015) toast = { buffer, width: frame.width, height: frame.height };
   });
   try {
