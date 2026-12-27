@@ -6,7 +6,7 @@ const DAY := 20754
 
 
 func cases() -> Array:
-	return ["interrupted_match", "backgrounded_daily", "replay_and_results"]
+	return ["interrupted_match", "backgrounded_daily", "replay_and_results", "controller_disconnect"]
 
 
 func run() -> bool:
@@ -28,11 +28,16 @@ func replay_and_results() -> bool:
 	return _exercise(_check_playback, true)
 
 
+func controller_disconnect() -> bool:
+	return _exercise(_check_disconnect, false)
+
+
 func _exercise(check: Callable, daily: bool) -> bool:
 	var tree := Engine.get_main_loop() as SceneTree
 	var old_size := tree.root.size
 	tree.root.size = Vector2i(1280, 720)
 	var previous := GameSession.pending_level_path
+	var active_pad := GameSession._active_pad
 	var timed := GameSession.timed_run
 	var day := GameSession.daily_day
 	var spot := GameSession.daily_spot
@@ -63,6 +68,7 @@ func _exercise(check: Callable, daily: bool) -> bool:
 	Input.use_accumulated_input = accumulated
 	PlatformCaps.mobile_os_override = mobile
 	GameSession.pending_level_path = previous
+	GameSession._active_pad = active_pad
 	GameSession.timed_run = timed
 	GameSession.daily_day = day
 	GameSession.daily_spot = spot
@@ -131,6 +137,8 @@ func _check_daily(f: PlayerRuntimeFixture) -> bool:
 		return false
 	pause.close_pause()
 	touch._process(0.0)
+	if not touch.is_overlay_active():
+		return false
 	# Delayed lifts from the OS must not pay out a pre-interruption swipe.
 	touch._pointer(0, steering, false, false)
 	touch._pointer(1, trick + 80 * Vector2.UP, false, false)
@@ -177,3 +185,48 @@ func _check_playback(f: PlayerRuntimeFixture) -> bool:
 	f.main.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
 	f.main.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
 	return f.tree.paused and not pause.is_open() and f.tree.root.gui_get_focus_owner() == focus
+
+
+func _check_disconnect(f: PlayerRuntimeFixture) -> bool:
+	var pause := f.main.get_node("PauseMenu")
+	var hold := InputEventJoypadButton.new()
+	hold.device = 3
+	hold.button_index = JOY_BUTTON_A
+	hold.pressed = true
+	Input.parse_input_event(hold.duplicate())
+	Input.flush_buffered_events()
+	f.player._physics_process(DT)
+	Input.joy_connection_changed.emit(2, false)
+	var kept := not f.tree.paused and GameSession.using_gamepad and f.sim.ollie_charge > 0.0
+	Input.joy_connection_changed.emit(3, false)
+	Input.joy_connection_changed.emit(3, true)
+	hold.pressed = false
+	Input.parse_input_event(hold.duplicate())
+	Input.flush_buffered_events()
+	if not kept or not pause.is_open() or GameSession.using_gamepad:
+		return false
+	pause.close_pause()
+	f.player._physics_process(DT)
+	if not f.sim.state.is_grounded() or f.sim.ollie_charge > 0.0:
+		return false
+	# A touch consumed by the overlay changes the active device as well.
+	var axis := InputEventJoypadMotion.new()
+	axis.device = 3
+	axis.axis = JOY_AXIS_LEFT_X
+	axis.axis_value = 0.8
+	Input.parse_input_event(axis.duplicate())
+	Input.flush_buffered_events()
+	var steering := GameSession.using_gamepad
+	axis.axis_value = 0.0
+	Input.parse_input_event(axis.duplicate())
+	var finger := InputEventScreenTouch.new()
+	finger.position = Vector2(900, 360)
+	finger.pressed = true
+	Input.parse_input_event(finger.duplicate())
+	Input.flush_buffered_events()
+	Input.joy_connection_changed.emit(3, false)
+	var uninterrupted := not f.tree.paused and not GameSession.using_gamepad and Input.is_action_pressed("ollie")
+	finger.pressed = false
+	Input.parse_input_event(finger.duplicate())
+	Input.flush_buffered_events()
+	return steering and uninterrupted

@@ -20,6 +20,7 @@ const BAR := Rect2(276, 577, 728, 15)
 
 var trial: BridgeTrial
 var player: Node
+var held_pad := -1
 var _line := false
 var _best := 0
 var _before := 0
@@ -76,8 +77,9 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("menu_back") or event.is_action_pressed("ui_cancel"):
 		_home()
 	elif event is InputEventJoypadButton:
-		_pad = true
-		_touch = false
+		if event.pressed:
+			_pad = true
+			_touch = false
 		_pad_input(event)
 	elif event is InputEventKey and not event.echo:
 		if event.is_command_or_control_pressed() or event.alt_pressed:
@@ -117,6 +119,7 @@ func _input(event: InputEvent) -> void:
 		_aim(make_canvas_position_local(event.position))
 	else:
 		return
+	GameSession.note_device(event)
 	get_viewport().set_input_as_handled()
 
 
@@ -139,11 +142,13 @@ func _pad_input(event: InputEventJoypadButton) -> void:
 	elif button in [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_Y]:
 		if event.pressed and _finger == -1 and _key == KEY_NONE and _pad_button == -1:
 			_pad_button = button
+			held_pad = event.device
 			_begin_hold()
 			if button != JOY_BUTTON_A:
 				_selected = TrickRun.Kind.KICKFLIP if button == JOY_BUTTON_X else TrickRun.Kind.HEELFLIP
-		elif not event.pressed and button == _pad_button:
+		elif not event.pressed and button == _pad_button and event.device == held_pad:
 			_pad_button = -1
+			held_pad = -1
 			_held = false
 			_release = true
 	queue_redraw()
@@ -190,6 +195,9 @@ func _aim(point: Vector2) -> void:
 func interrupt() -> void:
 	# A line can still be running between presses. Only unfinished lines
 	# return to ready. Keep the result even if a thumb was still down.
+	if _pad and not GameSession.using_gamepad:
+		_pad = false
+		_touch = PlatformCaps.should_show_touch_controls()
 	_clear_input()
 	_go_again = false
 	_switch = -1
@@ -198,6 +206,7 @@ func interrupt() -> void:
 
 
 func _clear_input() -> void:
+	held_pad = -1
 	_pad_button = -1
 	_spin_finger = -1
 	_key = KEY_NONE

@@ -1,6 +1,8 @@
 extends Node
 ## Holds cross-scene state for level selection and scene routing.
 
+signal controller_disconnected(device: int, was_active: bool)
+
 const GAMEPLAY_SCENE := "res://scenes/main.tscn"
 const MENU_SCENE := "res://scenes/start_menu.tscn"
 const WARM_UP_LEVEL := "res://levels/tutorial/warm_up.ssk"
@@ -48,7 +50,9 @@ var skater_look: SkaterLook
 var _save_prefix := "user://playtest_" if OS.has_feature("ios") and feel_index >= 0 else "user://"
 var skater_path := _save_prefix + "street_skater.cfg"
 var pending_level_path: String = ALLEY_LEVEL if feel_index >= 0 else ""
-var using_gamepad: bool = false
+var _active_pad := -1
+var using_gamepad: bool:
+	get: return _active_pad >= 0
 var _web_fullscreen_done: bool = false
 
 
@@ -56,6 +60,7 @@ func _ready() -> void:
 	add_child(_loading)
 	add_child(daily_ranks)
 	KeyboardFlips.register_actions()
+	Input.joy_connection_changed.connect(_joy_connection_changed)
 	var testing := "--report" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless"
 	audio.setup("" if testing else _save_prefix + "audio.cfg")
 	add_child(audio)
@@ -79,12 +84,26 @@ func _start_music() -> void:
 		audio.play()
 
 
-func _input(event: InputEvent) -> void:
-	# Keep the button labels selected in the menu when a park loads or restarts.
+func _joy_connection_changed(device: int, connected: bool) -> void:
+	if connected:
+		return
+	var active := device == _active_pad
+	if active:
+		_active_pad = -1
+	controller_disconnected.emit(device, active)
+
+
+## Retain the active controller across scenes. Children that consume input
+## before this autoload receives it also report their device here.
+func note_device(event: InputEvent) -> void:
 	if (event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.3):
-		using_gamepad = true
+		_active_pad = event.device
 	elif (event is InputEventKey or event is InputEventScreenTouch or event is InputEventMouseButton) and event.pressed:
-		using_gamepad = false
+		_active_pad = -1
+
+
+func _input(event: InputEvent) -> void:
+	note_device(event)
 	if _web_fullscreen_done or not OS.has_feature("web"):
 		return
 	var gesture := false

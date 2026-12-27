@@ -6,6 +6,7 @@ extends Node
 
 
 func _ready() -> void:
+	GameSession.controller_disconnected.connect(_controller_disconnected)
 	_setup_environment()
 	if GameSession.pending_level_path == BridgeTrial.COURSE:
 		for old in [$TouchControls, $TrickHud, $PauseMenu, $LineGuide]:
@@ -40,6 +41,16 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		_interrupt_run()
+
+
+func _controller_disconnected(device: int, was_active: bool) -> void:
+	# A second finger or controller can change the displayed input hints
+	# without taking ownership of an existing Bridge jump.
+	var bridge: BridgeHud = $Player.bridge
+	if bridge != null and bridge.held_pad != -1:
+		was_active = device == bridge.held_pad
+	if was_active:
 		_interrupt_run()
 
 

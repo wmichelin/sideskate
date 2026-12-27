@@ -9,6 +9,7 @@ func run() -> bool:
 	var look := GameSession.skater_look
 	var previous := GameSession.pending_level_path
 	var timed := GameSession.timed_run
+	var active_pad := GameSession._active_pad
 	GameSession.progress = ParkProgress.new("")
 	GameSession.skater_look = SkaterLook.new()
 	GameSession.pending_level_path = BridgeTrial.COURSE
@@ -20,6 +21,7 @@ func run() -> bool:
 	GameSession.skater_look = look
 	GameSession.pending_level_path = previous
 	GameSession.timed_run = timed
+	GameSession._active_pad = active_pad
 	return ok
 
 
@@ -112,6 +114,30 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 	fixture.main.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	player._physics_process(DT)
 	if fixture.tree.paused or hud.trial.started or player.get_sim().state.tick != 0:
+		return false
+	# Bridge consumes button events, so disconnect ownership also has to
+	# work when the event never reaches the autoload's _input callback.
+	pad.device = 3
+	pad.pressed = true
+	Input.parse_input_event(pad.duplicate())
+	Input.flush_buffered_events()
+	player._physics_process(DT)
+	var charging := hud._held and hud.trial.started and GameSession.using_gamepad
+	# Releasing another controller's X must not spend the jump.
+	var other := pad.duplicate() as InputEventJoypadButton
+	other.device = 4
+	Input.parse_input_event(other.duplicate())
+	other.pressed = false
+	Input.parse_input_event(other.duplicate())
+	Input.flush_buffered_events()
+	Input.joy_connection_changed.emit(4, false)
+	charging = charging and hud._held and hud.held_pad == 3 and not hud.reset_pending()
+	Input.joy_connection_changed.emit(3, false)
+	pad.pressed = false
+	Input.parse_input_event(pad.duplicate())
+	Input.flush_buffered_events()
+	player._physics_process(DT)
+	if not charging or hud.trial.started or hud._held or hud._pad or GameSession.using_gamepad:
 		return false
 	# Overshoot the takeoff with the first finger still down.
 	hud._pointer(1, true, false, start)

@@ -127,6 +127,7 @@ func _input(event: InputEvent) -> void:
 		elif event is InputEventMouseMotion:
 			handled = _drag(MOUSE, event.position)
 	if handled:
+		GameSession.note_device(event)
 		get_viewport().set_input_as_handled()
 		return
 	if Time.get_ticks_msec() < _joypad_hide_armed_msec:
