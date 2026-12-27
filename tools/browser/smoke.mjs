@@ -448,17 +448,17 @@ async function phoneTutorial() {
   // Open the real course and switch the HUD before leaving through Home.
   await tap(172, 278);
   const score = await waitForPark(page, 'phone-bridge-score');
-  await tap(220, 62);
+  await tap(187, 40);
   const line = await snapshot(page, 'phone-bridge-line');
-  check('phone:bridge_changes_goal', difference(score, line, [0.025, 0.034, 0.23, 0.135]) > 0.5);
-  await tap(90, 578);
+  check('phone:bridge_changes_goal', difference(score, line, [0.02, 0.025, 0.18, 0.085]) > 0.5);
+  await tap(82, 638);
   const duel = await snapshot(page, 'phone-quick-duel');
-  check('phone:two_player_duel', difference(line, duel, [0.02, 0.03, 0.65, 0.15]) > 0.25);
-  await tap(1018, 64);
-  await tap(1190, 582);
+  check('phone:two_player_duel', difference(line, duel, [0.02, 0.025, 0.18, 0.085]) > 0.25);
+  await tap(1064, 40);
+  await tap(1194, 638);
   const split = await waitForPark(page, 'phone-neon-split');
   check('phone:change_course', difference(line, split, [0.02, 0.22, 0.98, 0.66]) > 0.26);
-  await tap(1187, 62);
+  await tap(1202, 40);
   await menuReady(page, 'phone:bridge_home');
   await tap(236, 425);
   const parks = await snapshot(page, 'phone-picker');

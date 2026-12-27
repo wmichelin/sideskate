@@ -31,9 +31,7 @@ func _ready() -> void:
 
 
 func _layout() -> void:
-	var bounds := UiChrome.safe_area(get_viewport())
-	scale = Vector2.ONE * minf(bounds.size.x / 1280.0, bounds.size.y / 720.0)
-	position = bounds.get_center() - size * scale / 2
+	_fit(UiChrome.safe_area(get_viewport()))
 
 
 func _home() -> void:
@@ -171,24 +169,24 @@ func in_play() -> bool:
 
 func _pointer(id: int, down: bool, cancelled: bool, point: Vector2) -> void:
 	if down:
-		if HOME.has_point(point):
+		if _button_area(HOME).has_point(point):
 			_home()
-		elif SCORE.has_point(point) or LINE.has_point(point):
+		elif _button_area(SCORE).has_point(point) or _button_area(LINE).has_point(point):
 			if duel == null:
-				_switch = int(LINE.has_point(point))
-		elif SOUND.has_point(point):
+				_switch = int(_button_area(LINE).has_point(point))
+		elif _button_area(SOUND).has_point(point):
 			GameSession.audio.toggle_mute()
 			queue_redraw()
-		elif RETRY.has_point(point):
+		elif _button_area(RETRY).has_point(point):
 			if duel != null:
 				_duel_action()
 			else:
 				_restart = true
-		elif SPIN.has_point(point) and _between_runs() and duel == null:
+		elif _button_area(SPIN).has_point(point) and _between_runs() and duel == null:
 			_duel_action()
-		elif NEXT.has_point(point) and _between_runs() and duel == null:
+		elif _button_area(NEXT).has_point(point) and _between_runs() and duel == null:
 			_next_course()
-		elif _touch and SPIN.has_point(point) and in_play():
+		elif _touch and _button_area(SPIN).has_point(point) and in_play():
 			if _spin_finger == -1:
 				_spin_finger = id
 				queue_redraw()

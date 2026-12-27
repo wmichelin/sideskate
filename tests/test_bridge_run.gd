@@ -31,6 +31,41 @@ func run() -> bool:
 	return ok
 
 
+# Exercise the compact controls using the physical safe rectangles from both
+# landscape device families, plus the default Web canvas. A centered 16:9
+# layer on the iPad would put the timing prompt across the skater's feet.
+func _screen_edges(hud: BridgeHud) -> bool:
+	for safe: Rect2 in [Rect2(0, 0, 1280, 720), Rect2(0, 0, 1280, 941), Rect2(111, 0, 1343, 684)]:
+		hud._fit(safe)
+		var frame := hud.get_transform()
+		var clear := Rect2(safe.position + safe.size * Vector2(0.15, 0.15), safe.size * Vector2(0.70, 0.65))
+		var buttons: Array[Rect2] = []
+		for area: Rect2 in [hud.HOME, hud.RETRY, hud.SOUND, hud.LINE, hud.SCORE, hud.SPIN, hud.NEXT]:
+			var hit := frame * hud._button_area(area)
+			if not safe.grow(0.1).encloses(hit) or hit.intersects(clear) or hit.size.x < 88 or hit.size.y < 88:
+				return false
+			for previous in buttons:
+				if previous.grow(-0.1).intersects(hit):
+					return false
+			buttons.append(hit)
+		for panel: Rect2 in [hud.GUIDE, hud.RESULT, hud.FLIGHT, hud.HEADER]:
+			var at_edge := panel
+			at_edge.position.y += -hud._room.y if panel == hud.HEADER else hud._room.y
+			var drawn := frame * at_edge
+			if not safe.encloses(drawn) or drawn.intersects(clear):
+				return false
+		# A press near the bottom left should stay on Spin, even on iPad.
+		hud._touch = true
+		hud._pointer(4, true, false, frame.affine_inverse() * safe.get_center())
+		var thumb := frame.affine_inverse() * Vector2(safe.position.x + 76, safe.end.y - 64)
+		hud._pointer(5, true, false, thumb)
+		if hud._spin_finger != 5 or hud._finger != 4:
+			return false
+		hud.interrupt()
+	hud._layout()
+	return true
+
+
 func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 	var player: Node = fixture.player
 	# This synchronous fixture has no audio thread advances between ticks.
@@ -41,6 +76,8 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 	if hud == null or fixture.main.get_node("TouchControls").visible:
 		return false
 	player._physics_process(DT)
+	if not _screen_edges(hud):
+		return false
 	var start := Vector2(900, 460)
 	hud._pointer(1, true, false, start)
 	hud._aim(start + Vector2.DOWN * 98)

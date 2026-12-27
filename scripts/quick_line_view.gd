@@ -10,19 +10,27 @@ const GOLD := UiChrome.highlight
 const MINT := UiChrome.accent
 const PINK := Color("#ff5088")
 const FADE := Color("#bfbbd7")
-const SCORE := Rect2(26, 19, 144, 86)
-const LINE := Rect2(170, 19, 125, 86)
-const RETRY := Rect2(962, 19, 144, 86)
-const SOUND := Rect2(861, 19, 88, 86)
-const HOME := Rect2(1119, 19, 136, 86)
-const SPIN := Rect2(27, 514, 126, 132)
-const NEXT := Rect2(1121, 514, 136, 132)
-const BAR := Rect2(276, 577, 728, 15)
+# Hit areas include the space around the visible buttons. Anchor both to the
+# safe edges so a wider phone or a taller tablet opens up the middle of the park.
+const SCORE := Rect2(12, 0, 120, 94)
+const LINE := Rect2(132, 0, 110, 94)
+const SOUND := Rect2(892, 0, 100, 94)
+const RETRY := Rect2(992, 0, 144, 94)
+const HOME := Rect2(1136, 0, 132, 94)
+const SPIN := Rect2(12, 568, 140, 140)
+const NEXT := Rect2(1120, 568, 148, 140)
+const HEADER := Rect2(424, 12, 432, 62)
+const GUIDE := Rect2(307, 610, 666, 96)
+const BAR := Rect2(347, 650, 586, 11)
+const RESULT := Rect2(247, 590, 786, 116)
+const FLIGHT := Rect2(340, 650, 600, 52)
+const SHADE := Color(INK, 0.84)
 # Bridge Run has room for an extra flip before the skater reaches the curb.
 # Distances from spawn in cm. The band is coaching only.
 const CURB_FROM := 50.0
 const CURB_TO := 260.0
 
+var _room := Vector2.ZERO
 var trial: BridgeTrial
 var _line := false
 var _best := 0
@@ -70,86 +78,107 @@ func _panel(rect: Rect2, color: Color, skew := 14.0) -> void:
 			Vector2(b.x - skew, b.y), Vector2(a.x - skew, b.y)]), color)
 
 
+func _fit(bounds: Rect2) -> void:
+	scale = Vector2.ONE * minf(bounds.size.x / size.x, bounds.size.y / size.y)
+	position = bounds.get_center() - size * scale * 0.5
+	_room = (bounds.size / scale - size) * 0.5
+	queue_redraw()
+
+
+func _button_area(rect: Rect2) -> Rect2:
+	return Rect2(rect.position + (rect.get_center() - size * 0.5).sign() * _room, rect.size)
+
+
 func _draw() -> void:
 	if trial == null:
 		return
 	var tint := MINT if _line else GOLD
-	var action := "LB  RETRY" if _pad else ("RETRY" if _touch else "R  RETRY")
 	if duel != null:
 		tint = GOLD if duel.player() == 0 else MINT
-		_panel(Rect2(26, 19, 269, 86), tint, 7)
-		_label("DUEL   /   %d OF %d" % [duel.attempt(), QuickDuel.TRIES], 30, 76, 260, 32, INK)
-		action = ("DOWN  SOLO" if _pad else ("SOLO" if _touch else "P  SOLO")) if _between_runs() else ""
-	else:
-		_panel(SCORE, INK if _line else GOLD, 7)
-		_panel(LINE, MINT if _line else INK, 7)
-		_label("SCORE", 26, 76, 144, 32, PAPER if _line else INK)
-		_label("LINE", 170, 76, 125, 32, INK if _line else PAPER)
-	if action:
-		_panel(RETRY, INK, 7)
-		_label(action, 971, 76, 126, 29)
-	_panel(HOME, INK, 7)
-	_label("HOME", 1127, 76, 120, 29)
-	_panel(SOUND, INK, 7)
-	var c := SOUND.get_center()
-	draw_rect(Rect2(c + Vector2(-15, -7), Vector2(10, 14)), PAPER)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(-9,-6), c + Vector2(3,-17),
-			c + Vector2(3,17), c + Vector2(-9,6)]), PAPER)
-	if GameSession.audio.muted:
-		draw_line(c+Vector2(-17,18), c+Vector2(20,-18), PINK, 5, true)
-	else:
-		for r in [14, 21]:
-			draw_arc(c, r, -0.72, 0.72, 14, PAPER, 3, true)
-	draw_set_transform(Vector2(59, 0), 0.0, Vector2(0.80, 1.0))
-	_panel(Rect2(322, 18, 638, 90), Color(INK, 0.96))
-	_panel(Rect2(309, 108, 637, 5), tint, 0.9)
+	_top_buttons(tint)
+	draw_set_transform(Vector2(0, -_room.y))
+	_panel(HEADER, SHADE, 7)
+	_panel(Rect2(417, HEADER.end.y, HEADER.size.x, 3), tint, 0.5)
 	if duel != null:
 		_duel_score()
 	elif _line:
 		_route()
 	else:
 		_score()
-	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if _between_runs():
 		var warning := UiChrome.save_warning(duel == null and GameSession.progress.save_failed, GameSession.audio.save_failed)
 		if warning:
-			_panel(Rect2(335, 121, 610, 43), INK, 7)
-			_label(warning, 351, 151, 578, 22, GOLD, BOLD)
-		if duel == null:
-			_next_button()
-			_duel_button()
-	if trial.finished and duel != null:
-		_pass()
-	elif trial.finished:
-		_results()
+			_panel(Rect2(335, 82, 610, 36), INK, 5)
+			_label(warning, 351, 108, 578, 21, GOLD, BOLD)
+	draw_set_transform(Vector2(0, _room.y))
+	if trial.finished:
+		if duel != null:
+			_pass()
+		else:
+			_results()
 	else:
 		_controls(tint)
-		if _touch and trial.started:
-			var spinning := _spin_finger != -1
-			_panel(SPIN, MINT if spinning else INK, 8)
-			var color := INK if spinning else PAPER
-			draw_arc(Vector2(90, 560), 23, -2.0, 2.6, 24, color, 5, true)
-			draw_colored_polygon(PackedVector2Array([Vector2(56, 561), Vector2(65, 584), Vector2(83, 566)]), color)
-			_label("SPIN", 38, 624, 103, 30, color)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if _between_runs() and duel == null:
+		_next_button()
+		_duel_button()
+	elif _touch and trial.started and not trial.finished:
+		_spin_button()
+
+
+func _top_button(hit: Rect2, title: String, width: float, bg := SHADE, ink := PAPER) -> void:
+	var c := _button_area(hit).get_center() - Vector2(0, 7)
+	_panel(Rect2(c.x - width * 0.5, c.y - 26, width, 52), bg, 5)
+	_label(title, c.x - width * 0.5 + 6, c.y + 10, width - 12, 24, ink)
+
+
+func _top_buttons(tint: Color) -> void:
+	var action := "LB  RETRY" if _pad else ("RETRY" if _touch else "R  RETRY")
+	if duel != null:
+		_top_button(SCORE.merge(LINE), "DUEL   /   %d OF %d" % [duel.attempt(), QuickDuel.TRIES], 210, tint, INK)
+		action = ("DOWN  SOLO" if _pad else ("SOLO" if _touch else "P  SOLO")) if _between_runs() else ""
+	else:
+		_top_button(SCORE, "SCORE", 114, SHADE if _line else GOLD, PAPER if _line else INK)
+		_top_button(LINE, "LINE", 104, MINT if _line else SHADE, INK if _line else PAPER)
+	if action:
+		_top_button(RETRY, action, 124)
+	_top_button(HOME, "HOME", 112)
+	var c := _button_area(SOUND).get_center() - Vector2(0, 7)
+	_panel(Rect2(c.x - 39, c.y - 26, 78, 52), SHADE, 5)
+	draw_rect(Rect2(c + Vector2(-12, -5), Vector2(8, 10)), PAPER)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-7,-5), c + Vector2(2,-13),
+			c + Vector2(2,13), c + Vector2(-7,5)]), PAPER)
+	if GameSession.audio.muted:
+		draw_line(c+Vector2(-13,14), c+Vector2(16,-14), PINK, 4, true)
+	else:
+		for r in [10, 16]:
+			draw_arc(c, r, -0.72, 0.72, 14, PAPER, 2.5, true)
+
+
+func _spin_button() -> void:
+	var c := _button_area(SPIN).get_center()
+	var spinning := _spin_finger != -1
+	var color := INK if spinning else PAPER
+	_panel(Rect2(c - Vector2(43, 42), Vector2(86, 84)), MINT if spinning else SHADE, 6)
+	draw_arc(c + Vector2(0, -13), 15, -2.0, 2.6, 24, color, 4, true)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-23,-12), c + Vector2(-16,3), c + Vector2(-5,-10)]), color)
+	_label("SPIN", c.x - 34, c.y + 31, 68, 22, color)
 
 
 func _next_button() -> void:
-	var index := _next_index()
-	_panel(NEXT, Color(INK, 0.96), 8)
+	var c := _button_area(NEXT).get_center()
+	_panel(Rect2(c - Vector2(66, 42), Vector2(132, 84)), SHADE, 6)
 	var key := "UP " if _pad else ("" if _touch else "C ")
-	_label(key + "NEXT", 1122, 551, 135, 24, MINT)
-	_label(BridgeTrial.TITLES[index].to_upper(), 1128, 591, 118, 26)
-	for i in 3:
-		var a := Vector2(1156 + 28 * i, 606)
-		draw_line(a, a + Vector2(-6, 21), MINT if i == index else Color("#676285"), 11, true)
+	_label(key + "NEXT", c.x - 60, c.y - 6, 120, 21, MINT)
+	_label(BridgeTrial.TITLES[_next_index()].to_upper(), c.x - 61, c.y + 24, 122, 23)
 
 
 func _score_pair(left: String, value: String, right: String, other: String, better := false) -> void:
-	_label(left, 354, 46, 260, 18, GOLD, BOLD)
-	_label(value, 354, 92, 260, 41, MINT if better else PAPER)
-	draw_line(Vector2(633,35), Vector2(625,90), Color("#555179"), 2)
-	_label(right, 650, 46, 275, 18, FADE, BOLD)
-	_label(other, 650, 92, 275, 41, MINT if better else PAPER)
+	_label(left, 439, 33, 190, 17, GOLD, BOLD)
+	_label(value, 439, 66, 190, 30, MINT if better else PAPER)
+	draw_line(Vector2(644,22), Vector2(635,65), Color("#756e94"), 2)
+	_label(right, 652, 33, 188, 17, FADE, BOLD)
+	_label(other, 652, 66, 188, 30, MINT if better else PAPER)
 
 
 func _score() -> void:
@@ -192,17 +221,17 @@ func _score() -> void:
 
 func _route() -> void:
 	var title: String = BridgeTrial.TITLES[BridgeTrial.COURSES.find(trial.course)].to_upper()
-	_label(title + "   /   LINE", 350, 45, 580, 18, MINT, BOLD)
+	_label(title + "   /   LINE", 444, 33, 392, 17, MINT, BOLD)
 	var labels := QuickLineTips.stamps(trial.course)
 	for i in 3:
 		var stamp := 1 << i
 		var color := MINT if _film & stamp else PAPER
-		var x := 356 + 190 * i
+		var x := 451 + 130 * i
 		var hit := trial.finished and trial.marks & stamp
-		draw_circle(Vector2(x+18, 78), 11, GOLD if hit else color, bool(_film & stamp), -1 if _film & stamp else 2, true)
+		draw_circle(Vector2(x + 13, 53), 9, GOLD if hit else color, bool(_film & stamp), -1 if _film & stamp else 2, true)
 		if _film & stamp:
-			_label("✓", x+8, 84, 20, 16, INK, BOLD)
-		_label(labels[i], x + 36, 90, 120, 29, GOLD if hit else color)
+			_label("✓", x + 4, 58, 18, 14, INK, BOLD)
+		_label(labels[i], x + 27, 64, 90, 23, GOLD if hit else color)
 
 
 func _show_curb() -> bool:
@@ -211,7 +240,8 @@ func _show_curb() -> bool:
 
 
 func _controls(tint: Color) -> void:
-	_panel(Rect2(188, 506, 904, 164), Color(INK,0.95), 22)
+	if not trial.started or _on_rail or trial.takeoff < 0:
+		_panel(GUIDE, SHADE, 10)
 	if not trial.started and duel != null:
 		_duel_ready(tint)
 		return
@@ -233,8 +263,14 @@ func _controls(tint: Color) -> void:
 			heading = "HOLD AGAIN FOR THE NEXT JUMP"
 	elif trial.has_next_rail() and trial.last_jump >= trial.end - BridgeTrial.WINDOW:
 		heading = "READY FOR RAIL %d" % (trial.rail_number + 1) if _held else "NEXT RAIL   /   HOLD AGAIN"
-	_label(heading, 230, 562, 820, 40, tint)
-	_label(_caption, 224, 630, 832, 30)
+	# There is no timing choice in the air. Keep the landing visible.
+	_panel(FLIGHT, SHADE, 6)
+	if _caption.is_empty():
+		_label(heading, 355, 686, 570, 26, tint)
+	else:
+		_label(heading, 355, 686, 268, 24, tint)
+		var moves := _caption.split("  +  ")
+		_label(" + ".join(moves.slice(-2)), 635, 685, 285, 22)
 
 
 # Riding straight onto the curb keeps the initial charge. An extra
@@ -265,9 +301,9 @@ func _approach() -> void:
 		sub = "Or hold for gold to ride onto the curb"
 	if _selected != TrickRun.NONE:
 		sub += "   /   " + TrickRun.NAMES[_selected]
-	_label(prompt, 230, 557, 820, 39, color)
+	_label(prompt, 326, 642, 628, 28, color)
 	_meter(true)
-	_label(sub, 220, 642, 840, 25, MINT, BOLD)
+	_label(sub, 324, 693, 632, 22, MINT, BOLD)
 
 
 func _ready_prompt(tint: Color) -> void:
@@ -278,7 +314,7 @@ func _ready_prompt(tint: Color) -> void:
 		heading = "PIER RELAY   /   LINK THREE RAILS"
 	if _line:
 		heading = QuickLineTips.task(trial.course, _film)
-	_label(heading, 236, 557, 810, 38, tint)
+	_label(heading, 326, 642, 628, 28, tint)
 	_meter(true)
 	var help := "Hold to roll. Lift in gold. Swipe up to flip." if _touch else "Hold Space or click. Release in gold. Try 1 to kickflip."
 	if _pad:
@@ -291,7 +327,7 @@ func _ready_prompt(tint: Color) -> void:
 		help = "Extra flip in mint onto the curb. Jump in gold to the rail."
 	elif _previous >= trial.start and _previous <= trial.edge:
 		help = "Pink marks your last jump. Hold and release in gold."
-	_label(help, 216, 643, 848, 24, PAPER, BOLD)
+	_label(help, 324, 693, 632, 22, PAPER, BOLD)
 
 
 func _rail_prompt() -> void:
@@ -321,9 +357,9 @@ func _rail_prompt() -> void:
 		prompt = "RAIL %d OF 3   /   " % trial.rail_number + prompt
 	if _selected != TrickRun.NONE:
 		prompt += "   /   " + TrickRun.NAMES[_selected].to_upper()
-	_label(prompt, 230, 557, 820, 38, tint)
+	_label(prompt, 326, 642, 628, 28, tint)
 	_meter(false)
-	_label(hint, 220, 642, 840, 24, PAPER, BOLD)
+	_label(hint, 324, 693, 632, 22, PAPER, BOLD)
 
 
 func _meter(approach: bool) -> void:
@@ -379,30 +415,35 @@ func _results() -> void:
 			heading = "TIED YOUR " + label
 		else:
 			heading = "%d TO BEAT YOUR %s" % [target + 1 - trial.bank, label]
-	_panel(Rect2(176, 456, 928, 226), Color(INK,0.96), 28)
-	_label(heading, 236, 518, 808, 51, color)
-	_label(_caption if trial.bank else QuickLineTips.miss_detail(trial), 215, 558, 850, 23, PAPER, BOLD)
-	_label(hint, 212, 602, 856, 24, GOLD, BOLD)
-	_label("HOLD A, X OR Y TO GO AGAIN" if _pad else ("HOLD TO GO AGAIN" if _touch else "HOLD SPACE OR 1–8 TO GO AGAIN"), 212, 657, 856, 29, PAPER)
+	var retry := "HOLD A, X OR Y" if _pad else ("HOLD" if _touch else "HOLD SPACE OR 1–8")
+	_summary(heading, color, retry + " TO GO AGAIN",
+			_caption if trial.bank else QuickLineTips.miss_detail(trial), hint)
+
+
+func _summary(heading: String, color: Color, action: String, detail: String, tip: String) -> void:
+	_panel(RESULT, Color(INK, 0.9), 12)
+	_label(heading, 266, 633, 436, 35, color)
+	draw_line(Vector2(719, 604), Vector2(714, 635), FADE, 1.5)
+	_label(action, 734, 629, 273, 23)
+	_label(detail, 267, 664, 746, 21, PAPER, BOLD)
+	_label(tip, 267, 693, 746, 21, GOLD, BOLD)
 
 
 func _duel_button() -> void:
-	_panel(SPIN, Color(INK, 0.96), 8)
+	var c := _button_area(SPIN).get_center()
+	_panel(Rect2(c - Vector2(55, 42), Vector2(110, 84)), SHADE, 6)
 	var key := "DOWN " if _pad else ("" if _touch else "P ")
-	_label(key + "2P", 34, 556, 118, 27, GOLD)
-	_label("DUEL", 33, 599, 114, 36)
-	draw_line(Vector2(58, 612), Vector2(52, 630), GOLD, 12, true)
-	draw_line(Vector2(113, 612), Vector2(107, 630), MINT, 12, true)
-	_label("VS", 70, 628, 30, 17)
+	_label(key + "2P", c.x - 47, c.y - 5, 94, 22, GOLD)
+	_label("DUEL", c.x - 47, c.y + 27, 94, 27)
 
 
 func _duel_ready(tint: Color) -> void:
-	_label("PLAYER %d   /   BEST LINE WINS" % (duel.player() + 1), 230, 557, 820, 38, tint)
+	_label("PLAYER %d   /   BEST LINE WINS" % (duel.player() + 1), 326, 642, 628, 28, tint)
 	_meter(true)
 	var help := "Three tries each. Hold to roll. Lift in gold." if _touch else "Three tries each. Hold Space. Release in gold."
 	if _pad:
 		help = "Three tries each. Hold A or X. Release in gold."
-	_label(help, 216, 643, 848, 24, PAPER, BOLD)
+	_label(help, 324, 693, 632, 22, PAPER, BOLD)
 
 
 func _duel_score() -> void:
@@ -418,7 +459,6 @@ func _duel_score() -> void:
 
 
 func _pass() -> void:
-	_panel(Rect2(176, 456, 928, 226), Color(INK, 0.96), 28)
 	var player := duel.player()
 	var tint := GOLD if player == 0 else MINT
 	var heading := "PASS TO PLAYER %d" % (player + 1)
@@ -445,8 +485,5 @@ func _pass() -> void:
 		detail = "%d   vs   %d" % [duel.best[0], duel.best[1]]
 		tip = "Player %d starts the rematch" % (2 - duel.lead)
 		action = "REMATCH"
-	_label(heading, 235, 513, 810, 49, tint)
-	_label(detail + "     /     " + challenge, 210, 556, 860, 25, PAPER, BOLD)
-	_label(tip, 216, 602, 848, 23, tint, BOLD)
 	var hold := "HOLD A, X OR Y" if _pad else ("HOLD" if _touch else "HOLD SPACE OR 1–8")
-	_label(hold + " FOR " + action, 221, 656, 838, 35, PAPER)
+	_summary(heading, tint, hold + " FOR " + action, detail + "   /   " + challenge, tip)
