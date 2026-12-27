@@ -169,7 +169,53 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 	hud._pointer(2, true, false, BridgeHud.RETRY.get_center())
 	hud._pointer(1, false, false, start)
 	player._physics_process(DT)
-	return not hud.trial.started and fixture.player.get_sim().state.tick == 0
+	return not hud.trial.started and fixture.player.get_sim().state.tick == 0 and _fast_releases(player)
+
+
+# Both releases and the exact second flip must survive a new press between
+# physics ticks. Holding a modifier while lifting must still release that key.
+func _fast_releases(player: Node) -> bool:
+	var hud: BridgeHud = player.bridge
+	for pad in [false, true]:
+		var first: InputEvent
+		var second: InputEvent
+		if pad:
+			first = InputEventJoypadButton.new()
+			first.button_index = JOY_BUTTON_X
+			second = InputEventJoypadButton.new()
+			second.button_index = JOY_BUTTON_Y
+		else:
+			first = InputEventKey.new()
+			first.physical_keycode = KEY_1
+			second = InputEventKey.new()
+			second.physical_keycode = KEY_2
+		for tick in 270:
+			if tick in [0, 96]:
+				first.pressed = tick == 0
+				hud._input(first)
+			if tick in [96, 189]:
+				second.pressed = tick == 96
+				if not pad:
+					second.alt_pressed = tick == 189
+				hud._input(second)
+			player._physics_process(DT)
+		if hud._held or hud.trial.names != ["Slappy", "Kickflip", "Grind", "Heelflip"]:
+			print("Lost a quick release ", pad, " ", hud.trial.names)
+			return false
+	# On a rematch the second thumb can arrive before the first physics tick.
+	hud._touch = true
+	var hand := Vector2(900, 460)
+	hud._pointer(1, true, false, hand)
+	hud._pointer(2, true, false, BridgeHud.SPIN.get_center())
+	for tick in 270:
+		if tick == 96:
+			hud._pointer(1, false, false, hand + Vector2.UP * 100)
+			hud._pointer(1, true, false, hand)
+			hud._aim(hand + Vector2.DOWN * 100)
+		if tick == 189:
+			hud._pointer(1, false, false, hand)
+		player._physics_process(DT)
+	return hud.trial.finished and hud.trial.names == ["Slappy", "Kickflip", "180°", "Boardslide", "Heelflip", "360°"]
 
 
 func _course(path: String, goals: bool, releases: Array, expected_marks: int) -> bool:

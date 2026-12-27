@@ -11,6 +11,7 @@ var _finger := -1
 var _origin := Vector2.ZERO
 var _key := KEY_NONE
 var _release := false
+var _released_flip := TrickRun.NONE
 var _pad_button := -1
 var _leaving := false
 
@@ -65,10 +66,10 @@ func _input(event: InputEvent) -> void:
 			_touch = false
 		_pad_input(event)
 	elif event is InputEventKey and not event.echo:
-		if event.is_command_or_control_pressed() or event.alt_pressed:
+		var code: Key = event.physical_keycode
+		if (event.is_command_or_control_pressed() or event.alt_pressed) and (event.pressed or code != _key):
 			return
 		_pad = false
-		var code: Key = event.physical_keycode
 		if event.pressed and code == KEY_P:
 			_duel_action()
 		elif event.pressed and code == KEY_C:
@@ -93,8 +94,7 @@ func _input(event: InputEvent) -> void:
 					_selected = KeyboardFlips.TRICKS[code - KEY_1]
 			elif not event.pressed and code == _key:
 				_key = KEY_NONE
-				_held = false
-				_release = true
+				_end_hold()
 				queue_redraw()
 		else:
 			return
@@ -124,6 +124,16 @@ func _begin_hold() -> void:
 		_selected = TrickRun.NONE
 
 
+# Freeze the released trick before another press or drag can change it.
+# Only the first lift in a physics interval can spend the current charge.
+func _end_hold() -> void:
+	_held = false
+	if not _release:
+		_released_flip = _selected
+		_release = true
+	_selected = TrickRun.NONE
+
+
 func _pad_input(event: InputEventJoypadButton) -> void:
 	var button := event.button_index
 	if button == JOY_BUTTON_DPAD_DOWN and event.pressed:
@@ -144,9 +154,13 @@ func _pad_input(event: InputEventJoypadButton) -> void:
 		elif not event.pressed and button == _pad_button and event.device == held_pad:
 			_pad_button = -1
 			held_pad = -1
-			_held = false
-			_release = true
+			_end_hold()
 	queue_redraw()
+
+
+# The second thumb can arrive before the first press has moved the skater.
+func _can_spin() -> bool:
+	return _go_again or (trial != null and not trial.finished and (trial.started or _held))
 
 
 func _pointer(id: int, down: bool, cancelled: bool, point: Vector2) -> void:
@@ -168,7 +182,7 @@ func _pointer(id: int, down: bool, cancelled: bool, point: Vector2) -> void:
 			_duel_action()
 		elif NEXT.has_point(point) and _between_runs() and duel == null:
 			_next_course()
-		elif _touch and trial != null and trial.started and not trial.finished and SPIN.has_point(point):
+		elif _touch and SPIN.has_point(point) and _can_spin():
 			if _spin_finger == -1:
 				_spin_finger = id
 				queue_redraw()
@@ -185,8 +199,7 @@ func _pointer(id: int, down: bool, cancelled: bool, point: Vector2) -> void:
 			return
 		_aim(point)
 		_finger = -1
-		_held = false
-		_release = true
+		_end_hold()
 		queue_redraw()
 
 
@@ -275,10 +288,8 @@ func play_tick(sim: PlayerSim) -> bool:
 	var spin := int(axis > 0.25) - int(axis < -0.25)
 	if _spin_finger != -1:
 		spin = 1
-	trial.step(sim, _held, _release, _selected, spin)
-	if _release:
-		_selected = TrickRun.NONE
-		_release = false
+	trial.step(sim, _held, _release, _released_flip if _release else TrickRun.NONE, spin)
+	_release = false
 	var state := sim.state
 	_air = state.is_airborne()
 	_on_rail = state.is_grinding() and trial.caught
