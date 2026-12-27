@@ -95,7 +95,9 @@ func rebuild() -> void:
 	_place = style.get("venue", source_model.name)
 	_pigments = style.get("paint", PIGMENTS.get(_place, {}))
 	_fence.visible = source_model.wrap_x == 0.0 and _place not in [ParkGoals.MALL, ParkGoals.MEXICO, ParkGoals.PARK]
-	(_fence.mesh as QuadMesh).size = Vector2(WorldSpace.logic_to_meters(source_model.width), 0.88)
+	var fence := _fence.mesh as QuadMesh
+	fence.size = Vector2(WorldSpace.logic_to_meters(source_model.width), 0.88)
+	fence.subdivide_width = maxi(0, ceili(source_model.grid_w / float(CompiledParkMeshBuilder.SLAB_CELLS)) - 1)
 	_fence.position = WorldSpace.logical_to_world(source_model.width * 0.5, source_model.depth + 1.0, 41.0)
 	_build_quay()
 	set_meta("sim_model_hash", source_model.model_hash)

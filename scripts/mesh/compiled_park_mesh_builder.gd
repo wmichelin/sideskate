@@ -4,6 +4,9 @@ extends RefCounted
 ## from compiled surfaces; neither LevelSpec nor QuarterPipe owns this geometry.
 
 const ARC_STEPS := 12
+# Row-wide triangles can lose entire strips of pavement in the iOS
+# simulator's GLES rasterizer. Bound the span without changing coverage.
+const SLAB_CELLS := 4
 const _MeshPart := preload("res://scripts/mesh/mesh_part.gd")
 const _WorldSpace := preload("res://scripts/world_space.gd")
 const _RailMeshBuilder := preload("res://scripts/mesh/rail_mesh_builder.gd")
@@ -151,7 +154,8 @@ static func _patch_parts(model: ParkModel, patch: SupportPatch) -> Array:
 				c += 1
 				continue
 			var end := c + 1
-			while end < c1 and _patch_cell_visible(query, patch, (end + 0.5) * model.cell_w, (z0 + z1) * 0.5):
+			var limit := mini(c1, c + SLAB_CELLS)
+			while end < limit and _patch_cell_visible(query, patch, (end + 0.5) * model.cell_w, (z0 + z1) * 0.5):
 				end += 1
 			var a := _world(Vector3(c * model.cell_w, z0, patch.height))
 			var b := _world(Vector3(end * model.cell_w, z0, patch.height))
