@@ -130,18 +130,18 @@ func _draw_check() -> void:
 func _draw_preview() -> void:
 	var c := _preview.size / 2
 	var t := smoothstep(0.08, 0.65, _phase)
-	var tip := c + _direction * 30.0 * t
-	_preview.draw_circle(c, 36, Color("#302961"), true, -1, true)
-	_preview.draw_circle(c, 36, Color("#9283d2"), false, 2, true)
+	var tip := c + _direction * 22.0 * t
+	_preview.draw_circle(c, 28, Color("#302961"), true, -1, true)
+	_preview.draw_circle(c, 28, Color("#9283d2"), false, 2, true)
 	if _direction != Vector2.ZERO:
-		var end := c + _direction * 30
+		var end := c + _direction * 22
 		_preview.draw_line(c, end, UiChrome.highlight, 4, true)
 		for side in [-1, 1]:
 			_preview.draw_line(end, end - _direction.rotated(side * 0.68) * 13, UiChrome.highlight, 4, true)
 	else:
-		_preview.draw_arc(c, 24, -PI/2, TAU*t - PI/2, 40, UiChrome.highlight, 3, true)
+		_preview.draw_arc(c, 19, -PI/2, TAU*t - PI/2, 40, UiChrome.highlight, 3, true)
 	var fade := 1.0 - smoothstep(0.72, 0.97, _phase)
-	_preview.draw_circle(tip, 11 * fade, UiChrome.accent, true, -1, true)
+	_preview.draw_circle(tip, 8 * fade, UiChrome.accent, true, -1, true)
 
 
 func _suggest(sim: PlayerSim, choices: int) -> int:

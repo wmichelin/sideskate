@@ -72,9 +72,10 @@ func _arrow(node: Control, point: Vector2, axis: Vector2, length: float, color: 
 func _draw_pause() -> void:
 	var c := pause.size / 2
 	var down := pause.button_pressed
-	pause.draw_circle(c, c.x, MINT if down else DARK, true, -1, true)
-	for x in [-14, 5]:
-		pause.draw_rect(Rect2(c + Vector2(x, -16), Vector2(9, 32)), INK if down else PAPER)
+	# Leave the whole button available for touch, including its transparent rim.
+	pause.draw_circle(c, 34, MINT if down else DARK, true, -1, true)
+	for x in [-11, 4]:
+		pause.draw_rect(Rect2(c + Vector2(x, -12), Vector2(7, 24)), INK if down else PAPER)
 
 
 func _ring(node: Control, center: Vector2, radius: float, tint: Color) -> void:

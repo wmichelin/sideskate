@@ -7,7 +7,8 @@ const DISPLAY := preload("res://assets/street/Anton-Regular.ttf")
 const PAPER := Color("#fff9f6")
 const PINK := Color("#ff568c")
 const MEDALS := [Color("#ffae76"), Color("#c5dbff"), UiChrome.highlight]
-const WIDTH := 720.0
+const WIDTH := 654.0
+const HEIGHT := 60.0
 @onready var player: Node = $"../Player"
 @onready var touch: TouchControls = $"../TouchControls"
 var _banner := Control.new()
@@ -24,12 +25,13 @@ func _ready() -> void:
 	process_physics_priority = 14
 	_spot = GameSession.daily_spot
 	_chase = DailyChase.new(GameSession.daily_best(), _spot.medals)
-	_banner.size = Vector2(WIDTH, 136)
+	_banner.size = Vector2(WIDTH, HEIGHT + 38)
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.draw.connect(_draw_banner)
 	add_child(_banner)
 	_retry.name = "Retry"
 	UiChrome.apply_menu_button(_retry, 22, Vector2(144, UiChrome.touch_size(get_viewport())))
+	_retry.add_theme_stylebox_override("normal", UiChrome.button_style(Color(UiChrome.ink, 0.76), Color.TRANSPARENT))
 	_retry.focus_mode = Control.FOCUS_NONE
 	_retry.pressed.connect(_restart)
 	add_child(_retry)
@@ -106,7 +108,7 @@ func _layout() -> void:
 	_retry.position = Vector2(safe.end.x - _retry.size.x, safe.position.y)
 	var width := minf(WIDTH, safe.size.x - 2 * (_retry.size.x + 16))
 	_banner.scale = Vector2.ONE * width / WIDTH
-	_banner.position = Vector2(safe.get_center().x - width / 2.0, safe.position.y)
+	_banner.position = Vector2(safe.get_center().x - width / 2.0, safe.position.y - 8)
 
 
 func _physics_process(_delta: float) -> void:
@@ -142,14 +144,15 @@ func _draw_banner() -> void:
 	var index := _chase.medal(best)
 	var remaining := daily.duration - sim.daily_elapsed
 	var clock := PINK if remaining <= 300 and not daily.watching else UiChrome.highlight
-	_banner.draw_rect(Rect2(0, 0, WIDTH, 80), Color(UiChrome.ink, 0.94))
-	_banner.draw_rect(Rect2(0, 0, 118, 80), UiChrome.panel)
-	_banner.draw_rect(Rect2(WIDTH - 162, 0, 162, 80), UiChrome.accent if _flash else UiChrome.panel)
-	_text("0:%02d" % ceili(remaining / 60.0), 0, 58, 118, 40, clock, DISPLAY)
+	var panel := Color(UiChrome.panel, 0.84)
+	_banner.draw_rect(Rect2(0, 0, 100, HEIGHT), panel)
+	_banner.draw_rect(Rect2(100, 0, 414, HEIGHT), Color(UiChrome.ink, 0.80))
+	_banner.draw_rect(Rect2(514, 0, 140, HEIGHT), UiChrome.accent if _flash else panel)
+	_text("0:%02d" % ceili(remaining / 60.0), 0, 44, 100, 34, clock, DISPLAY)
 	var spot: String = _spot.name
 	if daily.watching:
-		_text("LINE REPLAY", 118, 24, 440, 16, UiChrome.accent)
-		_text(spot.to_upper(), 130, 65, 416, 33, PAPER, DISPLAY)
+		_text("LINE REPLAY", 100, 20, 414, 16, UiChrome.accent)
+		_text(spot.to_upper(), 110, 52, 394, 28, PAPER, DISPLAY)
 	else:
 		var reached := _chase.gap(best) == 0
 		var target_color := UiChrome.accent if reached else UiChrome.highlight
@@ -157,25 +160,25 @@ func _draw_banner() -> void:
 		if not _chase.rival.is_empty():
 			goal = "RIVAL"
 			spot = _chase.rival.name
-		_text(goal, 122, 24, 159, 17, target_color)
-		_text(str(_chase.target), 125, 66, 154, 37, PAPER, DISPLAY)
-		_banner.draw_line(Vector2(283, 14), Vector2(283, 66), Color("#504575"), 2)
-		_text(spot.to_upper(), 293, 24, 254, 17, Color("#cec6eb"))
-		_text(_chase.status(best), 293, 65, 254, 32, UiChrome.accent if _chase.can_land or reached else PAPER, DISPLAY)
+		_text(goal, 104, 20, 140, 16, target_color)
+		_text(str(_chase.target), 104, 53, 140, 29, PAPER, DISPLAY)
+		_banner.draw_line(Vector2(248, 8), Vector2(248, 52), Color("#635595"), 2)
+		_text(spot.to_upper(), 258, 20, 246, 16, Color("#dedaf9"))
+		_text(_chase.status(best), 258, 52, 246, 27, UiChrome.accent if _chase.can_land or reached else PAPER, DISPLAY)
 	var title: String = "BEST LINE" if index < 0 else ParkGoals.MEDALS[index].to_upper()
 	var color: Color = PAPER if index < 0 else MEDALS[index]
-	_text(title, 558, 24, 162, 16, UiChrome.ink if _flash else color)
-	_text(str(best), 566, 67, 146, 37, UiChrome.ink if _flash else UiChrome.accent, DISPLAY)
-	_banner.draw_rect(Rect2(0, 80, WIDTH, 5), UiChrome.panel)
-	_banner.draw_rect(Rect2(0, 80, WIDTH * remaining / daily.duration, 5), clock)
+	_text(title, 514, 20, 140, 16, UiChrome.ink if _flash else color)
+	_text(str(best), 518, 53, 132, 29, UiChrome.ink if _flash else UiChrome.accent, DISPLAY)
+	_banner.draw_rect(Rect2(0, HEIGHT, WIDTH, 4), UiChrome.panel)
+	_banner.draw_rect(Rect2(0, HEIGHT, WIDTH * remaining / daily.duration, 4), clock)
 	if sim.daily_elapsed == 0 and not daily.watching:
-		_banner.draw_rect(Rect2(0, 85, WIDTH, 44), UiChrome.ink)
+		_banner.draw_rect(Rect2(0, HEIGHT + 4, WIDTH, 34), Color(UiChrome.ink, 0.82))
 		var tip := "Arrows to steer. F to flip. Best combo wins."
 		if _mobile():
 			tip = "Steer on the left. Swipe on the right to flip."
 		elif GameSession.using_gamepad:
 			tip = "Left stick to steer. Flick the right stick to flip."
-		_text(tip, 8, 114, WIDTH - 16, 20, PAPER)
+		_text(tip, 8, HEIGHT + 28, WIDTH - 16, 20, PAPER)
 
 
 func _finish(sim: PlayerSim, daily: DailyRun) -> void:

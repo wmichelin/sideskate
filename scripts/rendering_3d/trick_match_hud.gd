@@ -5,13 +5,13 @@ extends CanvasLayer
 const DISPLAY := preload("res://assets/street/Anton-Regular.ttf")
 const PAPER := Color("#fff9f6")
 const SUBDUED := Color("#c9c6e2")
-const WIDTH := 1100.0
-const SIDE := 146.0
-const TITLE_SIZE := 29
-const HINT_SIZE := 23
-const ROW := 42.0
+const WIDTH := 960.0
+const SIDE := 116.0
+const TITLE_SIZE := 26
+const HINT_SIZE := 22
+const ROW := 34.0
 const BODY := TrickMatch.SLOTS * ROW
-const STRIP := 36.0
+const STRIP := 32.0
 @onready var player: Node = $"../Player"
 @onready var touch: TouchControls = $"../TouchControls"
 var banner := Control.new()
@@ -29,7 +29,7 @@ func _ready() -> void:
 	layer = 25
 	process_physics_priority = 14
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	banner.size = Vector2(WIDTH, BODY + STRIP + 5)
+	banner.size = Vector2(WIDTH, BODY + STRIP + 4)
 	banner.draw.connect(_draw_banner)
 	add_child(banner)
 
@@ -67,7 +67,7 @@ func _physics_process(_delta: float) -> void:
 	var safe := UiChrome.safe_area(get_viewport())
 	var width := minf(WIDTH, safe.size.x - 2.0 * (touch._root.pause.size.x + 36 if touch.is_overlay_active() else 32))
 	banner.scale = Vector2.ONE * width / WIDTH
-	banner.position = Vector2(safe.get_center().x - width * 0.5, safe.position.y + 14)
+	banner.position = Vector2(safe.get_center().x - width * 0.5, safe.position.y + 10)
 	banner.queue_redraw()
 
 
@@ -87,33 +87,41 @@ func _draw_banner() -> void:
 	var game := sim.trick_match
 	var secs := ceili(game.ticks_left / 60.0)
 	var clock_color := UiChrome.highlight if secs > 10 else Color("#ff749b")
-	banner.draw_rect(Rect2(0, 0, WIDTH, BODY + STRIP), Color(UiChrome.ink, 0.95))
-	banner.draw_rect(Rect2(0, 0, SIDE, BODY), UiChrome.panel)
-	banner.draw_rect(Rect2(WIDTH - SIDE, 0, SIDE, BODY), UiChrome.accent if _flash else UiChrome.panel)
-	_text("TRICK MATCH", 4, 28, SIDE - 8, 18, PAPER)
-	_text("1:00" if secs == 60 else "0:%02d" % secs, 0, 96, SIDE, 51, clock_color, DISPLAY)
-	_text("MATCHED", WIDTH - SIDE, 28, SIDE, 18, UiChrome.ink if _flash else PAPER)
-	_text(str(game.cleared), WIDTH - SIDE, 85, SIDE, 48, UiChrome.ink if _flash else UiChrome.accent, DISPLAY)
+	var panel := Color(UiChrome.panel, 0.84)
+	banner.draw_rect(Rect2(SIDE, 0, WIDTH - 2 * SIDE, BODY), Color(UiChrome.ink, 0.80))
+	banner.draw_rect(Rect2(0, 0, SIDE, BODY), panel)
+	banner.draw_rect(Rect2(WIDTH - SIDE, 0, SIDE, BODY), UiChrome.accent if _flash else panel)
+	_text("TRICK MATCH", 4, 23, SIDE - 8, 16, PAPER)
+	_text("1:00" if secs == 60 else "0:%02d" % secs, 0, 80, SIDE, 44, clock_color, DISPLAY)
+	_text("MATCHED", WIDTH - SIDE, 22, SIDE, 16, UiChrome.ink if _flash else PAPER)
+	_text(str(game.cleared), WIDTH - SIDE, 68, SIDE, 40, UiChrome.ink if _flash else UiChrome.accent, DISPLAY)
 	var goal := "BEST   %d" % _best
 	if game.pending:
 		goal = "+%d LIVE" % game.pending
 	elif game.cleared > _best:
 		goal = "NEW BEST"
-	_text(goal, WIDTH - SIDE, 112, SIDE, 18, UiChrome.ink if _flash else UiChrome.highlight)
+	_text(goal, WIDTH - SIDE, 93, SIDE, 16, UiChrome.ink if _flash else UiChrome.highlight)
 	for slot in TrickMatch.SLOTS:
 		_draw_call(game, slot)
+	banner.draw_rect(Rect2(0, BODY, WIDTH, 4), UiChrome.panel)
+	banner.draw_rect(Rect2(0, BODY, WIDTH * game.ticks_left / TrickMatch.DURATION, 4), clock_color)
+	# Keep actionable cues, but clear the introductory prompt once play is underway.
 	var tip := _tip
-	if _flash and not game.pending and not game.step and not sim.state.is_grinding():
-		tip = _last_match
-	_text(tip, 10, BODY + 26, WIDTH - 20, 23, UiChrome.accent)
-	banner.draw_rect(Rect2(0, BODY + STRIP, WIDTH, 5), UiChrome.panel)
-	banner.draw_rect(Rect2(0, BODY + STRIP, WIDTH * game.ticks_left / TrickMatch.DURATION, 5), clock_color)
+	if not game.pending and not game.step and not sim.state.is_grinding():
+		if _flash:
+			tip = _last_match
+		elif game.ticks_left <= TrickMatch.DURATION - 180 and not game.calls.any(TrickHints.is_combo):
+			return
+	var width := minf(WIDTH, UiChrome.BOLD.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 32)
+	var x := (WIDTH - width) / 2
+	banner.draw_rect(Rect2(x, BODY + 4, width, STRIP), Color(UiChrome.ink, 0.83))
+	_text(tip, x + 8, BODY + 27, width - 16, 21, UiChrome.accent)
 
 
 func _draw_call(game: TrickMatch, slot: int) -> void:
 	var y := ROW * slot
 	var current := game.step_for(slot)
-	var fill := Color("#302954") if current else Color(UiChrome.panel, 0.50 if slot % 2 else 0.0)
+	var fill := Color("#302954cc") if current else Color(UiChrome.panel, 0.34 if slot % 2 else 0.0)
 	banner.draw_rect(Rect2(SIDE, y, WIDTH - 2 * SIDE, ROW), fill)
 	banner.draw_rect(Rect2(SIDE, y + 4, 5, ROW - 8), UiChrome.accent if current else Color("#635595"))
 	var hint := _hints[slot]
@@ -129,10 +137,10 @@ func _draw_call(game: TrickMatch, slot: int) -> void:
 	for index in steps.size():
 		var text := steps[index] + (TrickMatch.LINK if index + 1 < steps.size() else "")
 		var color := PAPER if index == current else (UiChrome.accent if index < current else SUBDUED)
-		banner.draw_string(DISPLAY, Vector2(x, y + 21 + size * 0.4), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+		banner.draw_string(DISPLAY, Vector2(x, y + ROW / 2 + size * 0.4), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 		x += DISPLAY.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var hint_size := _fit(hint_width, right, HINT_SIZE)
-	banner.draw_string(UiChrome.BOLD, Vector2(WIDTH - SIDE - 18 - right, y + 21 + hint_size * 0.37), hint,
+	banner.draw_string(UiChrome.BOLD, Vector2(WIDTH - SIDE - 18 - right, y + ROW / 2 + hint_size * 0.37), hint,
 			HORIZONTAL_ALIGNMENT_RIGHT, right, hint_size, UiChrome.highlight)
 
 

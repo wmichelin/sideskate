@@ -1,6 +1,10 @@
 extends CanvasLayer
 ## Read the completed tick, including one-tick awards even at low render FPS.
 
+const DISPLAY := preload("res://assets/street/Anton-Regular.ttf")
+const MOVE_SIZE := 23
+const GAP := 18
+
 @onready var player: Node = $"../Player"
 @onready var guide: CanvasLayer = $"../LineGuide"
 @onready var touch: TouchControls = $"../TouchControls"
@@ -27,25 +31,26 @@ func _ready() -> void:
 	_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_card.offset_top = 22
 	_card.offset_bottom = 22
-	var style := UiChrome.button_style(Color(UiChrome.ink, 0.91), UiChrome.ink)
+	var style := UiChrome.button_style(Color(UiChrome.ink, 0.79), UiChrome.ink)
 	style.set_border_width_all(0)
 	style.set_corner_radius_all(0)
-	style.border_width_bottom = 4
+	style.border_width_bottom = 3
 	style.border_color = UiChrome.accent
 	style.skew = Vector2(0.16, 0)
 	style.content_margin_top = 3
 	style.content_margin_bottom = 3
 	_card.add_theme_stylebox_override("panel", style)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", -3)
-	_card.add_child(column)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", GAP)
+	_card.add_child(row)
 	for label: Label in [_score, _caption, _math]:
-		column.add_child(label)
+		row.add_child(label)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.add_theme_font_override("font", preload("res://assets/street/Anton-Regular.ttf"))
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_font_override("font", DISPLAY)
 		label.uppercase = true
-		label.add_theme_color_override("font_color", UiChrome.highlight)
-		label.add_theme_font_size_override("font_size", 19 if label == _score else 24)
+		label.add_theme_color_override("font_color", Color.WHITE)
+		label.add_theme_font_size_override("font_size", 19 if label == _score else MOVE_SIZE)
 	_score.add_theme_color_override("font_color", UiChrome.highlight)
 	_charge.color = UiChrome.accent
 	_charge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -75,7 +80,6 @@ func _physics_process(delta: float) -> void:
 	var lower := guide.visible or sim.trick_match != null or daily
 	_feedback = maxf(0.0, _feedback - delta)
 	_medal_time = maxf(0.0, _medal_time - delta)
-	_score.visible = not daily
 	_score.text = "SCORE   %05d" % run.score
 	if _medal_time > 0.0:
 		_score.text += "     " + _medal_text
@@ -128,25 +132,32 @@ func _physics_process(delta: float) -> void:
 		_math.text = ""
 		if watching:
 			_caption.text = "Charging" if sim.ollie_charge > 0.0 else ""
-		elif sim.ollie_charge > 0.0:
-			_caption.text = "Lift to ollie  ·  Swipe to flip" if mobile else "Release to ollie"
-		elif sim.state.is_airborne():
-			_caption.text = "Swipe to grab" if mobile else ("Right stick to grab" if GameSession.using_gamepad else "1–8 to grab")
+		elif not guide.visible:
+			# The training card already explains the next input.
+			if sim.ollie_charge > 0.0:
+				_caption.text = "Lift to ollie  ·  Swipe to flip" if mobile else "Release to ollie"
+			elif sim.state.is_airborne():
+				_caption.text = "Swipe to grab" if mobile else ("Right stick to grab" if GameSession.using_gamepad else "1–8 to grab")
 	_caption.visible = not _caption.text.is_empty()
 	_math.visible = not _math.text.is_empty()
+	_score.visible = not daily and (not lower or _math.visible)
 	_math.modulate = UiChrome.accent if _feedback > 0 else UiChrome.highlight
 	# Keep even long lines clear of the pause button and screen edges.
-	var width := UiChrome.BOLD.get_string_size(_caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	var width := DISPLAY.get_string_size(_caption.text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, MOVE_SIZE).x
 	var safe := UiChrome.safe_area(get_viewport())
 	var limit := minf(760, safe.size.x - 340)
+	for label in [_score, _math]:
+		if label.visible:
+			limit -= label.get_combined_minimum_size().x + GAP
+	limit = maxf(128, limit)
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if width > limit else TextServer.AUTOWRAP_OFF
 	_caption.custom_minimum_size.x = limit if width > limit else 0.0
 	_card.reset_size()
 	_card.position.x = safe.get_center().x - _card.size.x * 0.5
-	_card.position.y = safe.end.y - _card.size.y - 22 if lower else safe.position.y + 22
-	_card.visible = _caption.visible if daily else not guide.visible or _caption.visible or run.score > 0
+	_card.position.y = safe.end.y - _card.size.y - 14 if lower else safe.position.y + 10
+	_card.visible = _caption.visible or _score.visible
 	_charge.visible = not guide.visible and _card.visible
 	_card.pivot_offset = _card.size * 0.5
-	_card.scale = Vector2.ONE * (1.0 + 0.10 * smoothstep(1.20, 1.4, _feedback))
+	_card.scale = Vector2.ONE * (1.0 + 0.04 * smoothstep(1.20, 1.4, _feedback))
 	_charge.position = _card.position + Vector2(0, _card.size.y)
 	_charge.size = Vector2(_card.size.x * sim.ollie_charge, 4)
