@@ -105,9 +105,14 @@ func _draw() -> void:
 	else:
 		_score()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
-	if _between_runs() and duel == null:
-		_next_button()
-		_duel_button()
+	if _between_runs():
+		var warning := UiChrome.save_warning(duel == null and GameSession.progress.save_failed, GameSession.audio.save_failed)
+		if warning:
+			_panel(Rect2(335, 121, 610, 43), INK, 7)
+			_label(warning, 351, 151, 578, 22, GOLD, BOLD)
+		if duel == null:
+			_next_button()
+			_duel_button()
 	if trial.finished and duel != null:
 		_pass()
 	elif trial.finished:
@@ -174,7 +179,8 @@ func _score() -> void:
 			value = "%+d" % (trial.bank - target)
 		else:
 			right = "IN THE LINE"
-			value = "%d MOVES" % trial.names.size() if trial.names else "—"
+			if trial.names:
+				value = "1 MOVE" if trial.names.size() == 1 else "%d MOVES" % trial.names.size()
 	_score_pair(status, str(_combo), right, value, better)
 
 

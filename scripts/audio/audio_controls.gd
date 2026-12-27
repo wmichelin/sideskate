@@ -14,6 +14,7 @@ var _info := Button.new()
 var _notices: GameNotices
 var _game := HSlider.new()
 var _music := HSlider.new()
+var _warning: Label
 var _safe := Rect2()
 
 
@@ -50,6 +51,15 @@ func _ready() -> void:
 		button.focus_neighbor_left = button.get_path_to(buttons[i - 1])
 		button.focus_neighbor_right = button.get_path_to(buttons[(i + 1) % buttons.size()])
 		button.focus_neighbor_top = button.get_path_to(_music)
+	_warning = _label(self, "", 20)
+	_warning.mouse_filter = MOUSE_FILTER_IGNORE
+	_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_warning.add_theme_color_override("font_color", UiChrome.highlight)
+	var caution := UiChrome.button_style(UiChrome.ink, UiChrome.highlight)
+	caution.content_margin_left = 6
+	caution.content_margin_right = 6
+	_warning.add_theme_stylebox_override("normal", caution)
+	visibility_changed.connect(_sync_warning)
 	_sync_mute()
 	_layout()
 
@@ -105,7 +115,8 @@ func _slider(slider: HSlider, caption: String, color: Color) -> void:
 		GameSession.audio.apply_levels())
 	slider.drag_ended.connect(func(changed: bool):
 		if changed:
-			GameSession.audio.save())
+			GameSession.audio.save()
+			_sync_warning())
 	slider.value = GameSession.audio.game_level if slider == _game else GameSession.audio.music_level
 	percent.text = "%d%%" % int(slider.value)
 
@@ -113,11 +124,29 @@ func _slider(slider: HSlider, caption: String, color: Color) -> void:
 func _toggle_mute() -> void:
 	GameSession.audio.toggle_mute()
 	_sync_mute()
+	_sync_warning()
 
 
 func _sync_mute() -> void:
 	mute.text = "Unmute" if GameSession.audio.muted else "Mute"
 	_page_mute.text = "Unmute all" if GameSession.audio.muted else "Mute all"
+
+
+func _sync_warning() -> void:
+	if not is_visible_in_tree():
+		return
+	var park := not is_open() and GameSession.daily_day < 0 and GameSession.progress.save_failed
+	_warning.text = UiChrome.save_warning(park, GameSession.audio.save_failed, " " if is_open() else "\n")
+	_warning.visible = _notices == null and not _warning.text.is_empty()
+	if not _warning.visible:
+		return
+	# Keep the sliders and buttons stationary if saving fails mid-gesture.
+	_warning.scale = shortcuts.scale
+	_warning.size = Vector2(720 if is_open() else 184, 0)
+	if is_open():
+		_warning.position = _panel.position + Vector2(0, _panel.size.y + 16) * _panel.scale
+	else:
+		_warning.position = shortcuts.position + Vector2(0, 200) * shortcuts.scale
 
 
 func is_open() -> bool:
@@ -145,6 +174,7 @@ func _close_notices() -> void:
 	_notices.queue_free()
 	_notices = null
 	_panel.show()
+	_sync_warning()
 	_info.grab_focus()
 
 
@@ -154,6 +184,7 @@ func close_settings() -> void:
 	GameSession.audio.save()
 	_page.hide()
 	shortcuts.show()
+	_sync_warning()
 	settings_toggled.emit(false)
 	settings.grab_focus()
 
@@ -183,3 +214,4 @@ func _layout() -> void:
 	if _notices != null:
 		_notices.scale = Vector2.ONE * fit
 		_notices.position = _safe.get_center() - _notices.size * fit / 2.0
+	_sync_warning()

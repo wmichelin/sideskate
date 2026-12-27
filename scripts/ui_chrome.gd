@@ -9,6 +9,15 @@ const highlight := Color("#ffd85c")
 const panel := Color("#25204e")
 
 
+static func save_warning(progress: bool, audio: bool, separator := " ") -> String:
+	if not progress and not audio:
+		return ""
+	var subject := "progress" if progress else "sound settings"
+	if progress and audio:
+		subject += " or" + separator + "sound settings"
+	return "Can’t save" + separator + subject
+
+
 static func button_style(bg: Color, border: Color) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg

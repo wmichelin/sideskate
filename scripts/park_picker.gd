@@ -190,13 +190,17 @@ func _refresh() -> void:
 	var stats := GameSession.progress.record(park[0])
 	_free.visible = path in PARKS
 	_skate.text = "TRICK MATCH   /   60s" if path in PARKS else "SKATE"
-	_record.text = "BEST   %d MATCHES" % GameSession.progress.match_best(park[0]) if path in PARKS else ""
+	_record.text = ""
 	if path in PARKS:
+		var best := GameSession.progress.match_best(park[0])
+		_record.text = "BEST   1 MATCH" if best == 1 else "BEST   %d MATCHES" % best
 		_record.text += "\nScore  %d     Combo  %d" % [stats.score, stats.combo]
 	var medals := PackedStringArray()
 	for i in 3:
 		medals.append(("● " if stats.medals & (1 << i) else "○ ") + ParkGoals.MEDALS[i])
 	_status.text = "   ".join(medals) if path in PARKS else ""
+	if path in PARKS and GameSession.progress.save_failed:
+		_status.text += "\n" + UiChrome.save_warning(true, false)
 	_skate.grab_focus()
 	queue_redraw()
 
