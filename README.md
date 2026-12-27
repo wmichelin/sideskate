@@ -1,40 +1,77 @@
 # slashFM skateboarding
 
-Godot 4.7 3D skate prototype with an analytical simulation in logical X/Z + height.
+A 3D arcade skateboarding game for touch, controller and keyboard. Built with Godot 4.7.
 
 Gameplay authority is the analytical sim ([`docs/movement_contract.md`](docs/movement_contract.md)). Overview: [`docs/gameplay.md`](docs/gameplay.md).
 
 ## Run
 
-Open the project in Godot **4.7** and play. Choose **Play** to browse the parks.
+Open the project in Godot **4.7.1** and play. Start with **Quick Lines** or choose **Skate Parks** for Trick Match and Free Skate.
 For a fresh checkout, the unattended setup below installs the pinned engine and
 imports are handled by the check commands.
+
+## Quick Lines
+
+Hold to roll. Lift inside the gold band to jump from the curb to the rail. Swipe as you lift to flip. Hold again on the rail and swipe off the end. Use your other thumb on **Spin** to add a turn. After landing, hold again to start the next attempt. Pink marks your previous jump.
+
+**Score** tracks your best landed line. Reach the first raised rail and land clean to score. A hop back onto the same obstacle keeps its base points. Move on to grow your multiplier. **Line** hides points and saves your marks across attempts.
+
+| Course | Try this | Marks |
+|---|---|---|
+| Bridge Run | Flip onto the rail, then flip off it. | Link, Flip in, Flip out |
+| Neon Split | Flip off the first rail in mint to finish on the street. Wait for gold to reach both rails. Each exit has its own record. | Street, Both, Mix two different flips |
+| Pier Relay | Hold as you approach each rail. Jump in gold to reach the next one. | Pair, Triple, Spin in a three-rail line |
+
+Choose **2P Duel** between attempts. Pass the same device back and forth for three tries each. Highest single line wins. The other skater starts the rematch. Duel scores stay separate from your solo records and rewards.
+
+| Action | Keyboard | Controller |
+|---|---|---|
+| Hold, then release | Space or 1–8 for flips | A, X for kickflip or Y for heelflip |
+| Spin | A/D or ←/→ | Left stick |
+| Score / Line | Tab | Right shoulder |
+| Restart a solo attempt | R | Left shoulder |
+| Next course | C | D-pad ↑ |
+| Duel / Solo | P | D-pad ↓ |
 
 ## Daily Spot
 
 Pick **Daily Spot** on the home screen. Everyone gets the same spot until midnight UTC. Move or ollie to start the 20 seconds. Your highest combo landed before time runs out counts. Retry as often as you want with **R**, the top gamepad face button or **Retry**.
 
-- Land a combo on consecutive days to earn a mint deck on day 1, a pink shirt color on day 3 and a gold hat color on day 7. Equip them in **My Skater**. You keep them if your streak breaks.
+- Land a combo on consecutive days to earn Mint Flash on day 1, a pink shirt color on day 3 and a gold hat color on day 7. Equip them in **My Skater**. You keep them if your streak breaks.
 - **Watch mine** replays your best line. The date arrows let you practice old spots without affecting your streak or the rankings.
-- The leaderboard loads when you open Daily Spot. **Post best** shares your score and input replay under a generated name. Only the top replay is kept online. Choose **Watch #1** to see how the leader did it. You can skate and earn rewards offline.
+- The game starts offline. **View rankings** connects to the leaderboard. If a higher score is available, choose **Chase** after a run to try to beat it. **Watch #1** plays the leading line when its replay is available.
+- **Post best** lets you review your score before sharing it and the replay inputs under a generated name. Only the leading replay stays on the board. On the same device, choose the date, **View rankings → Remove → Remove score** to take down your post. Your local best and streak stay put.
+- **Close** disconnects from rankings. **Settings → Privacy & credits** explains storage and sharing offline.
 
 ## Trick Match
 
-Choose **Play**, pick a park and start **Trick Match**. The clock starts as soon as the park loads. Match as many challenges as you can in 60 seconds. Free Skate is the untimed choice on the same screen. Training stays separate.
+Choose **Skate Parks**, pick a park and start **Trick Match**. The clock starts as soon as the park loads. Match as many challenges as you can in 60 seconds. Free Skate is the untimed choice on the same screen. Training stays separate.
 
-Each run opens with two randomly chosen tricks you can land at spawn, drawn from the Ollie, eight flips and eight grabs. The third prompt uses a park obstacle. Spins, balance tricks and longer lines join the mix as you go. The current hint follows your controls and stance. The next two challenges stay in view. You can turn around or skate to another obstacle without changing the list.
+Match **any of the three calls**. The first two come from an Ollie, eight flips and eight grabs. The third uses an obstacle in the park. Each completed call gets a replacement. At least one call always starts with a plain Ollie or a single flip you can land from flat ground. Controls and stance change the hints.
 
 - **+** means do the moves in one jump. **→** connects steps in one continuous combo. Extra moves are fine.
 - For **Kickflip → Manual → Heelflip**, land the Kickflip with Ollie held, then flip out of the manual and land clean.
 - For **50-50 → Nosegrind**, change the hold on the rail. Jump or ride off and land clean.
-- One combo can finish several challenges. Land before time runs out to bank them. Falling loses pending matches. A missed challenge stays up for another attempt.
+- Each contact can finish one call. A linked combo can finish several. Land clean before time runs out to bank them. If you fall, your previous choices return.
 - Pause stops the clock. Results show matches, score and best combo. Each park saves its own best match count on this device.
 
-## My skater
+## My Skater
 
 Choose a hairstyle and a hat independently. Regular puts your left foot forward and Goofy puts your right foot forward. Tap the rider at home to edit. Drag to spin and pinch or scroll to zoom on either screen. **Save look** keeps your choices on this device.
 
-## Controls
+Choose **Boards** to see each print on the 3D deck. You can inspect locked boards and see how to earn them. **Shuffle** picks from the boards you own. **Cancel** leaves your saved look alone.
+
+| Boards | How to get them |
+|---|---|
+| Classic, Blackout, Koi Tide, Ghost Track, Sunset Strip, Viper | Available from the start |
+| Mint Flash | Land a combo in today’s Daily Spot |
+| Pit Crew | Score 5,000 in Bridge Run or earn all three marks there |
+| Orbit | Set a score on both Neon Split exits or earn all three marks there |
+| Kraken | Score 20,000 in Pier Relay or earn all three marks there |
+
+## Park controls
+
+Open **Controls** at home or from Pause for the guide. It follows your active input device and stance.
 
 | Input | Action |
 |-------|--------|
@@ -51,7 +88,7 @@ Choose a hairstyle and a hat independently. Regular puts your left foot forward 
 | Quick half-circle on left stick, left touch area or WASD | Pivot a manual into a nose manual or back. On four wheels, revert on flat ground. Center between turns. |
 | Tap Space / Cross (×) in the air | Land directly on a rail to grind or tap as you descend for a wider catch. Hold and release to ollie off. |
 | Esc / Options | Pause (Return to Main Menu from pause) |
-| Y | Fall |
+| Y on keyboard | Fall in debug builds |
 
 On a keyboard, hold **Space**, tap **1**, release **Space**, then tap **2** in the air for a kickflip into Indy. Skip the first number for a plain ollie.
 
@@ -78,7 +115,7 @@ Center for a 50-50. Land sideways for a boardslide. Hold toward travel on flat c
 
 ## Levels
 
-Choose **Play** to skate any of six parks. Swipe, press left or right, or choose **All parks** for a grid. **Endless Alley** gives the wall and slappy curb their own records and medals. Try School Yard, Shopping Mall, Skate Park, Mexico and New York for five more lines.
+Choose **Skate Parks** to skate any of six parks. Swipe, press left or right, or choose **All parks** for a grid. **Endless Alley** gives the wall and slappy curb their own records and medals. Try School Yard, Shopping Mall, Skate Park, Mexico and New York for five more lines.
 
 Choose **Training** for Rail School. Each visit starts on Street with a fresh checklist. The Missions screen still lets you jump to lessons earned on previous visits.
 
@@ -98,7 +135,7 @@ On a quarter pipe, coast through the lip and swipe down during the rise to
 grab Indy in regular stance riding right. Swipe up when riding left.
 For a fly-out, steer outward through the lip before the grab.
 
-Playable parks live at the top of `levels/`. Training uses `first_line.ssk` and the Spines and Rails maps in `levels/tutorial/`. Layers and Offset Demo remain available as `layered_demo`
+Playable parks live at the top of `levels/`. Quick Lines uses `levels/bridge/` and Daily Spot uses `levels/daily/`. Training uses `first_line.ssk` and the Spines and Rails maps in `levels/tutorial/`. Layers and Offset Demo remain available as `layered_demo`
 and `offset_demo` in `debug_levels/` with debug tools enabled.
 Format: [docs/level_format.md](docs/level_format.md).
 

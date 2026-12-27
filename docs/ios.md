@@ -45,7 +45,13 @@ xcrun simctl install "$DEVICE" build/ios/DerivedData/Build/Products/Release-ipho
 xcrun simctl launch "$DEVICE" com.wmichelin.sideskate
 ```
 
-Check both landscape orientations. Scenery should fill the display with controls clear of the camera and home indicator. Tap the rider to edit, drag to spin, pinch to zoom and cancel. Choose **Play** and preview **Sunset Run**. Verify all parks are available before Training. Start Training and practice braking, a wallride, an ollie and a swipe trick. Enter Training again and verify the checklist resets and Play still remembers Sunset Run.
+Check both landscape orientations and keep controls clear of the camera and home indicator.
+
+- In **My Skater → Boards**, inspect a locked board, choose Koi Tide, rotate, zoom and save. Relaunch, then cancel a different look. Confirm the original selection at home and during a flip.
+- In **Quick Lines**, land a line, hold to retry, check both Neon Split exits and pass the device for a six-turn Duel. Interrupt a turn and confirm it restarts with the same player. Verify the solo records are unchanged after the Duel.
+- In **Skate Parks**, preview School Yard, try any of the three Trick Match calls and switch to Free Skate. Background the app while holding a trick and check Pause and Resume. Enter Training twice to verify a fresh checklist and the previous park selection.
+- Play **Daily Spot** offline, save and replay a best, then check the privacy summary in **Settings → Privacy & credits**. Use the isolated [rankings service](../tools/daily-ranks/README.md) for posting and removal tests. The production manifest declares Gameplay Content and User ID for App Functionality, linked to the daily player, with tracking disabled. Confirm the packaged manifest and review the separate App Store privacy answers before submission.
+
 The Simulator uses the Compatibility renderer with reduced 3D resolution, smaller
 shadows and no MSAA to limit software rendering costs. These overrides only
 apply to the simulator export. Check graphics performance and

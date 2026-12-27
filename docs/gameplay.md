@@ -4,7 +4,7 @@ Intent brief for humans and agents. Motion law lives in [`movement_contract.md`]
 
 ## Product shape
 
-Godot 4.7 **3D** skate prototype with an analytical simulation in **logical** space:
+Godot 4.7 **3D** skateboarding game with an analytical simulation in **logical** space:
 
 - **X** — left/right across the plaza
 - **Z** — near/far depth (stick “up” = farther)
@@ -37,35 +37,41 @@ shortens the distance to landing, so take off closer to rails and gaps.
 For a repeatable comparison, roll right for a second, coast, hold Space for
 half a second, then release. Repeat with a tap of 1 during the hold to kickflip.
 
-## Bridge Run
+## Quick Lines
 
-Bridge Run is a short, assisted curb-to-rail course. The player controls takeoff, flips and optional spin. Steering and rail catches are automatic. Hold anywhere away from the top buttons and lift in gold to jump. Swipe on release for a flip. The same board-relative directions work here and in the parks. Hold and swipe again from the rail to choose the exit. Hold Spin with a second finger to add rotation. A pink notch shows the previous takeoff. A fresh press after the result starts a new attempt without reloading the scene.
+The first home action opens Bridge Run. Next cycles through Neon Split and Pier Relay. Steering and rail catches are assisted. Hold to roll, lift in the gold band to jump and swipe on release to flip. Hold Spin with a second finger for rotation. A pink notch shows the previous takeoff. Hold again after the result to start on the next physics tick without reloading the scene. See [controls and courses](../README.md#quick-lines).
 
-Score tracks the best landed combo. Line hides points and keeps three marks for linking the curb and rail, flipping onto the rail and flipping off it. The two goals use the same physics and keep independent local records in ParkProgress. Tapping Home or pressing Escape returns to the title. On keyboard, use Space or 1–8, Tab to switch goals and R to reset. On a controller hold A, X or Y for an ollie, kickflip or heelflip. Use the right shoulder to swap goals and the left to reset.
+`BridgeTrial` feeds `PlayerSim` and measures contacts in order. The first raised rail has to be in the banked line for a score. A return to the same obstacle keeps the base points for the hop, but adds no multiplier for the jump or repeated grind. Ordinary parks and Daily Spot continue to use `TrickRun` directly. An early return to the curb gives another chance to clear the gap. Grind IDs distinguish a Boardslide on a curb from one on a raised rail.
+
+**Score** saves the best line per course and separate street and two-rail bests for Neon Split. **Line** hides the points and saves the union of three marks per course. A full charge in the final 2.5 m reaches the next rail. On Neon Split a flip 3–4.3 m before the end of rail one takes the street exit. On Pier Relay the spin mark requires all three rails in order. These routes allow repeated approaches on the curb, then one contact per raised rail.
+
+**2P Duel** alternates six attempts on the same device. `QuickDuel` keeps the higher score for each skater, allows a draw and swaps the starting player on a rematch. It never writes solo progress. Losing focus or the active controller discards the unfinished attempt without consuming a turn. The result survives an interruption after landing.
 
 ## Daily Spot
 
 `DailySpots` selects one of 16 authored courses in `levels/daily/` by UTC day, each with its own route hint, palette and three combo targets. `DailyHub` shows the real park through a one-frame preview, today's reset countdown and up to 89 earlier dates for practice. Returning from a run or replay restores the selected date. The spot stays fixed during a run across midnight. A late bank can improve the old local best, but the closed date cannot extend a streak or receive posts.
 
-`PlayerSim.daily_elapsed` is inactive at −1, waits at zero for the first skating input, then advances on each of 1,200 physics ticks including falls. A clean bank on the last tick counts. Pause stops the clock. R, the top gamepad button and Retry restart the spot. The game uses the regular movement settings even in a skating playtest. `DailyRun` records input through the best bank. Playing it back runs those inputs through the simulation, checks the last bank and cannot update records.
+`PlayerSim.daily_elapsed` is inactive at −1, waits at zero for the first skating input, then advances on each of 1,200 physics ticks including falls. A clean bank on the last tick counts. Pause stops the clock. R, the top gamepad button and Retry reset the trial in the same park on the next physics tick. The HUD compares a live line with the previous best, medal or chosen rival. After a run, Chase offers the next higher posted score from the visit when one is available. The game uses the regular movement settings even in a skating playtest. `DailyRun` records input through the best bank. Playing it back runs those inputs through the simulation, checks the last bank and cannot update records.
 
 `DailyProgress` stores each day's best score and replay locally. A positive bank on a new day continues the streak if the previous day was played. The longest streak keeps the deck, shirt and headwear options earned at 1, 3 and 7 days available in My Skater.
 
-Opening a ranked date requests its leaderboard. Posting is optional. Only Post best sends a score, replay and a pseudonymous token derived from a random local key and that day. Subsequent reads use the token to show the player's rank. The [rankings service](../tools/daily-ranks/README.md) retains scores for 90 dates and only the leader's inputs per date. It checks format and bounds. Scores are client-reported, and physics verification occurs on playback. Offline play, local replays and gear remain available without the service.
+The hub opens offline. **View rankings** fetches the selected day. Browsing other dates or returning directly from a run keeps this choice until Close or leaving the hub. Closing cancels outstanding reads. A confirmed write can complete in the background. **Post best** requires a second action to share a score and replay inputs. A local random key generates a different credential per day for future reads, posts and removals.
+
+The [rankings service](../tools/daily-ranks/README.md) retains up to 90 UTC dates, with the leading replay only. It checks format and bounds. Scores are client-reported and playback checks the bank. **Remove score** deletes that result and any leading replay it owns. The next leader can opt to supply the missing replay for the current date. No local record or gear depends on the network. Settings includes offline privacy information, a link to the full policy and bundled credits.
 
 ## Trick Match
 
-Play and Level Select focus the 60-second Trick Match button for the six regular parks. Free Skate, Training and debug levels run untimed. The first playable physics tick spends the first of 3,600 ticks, even with no input. Falls consume time, pausing freezes it and the last tick can still bank a line.
+Skate Parks and Level Select focus the 60-second Trick Match button for the six regular parks. Free Skate, Training and debug levels run untimed. The first playable physics tick spends the first of 3,600 ticks, even with no input. Falls consume time, pausing freezes it and the last tick can still bank a line.
 
-`TrickMatch` builds its pools once from the compiled park, including curb and rail types, wallride faces, open copings and shared spines. The run seed selects two distinct opening singles from the Ollie, all eight swipe flips and all eight airborne grabs. The third prompt uses an available park obstacle. A seeded rotation of obstacle, two-move, single and longer challenges continues indefinitely. Its only inputs are the level, seed and challenge index. Position, travel and stance never filter or reroll a prompt.
+`TrickMatch` builds its pools from the compiled park, including curb and rail types, walls, open copings and shared spines. Two different moves from the Ollie, eight flips and eight grabs open each run alongside a park obstacle. Match any of the three visible calls. The completed slot refills from seeded choices with a different first move. At least one call remains a plain Ollie or flip. Hints update with the device and stance. Steering never rerolls a call.
 
-`PlayerSim` observes new landed elements separately from rail pose transitions. Each + group requires one contact. In **360 flip + Any grab + 180°**, every grab counts, including Method. Other prompts that name a grab still require that exact grab. Arrows join steps within an unbroken combo. The HUD previews provisional matches while a manual, grind or wallride keeps the line live. Clean ground contact banks all completed prompts and resets partial progress. A fall or time expiry discards unbanked matches. Recording snapshots include the seed, clock, counts and partial line. The saved park best stays outside simulation identity.
+`PlayerSim` observes landed elements and changes of grind. A **+** group requires the moves together. **→** joins steps within one combo. In **360 flip + Any grab + 180°**, every grab counts, including Method. A contact can finish one call. A link in progress takes priority, followed by more matching moves, a finished call and a specific move over a generic one.
 
-`TrickHints` uses the same board sectors as touch, controller and Controls. `TrickMatchHud` presents the current step, device hint, next two challenges and end screen. Both the current prompt and the next two previews flag combos. ONE JUMP means to combine the moves before landing. Numbered steps show how far you are through a linked combo. The score HUD moves below the rider.
+A live manual, grind or wallride can hold several pending matches. Ground contact banks completed calls and clears partial progress. A fall or time expiry restores the prior choices and discards unbanked matches. The saved park best stays outside simulation identity. The new call state replaces the old queue in diagnostic recordings. Re-record old Trick Match test traces before comparing checkpoints. Existing player bests and Daily Spot DS01 replays retain their formats.
 
 ## Tutorial and Rail School
 
-Play opens all six parks immediately. Pause → Level Select uses the same picker and keeps the current run frozen until you start another park. Endless Alley shares the Street layout with independent medals and records. Training opens Rail School on Street with a fresh checklist on every entry. It has three endless lessons. Each has its own set of missions that can be completed in any order. The Missions sheet lets players switch between earned lessons. GameSession.training tracks this visit and GameSession.progress stores lifetime accomplishments. A single gesture cue can be pinned by tapping the hint or choosing Missions from Pause. A queue shows each completed objective below it.
+Skate Parks opens all six parks immediately. Pause → Level Select uses the same picker and keeps the current run frozen until you start another park. Endless Alley shares the Street layout with independent medals and records. Training opens Rail School on Street with a fresh checklist on every entry. It has three endless lessons. Each has its own set of missions that can be completed in any order. The Missions sheet lets players switch between earned lessons. GameSession.training tracks this visit and GameSession.progress stores lifetime accomplishments. A single gesture cue can be pinned by tapping the hint or choosing Missions from Pause. A queue shows each completed objective below it.
 
 - Street teaches rolling and braking, an Ollie, a swipe flip, a wallride, a slappy and changing trucks on the curb.
 - Spines opens after Street. Transfer across a spine, land a grab, spin at least 180°, land three distinct grabs and combine a flip and a grab in one jump.
@@ -186,7 +192,7 @@ Fly-out gates on **INPUT** only.
 
 Physics ticks publish `_pose_prev` / `_pose_curr`; `LogicalPosePresenter3D` and
 `CameraRig3D` interpolate on `_process`. `scenes/main.tscn` uses the same skater as the home screen
-(`assets/street/street_skater.glb`) with a worn red and cream deck. The capsule remains the fallback for an unassigned skinned rider.
+(`assets/street/street_skater.glb`) with the selected deck. The capsule remains the fallback for an unassigned skinned rider.
 `SkaterAnimationController` observes completed physics ticks and blends riding,
 charge crouch, successful ollie pop, airborne, landing and grind clips. The fall clip serves as a fallback for rigs without the crash joints.
 Holding Ollie lowers the rider into a crouch. A hold started in midair begins charging on the landing tick, including when mounting a rail. Release after landing for the next ollie.
@@ -219,9 +225,9 @@ while holding world Y/Z from fall start, then resumes full follow after recovery
 
 Skating sound follows completed physics ticks. Wheels roll on ground, trucks scrape on a rail, and speed changes their pitch and volume. A successful ollie, a clean landing, and the start of a fall each sound once. A revert adds a soft wheel scuff over the landing and two faint wheel trails through the pivot. The scene tree pauses these gameplay sounds with the pause menu.
 
-“Concrete Sunset” plays continuously through Home, skating, Training and Pause. GameSession owns the 56-bar loop. Settings on Home and Pause adjusts Game and Music independently. At 100% each keeps the original mix. Mute silences both without changing either slider. The game saves both levels and mute in `user://audio.cfg`. Web browsers may require a tap or keypress before playing sound.
+“Concrete Sunset” plays continuously through Home, skating, Training and Pause. GameSession owns the 56-bar loop. Settings on Home and Pause adjust Game and Music independently. At 100% each keeps the original mix. Mute silences both without changing either slider. The game saves both levels and mute in `user://audio.cfg`. Web browsers may require a tap or keypress before playing sound.
 
-### My skater
+### My Skater
 
 Open **My Skater** or tap the rider on the right of the home screen. Both views support drag to spin and pinch or mouse wheel to zoom. Select curls, a crop, shag, braids, a ponytail or a bald head. Add a beanie, forward or backward cap, bucket hat or no hat. Hair and hat colors stay saved when their swatches are inactive. Shades are independent. The other swatches set skin, hoodie, pants and shoes.
 
@@ -231,6 +237,10 @@ a new look and **Reset** restores the original outfit in the preview.
 **Cancel** or Escape discards edits. **Save look** updates the title rider and
 the skater in every park. The one local outfit lives in `user://skater.cfg`,
 independent of records and replay data.
+
+The Boards tab shows the underside of the same curved mesh used in the park. `BoardGraphics` keeps Classic and Mint Flash at their original IDs. Two texture sheets supply eight more prints with matching stripes on the grip. `BoardRack` can display any design. Only owned boards can be saved or chosen by Shuffle. See the [board requirements](../README.md#my-skater). Availability comes from existing records, including records made before the boards were added.
+
+`ProfileFile` accepts the old configuration format, verifies new files before replacing them and retains a readable backup. Settings and progress display a warning for failed saves. Changing an outfit never clears progress.
 
 ## Debug overlays
 
@@ -263,6 +273,10 @@ Tunable sim values sync into `SimTolerances` / `PlayerSim` each physics tick. Ca
 | [`sim/sim_state.gd`](../scripts/sim/sim_state.gd) | Authoritative motion/action state |
 | [`sim/sim_snapshot.gd`](../scripts/sim/sim_snapshot.gd) | Versioned canonical serialization and hashes |
 | [`sim/sim_trace.gd`](../scripts/sim/sim_trace.gd) | Bounded diagnostic history, explicit recording and replay |
+| [`sim/bridge_trial.gd`](../scripts/sim/bridge_trial.gd) and [`bridge_hud.gd`](../scripts/bridge_hud.gd) | Quick Lines contacts, marks, input and handoffs |
+| [`sim/trick_match.gd`](../scripts/sim/trick_match.gd) | Three active calls and provisional matches |
+| [`sim/daily_run.gd`](../scripts/sim/daily_run.gd) and [`daily_hub.gd`](../scripts/daily_hub.gd) | Daily clock, replay inputs, dates and rankings |
+| [`skater_creator.gd`](../scripts/skater_creator.gd) and [`rendering_3d/board_graphics.gd`](../scripts/rendering_3d/board_graphics.gd) | Outfit editor and stable deck IDs |
 | [`player.gd`](../scripts/player.gd) | Input → tick → pose sync |
 | [`ramp_level.gd`](../scripts/ramp_level.gd) | Load `.ssk`, compile shared model, debug sample |
 | [`mesh/level_geometry.gd`](../scripts/mesh/level_geometry.gd) | Compiled model → shared `MeshPart` geometry |
@@ -282,7 +296,7 @@ Tunable sim values sync into `SimTolerances` / `PlayerSim` each physics tick. Ca
 
 ## Mobile touch controls
 
-On mobile, **Controls** in either menu lists the gestures.
+The **Controls** guide in either menu follows the active input device. These gestures apply in the parks, Training and Daily Spot. Quick Lines uses the assisted controls above.
 
 | Move | Gesture |
 |------|---------|
@@ -298,7 +312,7 @@ On mobile, **Controls** in either menu lists the gestures.
 
 Each thumb uses its first contact as its origin. The marker stays inside the safe area and disappears on lift. Crossing the midpoint never hands a gesture to the other side. The pause button retains its normal tap. InputMap holds have separate device ownership. The player reads each swipe once on the next physics tick. Only the simulation decides whether a trick, grind or transfer succeeds.
 
-`PlatformCaps.should_show_touch_controls()` enables the overlay on native mobile and HTML5 phones and tablets. A real screen touch also enables it on desktop web. Joypad input hides it and another screen touch restores it. Pause, hiding, focus loss and scene exit clear touch holds while preserving physical inputs.
+`PlatformCaps.should_show_touch_controls()` enables the overlay on native mobile and HTML5 phones and tablets. A real screen touch also enables it on desktop web. Joypad input hides it and another screen touch restores it. Losing focus or disconnecting the active controller pauses ordinary runs. Resume discards stale gestures. Touch holds clear on pause, hiding and scene exit without releasing another device’s buttons.
 
 ### Fall bout
 
