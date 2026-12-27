@@ -229,7 +229,7 @@ func _instruction(sim: PlayerSim) -> String:
 				return "Drag right on the left half"
 			return "Push the left stick right" if pad else "Hold D to roll right"
 		M.OLLIE:
-			if sim.ollie_pressed:
+			if sim.ollie_pressed and is_equal_approx(sim.ollie_charge, 1.0):
 				return "Lift your thumb to jump" if touch else ("Release A / Cross to jump" if pad else "Release Space to jump")
 			return "Hold the right half" if touch else ("Hold A / Cross" if pad else "Hold Space")
 		M.FLIP, M.LINK:
