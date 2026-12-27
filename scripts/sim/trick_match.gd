@@ -7,7 +7,7 @@ const DURATION := 60 * 60
 const LINK := " → "
 const TOGETHER := " + "
 const ANY_GRAB := "Any grab"
-const INTRO := ["Kickflip", "Heelflip", "Pop shuv-it", "Impossible"]
+const OPENING_COUNT := 2
 const FIELDS := ["run_seed", "ticks_left", "cleared", "pending", "step", "seen_parts", "air_out"]
 var run_seed: int
 var ticks_left := DURATION
@@ -17,21 +17,24 @@ var step := 0
 var seen_parts := 0
 var air_out := false
 
-var singles := ["Ollie", "Manual", "Nose Manual", "180°", "360°"]
+var singles := ["Manual", "Nose Manual", "180°", "360°"]
+var _openers := ["Ollie"]
 var obstacles := []
 var pairs := ["Kickflip + Indy", "Heelflip + 180°", "Method + 180°",
 	"Pop shuv-it → Manual", "Manual → Kickflip", "360 flip + Nosegrab"]
 var lines := ["Kickflip → Manual → Heelflip", "Hardflip → Nose Manual → Laser flip",
 	"360 flip + Any grab + 180°", "Ollie → Manual → Kickflip + Indy"]
-var _sequence := INTRO.duplicate()
+var _sequence := []
 
 
 func _init(model: ParkModel, initial_seed: int) -> void:
 	run_seed = initial_seed
 	for kind in TrickRun.TOUCH_FLIPS:
-		singles.append(TrickRun.NAMES[kind])
+		_openers.append(TrickRun.NAMES[kind])
 	for kind in TrickRun.AIR_GRABS:
-		singles.append(TrickRun.GRAB_NAMES[kind])
+		_openers.append(TrickRun.GRAB_NAMES[kind])
+	singles.append_array(_openers)
+	_seed_opening()
 	if not model.rails.is_empty():
 		obstacles.append_array(["Grind", "50-50", "Nosegrind", "5-0", "Smith", "Feeble",
 				"Crook", "Overcrook", "Boardslide"])
@@ -65,6 +68,17 @@ func _init(model: ParkModel, initial_seed: int) -> void:
 				pairs.append("Spine + Indy")
 
 
+## Draw without replacement from tricks that work in a single jump at spawn.
+## Recreate the same draw when restoring a partially completed match.
+func _seed_opening() -> void:
+	var pool := _openers.duplicate()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = run_seed
+	_sequence.clear()
+	for i in OPENING_COUNT:
+		_sequence.append(pool.pop_at(rng.randi_range(0, pool.size() - 1)))
+
+
 ## Rebuildable from the level, seed and index alone. Previewing or losing a
 ## provisional line cannot reroll the queue. Keep easy trick slots throughout.
 func prompt(ahead := 0) -> String:
@@ -72,7 +86,7 @@ func prompt(ahead := 0) -> String:
 	while _sequence.size() <= index:
 		var i := _sequence.size()
 		var pool := singles
-		match (i - INTRO.size()) % 6:
+		match (i - OPENING_COUNT) % 6:
 			0, 4:
 				if not obstacles.is_empty():
 					pool = obstacles
@@ -172,5 +186,5 @@ func restore(data: Dictionary, parts: int) -> bool:
 			or data.seen_parts < 0 or data.seen_parts > parts or data.step < 0:
 		return false
 	SimSnapshot.restore_fields(self, data, FIELDS)
-	_sequence = INTRO.duplicate()
+	_seed_opening()
 	return step < prompt().split(LINK).size()

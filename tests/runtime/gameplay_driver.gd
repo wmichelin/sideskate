@@ -443,6 +443,46 @@ func _story(story: String) -> void:
 			PlatformCaps.clear_overrides()
 
 
+## Play the seeded single shown by the HUD, including grabs that need an ollie first.
+func _match_single(device: String) -> void:
+	var game := _sim().trick_match
+	var target := game.prompt()
+	var before := game.cleared
+	var flip := TrickRun.TOUCH_FLIPS.find(TrickRun.NAMES.find(target))
+	var grab := TrickRun.AIR_GRABS.find(TrickRun.GRAB_NAMES.find(target))
+	var slot := maxi(flip, grab)
+	var axis: Vector2 = get_tree().current_scene.get_node("Player").trick_axis(slot) if slot >= 0 else Vector2.ZERO
+	match device:
+		"pad": _pad(JOY_BUTTON_A, true)
+		"touch": _touch("TrickButton", true, 1)
+		"keyboard": _key(KEY_SPACE, true)
+	await _ticks(16)
+	match device:
+		"pad":
+			_pad(JOY_BUTTON_A, false)
+			if grab >= 0:
+				await _ticks(3)
+			_axis(JOY_AXIS_RIGHT_X, axis.x)
+			_axis(JOY_AXIS_RIGHT_Y, axis.y)
+			await _ticks(2)
+			_axis(JOY_AXIS_RIGHT_X, 0.0)
+			_axis(JOY_AXIS_RIGHT_Y, 0.0)
+		"touch":
+			if grab >= 0:
+				_touch("TrickButton", false, 1)
+				await _ticks(3)
+				_touch("TrickButton", true, 1)
+			_touch("TrickButton", false, 1, axis * 90)
+		"keyboard":
+			if flip >= 0:
+				await _tap(KEY_1 + KeyboardFlips.SECTORS.find(flip))
+			_key(KEY_SPACE, false)
+			if grab >= 0:
+				await _ticks(3)
+				await _tap(KEY_1 + KeyboardFlips.SECTORS.find(grab))
+	_check("match:" + device, await _until(func(): return game.cleared == before + 1, 65), {"target": target})
+
+
 func _match_story() -> void:
 	await _release_all()
 	_stop_recording()
@@ -468,11 +508,7 @@ func _match_story() -> void:
 	await _tap(KEY_ESCAPE)
 	var canvas := RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS
 	var before := RenderingServer.get_rendering_info(canvas)
-	_axis(JOY_AXIS_RIGHT_Y, -1.0)
-	await _ticks(2)
-	_axis(JOY_AXIS_RIGHT_Y, 0.0)
-	_check("match:stick_up", sim.tricks.active == TrickRun.Kind.KICKFLIP)
-	_check("match:land", await _until(func(): return game.cleared == 1, 60))
+	await _match_single("pad")
 	await _ticks(4)
 	await _capture("match-pad")
 	if RenderingServer.get_rendering_device() != null:
@@ -481,28 +517,21 @@ func _match_story() -> void:
 				{"before": before, "after": after})
 	PlatformCaps.mobile_os_override = true
 	await _ticks(3)
-	_touch("TrickButton", true, 1)
-	_touch("TrickButton", false, 1, Vector2.DOWN * 90)
-	_check("match:touch_down", await _until(func(): return game.cleared == 2, 60))
+	await _match_single("touch")
 	await _ticks(2)
 	await _capture("match-touch")
 	PlatformCaps.clear_overrides()
-	for key in [KEY_4, KEY_3]:
-		_key(KEY_SPACE, true)
-		await _ticks(16)
-		await _tap(key)
-		_key(KEY_SPACE, false)
-		await _ticks(60)
-	_check("match:park_prompt", game.cleared == 4 and game.prompt() in game.obstacles)
+	_check("match:park_prompt", game.cleared == 2 and game.prompt() in game.obstacles)
 	await _capture("match-obstacle")
 	await _ticks(game.ticks_left + 2)
 	_check("match:results", get_tree().paused and game.ticks_left == 0 and sim.state.tick == 3600
-			and GameSession.progress.match_best(sim.model.name) == 4)
+			and GameSession.progress.match_best(sim.model.name) == 2)
 	await _capture("match-results")
 	_stop_recording()
 	await _tap(KEY_ENTER)
 	await _scene_ready(GameSession.GAMEPLAY_SCENE)
 	_check("match:retry", not get_tree().paused and _sim() != sim and _sim().trick_match.cleared == 0)
+	await _match_single("keyboard")
 	GameSession.return_to_menu()
 	await _scene_ready(GameSession.MENU_SCENE)
 	await _tap(KEY_ENTER)

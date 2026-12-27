@@ -2,7 +2,7 @@ extends RefCounted
 
 
 func cases() -> Array:
-	return ["level_pools", "immediate_clock", "clean_landings", "same_jump", "any_grab", "grab_requirements",
+	return ["level_pools", "varied_opening", "immediate_clock", "clean_landings", "same_jump", "any_grab", "grab_requirements",
 			"grind_changes",
 			"manual_chain", "wallride_and_spine", "match_replay", "hints", "combo_prompts", "records"]
 
@@ -43,6 +43,35 @@ func level_pools() -> bool:
 	return TrickMatch.new(flat, 2).obstacles.is_empty()
 
 
+func varied_opening() -> bool:
+	var model := _park().model
+	var seen := {}
+	for seed_value in 128:
+		var game := TrickMatch.new(model, seed_value)
+		for slot in 2:
+			var move := game.prompt(slot)
+			var flip := TrickRun.NAMES.find(move) in TrickRun.TOUCH_FLIPS
+			var grab := TrickRun.GRAB_NAMES.find(move) in TrickRun.AIR_GRABS
+			if move != "Ollie" and not flip and not grab:
+				return false
+		seen[game.prompt()] = true
+		if game.prompt() == game.prompt(1) or game.prompt(2) not in game.obstacles:
+			return false
+		# Looking ahead cannot affect the current pair, including on restore.
+		game.prompt(24)
+		game.pending = 1
+		var restored := TrickMatch.new(model, 999)
+		if not restored.restore(SimSnapshot.fields(game, TrickMatch.FIELDS), 0):
+			return false
+		if restored.prompt() != game.prompt() or restored.prompt(23) != game.prompt(23):
+			return false
+		restored.cancel_line()
+		game.cancel_line()
+		if restored.prompt() != game.prompt():
+			return false
+	return seen.size() == 1 + TrickRun.TOUCH_FLIPS.size() + TrickRun.AIR_GRABS.size()
+
+
 func immediate_clock() -> bool:
 	var sim := _park()
 	var game := sim.trick_match
@@ -77,6 +106,7 @@ func _pop(sim: PlayerSim, kind: int, hold := false) -> void:
 func clean_landings() -> bool:
 	var sim := _park()
 	var game := sim.trick_match
+	game._sequence = ["Kickflip", "Heelflip", "Pop shuv-it"]
 	_pop(sim, TrickRun.Kind.HEELFLIP)
 	if game.cleared != 0 or game.prompt() != "Kickflip":
 		return false
@@ -212,8 +242,19 @@ func wallride_and_spine() -> bool:
 
 func match_replay() -> bool:
 	var sim := _park()
-	_pop(sim, TrickRun.Kind.KICKFLIP, true)
-	if not sim.start_recording():
+	var first := sim.trick_match.prompt()
+	var kind := TrickRun.NAMES.find(first)
+	if kind <= TrickRun.Kind.OLLIE:
+		kind = TrickRun.NONE
+	_launch(sim, kind)
+	for i in 65:
+		var grab := TrickRun.GRAB_NAMES.find(first) if i == 3 else TrickRun.NONE
+		sim.set_input(Vector2.ZERO, false, false, true, false, false, false, false, false,
+				0, TrickRun.NONE, Vector2.ZERO, grab)
+		sim.tick()
+		if sim.state.is_grounded():
+			break
+	if sim.trick_match.pending != 1 or not sim.start_recording():
 		return false
 	_pop(sim, TrickRun.Kind.HEELFLIP)
 	var data := sim.stop_recording()
@@ -229,6 +270,7 @@ func match_replay() -> bool:
 
 func hints() -> bool:
 	var sim := _park()
+	sim.trick_match._sequence[0] = "Kickflip"
 	for mirror in [true, false]:
 		for left in [true, false]:
 			var arrow := "↑" if left == mirror else "↓"
@@ -256,7 +298,7 @@ func hints() -> bool:
 
 func combo_prompts() -> bool:
 	var game := _park(GameSession.PARK_LEVEL).trick_match
-	for prompt in TrickMatch.INTRO + game.singles + game.obstacles:
+	for prompt in game.singles + game.obstacles:
 		if TrickHints.is_combo(prompt):
 			return false
 	for prompt: String in game.pairs + game.lines:

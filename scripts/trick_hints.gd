@@ -48,7 +48,9 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 				grab = axis + " " + (TrickRun.direction(slot, mirrored, left) if slot >= 0 else "any way")
 			else:
 				grab = "Tap %d" % (KeyboardFlips.SECTORS.find(slot) + 1) if slot >= 0 else "Tap 1–8"
-			if pad and run.active > TrickRun.Kind.OLLIE:
+			if not air and move == task:
+				grab = "Ollie, then " + grab
+			elif pad and run.active > TrickRun.Kind.OLLIE:
 				grab = "Center, then " + grab
 			inputs.append(grab + " in air")
 			continue

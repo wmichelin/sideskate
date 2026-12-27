@@ -14,7 +14,7 @@ imports are handled by the check commands.
 
 Choose **Play**, pick a park and start **Trick Match**. The clock starts as soon as the park loads. Match as many challenges as you can in 60 seconds. Free Skate is the untimed choice on the same screen. Training stays separate.
 
-Start with Kickflip, Heelflip, Pop shuv-it and Impossible. After that, the game mixes in spins, grabs, balance tricks and lines drawn from the park's obstacles. The current hint follows your controls and stance. The next two challenges stay in view. You can turn around or skate to another obstacle without changing the list.
+Each run opens with two randomly chosen tricks you can land at spawn, drawn from the Ollie, eight flips and eight grabs. The third prompt uses a park obstacle. Spins, balance tricks and longer lines join the mix as you go. The current hint follows your controls and stance. The next two challenges stay in view. You can turn around or skate to another obstacle without changing the list.
 
 - **+** means do the moves in one jump. **→** connects steps in one continuous combo. Extra moves are fine.
 - For **Kickflip → Manual → Heelflip**, land the Kickflip with Ollie held, then flip out of the manual and land clean.
