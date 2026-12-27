@@ -26,6 +26,7 @@ const WINDOW := 250.0
 const STREET_FAR := 430.0
 const STREET_NEAR := 300.0
 const EXIT_WINDOW := 240.0
+const FLIP_POINTS := 300
 
 var course: String
 var rails: Array[RailSurface] = []
@@ -47,6 +48,9 @@ var bank := 0
 var marks := 0
 var names: Array = []
 var early := false
+var first_flip := TrickRun.NONE
+var mixed := false
+var _hop_points := 0
 var _moves_at_grind := 0
 var _repeat_moves := 0
 
@@ -100,12 +104,41 @@ func repeated_grind() -> bool:
 	return _repeat_moves > 0
 
 
+# A single swipe, number or pad button does the same work in Quick Lines.
+# Keep park trick values intact and equalize flips only in this score.
+func _flip_credit(kind: int) -> int:
+	return FLIP_POINTS - TrickRun.POINTS[kind] if kind > TrickRun.Kind.OLLIE else 0
+
+
+# Count different flips only when landing on a new obstacle or riding away.
+# At contact the trick has landed, but the new grind starts on the next tick.
+func _land(run: TrickRun, start: int, before: int, rail: String) -> void:
+	var repeat: bool = not rail.is_empty() and not run.rails.is_empty() and rail == run.rails.back()
+	var added := 0
+	for i in range(start, run.parts.size()):
+		var kind := TrickRun.NAMES.find(run.parts[i])
+		if kind <= TrickRun.Kind.OLLIE:
+			continue
+		if repeat:
+			added += _flip_credit(kind)
+		elif first_flip == TrickRun.NONE:
+			first_flip = kind
+		elif first_flip != kind:
+			mixed = true
+	if repeat:
+		# Keep the trick and spin once, outside the line's multiplier.
+		_hop_points += run.base - before + added
+
+
 func multiplier(combo: Dictionary) -> int:
-	return maxi(1, combo.multiplier - _repeat_moves)
+	return maxi(1, combo.multiplier - _repeat_moves) + int(mixed)
 
 
 func points(combo: Dictionary) -> int:
-	return combo.points * multiplier(combo)
+	var subtotal: int = combo.points
+	for part in combo.names:
+		subtotal += _flip_credit(TrickRun.NAMES.find(part))
+	return subtotal + maxi(0, subtotal - _hop_points) * (multiplier(combo) - 1)
 
 
 func step(sim: PlayerSim, held: bool, release: bool, trick := TrickRun.NONE, spin := 0) -> void:
@@ -123,7 +156,12 @@ func step(sim: PlayerSim, held: bool, release: bool, trick := TrickRun.NONE, spi
 	sim.set_input(Vector2.RIGHT, false, false, held and state.has_support(), pop,
 			spin < 0, spin > 0, true, false, 0.0, trick if pop else TrickRun.NONE)
 	var grinds := sim.tricks.rails.size()
+	var airborne := state.is_airborne()
+	var start_move := sim.tricks.parts.size()
+	var before := sim.tricks.base
 	sim.tick()
+	if airborne and state.has_support() and not state.falling:
+		_land(sim.tricks, start_move, before, state.grind_rail_id if state.is_grinding() else "")
 	if sim.tricks.rails.size() > grinds:
 		_record_grind(sim.tricks)
 	charged = is_equal_approx(sim.ollie_charge, 1.0)
@@ -168,11 +206,7 @@ func _stamps(contacts: Array) -> int:
 		result = BOTH
 	elif _measure(contacts) & FLIP_OUT:
 		result = STREET
-	var flips := {}
-	for part in names:
-		if TrickRun.NAMES.find(part) > TrickRun.Kind.OLLIE:
-			flips[part] = true
-	if result != 0 and flips.size() >= 2:
+	if result != 0 and mixed:
 		result |= MIX
 	return result
 

@@ -1,11 +1,11 @@
 extends RefCounted
 
 func cases() -> Array:
-	return ["landing_window", "regrinds", "curb_boardslide", "must_reach_a_rail", "score_repeated_hops", "records"]
+	return ["landing_window", "regrinds", "curb_boardslide", "must_reach_a_rail", "score_repeated_hops", "mix", "records"]
 
 
 func run() -> bool:
-	return landing_window() and regrinds() and curb_boardslide() and must_reach_a_rail() and score_repeated_hops() and records()
+	return landing_window() and regrinds() and curb_boardslide() and must_reach_a_rail() and score_repeated_hops() and mix() and records()
 
 
 func landing_window() -> bool:
@@ -32,7 +32,10 @@ func landing_window() -> bool:
 				if run.finished:
 					break
 			var expected := 0 if first < 88 or first > 109 else (1 | style << 1)
-			if not run.finished or run.marks != expected or run.bank != (sim.tricks.best_combo if expected else 0):
+			var park := sim.tricks.combo()
+			var flips := int(bool(style & 1)) + int(bool(style & 2))
+			var points: int = (park.points + 200 * flips) * (park.multiplier + int(flips == 2))
+			if not run.finished or run.marks != expected or run.bank != (points if expected else 0):
 				print("Unexpected run ", first, " ", style, " ", run.marks, " ", run.names, " ", run.bank)
 				return false
 			var tick := sim.state.tick
@@ -128,10 +131,38 @@ func score_repeated_hops() -> bool:
 			if trial.finished:
 				break
 		var final := sim.tricks.combo()
-		if not trial.repeated_grind() or trial.bank <= 0 or trial.bank >= sim.tricks.award \
-				or trial.bank != final.points * (previous + 1 + spin):
+		# These hops bank 1,200 in repeated flips, plus 200 in repeat
+		# rotations with spin held. None of those points multiply.
+		var flat: int = 1200 + 200 * spin
+		if not trial.repeated_grind() or trial.mixed or trial.bank <= 0 or trial.bank >= sim.tricks.award \
+				or trial.bank != (final.points - flat) * (previous + 1 + spin) + flat:
 			print("Unexpected multiplier ", trial.bank, " ", previous, " ", final)
 			return false
+	return true
+
+
+# The two face buttons on a controller can match any swipe pairing.
+func mix() -> bool:
+	var sim := PlayerSim.new()
+	if not sim.setup_from_text(FileAccess.get_file_as_string(BridgeTrial.COURSE)):
+		return false
+	for first in TrickRun.TOUCH_FLIPS:
+		for second in [first, TrickRun.Kind.KICKFLIP, TrickRun.Kind.HEELFLIP]:
+			sim.setup_from_model(sim.model)
+			var trial := BridgeTrial.new(sim.model)
+			for tick in 270:
+				var pop := tick in [96, 189]
+				trial.step(sim, not pop and tick < 189, pop, first if tick == 96 else second, 1)
+				if trial.finished:
+					break
+			var expected := 13212 if first == second else 15414
+			if not trial.finished or trial.bank != expected or trial.mixed != (first != second):
+				print("Flip parity ", first, " ", second, " ", trial.names, " ", trial.bank)
+				return false
+			# Regular park scoring still distinguishes the original trick values.
+			var raw: int = 1602 + TrickRun.POINTS[first] + TrickRun.POINTS[second]
+			if sim.tricks.award != raw * 6:
+				return false
 	return true
 
 

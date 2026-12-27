@@ -38,8 +38,20 @@ func _attempt(model: ParkModel, distances: Array, flips: Array, spin := 0) -> Br
 			break
 	if not line.finished or line.bank != line.points(sim.tricks.combo()):
 		return null
-	if not line.repeated_grind() and line.bank != sim.tricks.best_combo:
+	var park := sim.tricks.combo()
+	if park.total != sim.tricks.best_combo:
 		return null
+	# In an uninterrupted line, replace each park flip with 300 points.
+	if not line.repeated_grind():
+		var subtotal: int = park.points
+		var seen := {}
+		for kind in flips.slice(0, pop_count):
+			if kind <= TrickRun.Kind.OLLIE:
+				continue
+			subtotal += 300 - TrickRun.POINTS[kind]
+			seen[kind] = true
+		if line.bank != subtotal * (park.multiplier + int(seen.size() > 1)):
+			return null
 	return line
 
 
@@ -68,7 +80,7 @@ func ride_or_regrind() -> bool:
 	var regrind := _attempt(model, [140, 560], [K, H])
 	var clean := _attempt(model, [140, 120, 120], [K, H, K])
 	return ride != null and ride.marks == 0 and ride.bank > 0 \
-			and regrind != null and regrind.rail_number == 1 and regrind.names.count("Grind") == 2 and regrind.marks == 0 and regrind.repeated_grind() \
+			and regrind != null and regrind.rail_number == 1 and regrind.names.count("Grind") == 2 and regrind.marks == 0 and regrind.repeated_grind() and not regrind.mixed \
 			and clean != null and clean.rail_number == 2 and clean.marks == (BridgeTrial.BOTH | BridgeTrial.MIX) \
 			and clean.names.back() == "Kickflip"
 
