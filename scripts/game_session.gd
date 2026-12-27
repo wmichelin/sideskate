@@ -46,6 +46,7 @@ var daily_ranks := DailyRanks.new()
 var daily_day := -1
 var daily_spot: Dictionary = {}
 var daily_replay := ""
+var daily_rivals: Array = []
 var daily_return_day := -1
 var skater_look: SkaterLook
 # TestFlight updates share the installed iOS app's data container.
@@ -182,7 +183,7 @@ func can_play_daily(day: int) -> bool:
 	return day <= today and day > today - 90
 
 
-func play_daily(day: int, replay := "", score := 0) -> void:
+func play_daily(day: int, replay := "", score := 0, rivals: Array = []) -> void:
 	if _loading.visible or not can_play_daily(day):
 		return
 	if not replay.is_empty() and not DailyRun.valid_replay(replay, day, score):
@@ -190,6 +191,7 @@ func play_daily(day: int, replay := "", score := 0) -> void:
 	daily_day = day
 	daily_spot = DailySpots.for_day(day)
 	daily_replay = replay
+	daily_rivals = rivals
 	play_level(daily_spot.path, false)
 
 
@@ -215,6 +217,7 @@ func return_to_menu() -> void:
 		daily_day = -1
 		daily_spot = {}
 		daily_replay = ""
+		daily_rivals = []
 	timed_run = false
 	pending_level_path = ""
 	var tree := get_tree()

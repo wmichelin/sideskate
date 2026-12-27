@@ -41,14 +41,23 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout)
 
 
+# Retry can restore a hidden overlay one frame before its next visibility poll.
+func _mobile() -> bool:
+	return PlatformCaps.should_show_touch_controls() and not GameSession.using_gamepad
+
+
 func _restart() -> void:
+	_restart_against(_chase.rival)
+
+
+func _restart_against(rival: Dictionary) -> void:
 	if GameSession._loading.visible or GameSession.daily_day < 0 or player.daily == null:
 		return
 	if not GameSession.can_play_daily(GameSession.daily_day):
 		GameSession.daily_back()
 		return
 	player.retry_daily()
-	_chase = DailyChase.new(GameSession.daily_best(), _spot.medals)
+	_chase = DailyChase.new(GameSession.daily_best(), _spot.medals, rival)
 	_flash = 0
 	if _results == null:
 		return
@@ -58,7 +67,7 @@ func _restart() -> void:
 	_banner.show()
 	_retry.show()
 	touch.process_mode = Node.PROCESS_MODE_ALWAYS
-	touch.visible = PlatformCaps.should_show_touch_controls() and not GameSession.using_gamepad
+	touch.visible = _mobile()
 	layer = 25
 	process_mode = Node.PROCESS_MODE_INHERIT
 	set_physics_process(true)
@@ -67,12 +76,17 @@ func _restart() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if GameSession._loading.visible:
+	if GameSession.daily_day < 0 or GameSession._loading.visible:
 		return
+	if _results != null and event is InputEventScreenTouch and event.pressed:
+		PlatformCaps.note_screen_touch()
 	var keyboard: bool = event is InputEventKey and event.pressed and not event.echo \
 			and event.physical_keycode == KEY_R and not event.is_command_or_control_pressed() and not event.alt_pressed
 	var pad: bool = event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_Y
 	if keyboard or pad:
+		if keyboard:
+			PlatformCaps.note_keyboard_gameplay()
+		GameSession.note_device(event)
 		get_viewport().set_input_as_handled()
 		_restart()
 	elif _results != null and (event.is_action_pressed("menu_back") or event.is_action_pressed("ui_cancel")):
@@ -105,7 +119,7 @@ func _physics_process(_delta: float) -> void:
 	if daily.finished(sim):
 		_finish(sim, daily)
 		return
-	_retry.text = "Retry" if touch.is_overlay_active() else ("Y   Retry" if GameSession.using_gamepad else "R   Retry")
+	_retry.text = "Retry" if _mobile() else ("Y   Retry" if GameSession.using_gamepad else "R   Retry")
 	if daily.watching:
 		_retry.text = "Skate"
 	_flash = 32 if sim.tricks.award > 0 and sim.tricks.award == sim.tricks.best_combo else maxi(0, _flash - 1)
@@ -139,7 +153,11 @@ func _draw_banner() -> void:
 	else:
 		var reached := _chase.gap(best) == 0
 		var target_color := UiChrome.accent if reached else UiChrome.highlight
-		_text("PRIOR BEST" if _chase.before else "BRONZE", 122, 24, 159, 17, target_color)
+		var goal := "PRIOR BEST" if _chase.before else "BRONZE"
+		if not _chase.rival.is_empty():
+			goal = "RIVAL"
+			spot = _chase.rival.name
+		_text(goal, 122, 24, 159, 17, target_color)
 		_text(str(_chase.target), 125, 66, 154, 37, PAPER, DISPLAY)
 		_banner.draw_line(Vector2(283, 14), Vector2(283, 66), Color("#504575"), 2)
 		_text(spot.to_upper(), 293, 24, 254, 17, Color("#cec6eb"))
@@ -153,7 +171,7 @@ func _draw_banner() -> void:
 	if sim.daily_elapsed == 0 and not daily.watching:
 		_banner.draw_rect(Rect2(0, 85, WIDTH, 44), UiChrome.ink)
 		var tip := "Arrows to steer. F to flip. Best combo wins."
-		if touch.is_overlay_active():
+		if _mobile():
 			tip = "Steer on the left. Swipe on the right to flip."
 		elif GameSession.using_gamepad:
 			tip = "Left stick to steer. Flick the right stick to flip."
@@ -164,7 +182,7 @@ func _finish(sim: PlayerSim, daily: DailyRun) -> void:
 	set_physics_process(false)
 	_banner.hide()
 	_retry.hide()
-	var mobile := touch.is_overlay_active()
+	var mobile := _mobile()
 	touch.hide()
 	touch.process_mode = Node.PROCESS_MODE_DISABLED
 	$"../TrickHud".hide()
@@ -198,20 +216,30 @@ func _finish(sim: PlayerSim, daily: DailyRun) -> void:
 				_result_label(stats, 22, PAPER)
 			_result_label(_chase.tip(best, mobile, GameSession.using_gamepad, _spot.hint),
 					23, UiChrome.highlight)
-	var retry := Button.new()
-	var back := Button.new()
-	for button in [retry, back]:
-		UiChrome.apply_menu_button(button, 28, Vector2(520, 88))
-		_results.add_child(button)
-	retry.text = "Skate this spot" if daily.watching else "Retry"
-	if not daily.watching and maxi(_chase.before, best) > 0:
-		retry.text = "Retry    /    Beat %d" % maxi(_chase.before, best)
-	retry.pressed.connect(_restart)
-	back.text = "Back to Daily Spot"
-	back.pressed.connect(GameSession.daily_back)
+	var record := maxi(_chase.before, best)
+	var retry := _action("Skate this spot" if daily.watching else "Retry", _restart)
+	if not daily.watching and record > 0:
+		if not _chase.rival.is_empty() and _chase.gap(record) > 0:
+			retry.text = "Retry    /    Beat %d" % _chase.target
+			_action("Chase your best    /    %d" % record, _restart_against.bind({}))
+		else:
+			retry.text = "Retry    /    Beat %d" % record
+			var rival := DailyChase.next_rival(GameSession.daily_rivals, record)
+			if not rival.is_empty():
+				_action("Chase %s    /    %d" % [rival.name, rival.score], _restart_against.bind(rival))
+	_action("Back to Daily Spot", GameSession.daily_back)
 	_layout()
 	retry.grab_focus()
 	get_tree().paused = true
+
+
+func _action(title: String, action: Callable) -> Button:
+	var button := Button.new()
+	UiChrome.apply_menu_button(button, 28, Vector2(520, 88))
+	button.text = title
+	button.pressed.connect(action)
+	_results.add_child(button)
+	return button
 
 
 func _result_label(value: String, size: int, color: Color, font := UiChrome.BOLD) -> void:

@@ -57,6 +57,16 @@ func _exercise() -> bool:
 	daily._today_button.pressed.emit()
 	GameSession.daily_ranks.updated.emit(today, board)
 	ok = ok and not daily._leader.disabled and daily._post.disabled and not daily._mine.disabled
+	ok = ok and daily._rivals().is_empty()
+	board.top.append({"score": score - 1, "name": "Sun Owl B182"})
+	GameSession.daily_ranks.updated.emit(today, board)
+	var rivals := daily._rivals()
+	ok = ok and rivals == [board.top[1]]
+	# A new reply, reordering or a change of date must not move a live target.
+	board.top[1].score = 1
+	daily._previous.pressed.emit()
+	GameSession.daily_ranks.updated.emit(today, board)
+	ok = ok and daily._rivals().is_empty() and rivals[0].score == score - 1
 	daily.closed.emit()
 	ok = ok and menu._daily == null and menu.get_node("%DailyButton").has_focus()
 	menu.free()

@@ -3,6 +3,7 @@ extends RefCounted
 ## Read-only view of one attempt. The record may improve mid-run, so keep the
 ## original target until the player retries. Nothing here enters a replay.
 
+var rival: Dictionary = {}
 var before: int
 var target: int
 var live := 0
@@ -13,10 +14,25 @@ var _miss := ""
 var _parts: Array = []
 
 
-func _init(best: int, medals: Array) -> void:
+func _init(best: int, medals: Array, opponent: Dictionary = {}) -> void:
 	before = best
 	_medals = medals
 	target = best if best > 0 else medals[0]
+	if best > 0 and opponent.get("score", 0) >= best:
+		rival = opponent
+		target = opponent.score
+
+
+## The service exposes only the top ten. Offer an actual higher score and
+## never infer a player's rank or promise a placement for beating it.
+static func next_rival(rows: Array, record: int) -> Dictionary:
+	if record <= 0:
+		return {}
+	var next := {}
+	for row: Dictionary in rows:
+		if row.score > record and (next.is_empty() or row.score < next.score):
+			next = row
+	return next
 
 
 func medal(score: int) -> int:
@@ -45,6 +61,9 @@ func observe(sim: PlayerSim, expired: bool) -> void:
 			_parts = run.parts.duplicate()
 		live = 0
 		return
+	if run.active == TrickRun.NONE and run.last_grab == TrickRun.NONE and run.parts.is_empty():
+		live = 0
+		return
 	# An interrupted flip scores nothing. Wait for the catch before
 	# promising a target, even if the trick preview already shows points.
 	if run.active == TrickRun.NONE or run.progress >= TrickRun.CATCH:
@@ -67,6 +86,8 @@ func _missed(reason: String) -> void:
 
 func status(best: int) -> String:
 	if can_land:
+		if not rival.is_empty() and best <= target:
+			return "LAND TO PASS"
 		if before == 0 and medal(live) > medal(best):
 			return "LAND FOR " + ParkGoals.MEDALS[medal(live)].to_upper()
 		return "LAND FOR A RECORD"
@@ -74,12 +95,19 @@ func status(best: int) -> String:
 		return "LAND ONE COMBO"
 	if gap(best) > 0:
 		return "%d SHORT" % gap(best)
+	if not rival.is_empty():
+		return "%d AHEAD" % (best - target)
 	return "+%d VS BEST" % (best - before) if before else "TARGET HIT"
 
 
 func result(best: int) -> String:
 	var stats := PackedStringArray()
-	if before:
+	if not rival.is_empty():
+		if gap(best) == 0:
+			stats.append("Beat %s by %d" % [rival.name, best - target])
+		else:
+			stats.append("%d to beat %s" % [gap(best), rival.name])
+	elif before:
 		if gap(best) == 0:
 			stats.append("+%d over your best" % (best - before))
 		elif best == before:

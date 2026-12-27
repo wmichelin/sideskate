@@ -8,7 +8,7 @@ const MEDALS := [100, 500, 1500]
 
 
 func cases() -> Array:
-	return ["targets", "bank_on_buzzer", "timeout_in_manual", "lost_on_fall"]
+	return ["targets", "rivals", "bank_on_buzzer", "timeout_in_manual", "lost_on_fall"]
 
 
 func run() -> bool:
@@ -26,6 +26,22 @@ func targets() -> bool:
 			and returning.target == 100 and returning.gap(100) == 1 and returning.gap(101) == 0 \
 			and returning.result(100).contains("Tied") and returning.result(101).contains("+1") \
 			and returning.result(96).contains("5 to beat 100")
+
+
+func rivals() -> bool:
+	var scores := [{"score": 9900, "name": "Ivy Bee 7A4F"}, {"score": 900, "name": "Mint Cat 4210"},
+			{"score": 400, "name": "Sun Owl B182"}, {"score": 100, "name": "Pink Fin 451D"}]
+	var next := DailyChase.next_rival(scores, 400)
+	if next != scores[1] or not DailyChase.next_rival(scores, 0).is_empty() \
+			or not DailyChase.next_rival(scores, 9900).is_empty() or not DailyChase.next_rival([], 400).is_empty():
+		return false
+	var chase := DailyChase.new(400, MEDALS, next)
+	var tied := DailyChase.new(900, MEDALS, next)
+	var won := DailyChase.new(901, MEDALS, next)
+	return chase.target == 900 and chase.gap(900) == 1 and chase.gap(901) == 0 \
+			and chase.result(899).contains("2 to beat Mint Cat 4210") \
+			and chase.result(950).contains("Beat Mint Cat 4210 by 50") \
+			and tied.rival == next and won.rival.is_empty() and won.target == 901
 
 
 func bank_on_buzzer() -> bool:

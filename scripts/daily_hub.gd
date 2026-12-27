@@ -136,16 +136,25 @@ func _actions() -> void:
 	queue_redraw()
 
 
+## Freeze the scores fetched for this date. The player's rank is one-based.
+func _rivals() -> Array:
+	var rows: Array = _board.get("top", []).duplicate(true)
+	var mine := int(_board.get("rank", 0)) - 1
+	if mine >= 0 and mine < rows.size():
+		rows.remove_at(mine)
+	return rows
+
+
 func _play() -> void:
-	GameSession.play_daily(_day)
+	GameSession.play_daily(_day, "", 0, _rivals())
 
 
 func _watch_mine() -> void:
-	GameSession.play_daily(_day, _record.replay, _record.score)
+	GameSession.play_daily(_day, _record.replay, _record.score, _rivals())
 
 
 func _watch_leader() -> void:
-	GameSession.play_daily(_day, _board.replay, _board.top[0].score)
+	GameSession.play_daily(_day, _board.replay, _board.top[0].score, _rivals())
 
 
 func _submit() -> void:
