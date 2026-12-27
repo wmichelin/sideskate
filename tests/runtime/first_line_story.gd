@@ -159,9 +159,15 @@ func _ride() -> void:
 	else:
 		_charge(false)
 		await _choose(null, KEY_F, JOY_BUTTON_X)
+	await host._ticks(4)
+	host._check(device + ":clear_swipe_on_takeoff", sim.state.is_airborne() and not guide._preview.visible
+			and not guide._gesture.visible and guide._direction == Vector2.ZERO)
 	await host._until(func(): return progress.completed & M.FLIP, 80)
 	host._check(device + ":tutorial_complete", progress.tutorial_complete() and GameSession.progress.tutorial_complete()
-			and not guide._gesture.visible and ("Tutorial complete!" in guide._queue or guide._message.text == "Tutorial complete!"))
+			and not guide._gesture.visible and guide._message.text == "Tutorial complete!")
+	if device == "touch":
+		await host._ticks(17)
+		await host._capture("touch-tutorial-complete")
 	host._check(device + ":three_basics", guide._active == M.WALL and progress.completed & M.FLIP and not progress.basics_complete())
 	_steer(-1)
 	await host._ticks(44)

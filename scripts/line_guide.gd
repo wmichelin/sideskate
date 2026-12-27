@@ -57,13 +57,21 @@ func _physics_process(delta: float) -> void:
 	var lesson := sim.school.lesson
 	if p.completed != _done:
 		var earned := p.completed & ~_done
+		# A fast learner can land the next step before the previous toast fades.
+		# Keep the confirmation in sync with the move just completed.
+		var graduated := (earned & M.TUTORIAL) != 0 and p.tutorial_complete()
+		if earned & M.TUTORIAL:
+			for id in [M.ROLL, M.OLLIE, M.FLIP]:
+				if _message.text == M.NAMES[id]:
+					_remaining = 0
+				_queue.erase(M.NAMES[id])
 		for id in M.NAMES:
-			if earned & id:
+			if earned & id and not (graduated and id & M.TUTORIAL):
 				_queue.append(M.NAMES[id])
+		if graduated:
+			_queue.push_front("Tutorial complete!")
 		if p.basics_complete() and earned & M.BASICS:
 			_queue.append("Basics complete!")
-		elif p.tutorial_complete() and earned & M.TUTORIAL:
-			_queue.append("Tutorial complete!")
 		_done = p.completed
 	var choices := M.available(_done) & lesson
 	var next := p.pinned if choices & p.pinned else _suggest(sim, choices)
@@ -84,11 +92,15 @@ func _physics_process(delta: float) -> void:
 	var safe := UiChrome.safe_area(get_viewport())
 	var width := minf(424, safe.size.x * 0.37)
 	var corner := Vector2(safe.end.x - width - 18, safe.position.y + 16)
-	_gesture.hide()
+	_gesture.visible = _active & M.TUTORIAL and sim.state.is_grounded() and _touch.is_overlay_active() \
+			and not GameSession.using_gamepad and not (_touch.steering_held() if _active == M.ROLL else _touch.trick_held())
+	if _gesture.visible:
+		_gesture.position = safe.position + safe.size * Vector2(0.16 if _active == M.ROLL else 0.84, 0.76)
+		_gesture.queue_redraw()
 	if _card.visible:
 		_direction = Vector2.ZERO
 		var count := M.count(_done & lesson)
-		_preview.visible = _active != 0
+		_preview.visible = _active != 0 and not (_active & M.TUTORIAL and sim.state.is_airborne())
 		if _active:
 			if _active & M.TUTORIAL and not p.pinned:
 				var step := M.count(_done & M.TUTORIAL) + 1
@@ -98,11 +110,6 @@ func _physics_process(delta: float) -> void:
 				_title.text = "%s   %d/%d    >" % [
 						("PIN   /   " if p.pinned else "") + str(M.NAMES[_active]), count, M.count(lesson)]
 			_hint.text = _instruction(sim)
-			if _active & M.TUTORIAL and sim.state.is_grounded() and _touch.is_overlay_active() and not GameSession.using_gamepad:
-				var steering := _active == M.ROLL
-				_gesture.visible = not (_touch.steering_held() if steering else _touch.trick_held())
-				_gesture.position = safe.position + safe.size * Vector2(0.16 if steering else 0.84, 0.76)
-				_gesture.queue_redraw()
 		else:
 			_title.text = "NEXT   /   LESSON 2" if lesson == M.STREET else "NEXT   /   LESSON 3"
 			_hint.text = "Tap for endless spines" if lesson == M.STREET else "Tap for endless rails"
@@ -207,6 +214,8 @@ func _instruction(sim: PlayerSim) -> String:
 	var jump := "right side" if touch else ("Cross" if pad else "Space")
 	var run := sim.tricks
 	var state := sim.state
+	if _active & M.TUTORIAL and state.is_airborne():
+		return "Let the board land"
 	match _active:
 		M.ROLL:
 			if absf(sim.school.roll) >= 2 * sim.model.cell_w:
@@ -220,8 +229,6 @@ func _instruction(sim: PlayerSim) -> String:
 				return "Drag right on the left half"
 			return "Push the left stick right" if pad else "Hold D to roll right"
 		M.OLLIE:
-			if state.is_airborne():
-				return "Let the board land"
 			if sim.ollie_pressed:
 				return "Lift your thumb to jump" if touch else ("Release A / Cross to jump" if pad else "Release Space to jump")
 			return "Hold the right half" if touch else ("Hold A / Cross" if pad else "Hold Space")
@@ -234,8 +241,6 @@ func _instruction(sim: PlayerSim) -> String:
 				return "Hold Space, tap 1, release Space"
 			if _active == M.LINK:
 				return right + "   /   Flip, then grab"
-			if state.is_airborne():
-				return "Let the board land"
 			var arrow := TrickRun.direction(6, _player.mirrored_tricks(), _player.tricks_left())
 			if touch:
 				return "Swipe %s on the right half" % arrow
