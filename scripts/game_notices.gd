@@ -4,12 +4,13 @@ extends Control
 
 signal closed
 
+const POLICY_URL := "https://slashfm-daily-ranks.slashfm-skating.workers.dev/privacy"
 const TABS := ["Privacy", "Credits", "Fonts", "Libraries"]
 const PRIVACY := {
-	"On this device": "Your skater, settings, gear and records are saved here. You can skate and watch your own Daily Spot replays offline.",
-	"Checking rankings": "Daily Spot loads rankings when you open it or change dates. Cloudflare uses your IP address to limit repeated requests.",
-	"Posting is optional": "Only “Post best” sends your score and replay inputs. Your first post creates a random key that stays here. The game uses it to send a different code for each date when posting or checking your rank.",
-	"Shared results": "The top ten scores use generated names. Anyone can watch the leading replay. The service keeps daily IDs, best scores and times for 90 days. It stores only the leader’s replay.",
+	"On this device": "Your skater, boards, settings, records and personal replays stay here. Daily Spot starts offline.",
+	"View rankings": "Choose View rankings to connect. Cloudflare uses your IP address to limit requests. After your first post, the game sends a different player code per date. Close rankings to go offline.",
+	"Sharing a score": "Post best asks before sending your score and replay inputs. Scores use generated names. The leaderboard keeps daily IDs, scores and post times for 90 days and only the leading replay.",
+	"Remove a score": "On this device, choose the date, View rankings and Remove. Your local best stays. Remove posts before clearing app data. Backup copies may last up to 30 more days.",
 }
 
 var _tabs: Array[Button] = []
@@ -18,14 +19,8 @@ var _body := RichTextLabel.new()
 
 func _ready() -> void:
 	size = Vector2(1280, 720)
-	var title := Label.new()
-	title.text = "ABOUT"
-	title.position = Vector2(60, 23)
-	title.add_theme_font_override("font", preload("res://assets/street/Anton-Regular.ttf"))
-	title.add_theme_font_size_override("font_size", 58)
-	add_child(title)
 	var row := HBoxContainer.new()
-	row.position = Vector2(272, 24)
+	row.position = Vector2(60, 24)
 	row.add_theme_constant_override("separation", 14)
 	add_child(row)
 	var group := ButtonGroup.new()
@@ -36,6 +31,9 @@ func _ready() -> void:
 		button.button_group = group
 		button.pressed.connect(_select.bind(tab))
 		_tabs.append(button)
+	var policy := _button(row, "Web policy ↗")
+	policy.accessibility_description = "Open the privacy policy in your browser"
+	policy.pressed.connect(_open_policy)
 	_button(row, "Back").pressed.connect(closed.emit)
 
 	# Let the text view render just the visible lines of the long engine notices.
@@ -58,11 +56,15 @@ func _button(row: HBoxContainer, caption: String) -> Button:
 	return button
 
 
+func _open_policy() -> void:
+	if OS.shell_open(POLICY_URL) != OK:
+		_tabs[0].button_pressed = true
+		_select(TABS[0])
+		_body.get_v_scroll_bar().set_deferred("value", _body.get_v_scroll_bar().max_value)
+
+
 func _draw() -> void:
 	draw_line(Vector2(60, 126), Vector2(1220, 126), Color("#49406f"), 2)
-	for i in 3:
-		var p := Vector2(227 + 13 * i, 52)
-		draw_line(p, p + Vector2(-14, 32), [Color("#ff5088"), UiChrome.highlight, UiChrome.accent][i], 8, true)
 
 
 func _section(heading: String, body: String) -> void:
@@ -78,11 +80,12 @@ func _section(heading: String, body: String) -> void:
 
 func _select(tab: String) -> void:
 	_body.clear()
-	_body.add_theme_font_size_override("normal_font_size", 26 if tab == "Privacy" else 24)
+	_body.add_theme_font_size_override("normal_font_size", 24)
 	match tab:
 		"Privacy":
 			for topic in PRIVACY:
 				_section(topic, PRIVACY[topic])
+			_section("Privacy policy", POLICY_URL)
 		"Credits":
 			_section("slashFM skateboarding", "Music   /   “Concrete Sunset”\nType   /   Anton and DejaVu Sans")
 			_section("Godot Engine   /   MIT License", Engine.get_license_text())
