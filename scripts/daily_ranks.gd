@@ -78,8 +78,8 @@ static func _token(day: int, create: bool, path := KEY_PATH) -> String:
 		key = Crypto.new().generate_random_bytes(32).hex_encode()
 		if key.length() != 64:
 			return ""
-		var writer := FileAccess.open(path, FileAccess.WRITE)
-		if not writer or not writer.store_string(key):
+		# Submit only once the complete key is available to future sessions.
+		if ProfileFile.replace_text(path, key) != OK:
 			return ""
 	else:
 		return ""

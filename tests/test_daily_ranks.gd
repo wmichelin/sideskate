@@ -3,8 +3,15 @@ extends RefCounted
 const DAY := 20814
 
 
+func cases() -> Array:
+	return ["_anonymous_key", "_failed_key", "_board", "_invalid_submission"]
+
+
 func run() -> bool:
-	return _anonymous_key() and _board() and _invalid_submission()
+	for method in cases():
+		if not call(method):
+			return false
+	return true
 
 
 func _anonymous_key() -> bool:
@@ -16,6 +23,25 @@ func _anonymous_key() -> bool:
 			and token != DailyRanks._token(DAY + 1, false, path) \
 			and token != FileAccess.get_file_as_string(path)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	return ok
+
+
+func _failed_key() -> bool:
+	var path := "user://test-daily-key-%d-%d.key" % [OS.get_process_id(), Time.get_ticks_usec()]
+	if DirAccess.make_dir_absolute(path + ".tmp") != OK:
+		return false
+	var ok := DailyRanks._token(DAY, true, path).is_empty() and not FileAccess.file_exists(path)
+	DirAccess.remove_absolute(path + ".tmp")
+	# An interrupted first attempt never becomes the identity for a read.
+	ok = ok and ProfileFile.replace_text(path + ".tmp", "partial") == OK \
+			and DailyRanks._token(DAY, false, path).is_empty() and not FileAccess.file_exists(path)
+	var token := DailyRanks._token(DAY, true, path)
+	ok = ok and token.length() == 64 and token == DailyRanks._token(DAY, false, path) \
+			and not FileAccess.file_exists(path + ".tmp")
+	# Never replace a damaged existing key with a different identity.
+	ok = ok and ProfileFile.replace_text(path, "short") == OK and DailyRanks._token(DAY, true, path).is_empty() \
+			and FileAccess.get_file_as_string(path) == "short"
+	DirAccess.remove_absolute(path)
 	return ok
 
 
