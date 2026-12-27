@@ -104,9 +104,12 @@ func step(sim: PlayerSim, held: bool, release: bool, trick := TrickRun.NONE, spi
 	if state.is_grinding():
 		_contact(state.grind_rail_id)
 	if sim.tricks.award > 0:
-		bank = sim.tricks.award
-		names = sim.tricks.parts.duplicate()
-		marks = _stamps(sim.tricks.rails)
+		# The approach curb scores in Free Skate. Here the player has
+		# to reach the raised rail to post a solo score or win a turn.
+		if caught and sim.tricks.rails.has(rails[0].id):
+			bank = sim.tricks.award
+			names = sim.tricks.parts.duplicate()
+			marks = _stamps(sim.tricks.rails)
 		finished = true
 	elif state.falling or not state.alive or state.tick >= 480 or (beyond and state.is_grounded() and not caught):
 		finished = true
@@ -116,12 +119,16 @@ func _stamps(contacts: Array) -> int:
 	if not caught or not contacts.has(curb_id) or not contacts.has(rails[0].id):
 		return 0
 	if course == COURSE:
-		return _measure(names)
-	# Repeating the same rail cannot stand in for a different obstacle.
-	if contacts.size() != rail_number + 1 or contacts[0] != curb_id:
+		return _measure(contacts)
+	# A second attempt on the approach curb is fine. Each raised rail
+	# must then appear exactly once in route order.
+	var approach := 0
+	while approach < contacts.size() and contacts[approach] == curb_id:
+		approach += 1
+	if approach == 0 or contacts.size() != rail_number + approach:
 		return 0
 	for i in rail_number:
-		if contacts[i + 1] != rails[i].id:
+		if contacts[i + approach] != rails[i].id:
 			return 0
 	if course == RELAY:
 		if rail_number < 2:
@@ -133,7 +140,7 @@ func _stamps(contacts: Array) -> int:
 	var result := 0
 	if not has_next_rail():
 		result = BOTH
-	elif _measure(names) & FLIP_OUT:
+	elif _measure(contacts) & FLIP_OUT:
 		result = STREET
 	var flips := {}
 	for part in names:
@@ -144,17 +151,20 @@ func _stamps(contacts: Array) -> int:
 	return result
 
 
-static func _measure(parts: Array) -> int:
+func _measure(contacts: Array) -> int:
 	var result := LINK
 	var flip := false
 	var passed_rail := false
-	for part in parts:
-		if part == "Slappy":
-			flip = false
-		elif TrickRun.GRIND_NAMES.has(part):
-			if not passed_rail and flip:
-				result |= FLIP_IN
-			passed_rail = true
+	var contact := 0
+	for part in names:
+		if part == "Slappy" or TrickRun.GRIND_NAMES.has(part):
+			# TrickRun records one ID per grind. A Boardslide can be a
+			# curb landing too, so the pose alone cannot identify a rail.
+			if contacts[contact] == rails[0].id and not passed_rail:
+				if flip:
+					result |= FLIP_IN
+				passed_rail = true
+			contact += 1
 			flip = false
 		elif TrickRun.NAMES.find(part) > TrickRun.Kind.OLLIE:
 			flip = true

@@ -7,11 +7,11 @@ const WINDOW := BridgeTrial.WINDOW
 
 
 func cases() -> Array:
-	return ["choose_an_exit", "ride_or_regrind", "relay", "personal_bests"]
+	return ["choose_an_exit", "ride_or_regrind", "curb_retry", "relay", "personal_bests"]
 
 
 func run() -> bool:
-	return choose_an_exit() and ride_or_regrind() and relay() and personal_bests()
+	return choose_an_exit() and ride_or_regrind() and curb_retry() and relay() and personal_bests()
 
 
 func _model(path: String) -> ParkModel:
@@ -69,6 +69,20 @@ func ride_or_regrind() -> bool:
 			and regrind != null and regrind.rail_number == 1 and regrind.names.count("Grind") == 2 and regrind.marks == 0 \
 			and clean != null and clean.rail_number == 2 and clean.marks == (BridgeTrial.BOTH | BridgeTrial.MIX) \
 			and clean.names.back() == "Kickflip"
+
+
+func curb_retry() -> bool:
+	var sim := PlayerSim.new()
+	if not sim.setup_from_text(FileAccess.get_file_as_string(BridgeTrial.SPLIT)):
+		return false
+	var trial := BridgeTrial.new(sim.model)
+	for tick in 480:
+		var release := tick in [36, 96, 189]
+		trial.step(sim, not release and tick < 189, release, K)
+		if trial.finished:
+			break
+	return trial.bank > 0 and trial.names.count("Slappy") == 2 \
+			and trial.rail_number == 2 and trial.marks == BridgeTrial.BOTH
 
 
 func relay() -> bool:

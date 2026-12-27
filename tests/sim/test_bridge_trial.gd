@@ -1,11 +1,11 @@
 extends RefCounted
 
 func cases() -> Array:
-	return ["landing_window", "regrinds", "records"]
+	return ["landing_window", "regrinds", "curb_boardslide", "must_reach_a_rail", "records"]
 
 
 func run() -> bool:
-	return landing_window() and regrinds() and records()
+	return landing_window() and regrinds() and curb_boardslide() and must_reach_a_rail() and records()
 
 
 func landing_window() -> bool:
@@ -32,7 +32,7 @@ func landing_window() -> bool:
 				if run.finished:
 					break
 			var expected := 0 if first < 88 or first > 109 else (1 | style << 1)
-			if not run.finished or run.marks != expected or run.bank != sim.tricks.best_combo:
+			if not run.finished or run.marks != expected or run.bank != (sim.tricks.best_combo if expected else 0):
 				print("Unexpected run ", first, " ", style, " ", run.marks, " ", run.names, " ", run.bank)
 				return false
 			var tick := sim.state.tick
@@ -59,6 +59,51 @@ func regrinds() -> bool:
 		if trial.names.count(contacts) != 2 or trial.marks != expected:
 			print("Bad regrind ", trial.names, " marks ", trial.marks)
 			return false
+	return true
+
+
+# A spinning flip can land sideways on the curb before the gap.
+# Only the move between that contact and the raised rail earns Flip in.
+func curb_boardslide() -> bool:
+	var sim := PlayerSim.new()
+	if not sim.setup_from_text(FileAccess.get_file_as_string(BridgeTrial.COURSE)):
+		return false
+	for flip_in in [false, true]:
+		sim.setup_from_model(sim.model)
+		var trial := BridgeTrial.new(sim.model)
+		for tick in 345:
+			var release := tick in [11, 95]
+			var flip := TrickRun.Kind.KICKFLIP if tick == 11 or flip_in else TrickRun.NONE
+			trial.step(sim, not release and tick < 95, release, flip, 1)
+			if trial.finished:
+				break
+		var expected := BridgeTrial.LINK | (BridgeTrial.FLIP_IN if flip_in else 0)
+		if "Boardslide" not in trial.names or trial.marks != expected:
+			print("Bad curb entry ", trial.names, " contacts ", sim.tricks.rails, " marks ", trial.marks)
+			return false
+	return true
+
+
+func must_reach_a_rail() -> bool:
+	var sim := PlayerSim.new()
+	for course in BridgeTrial.COURSES:
+		if not sim.setup_from_text(FileAccess.get_file_as_string(course)):
+			return false
+		# The shorter approach on Pier Relay can actually reach its
+		# first rail at this cadence. On every course, just holding fails.
+		for rapid in ([false] if course == BridgeTrial.RELAY else [false, true]):
+			sim.setup_from_model(sim.model)
+			var trial := BridgeTrial.new(sim.model)
+			for tick in 480:
+				var pop: bool = rapid and tick > 0 and tick % 10 == 0
+				trial.step(sim, not pop, pop, TrickRun.Kind.IMPOSSIBLE, 1)
+				if trial.finished:
+					break
+			if not trial.finished or trial.caught or trial.bank or trial.marks:
+				print("Scored without a rail ", course, " ", trial.names, " bank ", trial.bank)
+				return false
+			if sim.tricks.best_combo == 0:
+				return false # The curb still scores in regular skating.
 	return true
 
 
