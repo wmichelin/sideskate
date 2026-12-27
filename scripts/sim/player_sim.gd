@@ -57,6 +57,8 @@ var rail_tap_ticks := 0
 var tricks := TrickRun.new()
 var goals: ParkGoals
 var trick_match: TrickMatch
+## -1 outside Daily Spot, 0 at rest, then one tick per step even during falls.
+var daily_elapsed := -1
 var flip_just := false
 var flip_direction := 0.0
 var swipe_kind := TrickRun.NONE
@@ -141,6 +143,7 @@ func _finish_setup() -> bool:
 	tricks = TrickRun.new()
 	manual_stopped = false
 	trick_match = null
+	daily_elapsed = -1
 	goals = ParkGoals.new(model) if model.name in ParkGoals.TASKS else null
 	flip_just = false
 	flip_direction = 0.0
@@ -295,9 +298,13 @@ func fall_anim_frac() -> float:
 
 func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	wrap_shift_x = 0.0
-	if state == null or (trick_match != null and trick_match.ticks_left == 0):
+	if state == null or daily_elapsed == DailyRun.DURATION or (trick_match != null and trick_match.ticks_left == 0):
+		return
+	if daily_elapsed == 0 and last_wish == Vector2.ZERO and not ollie_pressed and swipe_kind == TrickRun.NONE:
 		return
 	var event := trace.capture_event(self, "tick", delta) if trace != null else {}
+	if daily_elapsed >= 0:
+		daily_elapsed += 1
 	if not state.alive:
 		if trick_match != null:
 			trick_match.observe(model, state, tricks, -1)
@@ -1186,6 +1193,7 @@ const TUNING_FIELDS := [
 
 
 const SNAPSHOT_FIELDS := [
+	"daily_elapsed",
 	"rail_tap_ticks",
 	"manual_stopped",
 	"transfer_hold_eligible",
@@ -1324,6 +1332,8 @@ static func snapshot_hash(snapshot: Dictionary) -> String:
 	if identity.input.get("grind_tweak") == Vector2.ZERO:
 		identity.input.erase("grind_tweak")
 	identity.sim.erase("ollie_just_popped")
+	if identity.sim.get("daily_elapsed", -1) == -1:
+		identity.sim.erase("daily_elapsed")
 	if identity.sim.get("rail_tap_ticks", 0) == 0:
 		identity.sim.erase("rail_tap_ticks")
 	if not identity.sim.get("manual_stopped", false):
@@ -1368,6 +1378,10 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	if checked.state.get_or_add("grind_kind", SimState.Grind.FIFTY_FIFTY) not in SimState.Grind.values():
 		return false
 	if checked.get("sim") is Dictionary:
+		var elapsed: Variant = checked.sim.get_or_add("daily_elapsed", -1)
+		if not elapsed is int or elapsed < -1 or elapsed > DailyRun.DURATION \
+				or (elapsed >= 0 and checked.has("trick_match")):
+			return false
 		checked.sim.get_or_add("manual_stopped", false)
 		var taps: Variant = checked.sim.get_or_add("rail_tap_ticks", 0)
 		if not taps is int or taps < 0 or taps > SimTolerances.RAIL_TAP_TICKS:
