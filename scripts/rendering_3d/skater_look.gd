@@ -14,13 +14,15 @@ const PALETTES := {
 	"Shoes": ["201e1c", "952d24", "a07d54", "2c4837", "363f56", "e3dac8"],
 }
 var reward_days: int
+var _records: ParkProgress
 var choices := {"Deck": 0, "Cut": 0, "Hat": 1, "Stance": 0, "Shades": 0}
 var goofy: bool:
 	get: return choices.Stance == 1
 
 
-func _init(days := 0) -> void:
+func _init(days := 0, records: ParkProgress = null) -> void:
 	reward_days = days
+	_records = records
 	for part in PALETTES:
 		choices[part] = 0
 
@@ -67,9 +69,21 @@ func apply(rider: Node) -> void:
 			local.albedo_color = colors[source.resource_name]
 
 
+## Saved board IDs are sparse. The original Daily Spot prize always stays ID 1.
+func available_decks() -> Array:
+	var decks := BoardGraphics.STARTERS.duplicate()
+	if reward_days >= DailyProgress.DECK_DAY:
+		decks.append(BoardGraphics.MINT)
+	if _records != null:
+		for course in BoardGraphics.PRIZES:
+			if _records.mastered(course):
+				decks.append(BoardGraphics.PRIZES[course])
+	return decks
+
+
 func option_count(part: String) -> int:
 	if part == "Deck":
-		return 2 if reward_days >= DailyProgress.DECK_DAY else 1
+		return available_decks().size()
 	if part == "Hoodie" and reward_days < DailyProgress.TEE_DAY:
 		return PALETTES[part].size() - 1
 	if part == "Headwear" and reward_days < DailyProgress.HAT_DAY:
@@ -99,11 +113,18 @@ func read(path: String, legacy_path := "") -> void:
 		legacy = 0
 	for part in choices:
 		var index: Variant = file.get_value("skater", part, legacy if part == "Hat" else 0)
-		if index is int and index >= 0 and index < option_count(part):
+		if not index is int:
+			continue
+		if part == "Deck":
+			if index in available_decks():
+				choices.Deck = index
+		elif index >= 0 and index < option_count(part):
 			choices[part] = index
 
 
 func save(path: String) -> Error:
+	if choices.Deck not in available_decks():
+		return ERR_INVALID_DATA
 	if path.is_empty():
 		return OK
 	var file := ConfigFile.new()

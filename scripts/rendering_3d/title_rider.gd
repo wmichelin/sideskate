@@ -17,6 +17,8 @@ var _clock := 1.10
 var _player: AnimationPlayer
 var _deck := MeshInstance3D.new()
 var _design := -1
+var _inspecting := false
+var _outfit_view := Vector2(0, 1)
 
 
 func _ready() -> void:
@@ -39,15 +41,34 @@ func _ready() -> void:
 
 func edit_look(enabled: bool) -> void:
 	_editing = enabled
+	inspect_board(false)
 	preview(GameSession.skater_look)
 
 
 func preview(look: SkaterLook) -> void:
-	if _design != look.choices.Deck:
-		_design = look.choices.Deck
-		_deck.mesh = Skateboard.build(Vector3(0.87, 0.092, 0.223), _design)
+	show_design(look.choices.Deck)
 	look.apply(_rider)
 	_sample()
+
+
+func show_design(design: int) -> void:
+	if _design != design:
+		_design = design
+		_deck.mesh = Skateboard.build(Vector3(0.87, 0.092, 0.223), design)
+
+
+func inspect_board(enabled: bool) -> void:
+	if enabled == _inspecting:
+		return
+	_inspecting = enabled
+	_rider.visible = not enabled
+	if enabled:
+		_outfit_view = Vector2(_yaw, zoom)
+		reset_view()
+	else:
+		_yaw = _outfit_view.x
+		set_zoom(_outfit_view.y)
+		_sample()
 
 
 func turn(degrees: float) -> void:
@@ -76,6 +97,10 @@ func reset_view() -> void:
 
 
 func _frame() -> void:
+	if _inspecting:
+		_camera.size = 1.33 / zoom
+		_camera.position.y = 1.165 - 0.17 / zoom
+		return
 	var close := (zoom - 1.0) / 1.2
 	_camera.size = lerpf(1.91, 2.18, _blend) / zoom
 	_camera.position.y = lerpf(0.91 - 0.08 * _blend, 1.35, close)
@@ -88,10 +113,14 @@ func _physics_process(delta: float) -> void:
 
 
 func _sample() -> void:
-	rotation_degrees.y = 163.0 + _yaw
-	_pose(&"street_idle", _clock / PERIOD)
+	rotation_degrees.y = (180.0 if _inspecting else 163.0) + _yaw
 	_deck.basis = Basis(Vector3.UP, Vector3.FORWARD, Vector3.LEFT)
-	_deck.position = Vector3(-0.404, 0.435, 0.11)
+	if _inspecting:
+		_deck.position = Vector3(0, 1.08, 0)
+		_deck.basis = Basis(Vector3.BACK, deg_to_rad(-12)) * _deck.basis
+	else:
+		_pose(&"street_idle", _clock / PERIOD)
+		_deck.position = Vector3(-0.404, 0.435, 0.11)
 	_frame()
 
 

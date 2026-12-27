@@ -2,6 +2,9 @@ class_name ParkProgress
 extends RefCounted
 ## One local profile. Keep deterministic replays independent of record history.
 
+const BRIDGE_TARGET := 5000
+const RELAY_TARGET := 20000
+
 var _records: ConfigFile
 var save_failed := false
 var _path: String
@@ -115,7 +118,23 @@ func split_best(street: bool) -> int:
 	return _number(BridgeTrial.SPLIT, "street" if street else "rails")
 
 
-func finish_bridge(bank: int, marks: int, course := BridgeTrial.COURSE, route := 0) -> void:
+## Use the saved records directly so existing runs earn the same gear on upgrade.
+func mastered(course: String) -> bool:
+	var record := bridge_record(course)
+	if record.marks == BridgeTrial.ALL:
+		return true
+	match course:
+		BridgeTrial.COURSE:
+			return record.best >= BRIDGE_TARGET
+		BridgeTrial.SPLIT:
+			return split_best(true) > 0 and split_best(false) > 0
+		BridgeTrial.RELAY:
+			return record.best >= RELAY_TARGET
+	return false
+
+
+## True on the first earned board only, even when replaying an earlier goal.
+func finish_bridge(bank: int, marks: int, course := BridgeTrial.COURSE, route := 0) -> bool:
 	var record := bridge_record(course)
 	var best := maxi(record.best, bank)
 	var earned: int = record.marks | (marks & BridgeTrial.ALL)
@@ -123,12 +142,14 @@ func finish_bridge(bank: int, marks: int, course := BridgeTrial.COURSE, route :=
 	var split := course == BridgeTrial.SPLIT and (route & (BridgeTrial.STREET | BridgeTrial.BOTH)) != 0
 	var improved := split and bank > split_best(street)
 	if best == record.best and earned == record.marks and not improved:
-		return
+		return false
+	var earned_before := mastered(course)
 	if improved:
 		_records.set_value(course, "street" if street else "rails", bank)
 	_records.set_value(course, "best", best)
 	_records.set_value(course, "marks", earned)
 	_save()
+	return not earned_before and mastered(course)
 
 
 func _save() -> void:

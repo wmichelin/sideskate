@@ -12,7 +12,8 @@ var _cuts: Button
 var _hats: Button
 var _stances: Array[Button] = []
 var _shades: Button
-var _board: Button
+var _boards := BoardRack.new()
+var _save_button: Button
 var _swatches := {}
 var _error: Label
 var _labels := {}
@@ -22,11 +23,11 @@ func open(rider: TitleRider) -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_rider = rider
 	_rider.edit_look(true)
-	_look.reward_days = GameSession.skater_look.reward_days
+	_look = SkaterLook.new(GameSession.skater_look.reward_days, GameSession.progress)
 	_look.choices = GameSession.skater_look.choices.duplicate()
 	_button("Reset", Rect2(452, 14, 142, 92), _reset, 24)
-	for i in 3:
-		_tabs.append(_button(["Style", "Face", "Outfit"][i], Rect2(38 + i * 188, 118, 180, 92), _tab.bind(i), 24))
+	for i in 4:
+		_tabs.append(_button(["Style", "Face", "Outfit", "Boards"][i], Rect2(38 + i * 141, 118, 133, 92), _tab.bind(i), 23))
 	_cuts = _picker("Cut", 244)
 	_hats = _picker("Hat", 354)
 	for i in SkaterLook.STANCES.size():
@@ -35,21 +36,19 @@ func open(rider: TitleRider) -> void:
 		_style.append(_stances.back())
 	_shades = _button("Shades", Rect2(414, 464, 180, 92), _toggle_shades, 24)
 	_style.append(_shades)
-	if _look.option_count("Deck") > 1:
-		for item in _style:
-			item.custom_minimum_size.y = 80
-			item.size.y = 80
-			item.position.y = 219 + roundf((item.position.y - 244) / 110) * 89
-		_board = _button("", Rect2(38, 486, 556, 80), _cycle.bind("Deck", 1), 24)
-		_style.append(_board)
+	add_child(_boards)
+	_boards.setup(_look)
+	_boards.picked.connect(_choose_board)
 	var index := 0
 	for part in SkaterLook.PALETTES:
 		_add_palette(part, 239 + (index % 3) * 118)
 		index += 1
 	_button("Cancel", Rect2(38, 603, 155, 96), closed.emit, 24)
 	_button("Shuffle", Rect2(201, 603, 159, 96), _shuffle, 24)
-	var save := _button("Save look", Rect2(368, 603, 226, 96), _save, 24)
-	_highlight(save, true)
+	_save_button = _button("Save look", Rect2(368, 603, 226, 96), _save, 24)
+	_highlight(_save_button, true)
+	_save_button.add_theme_stylebox_override("disabled", UiChrome.button_style(UiChrome.panel, Color("#645598")))
+	_save_button.add_theme_color_override("font_disabled_color", Color("#bcb5da"))
 	_button("↶", Rect2(700, 624, 94, 94), _rider.turn.bind(-30.0), 35)
 	_button("Zoom", Rect2(800, 624, 128, 94), _toggle_zoom, 23)
 	_button("Reset view", Rect2(934, 624, 182, 94), _rider.reset_view, 22)
@@ -64,6 +63,9 @@ func open(rider: TitleRider) -> void:
 
 
 func _tab(page: int) -> void:
+	_boards.visible = page == 3
+	_rider.inspect_board(_boards.visible)
+	_choose_board(_look.choices.Deck)
 	if page == 2:
 		_rider.show_outfit()
 	for i in _tabs.size():
@@ -170,6 +172,15 @@ func _select(part: String, index: int) -> void:
 	_refresh()
 
 
+func _choose_board(design: int) -> void:
+	var available := _boards.inspect(design)
+	if available:
+		_look.choices.Deck = design
+	_rider.show_design(design)
+	_save_button.disabled = not available
+	_save_button.text = "Save look" if available else "Locked"
+
+
 func _toggle_shades() -> void:
 	_select("Shades", 1 - _look.choices.Shades)
 
@@ -185,9 +196,7 @@ func _refresh() -> void:
 	for i in _stances.size():
 		_highlight(_stances[i], i == _look.choices.Stance)
 	_highlight(_shades, _look.choices.Shades == 1)
-	if _board != null:
-		_board.text = "Deck   /   " + ("Mint Flash" if _look.choices.Deck else "Classic")
-		_highlight(_board, _look.choices.Deck == 1)
+	_choose_board(_look.choices.Deck)
 	for part in _swatches:
 		var disabled: bool = (_hats.text.ends_with("None") and part == "Headwear") or (_cuts.text.ends_with("Bald") and part == "Hair")
 		_labels[part].modulate.a = 0.35 if disabled else 1.0
@@ -201,17 +210,22 @@ func _refresh() -> void:
 func _shuffle() -> void:
 	_rider.show_outfit()
 	for part in _look.choices:
-		_look.choices[part] = randi_range(0, _look.option_count(part) - 1)
+		if part == "Deck":
+			_look.choices.Deck = _look.available_decks().pick_random()
+		else:
+			_look.choices[part] = randi_range(0, _look.option_count(part) - 1)
 	_refresh()
 
 
 func _reset() -> void:
 	_rider.show_outfit()
-	_look = SkaterLook.new(_look.reward_days)
+	_look = SkaterLook.new(_look.reward_days, GameSession.progress)
 	_refresh()
 
 
 func _save() -> void:
+	if _save_button.disabled:
+		return
 	if _look.save(GameSession.skater_path) != OK:
 		_error.text = "Couldn’t save on this device. Try again."
 		return

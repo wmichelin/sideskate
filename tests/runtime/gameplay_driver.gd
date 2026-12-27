@@ -766,7 +766,7 @@ func _creator_story() -> void:
 	await _click_at(Vector2(180, 280))
 	await _ticks(16)
 	_check("creator:face_stays_close", menu._rider.zoom > 1.5)
-	await _click_at(Vector2(490, 155))
+	await _click_at(Vector2(390, 155))
 	await _ticks(16)
 	_check("creator:outfit_framed", menu._rider.zoom == 1.0 and menu._rider._yaw == yaw)
 	for y in [280, 401, 516]:
@@ -795,10 +795,23 @@ func _creator_story() -> void:
 	await _click_at(Vector2(540, 280))
 	await _click_at(Vector2(300, 510))
 	await _capture("creator-goofy")
+	await _click_at(Vector2(523, 155))
+	await _click_at(Vector2(306, 300))
+	_check("creator:board_closeup", menu._rider._design == BoardGraphics.KOI and not menu._rider._rider.visible)
+	await _capture("creator-board")
+	await _click_at(Vector2(860, 675))
+	await _click_at(Vector2(750, 670))
+	_check("creator:board_rotate_zoom", menu._rider.zoom > 2 and menu._rider._yaw < 0)
+	await _click_at(Vector2(1008, 668))
 	await _click_at(Vector2(440, 653))
 	var look := GameSession.skater_look
-	_check("creator:saved", look.goofy and look.choices.Cut == 4 and look.choices.Hat == 0, look.choices)
+	_check("creator:saved", look.goofy and look.choices.Cut == 4 and look.choices.Hat == 0
+			and look.choices.Deck == BoardGraphics.KOI and menu._rider._rider.visible, look.choices)
 	if await _load_level("res://tests/levels/legacy/sunset.ssk"):
+		var visual := get_tree().current_scene.get_node("World3D/PlayerVisual") as LogicalPosePresenter3D
+		var deck := visual._board.get_child(0) as MeshInstance3D
+		var print_material := deck.get_active_material(0) as ShaderMaterial
+		_check("creator:graphic_in_park", print_material.get_shader_parameter("graphic") == BoardGraphics.sheet(look.choices.Deck))
 		_key(KEY_SPACE, true)
 		await _ticks(18)
 		_key(KEY_SPACE, false)

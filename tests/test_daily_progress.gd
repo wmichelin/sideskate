@@ -32,7 +32,7 @@ func streak_and_gear() -> bool:
 		if p.streak(day) != i + 1:
 			return false
 		var look := SkaterLook.new(p.longest)
-		if look.option_count("Deck") != 2 or look.option_count("Hoodie") != (7 if i >= 2 else 6):
+		if BoardGraphics.MINT not in look.available_decks() or look.option_count("Hoodie") != (7 if i >= 2 else 6):
 			return false
 		if look.option_count("Headwear") != (7 if i >= 6 else 6):
 			return false
@@ -40,7 +40,7 @@ func streak_and_gear() -> bool:
 		return false
 	p.bank(907, 908, 2000, "practice")
 	p.bank(908, 908, 50, "new streak")
-	return p.streak(908) == 1 and p.longest == 7 and SkaterLook.new().option_count("Deck") == 1
+	return p.streak(908) == 1 and p.longest == 7 and BoardGraphics.MINT not in SkaterLook.new().available_decks()
 
 
 func restore() -> bool:

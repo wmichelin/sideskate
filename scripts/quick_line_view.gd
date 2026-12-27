@@ -26,6 +26,7 @@ var _before := 0
 var _street := 0
 var _rails := 0
 var _new_marks := 0
+var _new_board := false
 var _previous := -1.0
 var _film := 0
 var _spin_finger := -1
@@ -310,6 +311,9 @@ func _results() -> void:
 	var heading := QuickLineTips.outcome(trial)
 	var color := MINT if trial.marks else (PAPER if trial.bank else PINK)
 	var hint := QuickLineTips.hint(trial, _touch, _pad, _line, _film)
+	if _new_board and not GameSession.progress.save_failed:
+		var design: int = BoardGraphics.PRIZES[trial.course]
+		hint = "New board!   %s   /   My Skater → Boards" % BoardGraphics.NAMES[design]
 	if _line:
 		if _new_marks:
 			heading = "NEW MARK   /   " + heading if _film != BridgeTrial.ALL else "ALL THREE MARKS"

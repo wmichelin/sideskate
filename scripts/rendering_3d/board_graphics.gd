@@ -3,6 +3,8 @@ extends RefCounted
 ## Stable profile IDs. Classic and Mint Flash keep their original hand-painted geometry.
 
 enum { CLASSIC, MINT, PANTHER, KOI, GHOST, SUNSET, VIPER, PANDA, ORBIT, KRAKEN }
+const STARTERS := [CLASSIC, PANTHER, KOI, GHOST, SUNSET, VIPER]
+const PRIZES := {BridgeTrial.COURSE: PANDA, BridgeTrial.SPLIT: ORBIT, BridgeTrial.RELAY: KRAKEN}
 const NAMES := [
 	"Classic", "Mint Flash", "Blackout", "Koi Tide", "Ghost Track",
 	"Sunset Strip", "Viper", "Pit Crew", "Orbit", "Kraken",

@@ -57,7 +57,7 @@ func _exercise() -> bool:
 	GameSession.daily_replay = ""
 	GameSession.daily_bank(score, replay)
 	GameSession.daily_bank(score + 1, replay)
-	ok = ok and GameSession.daily_best() == score and GameSession.skater_look.option_count("Deck") == 2
+	ok = ok and GameSession.daily_best() == score and BoardGraphics.MINT in GameSession.skater_look.available_decks()
 	GameSession.daily_day = -1
 	var menu = MENU.instantiate()
 	(Engine.get_main_loop() as SceneTree).root.add_child(menu)

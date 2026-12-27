@@ -212,7 +212,8 @@ func _skate(fixture: PlayerRuntimeFixture, path: String, goals: bool, releases: 
 	if goals:
 		return saved.marks == expected and saved.best == 0
 	var street := bool(expected & BridgeTrial.STREET)
-	return saved.marks == 0 and GameSession.progress.split_best(street) == line.bank
+	# The second exit earns Orbit even if it scores below the other exit.
+	return saved.marks == 0 and GameSession.progress.split_best(street) == line.bank and hud._new_board == (not street)
 
 
 # Use physical inputs here because stick_left/right and move_left/right
@@ -250,6 +251,8 @@ func _relay_spins(player: Node) -> bool:
 			spin.pressed = false
 		Input.parse_input_event(spin)
 		Input.flush_buffered_events()
+		if hud._new_board != (direction == JOY_AXIS_LEFT_X):
+			return false
 		if not started or not hud.trial.finished or hud.trial.marks != BridgeTrial.ALL:
 			print("Missing relay spin ", direction, " ", hud.trial.names)
 			return false

@@ -243,6 +243,7 @@ func reset_trial(sim: PlayerSim) -> void:
 	trial = BridgeTrial.new(sim.model)
 	_before = _best
 	_new_marks = 0
+	_new_board = false
 	if trial.course == BridgeTrial.SPLIT:
 		_street = GameSession.progress.split_best(true)
 		_rails = GameSession.progress.split_best(false)
@@ -294,6 +295,6 @@ func play_tick(sim: PlayerSim) -> bool:
 			_film |= trial.marks
 		else:
 			_best = maxi(_best, trial.bank)
-		GameSession.progress.finish_bridge(_best if _line else trial.bank, _film, trial.course, 0 if _line else trial.marks)
+		_new_board = GameSession.progress.finish_bridge(_best if _line else trial.bank, _film, trial.course, 0 if _line else trial.marks)
 	queue_redraw()
 	return true

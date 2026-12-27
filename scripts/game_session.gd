@@ -72,10 +72,10 @@ func _ready() -> void:
 	if testing:
 		skater_path = ""
 	daily_progress = DailyProgress.new("" if testing else _save_prefix + "daily_")
-	skater_look = SkaterLook.new(daily_progress.longest)
+	progress = ParkProgress.new("" if testing else _save_prefix + "park_records.cfg")
+	skater_look = SkaterLook.new(daily_progress.longest, progress)
 	if not testing:
 		skater_look.read(skater_path, _save_prefix + "skater.cfg")
-	progress = ParkProgress.new("" if testing else _save_prefix + "park_records.cfg")
 	if OS.has_feature("web"):
 		# Best-effort at boot (usually blocked without a gesture).
 		call_deferred("_try_web_fullscreen", false)

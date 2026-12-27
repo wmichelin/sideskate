@@ -437,6 +437,12 @@ async function phoneTutorial() {
   await tap(950, 320);
   const creator = await snapshot(page, 'phone-skater');
   check('phone:tap_edits_rider', difference(menu, creator, [0, 0, 0.45, 0.75]) > 0.15);
+  await tap(530, 156);
+  const boards = await snapshot(page, 'phone-boards');
+  await tap(308, 303);
+  const koi = await snapshot(page, 'phone-board-koi');
+  check('phone:board_print', difference(creator, boards, [0.03, 0.31, 0.46, 0.78]) > 0.36
+    && difference(boards, koi, [0.69, 0.09, 0.8, 0.64]) > 0.42);
   await tap(110, 650);
   await menuReady(page, 'phone:cancel_to_home');
   // Open the real course and switch the HUD before leaving through Home.
