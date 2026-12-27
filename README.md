@@ -14,7 +14,9 @@ imports are handled by the check commands.
 
 Hold to roll. Lift inside the gold band to jump from the curb to the rail. Swipe as you lift to flip. Hold again on the rail and swipe off the end. Use your other thumb on **Spin** to add a turn. After landing, hold again to start the next attempt. Pink marks your previous jump.
 
-**Score** tracks your best landed line. Reach the first raised rail and land clean to score. A hop back onto the same obstacle keeps its base points. Move on to grow your multiplier. **Line** hides points and saves your marks across attempts.
+**Score** tracks your best landed line. Reach the first raised rail and land clean to score. Each flip is worth 300 points. Land two different flips as you reach new obstacles or finish the line for **Mix**, one extra step on your multiplier. Hops back onto the same obstacle earn their points once. **Line** hides points and saves your marks across attempts.
+
+After earning Pit Crew, look for the early mint band in Bridge Run's Score mode. Flip there to land on the curb, hold again and flip in gold to reach the rail. Add a third flip as you leave the rail. This approach works from the first run, even before the band appears.
 
 | Course | Try this | Marks |
 |---|---|---|
