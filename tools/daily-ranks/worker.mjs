@@ -3,7 +3,7 @@ const HISTORY = 90;
 const MAX_BODY = 40_000;
 const HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "Authorization, Content-Type",
   "Access-Control-Max-Age": "3600",
   "Cache-Control": "no-store",
@@ -53,9 +53,17 @@ async function playerID(day, bearer) {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)).toHex();
 }
 
-async function board(db, day, player, run) {
+const RANKED = `SELECT day, player, score, reached FROM scores
+  WHERE day = ? ORDER BY score DESC, reached, player`;
+
+async function board(db, day, player, run, withdraw) {
   const queries = [];
-  if (run) {
+  if (withdraw) {
+    queries.push(
+      db.prepare("DELETE FROM leaders WHERE day = ? AND player = ?").bind(day, player),
+      db.prepare("DELETE FROM scores WHERE day = ? AND player = ?").bind(day, player),
+    );
+  } else if (run) {
     const { score, replay } = run;
     const reached = Date.now();
     // D1 batch is atomic. Equal scores keep the earliest submission. The
@@ -64,19 +72,22 @@ async function board(db, day, player, run) {
       ON CONFLICT(day, player) DO UPDATE SET score = excluded.score, reached = excluded.reached
       WHERE excluded.score > scores.score
         OR (excluded.score = scores.score AND excluded.reached < scores.reached)`).bind(day, player, score, reached));
-    queries.push(db.prepare(`INSERT INTO leaders (day, player, score, reached, replay) VALUES (?, ?, ?, ?, ?)
+    // A withdrawal can leave scores without a tape. Use the actual top row,
+    // including its original time when that runner resubmits an equal score.
+    queries.push(db.prepare(`INSERT INTO leaders (day, player, score, reached, replay)
+      SELECT day, player, score, reached, ? FROM (${RANKED} LIMIT 1)
+      WHERE player = ? AND score = ?
       ON CONFLICT(day) DO UPDATE SET player = excluded.player, score = excluded.score,
         reached = excluded.reached, replay = excluded.replay
-      WHERE excluded.score > leaders.score OR (excluded.score = leaders.score
-        AND (excluded.reached, excluded.player) < (leaders.reached, leaders.player))`)
-      .bind(day, player, score, reached, replay));
+      WHERE (leaders.player, leaders.score, leaders.reached) != (excluded.player, excluded.score, excluded.reached)`)
+      .bind(replay, day, player, score));
   }
   queries.push(
-    db.prepare("SELECT player, score FROM scores WHERE day = ? ORDER BY score DESC, reached, player LIMIT 10").bind(day),
+    db.prepare(`${RANKED} LIMIT 10`).bind(day),
     db.prepare(`SELECT me.score, 1 + (SELECT COUNT(*) FROM scores s WHERE s.day = me.day
       AND (s.score > me.score OR (s.score = me.score AND (s.reached, s.player) < (me.reached, me.player))))
       AS rank FROM scores me WHERE me.day = ? AND me.player = ?`).bind(day, player),
-    db.prepare("SELECT replay FROM leaders WHERE day = ?").bind(day),
+    db.prepare(`SELECT replay FROM (${RANKED} LIMIT 1) JOIN leaders USING (day, player, score, reached)`).bind(day),
   );
   const [leaders, personal, tape] = (await db.batch(queries)).slice(-3);
   const me = personal.results[0];
@@ -86,6 +97,8 @@ async function board(db, day, player, run) {
     name: me ? alias(player) : "",
     rank: me?.rank ?? 0,
     score: me?.score ?? 0,
+    canRemove: true,
+    replayAvailable: tape.results.length === 1,
     replay: tape.results[0]?.replay ?? "",
   };
 }
@@ -95,17 +108,20 @@ async function handle(request, env) {
   if (!match) return error(404, "Unknown spot.");
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: HEADERS });
   const post = request.method === "POST";
-  if (!post && request.method !== "GET") return error(405, "Unsupported method.");
+  const withdraw = request.method === "DELETE";
+  const write = post || withdraw;
+  if (!write && request.method !== "GET") return error(405, "Unsupported method.");
   const day = Number(match[1]);
   const today = Math.floor(Date.now() / DAY_MS);
   if (day > today || day <= today - HISTORY) return error(404, "Rankings unavailable for this day.");
   if (post && day !== today) return error(409, "This spot has closed.");
   // Only the edge limiter uses the address. No identity, IP or input is logged.
-  const limiter = post ? env.WRITES : env.READS;
+  const limiter = write ? env.WRITES : env.READS;
   const key = request.headers.get("CF-Connecting-IP") ?? "local";
   if (!(await limiter.limit({ key })).success) return error(429, "Slow down and retry.");
   const auth = request.headers.get("Authorization");
-  if ((post || auth !== null) && !/^Bearer [a-f0-9]{64}$/.test(auth)) return error(401, "Missing player key.");
+  if ((write || auth !== null) && !/^Bearer [a-f0-9]{64}$/.test(auth)) return error(401, "Missing player key.");
+  if (withdraw && request.body !== null) return error(400, "Withdrawal requires an empty body.");
   const player = auth ? await playerID(day, auth) : "";
   let run = null;
   if (post) {
@@ -121,7 +137,7 @@ async function handle(request, env) {
     }
     if (!run || !validRun(day, run.score, run.replay)) return error(422, "Invalid score or replay.");
   }
-  return Response.json(await board(env.DB, day, player, run), { headers: HEADERS });
+  return Response.json(await board(env.DB, day, player, run, withdraw), { headers: HEADERS });
 }
 
 export default {
