@@ -104,21 +104,30 @@ func finish_match(park: String, count: int) -> bool:
 	return true
 
 
-func bridge_record() -> Dictionary:
+func bridge_record(course := BridgeTrial.COURSE) -> Dictionary:
 	return {
-		"best": _number(BridgeTrial.COURSE, "best"),
-		"marks": _number(BridgeTrial.COURSE, "marks") & BridgeTrial.ALL,
+		"best": _number(course, "best"),
+		"marks": _number(course, "marks") & BridgeTrial.ALL,
 	}
 
 
-func finish_bridge(bank: int, marks: int) -> void:
-	var record := bridge_record()
+func split_best(street: bool) -> int:
+	return _number(BridgeTrial.SPLIT, "street" if street else "rails")
+
+
+func finish_bridge(bank: int, marks: int, course := BridgeTrial.COURSE, route := 0) -> void:
+	var record := bridge_record(course)
 	var best := maxi(record.best, bank)
 	var earned: int = record.marks | (marks & BridgeTrial.ALL)
-	if best == record.best and earned == record.marks:
+	var street := bool(route & BridgeTrial.STREET)
+	var split := course == BridgeTrial.SPLIT and (route & (BridgeTrial.STREET | BridgeTrial.BOTH)) != 0
+	var improved := split and bank > split_best(street)
+	if best == record.best and earned == record.marks and not improved:
 		return
-	_records.set_value(BridgeTrial.COURSE, "best", best)
-	_records.set_value(BridgeTrial.COURSE, "marks", earned)
+	if improved:
+		_records.set_value(course, "street" if street else "rails", bank)
+	_records.set_value(course, "best", best)
+	_records.set_value(course, "marks", earned)
 	_save()
 
 
