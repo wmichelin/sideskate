@@ -64,10 +64,16 @@ func _next_index() -> int:
 	return (BridgeTrial.COURSES.find(trial.course) + 1) % BridgeTrial.COURSES.size()
 
 
+# Glyph advances round at each font size. A single proportional estimate
+# can still clip the final letter of a long line, especially after adding Mix.
+func _label_size(value: String, width: float, font_size: int, font: Font) -> int:
+	while font_size > 1 and font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+		font_size -= 1
+	return font_size
+
+
 func _label(value: String, x: float, y: float, width: float, font_size: int, color := PAPER, font := DISPLAY) -> void:
-	var w := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	if w > width:
-		font_size = floori(font_size * width / w)
+	font_size = _label_size(value, width, font_size, font)
 	draw_string(font, Vector2(x, y), value, HORIZONTAL_ALIGNMENT_CENTER, width, font_size, color)
 
 
@@ -469,7 +475,7 @@ func _pass() -> void:
 		challenge = "You lead by %d" % (duel.best[player] - target)
 	var tip := _caption
 	if trial.bank and trial.mixed:
-		tip = "MIX ×%d   /   " % _multiplier + tip
+		tip = "MIX ×%d   /   " % _multiplier + tip.replace("  +  ", " + ")
 	if not trial.caught or not trial.bank:
 		tip = QuickLineTips.hint(trial, _touch, _pad, false, 0)
 	var action := "NEXT RUN"

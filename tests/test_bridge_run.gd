@@ -35,6 +35,13 @@ func run() -> bool:
 # landscape device families, plus the default Web canvas. A centered 16:9
 # layer on the iPad would put the timing prompt across the skater's feet.
 func _screen_edges(hud: BridgeHud) -> bool:
+	# Neon Split with a mixed exit. Rounding each glyph at the smaller size
+	# can leave the last letter of the handoff outside the recap.
+	var caption := "MIX ×7   /   Slappy  +  Kickflip  +  50-50  +  Heelflip  +  50-50  +  Laser flip"
+	for text in [caption, caption.replace("  +  ", " + ")]:
+		var fitted := hud._label_size(text, 746, 21, hud.BOLD)
+		if fitted < 15 or hud.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > 746:
+			return false
 	for safe: Rect2 in [Rect2(0, 0, 1280, 720), Rect2(0, 0, 1280, 941), Rect2(111, 0, 1343, 684)]:
 		hud._fit(safe)
 		var frame := hud.get_transform()
