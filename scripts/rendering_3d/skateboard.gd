@@ -41,7 +41,7 @@ static func grind_pose(kind: int, face: float, slide_side: float, size: Vector3,
 	return Transform3D(turn, axle - turn * axle - Vector3.UP * (clearance + size.y * 0.18))
 
 
-static func build(size: Vector3) -> ArrayMesh:
+static func build(size: Vector3, design := 0) -> ArrayMesh:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var worn := ShaderMaterial.new()
@@ -49,7 +49,7 @@ static func build(size: Vector3) -> ArrayMesh:
 	worn.set_shader_parameter("abrasion", preload("res://assets/street/concrete.jpg"))
 	surface.set_material(worn)
 	for side: float in [-1.0, 1.0]:
-		_deck_half(surface, size, side)
+		_deck_half(surface, size, side, design)
 		var axle := Vector3(side * size.x * AXLE_OFFSET, -size.y * 0.16, 0)
 		_cylinder(surface, axle + Vector3.UP * size.y * 0.28, size.y * 0.19, size.z * 0.42, STEEL)
 		_cylinder(surface, axle, size.y * 0.16, size.z * 0.85, STEEL)
@@ -60,12 +60,12 @@ static func build(size: Vector3) -> ArrayMesh:
 	return surface.commit()
 
 
-static func _deck_half(st: SurfaceTool, size: Vector3, side: float) -> void:
+static func _deck_half(st: SurfaceTool, size: Vector3, side: float, design: int) -> void:
 	# Longitudinal stations (distance, half-width, kick height).
 	var stations := [Vector3(0, 1, 0), Vector3(0.1, 1, 0), Vector3(0.59, 1, 0),
 		Vector3(0.65, 1, 0), Vector3(0.73, 1, 0), Vector3(0.86, 0.92, 0.16),
 		Vector3(0.95, 0.68, 0.27), Vector3(1, 0.34, 0.32)]
-	var color := Color("#b53921")
+	var color := Color("#b53921") if design == 0 else UiChrome.accent
 	var ply := Vector3.DOWN * size.y * 0.24
 	var a := Vector3.ZERO
 	var b := Vector3.ZERO
@@ -75,10 +75,12 @@ static func _deck_half(st: SurfaceTool, size: Vector3, side: float) -> void:
 		var d := Vector3(c.x, c.y, -c.z)
 		if i > 0:
 			var grip := Color("#222124")
+			if design == 1:
+				grip = UiChrome.accent if i == 4 else Color("#271c51")
 			_quad(st, a, b, d, c, grip)
 			if i == 2:
 				var edge := b.lerp(d, 0.20)
-				_quad(st, a + ply, b + ply, edge + ply, c + ply, Color("#e9c296"))
+				_quad(st, a + ply, b + ply, edge + ply, c + ply, Color("#e9c296") if design == 0 else Color("#ff2479"))
 				_triangle(st, edge + ply, d + ply, c + ply, color)
 			else:
 				_quad(st, a + ply, b + ply, d + ply, c + ply, color)

@@ -8,17 +8,19 @@ const STANCES := ["Regular", "Goofy"]
 const PALETTES := {
 	"Skin": ["bc815d", "f9d7b9", "edb089", "b67350", "895038", "5e3429"],
 	"Hair": ["241b16", "101014", "834e31", "cbaa72", "ab5767", "a7a19d"],
-	"Headwear": ["242222", "742d21", "ab7e43", "333952", "d6cbb4", "424b39"],
-	"Hoodie": ["292626", "80302e", "b39b72", "394737", "354357", "e3dac8"],
+	"Headwear": ["242222", "742d21", "ab7e43", "333952", "d6cbb4", "424b39", "ffbd29"],
+	"Hoodie": ["292626", "80302e", "b39b72", "394737", "354357", "e3dac8", "ff397b"],
 	"Cargo": ["485873", "29374c", "404b36", "aa855a", "78635b", "252429"],
 	"Shoes": ["201e1c", "952d24", "a07d54", "2c4837", "363f56", "e3dac8"],
 }
-var choices := {"Cut": 0, "Hat": 1, "Stance": 0, "Shades": 0}
+var reward_days: int
+var choices := {"Deck": 0, "Cut": 0, "Hat": 1, "Stance": 0, "Shades": 0}
 var goofy: bool:
 	get: return choices.Stance == 1
 
 
-func _init() -> void:
+func _init(days := 0) -> void:
+	reward_days = days
 	for part in PALETTES:
 		choices[part] = 0
 
@@ -66,6 +68,12 @@ func apply(rider: Node) -> void:
 
 
 func option_count(part: String) -> int:
+	if part == "Deck":
+		return 2 if reward_days >= DailyProgress.DECK_DAY else 1
+	if part == "Hoodie" and reward_days < DailyProgress.TEE_DAY:
+		return PALETTES[part].size() - 1
+	if part == "Headwear" and reward_days < DailyProgress.HAT_DAY:
+		return PALETTES[part].size() - 1
 	if part == "Cut":
 		return CUTS.size()
 	if part == "Hat":

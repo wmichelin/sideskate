@@ -12,6 +12,7 @@ var _cuts: Button
 var _hats: Button
 var _stances: Array[Button] = []
 var _shades: Button
+var _board: Button
 var _swatches := {}
 var _error: Label
 var _labels := {}
@@ -21,6 +22,7 @@ func open(rider: TitleRider) -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_rider = rider
 	_rider.edit_look(true)
+	_look.reward_days = GameSession.skater_look.reward_days
 	_look.choices = GameSession.skater_look.choices.duplicate()
 	_button("Reset", Rect2(452, 14, 142, 92), _reset, 24)
 	for i in 3:
@@ -33,6 +35,13 @@ func open(rider: TitleRider) -> void:
 		_style.append(_stances.back())
 	_shades = _button("Shades", Rect2(414, 464, 180, 92), _toggle_shades, 24)
 	_style.append(_shades)
+	if _look.option_count("Deck") > 1:
+		for item in _style:
+			item.custom_minimum_size.y = 80
+			item.size.y = 80
+			item.position.y = 219 + roundf((item.position.y - 244) / 110) * 89
+		_board = _button("", Rect2(38, 486, 556, 80), _cycle.bind("Deck", 1), 24)
+		_style.append(_board)
 	var index := 0
 	for part in SkaterLook.PALETTES:
 		_add_palette(part, 239 + (index % 3) * 118)
@@ -121,12 +130,13 @@ func _add_palette(part: String, y: int) -> void:
 	label.add_theme_font_size_override("font_size", 20)
 	add_child(label)
 	var row: Array[Button] = []
+	var step := 558.0 / _look.option_count(part)
 	for i in _look.option_count(part):
 		var swatch := Button.new()
 		swatch.name = part + str(i)
 		swatch.flat = true
-		swatch.size = Vector2(92, 88)
-		swatch.position = Vector2(38 + i * 93, y)
+		swatch.size = Vector2(step - 1, 88)
+		swatch.position = Vector2(38 + i * step, y)
 		for state in ["normal", "hover", "pressed", "focus", "disabled"]:
 			swatch.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		swatch.draw.connect(_draw_swatch.bind(swatch, part, i))
@@ -175,6 +185,9 @@ func _refresh() -> void:
 	for i in _stances.size():
 		_highlight(_stances[i], i == _look.choices.Stance)
 	_highlight(_shades, _look.choices.Shades == 1)
+	if _board != null:
+		_board.text = "Deck   /   " + ("Mint Flash" if _look.choices.Deck else "Classic")
+		_highlight(_board, _look.choices.Deck == 1)
 	for part in _swatches:
 		var disabled: bool = (_hats.text.ends_with("None") and part == "Headwear") or (_cuts.text.ends_with("Bald") and part == "Hair")
 		_labels[part].modulate.a = 0.35 if disabled else 1.0
@@ -194,7 +207,7 @@ func _shuffle() -> void:
 
 func _reset() -> void:
 	_rider.show_outfit()
-	_look = SkaterLook.new()
+	_look = SkaterLook.new(_look.reward_days)
 	_refresh()
 
 

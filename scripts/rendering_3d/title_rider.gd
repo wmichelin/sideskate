@@ -16,6 +16,7 @@ var _blend := 0.0
 var _clock := 1.10
 var _player: AnimationPlayer
 var _deck := MeshInstance3D.new()
+var _design := -1
 
 
 func _ready() -> void:
@@ -30,12 +31,10 @@ func _ready() -> void:
 	$"../Environment".environment.ambient_light_color = Color("#e4dada")
 	$"../Environment".environment.ambient_light_energy = 0.40
 	add_child(_rider)
-	GameSession.skater_look.apply(_rider)
 	_player = _rider.find_children("*", "AnimationPlayer", true, false)[0]
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	_deck.mesh = Skateboard.build(Vector3(0.87, 0.092, 0.223))
 	add_child(_deck)
-	_sample()
+	preview(GameSession.skater_look)
 
 
 func edit_look(enabled: bool) -> void:
@@ -44,6 +43,9 @@ func edit_look(enabled: bool) -> void:
 
 
 func preview(look: SkaterLook) -> void:
+	if _design != look.choices.Deck:
+		_design = look.choices.Deck
+		_deck.mesh = Skateboard.build(Vector3(0.87, 0.092, 0.223), _design)
 	look.apply(_rider)
 	_sample()
 

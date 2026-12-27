@@ -115,7 +115,7 @@ func _build_meshes() -> void:
 	add_child(_board)
 
 	var deck := MeshInstance3D.new()
-	deck.mesh = Skateboard.build(board_size)
+	deck.mesh = Skateboard.build(board_size, GameSession.skater_look.choices.Deck)
 	_board.add_child(deck)
 
 	_rider_fall = _make_fall_body("RiderFall", body_size, 4.0, _body.mesh, _body_mat)

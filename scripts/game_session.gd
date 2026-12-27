@@ -37,6 +37,7 @@ const _WEB_FULLSCREEN_JS := """
 
 var audio := AudioMix.new()
 var progress: ParkProgress
+var daily_progress: DailyProgress
 var skater_look: SkaterLook
 # TestFlight updates share the installed iOS app's data container.
 var _save_prefix := "user://playtest_" if OS.has_feature("ios") and feel_index >= 0 else "user://"
@@ -56,7 +57,8 @@ func _ready() -> void:
 	_start_music.call_deferred()
 	if testing:
 		skater_path = ""
-	skater_look = SkaterLook.new()
+	daily_progress = DailyProgress.new("" if testing else _save_prefix + "daily_")
+	skater_look = SkaterLook.new(daily_progress.longest)
 	if not testing:
 		skater_look.read(skater_path, _save_prefix + "skater.cfg")
 	progress = ParkProgress.new("" if testing else _save_prefix + "park_records.cfg")
