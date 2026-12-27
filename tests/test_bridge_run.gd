@@ -170,7 +170,7 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 	hud._pointer(1, false, false, start)
 	player._physics_process(DT)
 	return not hud.trial.started and fixture.player.get_sim().state.tick == 0 \
-			and _controller_ownership(player) and _fast_releases(player) and _curb_entry(player)
+			and _controller_ownership(player) and _fast_releases(player) and _curb_entry(player) and _curb_recharge(player)
 
 
 # Earning Pit Crew shows an optional early band in Score. The opening
@@ -203,6 +203,38 @@ func _curb_entry(player: Node) -> bool:
 			break
 	return hud.trial.bank > 20000 and not hud.trial.repeated_grind() and hud.trial.marks == BridgeTrial.ALL \
 			and GameSession.progress.bridge_record().best == hud.trial.bank
+
+
+# Start the second hold after landing instead of buffering it in the air.
+# The skater reaches gold two ticks before the next jump is fully charged.
+func _curb_recharge(player: Node) -> bool:
+	var hud: BridgeHud = player.bridge
+	var hand := Vector2(900, 460)
+	for lift in [89, 91]:
+		for tick in 300:
+			if tick in [0, 76, 150]:
+				hud._pointer(1, true, false, hand)
+			if tick in [21, lift, 199]:
+				if tick == lift:
+					var gap := hud.trial.edge - hud._where
+					if gap > BridgeTrial.WINDOW or gap <= 0 or hud._gold_ready(true) != (lift == 91):
+						return false
+				var direction := Vector2.DOWN if tick == lift else Vector2.UP
+				hud._pointer(1, false, false, hand + direction * 100)
+			player._physics_process(DT)
+			if tick == 72 and (hud.trial.takeoff >= 0 or hud._held or hud._gold_ready(true)):
+				return false
+			if hud.trial.finished:
+				break
+		if not hud.trial.finished:
+			return false
+		if lift == 89:
+			var hint := QuickLineTips.hint(hud.trial, true, false, false, 0)
+			if hud.trial.bank or not hint.contains("Hold again before landing"):
+				return false
+		elif not hud.trial.caught or not hud.trial.mixed or hud.trial.bank <= 0:
+			return false
+	return true
 
 
 func _send(event: InputEvent) -> void:

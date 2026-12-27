@@ -238,6 +238,12 @@ func _controls(tint: Color) -> void:
 	_label(_caption, 224, 630, 832, 30)
 
 
+# Riding straight onto the curb keeps the initial charge. An extra
+# jump spends it, so the next takeoff needs a fresh hold.
+func _gold_ready(approach: bool) -> bool:
+	return trial.charged or (trial.last_jump < 0.0 if approach else not trial.has_next_rail())
+
+
 func _approach() -> void:
 	var prompt := "HOLD FOR GOLD"
 	var sub := _caption if _caption else "Curb ahead"
@@ -246,6 +252,9 @@ func _approach() -> void:
 		sub = "Pink marks your last jump"
 	if _where >= trial.edge:
 		prompt = "PAST THE EDGE"
+	elif not _gold_ready(true):
+		prompt = "CHARGING" if _held else "HOLD AGAIN"
+		sub = "Hold until gold lights up"
 	elif _where >= trial.edge - BridgeTrial.WINDOW:
 		prompt = "LIFT NOW" if _touch else "RELEASE NOW"
 		color = GOLD
@@ -326,7 +335,7 @@ func _meter(approach: bool) -> void:
 	var progress := clampf((_where - lo) / span, 0.0, 1.0)
 	var x := BAR.position.x + progress * BAR.size.x
 	var scale_x := BAR.size.x / span
-	var ready := approach or not trial.has_next_rail() or trial.charged
+	var ready := _gold_ready(approach)
 	draw_rect(BAR, Color("#4b4671"))
 	draw_rect(Rect2(BAR.position, Vector2(progress * BAR.size.x, BAR.size.y)), Color("#948adc"))
 	draw_rect(Rect2(BAR.end.x - scale_x * band, BAR.position.y, scale_x * band, BAR.size.y), GOLD if ready else GOLD.darkened(0.58))

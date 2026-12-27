@@ -66,9 +66,9 @@ static func hint(line: BridgeTrial, touch: bool, pad: bool, goals: bool, marks: 
 	if not line.caught:
 		if line.early:
 			return "Hold longer. Release inside the gold strip."
-		if line.takeoff < 0:
+		if line.last_jump < 0:
 			return "Release before the curb ends."
-		return "Keep holding until the gold strip."
+		return "Hold again before landing on the curb. Release in bright gold."
 	if not line.bank:
 		return "Hold again on the rail. Wait for a full charge."
 	if line.repeated_grind() and not goals:
