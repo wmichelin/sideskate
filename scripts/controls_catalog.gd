@@ -22,8 +22,8 @@ static func _quick_lines(touch: bool) -> Array:
 	return [
 		["Bridge Run", "Hold to roll. Lift in gold to jump."] if touch else
 			["Bridge Run · Space / Pad A", "Hold to roll. Release in gold to jump."],
-		["Flip in or out", "Swipe as you lift from a curb or rail."] if touch else
-			["Hold 1–8 or Pad X / Y", "Try 1 or X to flip in, 2 or Y to flip out."],
+		["Flip · Swipe as you lift", "Two different flips add 1 to the multiplier."] if touch else
+			["Hold 1–8 or Pad X / Y", "Two different flips add 1 to the multiplier."],
 		["Spin", "Hold SPIN with your other thumb."] if touch else
 			["Spin · A / D, ← / →, left stick", "Hold left or right as you jump."],
 		["Score / Line" if touch else "Score / Line · Tab / RB", "Beat your best or collect three marks."],

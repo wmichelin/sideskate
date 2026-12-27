@@ -21,7 +21,7 @@ func topic_navigation() -> bool:
 	open.pressed.emit()
 	var panel: Control = menu._controls_panel
 	var quick := _text(panel)
-	var ok: bool = panel._back.has_focus() and quick.contains("other thumb") and quick.contains("2P Duel")
+	var ok: bool = panel._back.has_focus() and quick.contains("other thumb") and quick.contains("2P Duel") and quick.contains("different flips")
 	for course in BridgeTrial.TITLES:
 		ok = ok and quick.contains(course)
 	# Picking up a controller changes the hints without losing the open topic.

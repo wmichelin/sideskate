@@ -18,6 +18,10 @@ const HOME := Rect2(1119, 19, 136, 86)
 const SPIN := Rect2(27, 514, 126, 132)
 const NEXT := Rect2(1121, 514, 136, 132)
 const BAR := Rect2(276, 577, 728, 15)
+# Bridge Run has room for an extra flip before the skater reaches the curb.
+# Distances from spawn in cm. The band is coaching only.
+const CURB_FROM := 50.0
+const CURB_TO := 260.0
 
 var trial: BridgeTrial
 var _line := false
@@ -169,12 +173,14 @@ func _score() -> void:
 			right = "BOTH RAILS"
 			target = _rails
 	var better := _combo > target and target > 0
-	var status := "LIVE COMBO   ×%d" % _multiplier
+	var status := ("MIX   /   ×%d" if trial.mixed else "LIVE COMBO   ×%d") % _multiplier
 	var value := str(target) if target else "—"
 	if better and trial.caught:
 		status = "LAND FOR A RECORD"
 	if trial.finished:
 		status = "NEW BEST" if trial.bank > target else ("LANDED" if trial.bank else "NO SCORE")
+		if trial.bank and trial.mixed:
+			status += "   /   MIX ×%d" % _multiplier
 		if target:
 			right = "VS " + right.trim_prefix("YOUR ")
 			value = "%+d" % (trial.bank - target)
@@ -200,6 +206,11 @@ func _route() -> void:
 		_label(labels[i], x + 36, 90, 120, 29, GOLD if hit else color)
 
 
+func _show_curb() -> bool:
+	return trial.course == BridgeTrial.COURSE and (not _line or duel != null) \
+			and (_best >= ParkProgress.BRIDGE_TARGET or _film == BridgeTrial.ALL)
+
+
 func _controls(tint: Color) -> void:
 	_panel(Rect2(188, 506, 904, 164), Color(INK,0.95), 22)
 	if not trial.started and duel != null:
@@ -212,30 +223,43 @@ func _controls(tint: Color) -> void:
 		_rail_prompt()
 		return
 	if trial.takeoff < 0:
-		var in_zone := _where >= trial.edge - BridgeTrial.WINDOW and _where < trial.edge
-		var prompt := "LIFT NOW" if _touch else "RELEASE NOW"
-		if _where >= trial.edge:
-			prompt = "PAST THE EDGE"
-		elif not in_zone:
-			prompt = "HOLD FOR GOLD"
-		_label(prompt, 230, 557, 820, 39, GOLD if in_zone else PAPER)
-		_meter(true)
-		var sub := _caption if _caption else "Curb ahead"
-		if not _caption and _previous >= trial.start and _previous <= trial.edge:
-			sub = "Pink marks your last jump"
-		if _selected != TrickRun.NONE:
-			sub += "   /   " + TrickRun.NAMES[_selected]
-		_label(sub, 220, 642, 840, 25, MINT, BOLD)
+		_approach()
 		return
 	var heading := "STICK THE LANDING"
 	if not trial.caught:
 		heading = "JUMP TO THE RAIL"
-		if trial.course != BridgeTrial.COURSE and not _held:
+		if trial.course == BridgeTrial.COURSE and trial.takeoff <= trial.start + CURB_TO:
+			heading = "ONTO THE CURB" if _held else "HOLD AGAIN FOR THE RAIL"
+		elif trial.course != BridgeTrial.COURSE and not _held:
 			heading = "HOLD AGAIN FOR THE NEXT JUMP"
 	elif trial.has_next_rail() and trial.last_jump >= trial.end - BridgeTrial.WINDOW:
 		heading = "READY FOR RAIL %d" % (trial.rail_number + 1) if _held else "NEXT RAIL   /   HOLD AGAIN"
 	_label(heading, 230, 562, 820, 40, tint)
 	_label(_caption, 224, 630, 832, 30)
+
+
+func _approach() -> void:
+	var prompt := "HOLD FOR GOLD"
+	var sub := _caption if _caption else "Curb ahead"
+	var color := PAPER
+	if not _caption and _previous >= trial.start and _previous <= trial.edge:
+		sub = "Pink marks your last jump"
+	if _where >= trial.edge:
+		prompt = "PAST THE EDGE"
+	elif _where >= trial.edge - BridgeTrial.WINDOW:
+		prompt = "LIFT NOW" if _touch else "RELEASE NOW"
+		color = GOLD
+	elif _show_curb() and _where <= trial.start + CURB_TO:
+		prompt = "EXTRA FLIP IN MINT"
+		if _where >= trial.start + CURB_FROM:
+			prompt = "FLIP ONTO THE CURB"
+			color = MINT
+		sub = "Or hold for gold to ride onto the curb"
+	if _selected != TrickRun.NONE:
+		sub += "   /   " + TrickRun.NAMES[_selected]
+	_label(prompt, 230, 557, 820, 39, color)
+	_meter(true)
+	_label(sub, 220, 642, 840, 25, MINT, BOLD)
 
 
 func _ready_prompt(tint: Color) -> void:
@@ -255,6 +279,8 @@ func _ready_prompt(tint: Color) -> void:
 		help = "First jump in gold. Then flip in mint or wait for gold."
 	elif trial.course == BridgeTrial.RELAY:
 		help = "Hold on each rail. Release in gold to keep going."
+	elif _show_curb():
+		help = "Extra flip in mint onto the curb. Jump in gold to the rail."
 	elif _previous >= trial.start and _previous <= trial.edge:
 		help = "Pink marks your last jump. Hold and release in gold."
 	_label(help, 216, 643, 848, 24, PAPER, BOLD)
@@ -268,6 +294,8 @@ func _rail_prompt() -> void:
 	if not trial.has_next_rail():
 		prompt = "FLIP OUT" if _held else "RIDE IT OUT  /  ADD A FLIP"
 		hint = "Swipe up before the rail ends" if _touch else ("Hold Y and release before the rail ends" if _pad else "Hold 2 and release before the rail ends")
+		if trial.first_flip != TrickRun.NONE and not trial.mixed and (not _line or duel != null):
+			hint = QuickLineTips.mix(trial.first_flip, _touch, _pad)
 	elif _held:
 		if not trial.charged:
 			prompt = "CHARGING"
@@ -302,6 +330,9 @@ func _meter(approach: bool) -> void:
 	draw_rect(BAR, Color("#4b4671"))
 	draw_rect(Rect2(BAR.position, Vector2(progress * BAR.size.x, BAR.size.y)), Color("#948adc"))
 	draw_rect(Rect2(BAR.end.x - scale_x * band, BAR.position.y, scale_x * band, BAR.size.y), GOLD if ready else GOLD.darkened(0.58))
+	if approach and _show_curb():
+		var start := BAR.position.x + CURB_FROM * scale_x
+		draw_rect(Rect2(start, BAR.position.y, (CURB_TO - CURB_FROM) * scale_x, BAR.size.y), MINT)
 	if not approach and trial.split_choice():
 		var start := BAR.end.x - BridgeTrial.STREET_FAR * scale_x
 		var finish := BAR.end.x - BridgeTrial.STREET_NEAR * scale_x
@@ -389,6 +420,8 @@ func _pass() -> void:
 	if duel.best[player] > target:
 		challenge = "You lead by %d" % (duel.best[player] - target)
 	var tip := _caption
+	if trial.bank and trial.mixed:
+		tip = "MIX ×%d   /   " % _multiplier + tip
 	if not trial.caught or not trial.bank:
 		tip = QuickLineTips.hint(trial, _touch, _pad, false, 0)
 	var action := "NEXT RUN"

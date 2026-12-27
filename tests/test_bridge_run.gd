@@ -95,7 +95,7 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 	best = hud.trial.bank
 	hud._pointer(2, true, false, BridgeHud.LINE.get_center())
 	player._physics_process(DT)
-	if hud._held or hud.trial.started or not hud._line:
+	if hud._held or hud.trial.started or not hud._line or hud._show_curb():
 		return false
 	var pad := InputEventJoypadButton.new()
 	pad.button_index = JOY_BUTTON_X
@@ -170,7 +170,39 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 	hud._pointer(1, false, false, start)
 	player._physics_process(DT)
 	return not hud.trial.started and fixture.player.get_sim().state.tick == 0 \
-			and _controller_ownership(player) and _fast_releases(player)
+			and _controller_ownership(player) and _fast_releases(player) and _curb_entry(player)
+
+
+# Earning Pit Crew shows an optional early band in Score. The opening
+# flip lands on the curb, then a different flip on the rail earns Mix.
+func _curb_entry(player: Node) -> bool:
+	var hud: BridgeHud = player.bridge
+	hud._pointer(8, true, false, BridgeHud.SCORE.get_center())
+	player._physics_process(DT)
+	if not hud._show_curb() or hud._line:
+		return false
+	var hand := Vector2(900, 460)
+	for tick in 300:
+		if tick in [0, 51, 151]:
+			hud._pointer(1, true, false, hand)
+		if tick == 6:
+			hud._pointer(2, true, false, BridgeHud.SPIN.get_center())
+		if tick in [22, 96, 204]:
+			if tick == 22:
+				var dx := hud._where - hud.trial.start
+				if dx < QuickLineView.CURB_FROM or dx > QuickLineView.CURB_TO:
+					return false
+			var direction := Vector2.DOWN if tick == 96 else Vector2.UP
+			hud._pointer(1, false, false, hand + direction * 100)
+		player._physics_process(DT)
+		if tick == 80 and (hud.trial.first_flip != TrickRun.Kind.KICKFLIP or hud.trial.mixed):
+			return false
+		if tick == 160 and (not hud.trial.mixed or not hud.trial.caught):
+			return false
+		if hud.trial.finished:
+			break
+	return hud.trial.bank > 20000 and not hud.trial.repeated_grind() and hud.trial.marks == BridgeTrial.ALL \
+			and GameSession.progress.bridge_record().best == hud.trial.bank
 
 
 func _send(event: InputEvent) -> void:
