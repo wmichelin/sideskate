@@ -1,0 +1,86 @@
+extends RefCounted
+## Exercise the actual scene and input path without writing to the installed profile.
+
+const DT := SimTolerances.FIXED_DT
+
+
+func run() -> bool:
+	var profile := GameSession.progress
+	var look := GameSession.skater_look
+	var previous := GameSession.pending_level_path
+	var timed := GameSession.timed_run
+	GameSession.progress = ParkProgress.new("")
+	GameSession.skater_look = SkaterLook.new()
+	GameSession.pending_level_path = BridgeTrial.COURSE
+	GameSession.timed_run = false
+	var fixture := PlayerRuntimeFixture.new()
+	var ok := fixture.setup(BridgeTrial.COURSE) and _exercise(fixture)
+	fixture.teardown()
+	GameSession.progress = profile
+	GameSession.skater_look = look
+	GameSession.pending_level_path = previous
+	GameSession.timed_run = timed
+	return ok
+
+
+func _exercise(fixture: PlayerRuntimeFixture) -> bool:
+	var player: Node = fixture.player
+	# This synchronous fixture has no audio thread advances between ticks.
+	# The separate native audio story observes playback in real time.
+	player.completed_tick.disconnect(fixture.main.get_node("SkateAudio").observe_tick)
+	var hud: BridgeHud = player.bridge
+	var effects := fixture.main.get_node("TrickEffects")
+	if hud == null or fixture.main.get_node("TouchControls").visible:
+		return false
+	player._physics_process(DT)
+	var start := Vector2(900, 460)
+	hud._pointer(1, true, false, start)
+	hud._aim(start + Vector2.DOWN * 98)
+	hud._aim(start)
+	if hud._selected != TrickRun.Kind.HEELFLIP:
+		return false
+	hud._pointer(1, false, true, start)
+	player._physics_process(DT)
+	if hud._held or hud._release or hud.trial.started:
+		return false
+	GameSession.skater_look.choices.Stance = 1
+	hud._pointer(1, true, false, start)
+	hud._aim(start + Vector2.DOWN * 98)
+	if hud._selected != TrickRun.Kind.KICKFLIP:
+		return false
+	hud._pointer(1, false, true, start)
+	GameSession.skater_look.choices.Stance = 0
+	player._physics_process(DT)
+	for tick in 273:
+		if tick == 0 or tick == 154:
+			hud._pointer(1, true, false, start)
+		if tick == 96 or tick == 189:
+			hud._pointer(1, false, false, start + Vector2(0, -120 if tick == 96 else 120))
+		player._physics_process(DT)
+		effects._physics_process(DT)
+	if not hud.trial.finished or hud.trial.marks != BridgeTrial.ALL or hud.trial.bank <= 0:
+		return false
+	var best := hud.trial.bank
+	if GameSession.progress.bridge_record() != {"best": best, "marks": 0}:
+		return false
+	if effects._remaining != 0.0 or effects._speed_direction != 0.0:
+		return false
+	var original := player.get_sim() as PlayerSim
+	hud._pointer(1, true, false, start)
+	player._physics_process(DT)
+	if player.get_sim() == original or player.get_sim().state.tick != 1:
+		return false
+	hud._pointer(2, true, false, BridgeHud.LINE.get_center())
+	player._physics_process(DT)
+	if hud._held or hud.trial.started or not hud._line:
+		return false
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_X
+	for tick in 260:
+		if tick == 0 or tick == 96:
+			pad.pressed = tick == 0
+			hud._pad_input(pad)
+		player._physics_process(DT)
+	return hud.trial.finished and GameSession.progress.bridge_record() == {
+		"best": best, "marks": BridgeTrial.LINK | BridgeTrial.FLIP_IN,
+	}

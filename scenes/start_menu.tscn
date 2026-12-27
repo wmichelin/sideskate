@@ -66,6 +66,10 @@ text = "Play"
 unique_name_in_owner = true
 text = "Daily Spot"
 
+[node name="BridgeButton" type="Button" parent="Stage/Center"]
+unique_name_in_owner = true
+text = "Bridge Run"
+
 [node name="SkaterButton" type="Button" parent="Stage/Center"]
 unique_name_in_owner = true
 text = "My Skater"

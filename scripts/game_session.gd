@@ -56,10 +56,7 @@ func _ready() -> void:
 	add_child(_loading)
 	add_child(daily_ranks)
 	KeyboardFlips.register_actions()
-	if OS.has_feature("line_lab"):
-		pending_level_path = BridgeTrial.COURSE
-		_web_fullscreen_done = true
-	var testing := OS.has_feature("line_lab") or "--report" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless"
+	var testing := "--report" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless"
 	audio.setup("" if testing else _save_prefix + "audio.cfg")
 	add_child(audio)
 	get_tree().scene_changed.connect(_start_music)

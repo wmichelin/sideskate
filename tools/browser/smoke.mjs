@@ -340,7 +340,7 @@ async function desktopSmoke() {
   const bolt = pixelsIn(originalMenu, [0.305, 0.035, 0.368, 0.235],
     (r, g, b) => r > 190 && g > 138 && b < 108);
   check('desktop:lightning_bolt', bolt > 0.16, { bolt });
-  check('desktop:five_home_actions', menuRows(originalMenu).length === 5);
+  check('desktop:six_home_actions', menuRows(originalMenu).length === 6);
   const mapFrames = [];
   for (const [index, level] of levels.entries()) {
     if (level === 'first_line') {
@@ -410,7 +410,7 @@ async function phoneTutorial() {
   const page = await boot(context, 'phone');
   const menu = await snapshot(page);
   const rows = menuRows(menu);
-  check('phone:five_home_actions', rows.length === 5, { rows });
+  check('phone:six_home_actions', rows.length === 6, { rows });
   const cdp = await context.newCDPSession(page);
   const tap = async (x, y) => {
     const point = await touchPoint(page, x, y);
@@ -435,7 +435,15 @@ async function phoneTutorial() {
   check('phone:tap_edits_rider', difference(menu, creator, [0, 0, 0.45, 0.75]) > 0.15);
   await tap(110, 650);
   await menuReady(page, 'phone:cancel_to_home');
-  await tap(316, 307);
+  // Open the real course and switch the HUD before leaving through Home.
+  await tap(172, 425);
+  const score = await waitForPark(page, 'phone-bridge-score');
+  await tap(220, 62);
+  const line = await snapshot(page, 'phone-bridge-line');
+  check('phone:bridge_changes_goal', difference(score, line, [0.025, 0.034, 0.23, 0.135]) > 0.5);
+  await tap(1187, 62);
+  await menuReady(page, 'phone:bridge_home');
+  await tap(316, 281);
   const parks = await snapshot(page, 'phone-picker');
   await finger('touchStart', 630, 300);
   await finger('touchMove', 325, 300);

@@ -1,6 +1,6 @@
 class_name BridgeHud
 extends Control
-## Private comparison. Change the aim, keep the course and physical inputs the same.
+## Bridge Run input and feedback. Both goals use the same fixed-step BridgeTrial.
 
 const DISPLAY := preload("res://assets/street/Anton-Regular.ttf")
 const BOLD := UiChrome.BOLD
@@ -10,13 +10,15 @@ const GOLD := UiChrome.highlight
 const MINT := UiChrome.accent
 const PINK := Color("#ff5088")
 const FADE := Color("#bfbbd7")
-const SCORE := Rect2(26, 24, 144, 76)
-const LINE := Rect2(170, 24, 125, 76)
-const RETRY := Rect2(1088, 24, 166, 76)
-const SOUND := Rect2(992, 24, 88, 76)
+const SCORE := Rect2(26, 19, 144, 86)
+const LINE := Rect2(170, 19, 125, 86)
+const RETRY := Rect2(962, 19, 144, 86)
+const SOUND := Rect2(861, 19, 88, 86)
+const HOME := Rect2(1119, 19, 136, 86)
 const BAR := Rect2(276, 577, 728, 15)
 
 var trial: BridgeTrial
+var player: Node
 var _line := false
 var _best := 0
 var _before := 0
@@ -37,11 +39,19 @@ var _where := 0.0
 var _on_rail := false
 var _air := false
 var _last_control := false
+var _pad := false
+var _pad_button := -1
+var _leaving := false
+
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	size = Vector2(1280, 720)
-	_touch = PlatformCaps.should_show_touch_controls()
+	_pad = GameSession.using_gamepad
+	_touch = not _pad and PlatformCaps.should_show_touch_controls()
+	var record := GameSession.progress.bridge_record()
+	_best = record.best
+	_film = record.marks
 	_layout()
 	get_viewport().size_changed.connect(_layout)
 
@@ -52,12 +62,27 @@ func _layout() -> void:
 	position = bounds.get_center() - size * scale / 2
 
 
+func _home() -> void:
+	if not _leaving:
+		_leaving = true
+		GameSession.return_to_menu()
+
+
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and not event.echo:
+	if _leaving or GameSession._loading.visible:
+		return
+	if event.is_action_pressed("menu_back") or event.is_action_pressed("ui_cancel"):
+		_home()
+	elif event is InputEventJoypadButton:
+		_pad = true
+		_touch = false
+		_pad_input(event)
+	elif event is InputEventKey and not event.echo:
 		if event.is_command_or_control_pressed() or event.alt_pressed:
 			return
+		_pad = false
 		var code: Key = event.physical_keycode
-		if event.pressed and code in [KEY_R, KEY_ESCAPE, KEY_TAB, KEY_M]:
+		if event.pressed and code in [KEY_R, KEY_TAB, KEY_M]:
 			if code == KEY_M:
 				GameSession.audio.toggle_mute()
 				queue_redraw()
@@ -67,7 +92,7 @@ func _input(event: InputEvent) -> void:
 				_restart = true
 		elif code == KEY_SPACE or (code >= KEY_1 and code <= KEY_8):
 			_touch = false
-			if event.pressed and _finger == -1:
+			if event.pressed and _finger == -1 and _pad_button == -1:
 				if _key == KEY_NONE:
 					_key = code
 					_held = true
@@ -80,9 +105,11 @@ func _input(event: InputEvent) -> void:
 		else:
 			return
 	elif event is InputEventScreenTouch:
+		_pad = false
 		_touch = true
 		_pointer(event.index, event.pressed, event.canceled, make_canvas_position_local(event.position))
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.device != InputEvent.DEVICE_ID_EMULATION:
+		_pad = false
 		_pointer(-2, event.pressed, event.canceled, make_canvas_position_local(event.position))
 	elif event is InputEventScreenDrag and _finger == event.index or event is InputEventMouseMotion and _finger == -2:
 		_aim(make_canvas_position_local(event.position))
@@ -91,16 +118,37 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+func _pad_input(event: InputEventJoypadButton) -> void:
+	var button := event.button_index
+	if button == JOY_BUTTON_LEFT_SHOULDER and event.pressed:
+		_restart = true
+	elif button == JOY_BUTTON_RIGHT_SHOULDER and event.pressed:
+		_switch = int(not _line)
+	elif button in [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_Y]:
+		if event.pressed and _finger == -1 and _key == KEY_NONE and _pad_button == -1:
+			_pad_button = button
+			_held = true
+			if button != JOY_BUTTON_A:
+				_selected = TrickRun.Kind.KICKFLIP if button == JOY_BUTTON_X else TrickRun.Kind.HEELFLIP
+		elif not event.pressed and button == _pad_button:
+			_pad_button = -1
+			_held = false
+			_release = true
+	queue_redraw()
+
+
 func _pointer(id: int, down: bool, cancelled: bool, point: Vector2) -> void:
 	if down:
-		if SCORE.has_point(point) or LINE.has_point(point):
+		if HOME.has_point(point):
+			_home()
+		elif SCORE.has_point(point) or LINE.has_point(point):
 			_switch = int(LINE.has_point(point))
 		elif SOUND.has_point(point):
 			GameSession.audio.toggle_mute()
 			queue_redraw()
 		elif RETRY.has_point(point):
 			_restart = true
-		elif _finger == -1 and _key == KEY_NONE:
+		elif _finger == -1 and _key == KEY_NONE and _pad_button == -1:
 			_origin = point
 			_finger = id
 			_held = true
@@ -114,12 +162,14 @@ func _pointer(id: int, down: bool, cancelled: bool, point: Vector2) -> void:
 
 func _aim(point: Vector2) -> void:
 	var delta := point - _origin
-	var sector := TrickRun.sector(delta.normalized()) if delta.length() > 50 else -1
-	_selected = KeyboardFlips.TRICKS[sector] if sector >= 0 else TrickRun.NONE
+	if delta.length() >= TouchControls.FLIP_SWIPE:
+		var screen := TrickRun.sector(delta.normalized())
+		var sector := TrickRun.board_sector(screen, player.mirrored_tricks(), player.tricks_left())
+		_selected = TrickRun.TOUCH_FLIPS[sector]
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and _held:
+	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and (_held or _release):
 		_restart = true
 
 
@@ -131,6 +181,7 @@ func reset_trial(sim: PlayerSim) -> void:
 	if _switch >= 0:
 		_line = bool(_switch)
 	if _restart or _switch >= 0:
+		_pad_button = -1
 		_key = KEY_NONE
 		_finger = -1
 		_held = false
@@ -151,6 +202,8 @@ func reset_trial(sim: PlayerSim) -> void:
 ## Called only by Player on the physics clock. A fresh press after landing
 ## starts another line using the existing compiled park, camera and audio.
 func play_tick(sim: PlayerSim) -> bool:
+	if _leaving:
+		return false
 	if trial == null:
 		reset_trial(sim)
 	_last_control = _held
@@ -177,6 +230,7 @@ func play_tick(sim: PlayerSim) -> bool:
 			_film |= trial.marks
 		else:
 			_best = maxi(_best, trial.bank)
+		GameSession.progress.finish_bridge(_best, _film)
 	queue_redraw()
 	return true
 
@@ -204,9 +258,11 @@ func _draw() -> void:
 	_label("SCORE", 26, 76, 144, 32, PAPER if _line else INK)
 	_label("LINE", 170, 76, 125, 32, INK if _line else PAPER)
 	_panel(RETRY, INK, 7)
-	_label("RETRY" if _touch else "R   RETRY", 1094, 75, 154, 29)
+	_label("LB  RETRY" if _pad else ("RETRY" if _touch else "R  RETRY"), 971, 76, 126, 29)
+	_panel(HOME, INK, 7)
+	_label("HOME", 1127, 76, 120, 29)
 	_panel(SOUND, INK, 7)
-	var c := Vector2(1033, 60)
+	var c := SOUND.get_center()
 	draw_rect(Rect2(c + Vector2(-15, -7), Vector2(10, 14)), PAPER)
 	draw_colored_polygon(PackedVector2Array([c + Vector2(-9,-6), c + Vector2(3,-17),
 			c + Vector2(3,17), c + Vector2(-9,6)]), PAPER)
@@ -215,12 +271,14 @@ func _draw() -> void:
 	else:
 		for r in [14, 21]:
 			draw_arc(c, r, -0.72, 0.72, 14, PAPER, 3, true)
+	draw_set_transform(Vector2(59, 0), 0.0, Vector2(0.80, 1.0))
 	_panel(Rect2(322, 18, 638, 90), Color(INK, 0.96))
 	_panel(Rect2(309, 108, 637, 5), tint, 0.9)
 	if _line:
 		_route()
 	else:
 		_score()
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if trial.finished:
 		_results()
 	else:
@@ -266,7 +324,9 @@ func _controls(tint: Color) -> void:
 		_label("LINK THE CURB AND RAIL" if _line else "BEAT YOUR BEST COMBO", 236, 557, 810, 38, tint)
 		_meter(true)
 		var help := "Hold anywhere. Lift in gold. Swipe up to flip." if _touch else "Hold SPACE or click. Release in gold. Try 1 to kickflip."
-		if _previous >= trial.start and _previous <= trial.edge:
+		if _pad:
+			help = "Hold A or X. Release in gold. RB changes goals."
+		elif _previous >= trial.start and _previous <= trial.edge:
 			help = "Pink marks your last jump. Hold and release in gold."
 		_label(help, 216, 643, 848, 24, PAPER, BOLD)
 		return
@@ -286,6 +346,8 @@ func _controls(tint: Color) -> void:
 			sub = "Pink marks your last jump"
 		if _on_rail and not _held:
 			sub = "Swipe up before the rail ends" if _touch else "Hold 2 and release before the rail ends"
+		if _on_rail and not _held and _pad:
+			sub = "Hold Y and release before the rail ends"
 		if _selected != TrickRun.NONE:
 			sub += "   /   " + TrickRun.NAMES[_selected]
 		_label(sub, 220, 642, 840, 25, MINT, BOLD)
@@ -295,7 +357,7 @@ func _controls(tint: Color) -> void:
 
 
 func _meter(approach: bool) -> void:
-	var lo := trial.start if approach else trial.end - 846.0
+	var lo := trial.start if approach else trial.rail_start
 	var hi := trial.edge if approach else trial.end
 	var span := hi - lo
 	var band := BridgeTrial.WINDOW if approach else 240.0
@@ -329,6 +391,13 @@ func _results() -> void:
 			hint = "Swipe up in gold to flip onto the rail." if _touch else "Hold 1 instead of SPACE to flip onto the rail."
 		else:
 			hint = "Add a swipe off the rail." if _touch else "Hold and release 2 on the rail to flip out."
+		if _pad:
+			if not trial.marks & BridgeTrial.FLIP_IN:
+				hint = "Hold X to kickflip onto the rail."
+			elif not trial.marks & BridgeTrial.FLIP_OUT:
+				hint = "Hold and release Y on the rail to flip out."
+			else:
+				hint = "Try swapping X and Y for a different line."
 		if not _line:
 			if trial.bank > _before:
 				heading = "NEW BEST    /    %d" % trial.bank
@@ -340,4 +409,4 @@ func _results() -> void:
 	_label(heading, 236, 518, 808, 51, color)
 	_label(_caption if _caption else "Missed the rail", 215, 558, 850, 23, PAPER, BOLD)
 	_label(hint, 212, 602, 856, 24, GOLD, BOLD)
-	_label("HOLD TO GO AGAIN" if _touch else "HOLD SPACE OR 1–8 TO GO AGAIN", 212, 657, 856, 29, PAPER)
+	_label("HOLD A, X OR Y TO GO AGAIN" if _pad else ("HOLD TO GO AGAIN" if _touch else "HOLD SPACE OR 1–8 TO GO AGAIN"), 212, 657, 856, 29, PAPER)

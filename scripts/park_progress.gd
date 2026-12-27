@@ -95,6 +95,24 @@ func finish_match(park: String, count: int) -> bool:
 	return true
 
 
+func bridge_record() -> Dictionary:
+	return {
+		"best": maxi(0, int(_records.get_value(BridgeTrial.COURSE, "best", 0))),
+		"marks": int(_records.get_value(BridgeTrial.COURSE, "marks", 0)) & BridgeTrial.ALL,
+	}
+
+
+func finish_bridge(bank: int, marks: int) -> void:
+	var record := bridge_record()
+	var best := maxi(record.best, bank)
+	var earned: int = record.marks | (marks & BridgeTrial.ALL)
+	if best == record.best and earned == record.marks:
+		return
+	_records.set_value(BridgeTrial.COURSE, "best", best)
+	_records.set_value(BridgeTrial.COURSE, "marks", earned)
+	_save()
+
+
 func _save() -> void:
 	if not _path.is_empty() and _records.save(_path) != OK:
 		push_warning("Could not save park records on this device.")

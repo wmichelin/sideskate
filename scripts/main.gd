@@ -7,16 +7,18 @@ extends Node
 
 func _ready() -> void:
 	_setup_environment()
-	if OS.has_feature("line_lab"):
+	if GameSession.pending_level_path == BridgeTrial.COURSE:
 		for old in [$TouchControls, $TrickHud, $PauseMenu, $LineGuide]:
 			old.hide()
 			old.process_mode = Node.PROCESS_MODE_DISABLED
 		var layer := CanvasLayer.new()
 		layer.layer = 95
 		add_child(layer)
-		var lab := BridgeHud.new()
-		layer.add_child(lab)
-		$Player.lab = lab
+		var bridge := BridgeHud.new()
+		bridge.name = "BridgeHud"
+		bridge.player = $Player
+		layer.add_child(bridge)
+		$Player.bridge = bridge
 		return
 	if GameSession.daily_day >= 0:
 		var daily_hud := DailySpotHud.new()
@@ -114,6 +116,8 @@ func _setup_environment() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if GameSession.pending_level_path == BridgeTrial.COURSE:
+		return
 	if event.is_action_pressed("menu_back") or event.is_action_pressed("ui_cancel"):
 		if _pause_menu != null and _pause_menu.has_method("toggle_pause"):
 			_pause_menu.toggle_pause()

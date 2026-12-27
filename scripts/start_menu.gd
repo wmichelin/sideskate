@@ -5,7 +5,7 @@ const CONTROLS_SCENE := preload("res://scenes/controls_panel.tscn")
 @onready var _stage: Control = $Stage
 @onready var _center: VBoxContainer = $Stage/Center
 @onready var _rider: TitleRider = $Stage/Portrait/Showcase/Rider
-@onready var _home: Array[Button] = [%PlayButton, %DailyButton, %SkaterButton, %ControlsButton, %TrainingButton]
+@onready var _home: Array[Button] = [%PlayButton, %DailyButton, %BridgeButton, %SkaterButton, %ControlsButton, %TrainingButton]
 @onready var _reset: Button = %ResetView
 
 var _audio := AudioControls.new()
@@ -22,7 +22,7 @@ var _transition: Tween
 
 func _ready() -> void:
 	for button in _home:
-		UiChrome.apply_menu_button(button, 32, Vector2(470, 82))
+		UiChrome.apply_menu_button(button, 32, Vector2(470, 70))
 	_style_home()
 	add_child(_audio)
 	_audio.settings_toggled.connect(func(open: bool):
@@ -30,6 +30,7 @@ func _ready() -> void:
 		_stage.visible = not open)
 	%PlayButton.pressed.connect(_play)
 	%DailyButton.pressed.connect(_open_daily)
+	%BridgeButton.pressed.connect(GameSession.play_level.bind(BridgeTrial.COURSE, false))
 	%TrainingButton.pressed.connect(GameSession.start_training)
 	%ControlsButton.pressed.connect(_open_controls)
 	%SkaterButton.pressed.connect(_open_creator)
@@ -47,7 +48,7 @@ func _style_home() -> void:
 		button.text = button.text.to_upper()
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.add_theme_font_override("font", preload("res://assets/street/Anton-Regular.ttf"))
-		button.add_theme_font_size_override("font_size", 50)
+		button.add_theme_font_size_override("font_size", 46)
 		for state in ["normal", "focus", "hover", "pressed", "hover_pressed"]:
 			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 			button.add_theme_color_override("font_" + state + "_color", Color("#fff9f6"))

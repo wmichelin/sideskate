@@ -18,6 +18,9 @@ class Spark:
 var _sparks: Array[Spark] = []
 var _spark_rng := RandomNumberGenerator.new()
 var _last_grind := -1
+var _last_state: SimState
+var _last_tick := -1
+var _moving := false
 
 @onready var player: Node = $"../Player"
 @onready var rider: LogicalPosePresenter3D = $"../World3D/PlayerVisual"
@@ -43,22 +46,33 @@ func _physics_process(delta: float) -> void:
 	var sim: PlayerSim = player.get_sim()
 	if sim == null:
 		return
-	var direction := _top_speed_direction(sim)
+	# A finished run holds its final pose. Age the effects without replaying a landing.
+	if sim.state != _last_state:
+		_last_state = sim.state
+		_last_tick = -1
+		_remaining = 0.0
+		_sparks.clear()
+		_ages.clear()
+		_poses.clear()
+		queue_redraw()
+	_moving = _last_tick != sim.state.tick
+	_last_tick = sim.state.tick
+	var direction := _top_speed_direction(sim) if _moving else 0.0
 	if direction != _speed_direction:
 		_speed_direction = direction
 		_speed_time = 0.0
 		queue_redraw()
 	if direction != 0.0:
 		_speed_time += delta
-	if sim.wrap_shift_x != 0.0:
+	if _moving and sim.wrap_shift_x != 0.0:
 		var shift := Vector3.LEFT * WorldSpace.logic_to_meters(sim.wrap_shift_x)
 		_impact += shift
 		for i in _poses.size():
 			_poses[i].origin += shift
 		for spark in _sparks:
 			spark.origin += shift
-	_tick_sparks(sim.state, delta)
-	if sim.tricks.award > 0:
+	_tick_sparks(sim.state, delta, _moving)
+	if _moving and sim.tricks.award > 0:
 		var p := sim.state.position
 		_impact = WorldSpace.logical_to_world(p.x, p.y, p.z)
 		_remaining = IMPACT_TIME
@@ -72,8 +86,8 @@ func _process(delta: float) -> void:
 	if sim == null:
 		return
 	var run := sim.tricks
-	var flick := run.active not in [TrickRun.NONE, TrickRun.Kind.OLLIE] and run.progress < TrickRun.CATCH
-	var revert := run.is_reverting()
+	var flick := _moving and run.active not in [TrickRun.NONE, TrickRun.Kind.OLLIE] and run.progress < TrickRun.CATCH
+	var revert := _moving and run.is_reverting()
 	if not flick and not revert and _poses.is_empty() and _remaining <= 0.0 \
 			and _sparks.is_empty() and _grind_time <= 0.0 and _speed_direction == 0.0:
 		return
@@ -150,14 +164,14 @@ func _draw_speed(cam: Camera3D) -> void:
 
 ## Birth positions stay on the rail. Changing trucks and popping off never
 ## drag the previous spray along with the deck.
-func _tick_sparks(state: SimState, delta: float) -> void:
+func _tick_sparks(state: SimState, delta: float, moving := true) -> void:
 	for i in range(_sparks.size() - 1, -1, -1):
 		var spark := _sparks[i]
 		spark.age += delta
 		if spark.age >= spark.life:
 			_sparks.remove_at(i)
 			queue_redraw()
-	if not state.is_grinding() or state.falling or is_zero_approx(state.grind_along):
+	if not moving or not state.is_grinding() or state.falling or is_zero_approx(state.grind_along):
 		_grind_time = 0.0
 		_last_grind = -1
 		return

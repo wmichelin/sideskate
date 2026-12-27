@@ -59,7 +59,7 @@ var last_surface: Dictionary = {}
 var _level: RampLevel
 var _sim: PlayerSim
 var daily: DailyRun
-var lab: BridgeHud
+var bridge: BridgeHud
 var _wait_for_ollie_release := false
 var keyboard_flips := KeyboardFlips.new()
 var _ground_turn := preload("res://scripts/ground_turn_input.gd").new()
@@ -100,7 +100,7 @@ var switch_look := 0.0
 
 
 func _ready() -> void:
-	if GameSession.daily_day < 0 and GameSession.feel_index >= 0:
+	if GameSession.daily_day < 0 and GameSession.feel_index >= 0 and GameSession.pending_level_path != BridgeTrial.COURSE:
 		SkateFeel.configure(self, GameSession.feel_index)
 	_configure_body()
 	depth = get_node_or_null("PseudoDepthBody") as PseudoDepthBody
@@ -192,17 +192,19 @@ func trick_axis(local: int) -> Vector2:
 func _physics_process(_delta: float) -> void:
 	if _sim == null or _sim.state == null:
 		return
-	if lab != null:
-		if lab.reset_pending():
+	if bridge != null:
+		if GameSession._loading.visible:
+			return
+		if bridge.reset_pending():
 			_pose_snap_ready = false
 			_board_force_snap = true
 			_pose_curr = null
 			_boot_sim()
-			lab.reset_trial(_sim)
+			bridge.reset_trial(_sim)
 			_publish_tick()
-		if lab.play_tick(_sim):
+		if bridge.play_tick(_sim):
 			_publish_tick()
-			if lab.trial.finished:
+			if bridge.trial.finished:
 				$"../SkateAudio/Contact".stop()
 		return
 	if daily != null:
