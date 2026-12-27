@@ -42,6 +42,8 @@ var _lava_time := 0.0
 var mesh_count: int = 0
 var last_aabb: AABB = AABB()
 var source_model: ParkModel
+var _place: String
+var _pigments: Dictionary
 var _materials: Dictionary[String, ShaderMaterial] = {}
 var _pipe_meshes: Dictionary[String, Array] = {}
 var _ridden_pipe := ""
@@ -89,7 +91,10 @@ func rebuild() -> void:
 	_materials.clear()
 	_pipe_meshes.clear()
 	_ridden_pipe = ""
-	_fence.visible = source_model.wrap_x == 0.0 and source_model.name not in [ParkGoals.MALL, ParkGoals.MEXICO, ParkGoals.PARK]
+	var style := DailySpots.style_for(source_model.name)
+	_place = style.get("venue", source_model.name)
+	_pigments = style.get("paint", PIGMENTS.get(_place, {}))
+	_fence.visible = source_model.wrap_x == 0.0 and _place not in [ParkGoals.MALL, ParkGoals.MEXICO, ParkGoals.PARK]
 	(_fence.mesh as QuadMesh).size = Vector2(WorldSpace.logic_to_meters(source_model.width), 0.88)
 	_fence.position = WorldSpace.logical_to_world(source_model.width * 0.5, source_model.depth + 1.0, 41.0)
 	_build_quay()
@@ -168,14 +173,13 @@ func _material_for(key: String) -> ShaderMaterial:
 	if not _materials.has(key):
 		var mat := ShaderMaterial.new()
 		mat.shader = PARK
-		mat.set_shader_parameter("place", PLACES.find(source_model.name))
+		mat.set_shader_parameter("place", PLACES.find(_place))
 		mat.set_shader_parameter("mid_lane", WorldSpace.logic_to_meters(source_model.depth) * 0.5)
 		if source_model.wrap_x > 0.0:
 			mat.set_shader_parameter("period", WorldSpace.logic_to_meters(source_model.wrap_x))
 		var finish: Array = FINISHES[key]
 		mat.set_shader_parameter("paving", preload("res://assets/street/concrete.jpg"))
-		var pigments: Dictionary = PIGMENTS.get(source_model.name, {})
-		mat.set_shader_parameter("tint", Color(pigments.get(key, finish[0])))
+		mat.set_shader_parameter("tint", Color(_pigments.get(key, finish[0])))
 		mat.set_shader_parameter("surface", finish[1])
 		_materials[key] = mat
 	return _materials[key]

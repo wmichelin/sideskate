@@ -25,6 +25,10 @@ height 0
 
 Files in `levels/` whose names start with `_` (e.g. `_template.ssk`) are templates only — the start menu ignores them.
 
+Daily Spot courses live in `levels/daily/`. The map’s `name` matches a title in [DailySpots](../scripts/daily_spots.gd), and its filename uses the same title in snake case. Keep these names distinct from the school and free skate parks because the simulation selects goals by name. The calendar uses the order of `SPOTS` and repeats every 16 UTC days. Reordering it changes which course a saved date refers to.
+
+The renderer uses the title to select a skyline, sky and surface colors. It paints gold takeoff marks before raised rails. Leave six cells of clear approach on the left of each such rail. The [daily route tests](../tests/sim/test_daily_spots.gd) check the opening obstacle and bank a gold combo in every course.
+
 All map rows in a layer must be the **same length**. Every layer shares the same W×H. Uneven widths are a hard error.
 
 `ssk 1` (single map, no layers) is **rejected**.

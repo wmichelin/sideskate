@@ -54,12 +54,13 @@ func _ready() -> void:
 
 
 func _set_palette() -> void:
-	var place := level.model.name
-	var palette: Array = PALETTES.get(place, [])
+	var style := DailySpots.style_for(level.model.name)
+	var place: String = style.get("venue", level.model.name)
+	var palette: Array = style.get("sky", PALETTES.get(place, []))
 	var keys := ["low_sky", "mid_sky", "high_sky", "distant"]
 	for i in keys.size():
 		_sky.set_shader_parameter(keys[i], Color(palette[i]) if not palette.is_empty() else null)
-	_sky.set_shader_parameter("moonlit", place in [ParkGoals.BOWLS, ParkGoals.NYC])
+	_sky.set_shader_parameter("moonlit", style.get("moonlit", level.model.name in [ParkGoals.BOWLS, ParkGoals.NYC]))
 	_sky.set_shader_parameter("sun_x", 0.57 if place == ParkGoals.NYC else 0.72)
 	_sky.set_shader_parameter("sun_scale", 1.52 if place == ParkGoals.PARK else 1.0)
 	_sky.set_shader_parameter("has_venue", PLACES.has(place))

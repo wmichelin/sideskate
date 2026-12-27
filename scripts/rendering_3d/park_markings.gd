@@ -58,6 +58,12 @@ func _rebuild() -> void:
 	if endless_rails:
 		for rail: RailSurface in model.rails.values():
 			_rail_approach(paint, model, rail)
+	elif model.name in DailySpots.SPOTS:
+		# Reuse the school's takeoff cue on raised rails. Curbs are ride-on.
+		for rail: RailSurface in model.rails.values():
+			if not rail.curb:
+				var x := RailLine.takeoff_x(rail, model.cell_w)
+				_takeoff(paint, Vector3(x, rail.z, rail.base_height + 0.55), SimTolerances.RAIL_SNAP_RADIUS)
 	elif not model.practice_rail_id.is_empty():
 		for rail: RailSurface in model.rails.values():
 			_practice_paint(paint, model, rail)
