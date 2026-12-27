@@ -1,15 +1,83 @@
 class_name ControlsCatalog
 extends RefCounted
-## Eight rows per page in the home and pause menus.
+## One topic at a time. The flip and grind charts follow the actual board orientation.
+
+enum Topic { QUICK, TIMED, PARKS, FLIPS, RAILS, MANUALS }
+const PAGES := ["Quick Lines", "Timed runs", "Parks", "Flip / Grab", "Rails", "Manuals"]
+const DIRECTIONS := ["up", "up-right", "right", "down-right", "down", "down-left", "left", "up-left"]
+
+
+static func page(topic: Topic, touch: bool, mirrored: bool, left: bool) -> Array:
+	match topic:
+		Topic.QUICK: return _quick_lines(touch)
+		Topic.TIMED: return _timed(touch)
+		Topic.PARKS: return _parks(touch)
+		Topic.FLIPS: return _wheel(touch, mirrored, left)
+		Topic.RAILS: return _rails(touch, mirrored, left)
+		Topic.MANUALS: return _manuals(touch)
+	return []
+
+
+static func _quick_lines(touch: bool) -> Array:
+	return [
+		["Bridge Run", "Hold to roll. Lift in gold to jump."] if touch else
+			["Bridge Run · Space / Pad A", "Hold to roll. Release in gold to jump."],
+		["Flip in or out", "Swipe as you lift from a curb or rail."] if touch else
+			["Hold 1–8 or Pad X / Y", "Try 1 or X to flip in, 2 or Y to flip out."],
+		["Spin", "Hold SPIN with your other thumb."] if touch else
+			["Spin · A / D, ← / →, left stick", "Hold left or right as you jump."],
+		["Score / Line" if touch else "Score / Line · Tab / RB", "Beat your best or collect three marks."],
+		["Next / Retry" if touch else "Next · C / D-pad ↑   Retry · R / LB", "Change course or restart a solo run."],
+		["Neon Split", "Flip in mint for street. Gold links both rails."],
+		["Pier Relay", "Hold again. Jump in gold to link three rails."],
+		["2P Duel" if touch else "2P Duel · P / D-pad ↓", "Trade turns. Three tries each. High score wins."],
+	]
+
+
+static func _timed(touch: bool) -> Array:
+	return [
+		["Daily Spot · 20 seconds", "Your best landed combo counts."],
+		["Retry" if touch else "Retry · R / Pad Y", "Choose Chase to beat a posted score."],
+		["Watch mine / Watch #1", "Replay your line or the top score."],
+		["Post best", "Confirm to share your score and replay."],
+		["Trick Match · 60 seconds", "Match any of the three calls on screen."],
+		["Kickflip + Indy", "Do both in one jump."],
+		["Manual → Kickflip", "Link the moves in one combo."],
+		["Keep your matches", "Land clean before time runs out."],
+	]
+
+
+static func _parks(touch: bool) -> Array:
+	if touch:
+		return [
+			["Left half", "Drag to steer or spin. Lift to coast."],
+			["Change lanes", "Drag up/down on ground. Spin in an ollie."],
+			["Right half", "Hold to charge an ollie. Lift to jump."],
+			["Flip on takeoff", "Swipe off ground, ramp, manual or rail."],
+			["Grab in the air", "Swipe briefly or hold to extend."],
+			["Link it up", "Flip, then swipe again in the air."],
+			["Manual", "Keep holding as you land."],
+			["Bank a combo", "Land on four wheels without holding."],
+		]
+	return [
+		["W / S · ↑ / ↓ · Left stick ↑ / ↓", "Change lanes. Up moves farther away."],
+		["A / D · ← → · Left stick", "Steer on ground, spin in air."],
+		["Space / Pad A (Cross)", "Hold to charge, release to ollie."],
+		["Left stick ↑ / ↓ in an ollie", "Spin. Center to stop spin and lane drift."],
+		["Right stick", "Flick to flip on takeoff or grab in air."],
+		["1–8", "Pick a flip during charge or grab in air."],
+		["F / Pad X (Square)", "Kickflip on takeoff, Indy in air."],
+		["Esc / Options", "Pause or go back."],
+	]
 
 
 static func _wheel(touch: bool, mirrored: bool, left: bool) -> Array:
 	var entries := []
 	for i in TrickRun.DIRECTIONS.size():
 		var sector := TrickRun.board_sector(i, mirrored, left)
-		var label: String = TrickRun.DIRECTIONS[i]
+		var label := "%s    %s %s" % [TrickRun.DIRECTIONS[i], "Swipe" if touch else "Right stick", DIRECTIONS[i]]
 		if not touch:
-			label += "    Stick  /  %d" % (KeyboardFlips.SECTORS.find(sector) + 1)
+			label += "  /  %d" % (KeyboardFlips.SECTORS.find(sector) + 1)
 		entries.append([label, "%s  /  %s" % [TrickRun.NAMES[TrickRun.TOUCH_FLIPS[sector]],
 				TrickRun.GRAB_NAMES[TrickRun.AIR_GRABS[sector]]]])
 	return entries
@@ -19,61 +87,30 @@ static func _pair(a: int, b: int, mirrored: bool, left: bool) -> String:
 	return TrickRun.direction(a, mirrored, left) + " / " + TrickRun.direction(b, mirrored, left)
 
 
-static func rows(mirrored := false, left := false) -> Array:
+static func _rails(touch: bool, mirrored: bool, left: bool) -> Array:
 	return [
-		["W / S · ↑ / ↓ · Left stick ↑ / ↓", "Change lanes. Up moves farther away."],
-		["A / D · ← → · Left stick", "Steer on ground, spin in air"],
-		["Space / Cross (×)", "Hold to charge, release to ollie"],
-		["Left stick ↑ / ↓ in an ollie", "Spin. Center to stop spin and lane drift."],
-		["Right stick", "Flick to flip on takeoff or grab in air"],
-		["1–8", "Pick a flip during charge or grab in air."],
-		["F / Square (□)", "Kickflip on takeoff, Indy in air"],
-		["Next page", "Flip / Grab · Riding %s" % ("left" if left else "right")],
-	] + _wheel(false, mirrored, left) + [
-		["Tap Space / Cross in air", "Assist a rail landing. Hold to manual."],
-		["Hold %s or K / I" % _pair(0, 4, mirrored, left), "Nosegrind / 5-0"],
-		["Hold %s or J / L" % _pair(7, 1, mirrored, left), "Crook / Overcrook"],
-		["Hold %s or U / O" % _pair(5, 3, mirrored, left), "Smith / Feeble"],
+		["Grind", "Land on top. Tap to pull onto a rail."] if touch else
+			["Tap Space / Pad A in air", "Assist a rail landing. Hold to manual."],
+		["Rail or curb", "Drag and hold on the right to change pose." if touch else "Hold Space or Pad A and tweak the grind."],
+		["Hold " + _pair(0, 4, mirrored, left) + ("" if touch else " or K / I"), "Nosegrind / 5-0"],
+		["Hold " + _pair(7, 1, mirrored, left) + ("" if touch else " or J / L"), "Crook / Overcrook"],
+		["Hold " + _pair(5, 3, mirrored, left) + ("" if touch else " or U / O"), "Smith / Feeble"],
 		["Land sideways on rail", "Boardslide"],
-		["P / T / R2", "Hold before takeoff to transfer"],
-		["Esc / Options", "Pause / back"],
-		["Rolling turns", "Next page for manuals and pivots"],
-		["Nose manual", "Hold the right stick toward travel."],
-		["Keyboard nose manual", "Hold J riding left or L riding right in air."],
-		["Pivot in a manual", "Half-circle on the left stick or WASD."],
-		["Balance", "The same wheels stay down as you turn."],
-		["Flat revert", "Same arc on four wheels, even crouched."],
-		["Wallride", "Steer into a tall side wall at speed."],
-		["Slappy", "Ride on. Hold ↑ or ↓ as you pop off."],
-		["Engine credits", "godotengine.org/license"],
+		["Transfer", "Hold toward the next pipe before takeoff."] if touch else
+			["P / T / RT (R2)", "Hold before takeoff to transfer."],
+		["Deck-out", "Hold out with no pipe to cross to."],
 	]
 
 
-static func touch_rows(mirrored := false, left := false) -> Array:
+static func _manuals(touch: bool) -> Array:
 	return [
-		["Left half", "Drag to steer or spin. Lift to coast."],
-		["Change lanes", "Drag up/down on ground. Spin in an ollie."],
-		["Right half", "Hold to charge Ollie. Lift to jump."],
-		["Flip on takeoff", "Swipe off ground, ramp, manual or rail."],
-		["Grab in the air", "Swipe briefly or hold to extend."],
-		["Link it up", "Flip, then swipe again in the air."],
-		["Manual", "Keep holding as you land."],
-		["Next page", "Flip / Grab · Riding %s" % ("left" if left else "right")],
-	] + _wheel(true, mirrored, left) + [
-		["Grind", "Land on top. Tap to pull onto rail."],
-		["Hold %s" % _pair(0, 4, mirrored, left), "Nosegrind / 5-0"],
-		["Hold %s" % _pair(7, 1, mirrored, left), "Crook / Overcrook"],
-		["Hold %s" % _pair(5, 3, mirrored, left), "Smith / Feeble"],
-		["Land sideways on rail", "Boardslide"],
-		["Transfer", "Hold toward the next pipe before takeoff."],
-		["Deck out", "Hold out with no pipe to cross to."],
-		["Rolling turns", "Next page for manuals and pivots"],
-		["Nose manual", "Drag right thumb toward travel in air."],
-		["Landing", "Keep holding until the nose touches."],
-		["Pivot in a manual", "Trace a half-circle with your left thumb."],
+		["Manual", "Hold on the right as you land." if touch else "Hold Space or Pad A through landing."],
+		["Nose manual", "Drag right thumb toward travel in air." if touch else "Hold the right stick toward travel."],
+		["Landing", "Keep holding until the nose touches."] if touch else
+			["Keyboard nose manual", "Hold J riding left or L riding right in air."],
+		["Pivot in a manual", "Trace a half-circle with your left thumb." if touch else "Half-circle on the left stick or WASD."],
 		["Balance", "The same wheels stay down as you turn."],
 		["Flat revert", "Same arc on four wheels, even crouched."],
 		["Wallride", "Steer into a tall side wall at speed."],
 		["Slappy", "Ride on. Hold ↑ or ↓ as you pop off."],
-		["Engine credits", "godotengine.org/license"],
 	]
