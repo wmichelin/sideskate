@@ -187,9 +187,24 @@ func _aim(point: Vector2) -> void:
 		_selected = TrickRun.TOUCH_FLIPS[sector]
 
 
-func _notification(what: int) -> void:
-	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and (_held or _release or _spin_finger != -1):
-		_restart = true
+func interrupt() -> void:
+	# A line can still be running between presses. Only unfinished lines
+	# return to ready. Keep the result even if a thumb was still down.
+	_clear_input()
+	_go_again = false
+	_switch = -1
+	_restart = trial != null and trial.started and not trial.finished
+	queue_redraw()
+
+
+func _clear_input() -> void:
+	_pad_button = -1
+	_spin_finger = -1
+	_key = KEY_NONE
+	_finger = -1
+	_held = false
+	_selected = TrickRun.NONE
+	_release = false
 
 
 func reset_pending() -> bool:
@@ -200,13 +215,7 @@ func reset_trial(sim: PlayerSim) -> void:
 	if _switch >= 0:
 		_line = bool(_switch)
 	if _restart or _switch >= 0:
-		_pad_button = -1
-		_spin_finger = -1
-		_key = KEY_NONE
-		_finger = -1
-		_held = false
-		_selected = TrickRun.NONE
-		_release = false
+		_clear_input()
 	_restart = false
 	_go_again = false
 	_switch = -1

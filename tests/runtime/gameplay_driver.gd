@@ -241,6 +241,24 @@ func _gameplay() -> void:
 	_check("keyboard_menu_confirmation", _sim() != null and _sim().trick_match != null)
 	if _sim() == null:
 		return
+	# Lose focus with a charged jump. Returning to the game must wait for
+	# explicit Resume, even if the original button comes up in the meantime.
+	_key(KEY_SPACE, true)
+	_key(KEY_D, true)
+	await _ticks(8)
+	var interrupted := _sim().gameplay_hash()
+	var scene := get_tree().current_scene
+	scene.propagate_notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	_key(KEY_SPACE, false)
+	_key(KEY_D, false)
+	await _ticks(6)
+	scene.propagate_notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	await _ticks(6)
+	_check("interruption_freezes_match", get_tree().paused and scene.get_node("PauseMenu").is_open()
+			and _sim().gameplay_hash() == interrupted and _sim().ollie_charge > 0.0)
+	await _tap(KEY_SPACE)
+	_check("resume_cancels_stale_charge", not get_tree().paused and _sim().state.is_grounded()
+			and _sim().last_wish == Vector2.ZERO and _sim().ollie_charge == 0.0, _snapshot())
 	await _load_level(FIXTURES + "flat.ssk")
 	var sim := _sim()
 	var start := sim.state.position

@@ -38,6 +38,29 @@ func _ready() -> void:
 		_pause_menu.quit_to_menu.connect(_on_quit_to_menu)
 
 
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		_interrupt_run()
+
+
+func _interrupt_run() -> void:
+	# Fullscreen transitions can move focus while the loading cover is up.
+	# Results own their own paused tree and must retain focus on Retry.
+	if not is_node_ready() or GameSession._loading.visible or $Player.get_sim() == null:
+		return
+	if get_tree().paused and not _pause_menu.is_open():
+		return
+	$Player.cancel_controls()
+	if $Player.bridge != null:
+		$Player.bridge.interrupt()
+		return
+	# A controller or keyboard can still send events to menus during a pause.
+	# Ignore those holds on Resume. An ordinary Escape keeps physical holds.
+	if not _pause_menu.resumed.is_connected($Player.cancel_controls):
+		_pause_menu.resumed.connect($Player.cancel_controls, CONNECT_ONE_SHOT)
+	_pause_menu.open_pause()
+
+
 func _show_feel() -> void:
 	var badge := VBoxContainer.new()
 	badge.position = UiChrome.safe_area(get_viewport()).position + Vector2(20, 22)

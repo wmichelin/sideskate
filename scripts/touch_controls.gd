@@ -65,10 +65,10 @@ func _exit_tree() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		_window_focused = false
 		_clear_all_actions()
-	elif what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
+	elif what in [NOTIFICATION_WM_WINDOW_FOCUS_IN, NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED]:
 		_window_focused = true
 
 
@@ -360,6 +360,17 @@ func _send_action(action: StringName, down: bool, strength: float = 0.0) -> void
 	event.pressed = down
 	event.strength = strength
 	Input.parse_input_event(event)
+
+
+## Interruptions and fresh attempts invalidate every device. Ordinary touch
+## cancellation below only releases this overlay's own virtual actions.
+func cancel_controls() -> void:
+	_clear_all_actions()
+	_cancel_release = true
+	for action in GAMEPLAY_ACTIONS + KeyboardFlips.actions + KeyboardFlips.TRUCKS + [
+			&"flip_left", &"flip_right", &"flip_up", &"flip_down", &"fall"]:
+		if Input.is_action_pressed(action):
+			Input.action_release(action)
 
 
 func _clear_all_actions() -> void:

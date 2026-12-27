@@ -100,11 +100,34 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 		"best": best, "marks": BridgeTrial.LINK | BridgeTrial.FLIP_IN,
 	}:
 		return false
+	# Losing focus between jumps must not skate the rest of the line for us.
+	hud._pointer(1, true, false, start)
+	for tick in 96:
+		player._physics_process(DT)
+	hud._pointer(1, false, false, start + Vector2.UP * 120)
+	player._physics_process(DT)
+	if not player.get_sim().state.is_airborne():
+		return false
+	fixture.main.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	fixture.main.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	player._physics_process(DT)
+	if fixture.tree.paused or hud.trial.started or player.get_sim().state.tick != 0:
+		return false
 	# Overshoot the takeoff with the first finger still down.
 	hud._pointer(1, true, false, start)
 	for tick in 135:
 		player._physics_process(DT)
 	if not hud.trial.finished:
+		return false
+	fixture.main.propagate_notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	fixture.main.propagate_notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	player._physics_process(DT)
+	if not hud.trial.finished or hud._held or hud.reset_pending():
+		return false
+	hud._pointer(1, true, false, start)
+	for tick in 135:
+		player._physics_process(DT)
+	if not hud.trial.finished or not hud._held:
 		return false
 	hud._pointer(1, false, false, start)
 	hud._pointer(1, true, false, start)

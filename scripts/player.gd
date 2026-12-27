@@ -189,6 +189,20 @@ func trick_axis(local: int) -> Vector2:
 	return Vector2.UP.rotated(TrickRun.screen_sector(local, mirrored_tricks(), tricks_left()) * PI / 4)
 
 
+## Reset gesture latches only. The next physics sample cancels stale charge
+## through normal input. A replay still takes all its inputs from its tape.
+func cancel_controls() -> void:
+	if _touch != null:
+		_touch.cancel_controls()
+	keyboard_flips = KeyboardFlips.new()
+	_ground_turn.reset()
+	_transfer_direction = 0.0
+	_transfer_shortcut = false
+	_stick_sector = TrickRun.NONE
+	_stick_launched = false
+	_stick_age = 0
+
+
 func _physics_process(_delta: float) -> void:
 	if _sim == null or _sim.state == null:
 		return
