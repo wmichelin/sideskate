@@ -1,3 +1,5 @@
+import { privacyPage } from "./privacy.mjs";
+
 const DAY_MS = 86_400_000;
 const HISTORY = 90;
 const MAX_BODY = 40_000;
@@ -104,7 +106,11 @@ async function board(db, day, player, run, withdraw) {
 }
 
 async function handle(request, env) {
-  const match = new URL(request.url).pathname.match(/^\/v1\/spots\/(\d{5})$/);
+  const path = new URL(request.url).pathname;
+  if (path === "/privacy" && (request.method === "GET" || request.method === "HEAD")) {
+    return privacyPage(request.method);
+  }
+  const match = path.match(/^\/v1\/spots\/(\d{5})$/);
   if (!match) return error(404, "Unknown spot.");
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: HEADERS });
   const post = request.method === "POST";

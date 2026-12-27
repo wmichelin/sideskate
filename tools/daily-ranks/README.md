@@ -3,6 +3,8 @@
 A standalone Cloudflare Worker with one D1 database for slashFM skateboarding.
 The game can play and keep local records without this service.
 
+- `GET /privacy` serves the in-game privacy policy as a standalone page.
+  It accepts no user input and makes no request to the database.
 - `GET /v1/spots/{day}` returns the top ten, the winning DS01 replay when
   available and the caller's best and rank. Day is the Unix day in UTC.
   Anonymous reads work without authentication.

@@ -311,3 +311,19 @@ test("a failed delete rolls back both the score and its replay", async () => {
     await db.prepare("DROP TRIGGER reject_delete").run();
   }
 });
+
+test("the public privacy page is static and describes controls to withdraw a result", async () => {
+  const url = "https://example.test/privacy";
+  const response = await model.dispatchFetch(url + "?person=do-not-show");
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("Content-Type"), /^text\/html/);
+  assert.match(response.headers.get("Content-Security-Policy"), /default-src 'none'/);
+  assert.equal(response.headers.get("Set-Cookie"), null);
+  const page = await response.text();
+  for (const key of ["slashFM skateboarding", "View rankings", "Remove score", "89 UTC", "IP address"]) {
+    assert.ok(page.includes(key));
+  }
+  assert.doesNotMatch(page, /do-not-show|<script|<iframe|<form/);
+  assert.equal(await (await model.dispatchFetch(url, { method: "HEAD" })).text(), "");
+  assert.equal((await model.dispatchFetch(url, { method: "POST" })).status, 404);
+});
