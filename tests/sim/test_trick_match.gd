@@ -3,7 +3,7 @@ extends RefCounted
 
 func cases() -> Array:
 	return ["level_pools", "varied_opening", "immediate_clock", "clean_landings", "same_jump", "any_grab", "grab_requirements",
-			"grind_changes", "contact_priority", "keep_line", "grind_limit", "choice_restore", "old_recording", "specific_call",
+			"grind_changes", "contact_priority", "keep_line", "grind_limit", "manual_limit", "choice_restore", "old_recording", "specific_call",
 			"manual_chain", "wallride_and_spine", "match_replay", "hints", "choice_hints", "curb_exit", "combo_prompts", "records"]
 
 
@@ -41,7 +41,7 @@ func level_pools() -> bool:
 			var slot := (i * 17 + i / 5) % TrickMatch.SLOTS
 			game._refill(slot)
 			other._refill(slot)
-			if game.calls != other.calls or not _playable(game) or game.prompt(slot) in old:
+			if game.calls != other.calls or not _playable(game, old[slot]):
 				return false
 			for unchanged in TrickMatch.SLOTS:
 				if unchanged != slot and game.prompt(unchanged) != old[unchanged]:
@@ -50,11 +50,16 @@ func level_pools() -> bool:
 	return TrickMatch.new(flat, 2).obstacles.is_empty()
 
 
-func _playable(game: TrickMatch) -> bool:
+func _playable(game: TrickMatch, replaced := "") -> bool:
 	var simple := false
-	for move in game.calls:
-		if game.calls.count(move) != 1:
+	var starts := []
+	if replaced:
+		starts.append(replaced.split(TrickMatch.LINK)[0].split(TrickMatch.TOGETHER)[0])
+	for move: String in game.calls:
+		var first := move.split(TrickMatch.LINK)[0].split(TrickMatch.TOGETHER)[0]
+		if first in starts:
 			return false
+		starts.append(first)
 		if move == "Ollie" or TrickRun.NAMES.find(move) in TrickRun.TOUCH_FLIPS:
 			simple = true
 	return simple and game.calls.size() == 3
@@ -259,6 +264,9 @@ func keep_line() -> bool:
 	sim.tricks.stance = TrickRun.Stance.MANUAL
 	sim.tricks.parts = ["Manual"]
 	game.observe(sim.model, sim.state, sim.tricks, -1)
+	sim.state.mode = SimState.Mode.AIRBORNE
+	game.observe(sim.model, sim.state, sim.tricks, -1)
+	sim.state.mode = SimState.Mode.GROUNDED
 	sim.tricks.parts.append("Heelflip")
 	game.observe(sim.model, sim.state, sim.tricks, -1)
 	if game.step_slot != 1 or game.step != 1 or game.pending != 1:
@@ -267,6 +275,10 @@ func keep_line() -> bool:
 	if not copy.restore(SimSnapshot.fields(game, TrickMatch.FIELDS), 2):
 		return false
 	sim.tricks.stance = TrickRun.Stance.RIDE
+	sim.state.mode = SimState.Mode.AIRBORNE
+	for challenge in [game, copy]:
+		challenge.observe(sim.model, sim.state, sim.tricks, -1)
+	sim.state.mode = SimState.Mode.GROUNDED
 	sim.tricks.parts.append("Kickflip")
 	for challenge in [game, copy]:
 		challenge.observe(sim.model, sim.state, sim.tricks, -1)
@@ -294,13 +306,34 @@ func grind_limit() -> bool:
 	return game.calls == initial and not game.pending and not game.cleared
 
 
+func manual_limit() -> bool:
+	var sim := _park()
+	var game := sim.trick_match
+	game.calls = ["Kickflip", "Manual", "Nose Manual"]
+	for i in 42:
+		sim.set_input(Vector2.RIGHT, false, false, true)
+		sim.tick()
+	_pop(sim, TrickRun.NONE, true)
+	if game.pending != 1 or sim.tricks.stance != TrickRun.Stance.MANUAL:
+		return false
+	sim.turn_just = 1
+	for i in 30:
+		sim.tick()
+	if not sim.tricks.nose_manual or game.pending != 1 or game.prompt(2) != "Nose Manual":
+		return false
+	# A fresh landing may still bank both moves in one line.
+	_pop(sim, TrickRun.Kind.KICKFLIP)
+	return game.cleared == 2 and not game.pending
+
+
 func choice_restore() -> bool:
 	var sim := _park()
 	var snapshot := sim.gameplay_snapshot()
 	var original := sim.gameplay_hash()
 	for mutation in [{"calls": []}, {"calls": ["Kickflip", "Kickflip", "Grind"]},
 			{"calls": ["Kickflip", "Spine", "Mystery"]}, {"step_slot": 3}, {"step": 16},
-			{"pending": 1, "ticks_left": 3500}, {"saved_calls": [123]}, {"rail_claimed": 1}]:
+			{"calls": ["Kickflip", "Kickflip + Indy", "Slappy"]}, {"contact_slot": 3},
+			{"pending": 1, "ticks_left": 3500}, {"saved_calls": [123]}, {"contact_slot": 1}]:
 		var bad := snapshot.duplicate(true)
 		bad.trick_match.merge(mutation, true)
 		if sim.restore_snapshot(bad) or sim.gameplay_hash() != original:

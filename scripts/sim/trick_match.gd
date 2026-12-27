@@ -9,7 +9,7 @@ const TOGETHER := " + "
 const ANY_GRAB := "Any grab"
 const SLOTS := 3
 const FIELDS := ["run_seed", "ticks_left", "cleared", "pending", "step", "step_slot",
-	"seen_parts", "air_out", "rail_claimed", "calls", "saved_calls"]
+	"seen_parts", "air_out", "contact_slot", "calls", "saved_calls"]
 var run_seed: int
 var ticks_left := DURATION
 var cleared := 0
@@ -18,7 +18,7 @@ var step := 0
 var step_slot := 0
 var seen_parts := 0
 var air_out := false
-var rail_claimed := false
+var contact_slot := -1
 var calls := []
 var saved_calls := []
 
@@ -83,10 +83,18 @@ func _init(model: ParkModel, initial_seed: int) -> void:
 	calls.append(_draw(obstacles, 0))
 
 
+static func _first_move(card: String) -> String:
+	return card.get_slice(LINK, 0).get_slice(TOGETHER, 0)
+
+
 func _draw(pool: Array, index: int) -> String:
-	var choices := pool.filter(func(move): return move not in calls)
+	# A Kickflip and a Kickflip → Manual would show identical first inputs.
+	# The replacement also starts differently from the call just completed.
+	var starts := calls.map(_first_move)
+	var different := func(card: String): return _first_move(card) not in starts
+	var choices := pool.filter(different)
 	if choices.is_empty():
-		choices = singles.filter(func(move): return move not in calls)
+		choices = singles.filter(different)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = run_seed + index + 2
 	return choices[rng.randi_range(0, choices.size() - 1)]
@@ -130,14 +138,16 @@ static func matches_move(required: String, actions: Array) -> bool:
 ## One contact can advance multiple ordered steps in one call (e.g. a flip
 ## onto a grind), but can never score a second card. Keep an ongoing line
 ## first, then prefer the most specific match, breaking ties left to right.
-func _accept(groups: Array, banking: bool) -> bool:
+func _accept(groups: Array, banking: bool) -> void:
 	var chosen := -1
 	var moves := 0
 	var progress := 0
 	var complete := false
 	for slot in SLOTS:
 		var before := step_for(slot)
-		if rail_claimed and not before:
+		# Changing trucks or pivoting in place can finish this contact's
+		# linked call, never a new one or the just-refilled slot.
+		if contact_slot >= 0 and (slot != contact_slot or not before):
 			continue
 		var steps := prompt(slot).split(LINK)
 		var cursor := before
@@ -165,7 +175,8 @@ func _accept(groups: Array, banking: bool) -> bool:
 		if before:
 			break
 	if chosen < 0:
-		return false
+		return
+	contact_slot = chosen
 	if not complete:
 		step_slot = chosen
 		step = progress
@@ -174,7 +185,6 @@ func _accept(groups: Array, banking: bool) -> bool:
 			step_slot = 0
 			step = 0
 		_refill(chosen)
-	return true
 
 
 static func _matches(required: PackedStringArray, actions: Array) -> bool:
@@ -200,7 +210,7 @@ func _end_line(bank: bool) -> void:
 	step_slot = 0
 	seen_parts = 0
 	air_out = false
-	rail_claimed = false
+	contact_slot = -1
 
 
 func observe(model: ParkModel, state: SimState, run: TrickRun, previous_grind: int) -> void:
@@ -210,11 +220,10 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous_grind: i
 	if state.falling or not state.alive or state.surface_id == "__void_floor__":
 		cancel_line()
 		return
-	if not state.is_grinding():
-		rail_claimed = false
 	if state.is_hanging():
 		air_out = true
 	if not state.has_support():
+		contact_slot = -1
 		if ticks_left == 0:
 			cancel_line()
 		return
@@ -238,18 +247,21 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous_grind: i
 	if not landing.is_empty():
 		groups.append(landing)
 	if not support.is_empty():
+		if "Wallride" in support:
+			contact_slot = -1
 		groups.append(support)
 	if state.is_grinding() and previous_grind != state.grind_kind:
 		var rail: RailSurface = model.rails[state.grind_rail_id]
 		var pose: String = "50-50" if state.grind_kind == SimState.Grind.FIFTY_FIFTY else TrickRun.GRIND_NAMES[state.grind_kind]
 		var grinds := [pose]
 		if previous_grind < 0:
+			contact_slot = -1
 			grinds.append("Grind")
 			grinds.append("Slappy" if rail.curb else "Rail grind")
 		groups.append(grinds)
 	var banking := state.is_grounded() and run.stance == TrickRun.Stance.RIDE
-	if not groups.is_empty() and _accept(groups, banking) and state.is_grinding():
-		rail_claimed = true
+	if not groups.is_empty():
+		_accept(groups, banking)
 	if banking or ticks_left == 0:
 		_end_line(banking)
 
@@ -258,9 +270,11 @@ func _valid_calls(cards: Array) -> bool:
 	if cards.size() != SLOTS:
 		return false
 	var simple := false
+	var starts := []
 	for card in cards:
-		if not card is String or cards.count(card) != 1:
+		if not card is String or _first_move(card) in starts:
 			return false
+		starts.append(_first_move(card))
 		if card not in singles and card not in obstacles and card not in pairs and card not in lines:
 			return false
 		if card in _simple:
@@ -275,7 +289,9 @@ func restore(data: Dictionary, parts: int) -> bool:
 			or data.cleared + data.pending > DURATION - data.ticks_left \
 			or data.seen_parts < 0 or data.seen_parts > parts or data.step < 0 \
 			or data.step_slot < 0 or data.step_slot >= SLOTS or (data.step == 0 and data.step_slot != 0) \
-			or (data.ticks_left == 0 and (data.pending or data.step or data.rail_claimed or data.air_out)) \
+			or data.contact_slot < -1 or data.contact_slot >= SLOTS \
+			or (data.contact_slot >= 0 and not (data.pending or data.step)) \
+			or (data.ticks_left == 0 and (data.pending or data.step or data.air_out)) \
 			or not _valid_calls(data.calls) or data.step >= data.calls[data.step_slot].split(LINK).size():
 		return false
 	if data.pending > 0:
