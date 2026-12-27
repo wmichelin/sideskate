@@ -63,7 +63,7 @@ The [rankings service](../tools/daily-ranks/README.md) retains up to 90 UTC date
 
 ## Trick Match
 
-Skate Parks and Level Select focus the 60-second Trick Match button for the six regular parks. Free Skate, Training and debug levels run untimed. The first playable physics tick spends the first of 3,600 ticks, even with no input. Falls consume time, pausing freezes it and the last tick can still bank a line.
+Skate Parks and Level Select focus the 60-second Trick Match button for the six regular parks. Free Skate, Tutorial and debug levels run untimed. The first playable physics tick spends the first of 3,600 ticks, even with no input. Falls consume time, pausing freezes it and the last tick can still bank a line.
 
 `TrickMatch` builds its pools from the compiled park, including curb and rail types, walls, open copings and shared spines. Two different moves from the Ollie, eight flips and eight grabs open each run alongside a park obstacle. Match any of the three visible calls. The completed slot refills from seeded choices with a different first move. At least one call remains a plain Ollie or flip. Hints update with the device and stance. Steering never rerolls a call.
 
@@ -73,7 +73,9 @@ A live manual, grind or wallride can hold several pending matches. Ground contac
 
 ## Tutorial and Rail School
 
-Skate Parks opens all six parks immediately. Pause → Level Select uses the same picker and keeps the current run frozen until you start another park. Endless Alley shares the Street layout with independent medals and records. Training opens Rail School on Street with a fresh checklist on every entry. It has three endless lessons. Each has its own set of missions that can be completed in any order. The Missions sheet lets players switch between earned lessons. GameSession.training tracks this visit and GameSession.progress stores lifetime accomplishments. A single gesture cue can be pinned by tapping the hint or choosing Missions from Pause. A queue shows each completed objective below it.
+Skate Parks opens all six parks immediately. Pause → Level Select uses the same picker and keeps the current run frozen until you start another park. Endless Alley shares the Street layout with independent medals and records. Tutorial is the first item on Home. It opens Rail School on Street with a fresh checklist on every entry. Roll and brake, Ollie and First Flip form the three introductory steps. They use the same observed landings and braking as Street, in any order. On touch the moving cue appears in the relevant half of the screen until that thumb is down. The card follows the current steering, charge or swipe. Completing the three steps removes the Start Here badge and puts focus on Skate Parks on the next visit to Home. The tutorial can still be replayed.
+
+Rail School continues after the introduction. It has three endless lessons. Each has its own set of missions that can be completed in any order. The Missions sheet lets players switch between earned lessons. GameSession.training tracks this visit and GameSession.progress stores lifetime accomplishments. A single gesture cue can be pinned by tapping the hint or choosing Missions from Pause. A queue shows each completed objective below it.
 
 - Street teaches rolling and braking, an Ollie, a swipe flip, a wallride, a slappy and changing trucks on the curb.
 - Spines opens after Street. Transfer across a spine, land a grab, spin at least 180°, land three distinct grabs and combine a flip and a grab in one jump.
@@ -227,7 +229,7 @@ while holding world Y/Z from fall start, then resumes full follow after recovery
 
 Skating sound follows completed physics ticks. Wheels roll on ground, trucks scrape on a rail, and speed changes their pitch and volume. A successful ollie, a clean landing, and the start of a fall each sound once. A revert adds a soft wheel scuff over the landing and two faint wheel trails through the pivot. The scene tree pauses these gameplay sounds with the pause menu.
 
-“Concrete Sunset” plays continuously through Home, skating, Training and Pause. GameSession owns the 56-bar loop. Settings on Home and Pause adjust Game and Music independently. At 100% each keeps the original mix. Mute silences both without changing either slider. The game saves both levels and mute in `user://audio.cfg`. Web browsers may require a tap or keypress before playing sound.
+“Concrete Sunset” plays continuously through Home, skating, Tutorial and Pause. GameSession owns the 56-bar loop. Settings on Home and Pause adjust Game and Music independently. At 100% each keeps the original mix. Mute silences both without changing either slider. The game saves both levels and mute in `user://audio.cfg`. Web browsers may require a tap or keypress before playing sound.
 
 ### My Skater
 
@@ -298,7 +300,7 @@ Tunable sim values sync into `SimTolerances` / `PlayerSim` each physics tick. Ca
 
 ## Mobile touch controls
 
-The **Controls** guide in either menu follows the active input device. These gestures apply in the parks, Training and Daily Spot. Quick Lines uses the assisted controls above.
+The **Controls** guide in either menu follows the active input device. These gestures apply in the parks, Tutorial and Daily Spot. Quick Lines uses the assisted controls above.
 
 | Move | Gesture |
 |------|---------|

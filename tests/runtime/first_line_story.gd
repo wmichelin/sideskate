@@ -73,18 +73,15 @@ func _charge(down: bool) -> void:
 
 
 func _parks(menu: Control) -> void:
-	if device != "touch":
+	if device != "touch" and menu.get_viewport().gui_get_focus_owner() != menu.get_node("%PlayButton"):
 		for _i in 2:
 			await _choose(null, KEY_DOWN, JOY_BUTTON_DPAD_DOWN)
 	await _choose(menu.get_node("%PlayButton"))
 
 
 func _training(menu: Control) -> void:
-	if device != "touch":
-		# Closing the picker returns focus to Skate Parks. A fresh title
-		# screen starts at Quick Lines, one wrap away from Training.
-		var from_parks := menu.get_viewport().gui_get_focus_owner() == menu.get_node("%PlayButton")
-		for _i in (3 if from_parks else 1):
+	if device != "touch" and menu.get_viewport().gui_get_focus_owner() == menu.get_node("%PlayButton"):
+		for _i in 2:
 			await _choose(null, KEY_UP, JOY_BUTTON_DPAD_UP)
 	await _choose(menu.get_node("%TrainingButton"))
 
@@ -96,6 +93,10 @@ func _ride() -> void:
 	if not await host._scene_ready(GameSession.MENU_SCENE):
 		return
 	var menu := host.get_tree().current_scene as Control
+	var tutorial := menu.get_node("%TrainingButton") as Button
+	host._check(device + ":tutorial_first", tutorial.text == "TUTORIAL" and tutorial.has_focus() and tutorial.get_index() == 0)
+	if device == "touch":
+		await host._capture("touch-tutorial-home")
 	await _parks(menu)
 	if not host._check(device + ":picker", menu._picker != null and menu._picker._index == 0):
 		return
@@ -116,22 +117,38 @@ func _ride() -> void:
 	var guide := host.get_tree().current_scene.get_node("LineGuide") as CanvasLayer
 	if not host._check(device + ":first_mission", sim.school != null and guide.visible and guide._active == M.ROLL):
 		return
+	host._check(device + ":roll_step", "1/3" in guide._title.text and guide._direction == Vector2.RIGHT
+			and guide._gesture.visible == (device == "touch"))
+	if device == "touch":
+		host._check("touch:steering_demo_left", guide._gesture.position.x < host.get_viewport().get_visible_rect().get_center().x)
 	host._start_recording()
 	await host._capture(device + "-rolling")
 	_steer(1)
 	await host._ticks(28)
+	host._check(device + ":brake_direction", guide._direction == Vector2.LEFT and "brake" in guide._hint.text
+			and not guide._gesture.visible)
 	_steer(-1)
 	var stopped: bool = await host._until(func(): return progress.completed == M.ROLL, 48)
 	_steer(0)
 	await host._ticks(2)
 	if not host._check(device + ":brake_suggests_ollie", stopped and guide._active == M.OLLIE, host._snapshot()):
 		return
+	host._check(device + ":ollie_step", "2/3" in guide._title.text and "Hold" in guide._hint.text)
+	if device == "touch":
+		host._check("touch:jump_demo_right", guide._gesture.visible
+				and guide._gesture.position.x > host.get_viewport().get_visible_rect().get_center().x)
+		await host._capture("touch-ollie-hint")
 	_charge(true)
 	await host._ticks(18)
-	host._check(device + ":meter", guide.get_node("%Charge").value == 1)
+	host._check(device + ":meter", guide.get_node("%Charge").value == 1 and "jump" in guide._hint.text and not guide._gesture.visible)
 	_charge(false)
 	await host._until(func(): return progress.completed & M.OLLIE, 80)
-	host._check(device + ":ollie_before_wall", guide._active == M.FLIP and progress.completed & M.OLLIE)
+	host._check(device + ":ollie_before_wall", guide._active == M.FLIP and progress.completed & M.OLLIE
+			and "3/3" in guide._title.text and not progress.tutorial_complete())
+	if device == "touch":
+		host._check("touch:flip_direction", guide._gesture.visible and "Swipe" in guide._hint.text
+				and guide._direction.is_equal_approx(host.get_tree().current_scene.get_node("Player").trick_axis(6)))
+		await host._capture("touch-flip-hint")
 	_charge(true)
 	await host._ticks(18)
 	if device == "touch":
@@ -143,6 +160,8 @@ func _ride() -> void:
 		_charge(false)
 		await _choose(null, KEY_F, JOY_BUTTON_X)
 	await host._until(func(): return progress.completed & M.FLIP, 80)
+	host._check(device + ":tutorial_complete", progress.tutorial_complete() and GameSession.progress.tutorial_complete()
+			and not guide._gesture.visible and ("Tutorial complete!" in guide._queue or guide._message.text == "Tutorial complete!"))
 	host._check(device + ":three_basics", guide._active == M.WALL and progress.completed & M.FLIP and not progress.basics_complete())
 	_steer(-1)
 	await host._ticks(44)
@@ -160,6 +179,7 @@ func _ride() -> void:
 	GameSession.return_to_menu()
 	await host._scene_ready(GameSession.MENU_SCENE)
 	menu = host.get_tree().current_scene
+	host._check(device + ":graduate_starts_on_parks", menu.get_node("%PlayButton").has_focus())
 	await _training(menu)
 	if not await host._scene_ready(GameSession.GAMEPLAY_SCENE):
 		return

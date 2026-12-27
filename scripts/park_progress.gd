@@ -14,6 +14,10 @@ var pinned := 0
 var _legacy_access := false
 
 
+func tutorial_complete() -> bool:
+	return (completed & SchoolMissions.TUTORIAL) == SchoolMissions.TUTORIAL
+
+
 func basics_complete() -> bool:
 	return _legacy_access or (completed & SchoolMissions.BASICS) == SchoolMissions.BASICS
 

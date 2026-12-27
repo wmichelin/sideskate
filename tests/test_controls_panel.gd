@@ -20,8 +20,12 @@ func topic_navigation() -> bool:
 	var open := menu.get_node("%ControlsButton") as Button
 	open.pressed.emit()
 	var panel: Control = menu._controls_panel
+	var parks := _text(panel)
+	var ok: bool = panel._back.has_focus() and panel._tabs[ControlsCatalog.Topic.PARKS].button_pressed \
+			and parks.contains("Left half") and parks.contains("Right half")
+	panel._tabs[ControlsCatalog.Topic.QUICK].pressed.emit()
 	var quick := _text(panel)
-	var ok: bool = panel._back.has_focus() and quick.contains("other thumb") and quick.contains("2P Duel") and quick.contains("different flips")
+	ok = ok and quick.contains("other thumb") and quick.contains("2P Duel") and quick.contains("different flips")
 	for course in BridgeTrial.TITLES:
 		ok = ok and quick.contains(course)
 	# Picking up a controller changes the hints without losing the open topic.

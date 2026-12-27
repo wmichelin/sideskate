@@ -12,6 +12,7 @@ const TOAST_TIME := 1.65
 @onready var _card: PanelContainer = $Card
 @onready var missions: Button = $Missions
 @onready var _preview: Control = $Card/Row/Preview
+@onready var _gesture: Control = $Gesture
 @onready var _toast: PanelContainer = $Toast
 @onready var _message: Label = $Toast/Message
 
@@ -29,6 +30,7 @@ func _ready() -> void:
 	_done = GameSession.training.completed
 	missions.pressed.connect(_choose)
 	_preview.draw.connect(_draw_preview)
+	_gesture.draw.connect(_draw_gesture)
 	_toast.draw.connect(_draw_check)
 	_toast.hide()
 	hide()
@@ -60,6 +62,8 @@ func _physics_process(delta: float) -> void:
 				_queue.append(M.NAMES[id])
 		if p.basics_complete() and earned & M.BASICS:
 			_queue.append("Basics complete!")
+		elif p.tutorial_complete() and earned & M.TUTORIAL:
+			_queue.append("Tutorial complete!")
 		_done = p.completed
 	var choices := M.available(_done) & lesson
 	var next := p.pinned if choices & p.pinned else _suggest(sim, choices)
@@ -80,14 +84,25 @@ func _physics_process(delta: float) -> void:
 	var safe := UiChrome.safe_area(get_viewport())
 	var width := minf(424, safe.size.x * 0.37)
 	var corner := Vector2(safe.end.x - width - 18, safe.position.y + 16)
+	_gesture.hide()
 	if _card.visible:
 		_direction = Vector2.ZERO
 		var count := M.count(_done & lesson)
 		_preview.visible = _active != 0
 		if _active:
-			_title.text = "%s   %d/%d    >" % [
-					("PIN   /   " if p.pinned else "") + str(M.NAMES[_active]), count, M.count(lesson)]
+			if _active & M.TUTORIAL and not p.pinned:
+				var step := M.count(_done & M.TUTORIAL) + 1
+				var action := "Roll & brake" if _active == M.ROLL else str(M.NAMES[_active])
+				_title.text = "Tutorial   %d/3   /   %s   >" % [step, action]
+			else:
+				_title.text = "%s   %d/%d    >" % [
+						("PIN   /   " if p.pinned else "") + str(M.NAMES[_active]), count, M.count(lesson)]
 			_hint.text = _instruction(sim)
+			if _active & M.TUTORIAL and sim.state.is_grounded() and _touch.is_overlay_active() and not GameSession.using_gamepad:
+				var steering := _active == M.ROLL
+				_gesture.visible = not (_touch.steering_held() if steering else _touch.trick_held())
+				_gesture.position = safe.position + safe.size * Vector2(0.16 if steering else 0.84, 0.76)
+				_gesture.queue_redraw()
 		else:
 			_title.text = "NEXT   /   LESSON 2" if lesson == M.STREET else "NEXT   /   LESSON 3"
 			_hint.text = "Tap for endless spines" if lesson == M.STREET else "Tap for endless rails"
@@ -144,6 +159,28 @@ func _draw_preview() -> void:
 	_preview.draw_circle(tip, 8 * fade, UiChrome.accent, true, -1, true)
 
 
+## Show the gesture at thumb height until the player touches that side.
+## This is a drawing only. The entire half of the screen stays playable.
+func _draw_gesture() -> void:
+	var t := smoothstep(0.1, 0.7, _phase)
+	var fade := 1.0 - smoothstep(0.74, 0.98, _phase)
+	var start := -_direction * 38
+	var tip := start.lerp(-start, t)
+	var ink := Color(UiChrome.ink, 0.75)
+	if _direction == Vector2.ZERO:
+		_gesture.draw_circle(Vector2.ZERO, 30, ink, true, -1, true)
+		_gesture.draw_arc(Vector2.ZERO, 26, -PI/2, TAU*t - PI/2, 40, UiChrome.highlight, 4, true)
+	else:
+		var head := -start
+		var arrow := PackedVector2Array([head - _direction.rotated(0.68) * 15, head, head - _direction.rotated(-0.68) * 15])
+		for weight in [10, 5]:
+			var color := ink if weight == 10 else UiChrome.highlight
+			_gesture.draw_line(start, head, color, weight, true)
+			_gesture.draw_polyline(arrow, color, weight, true)
+	_gesture.draw_circle(tip, 16, Color(UiChrome.ink, fade), true, -1, true)
+	_gesture.draw_circle(tip, 12, Color(UiChrome.accent, fade), true, -1, true)
+
+
 func _suggest(sim: PlayerSim, choices: int) -> int:
 	if sim.state.is_grinding():
 		if choices & M.CHANGE and (sim.school.changed_grind or not choices & M.GRIND):
@@ -174,11 +211,20 @@ func _instruction(sim: PlayerSim) -> String:
 		M.ROLL:
 			if absf(sim.school.roll) >= 2 * sim.model.cell_w:
 				_direction = Vector2.LEFT * signf(sim.school.roll)
-				return left + "   /   Reverse to brake"
+				if not touch and not pad:
+					return "Hold A to brake" if _direction.x < 0 else "Hold D to brake"
+				var way := "left" if _direction.x < 0 else "right"
+				return ("Drag " if touch else "Push the stick ") + way + " to brake"
 			_direction = Vector2.RIGHT
-			return left + "   /   Move right to roll"
+			if touch:
+				return "Drag right on the left half"
+			return "Push the left stick right" if pad else "Hold D to roll right"
 		M.OLLIE:
-			return "Hold %s, then let go" % jump
+			if state.is_airborne():
+				return "Let the board land"
+			if sim.ollie_pressed:
+				return "Lift your thumb to jump" if touch else ("Release A / Cross to jump" if pad else "Release Space to jump")
+			return "Hold the right half" if touch else ("Hold A / Cross" if pad else "Hold Space")
 		M.FLIP, M.LINK:
 			if _active == M.LINK and run.active > TrickRun.Kind.OLLIE:
 				_direction = _player.trick_axis(0)
@@ -186,12 +232,19 @@ func _instruction(sim: PlayerSim) -> String:
 			_direction = _player.trick_axis(6)
 			if not touch and not pad:
 				return "Hold Space, tap 1, release Space"
-			return right + ("   /   Flip, then grab" if _active == M.LINK else "   /   Flick to kickflip")
+			if _active == M.LINK:
+				return right + "   /   Flip, then grab"
+			if state.is_airborne():
+				return "Let the board land"
+			var arrow := TrickRun.direction(6, _player.mirrored_tricks(), _player.tricks_left())
+			if touch:
+				return "Swipe %s on the right half" % arrow
+			return "Flick the right stick %s" % arrow
 		M.WALL:
 			if state.is_wallriding():
 				return "Ride down or Ollie away"
 			_direction = Vector2.UP
-			return left + "   /   Steer up at speed" if touch or pad else "Build speed, hold W into wall"
+			return "Roll, then steer up into the wall" if touch or pad else "Build speed, hold W into wall"
 		M.GRIND, M.CHANGE:
 			if state.is_grinding():
 				if sim.school.changed_grind:

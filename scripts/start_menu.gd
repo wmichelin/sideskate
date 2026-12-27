@@ -5,7 +5,7 @@ const CONTROLS_SCENE := preload("res://scenes/controls_panel.tscn")
 @onready var _stage: Control = $Stage
 @onready var _center: VBoxContainer = $Stage/Center
 @onready var _rider: TitleRider = $Stage/Portrait/Showcase/Rider
-@onready var _home: Array[Button] = [%BridgeButton, %DailyButton, %PlayButton, %SkaterButton, %ControlsButton, %TrainingButton]
+@onready var _home: Array[Button] = [%TrainingButton, %DailyButton, %PlayButton, %SkaterButton, %ControlsButton, %BridgeButton]
 @onready var _reset: Button = %ResetView
 
 var _audio := AudioControls.new()
@@ -36,7 +36,10 @@ func _ready() -> void:
 	%SkaterButton.pressed.connect(_open_creator)
 	UiChrome.apply_menu_button(_reset, 23, Vector2(220, 88))
 	_reset.pressed.connect(_reset_view)
-	_home.front().grab_focus()
+	if GameSession.progress.tutorial_complete():
+		%PlayButton.grab_focus()
+	else:
+		%TrainingButton.grab_focus()
 	_layout()
 	if GameSession.daily_return_day >= 0:
 		_open_daily()
@@ -63,14 +66,21 @@ func _style_home() -> void:
 		button.focus_exited.connect(button.queue_redraw)
 
 
+func _badge(button: Button, offset: float, label: String, color: Color) -> void:
+	var width := UiChrome.BOLD.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 30
+	var corner := Vector2(offset + 22.0, button.size.y * 0.5 - 19)
+	button.draw_colored_polygon(PackedVector2Array([
+		corner, corner + Vector2(width, 0), corner + Vector2(width - 8, 38), corner + Vector2(-8, 38)]), color)
+	button.draw_string(UiChrome.BOLD, corner + Vector2(0, 27), label, HORIZONTAL_ALIGNMENT_CENTER, width - 8, 22, UiChrome.ink)
+
+
 func _underline(button: Button) -> void:
 	var font_size := button.get_theme_font_size("font_size")
 	var w := button.get_theme_font("font").get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	if button == %TrainingButton and not GameSession.progress.tutorial_complete():
+		_badge(button, w, "START HERE", UiChrome.accent)
 	if button == %BridgeButton:
-		var corner := Vector2(w + 22.0, button.size.y * 0.5 - 19)
-		button.draw_colored_polygon(PackedVector2Array([
-			corner, corner + Vector2(98, 0), corner + Vector2(90, 38), corner + Vector2(-8, 38)]), UiChrome.highlight)
-		button.draw_string(UiChrome.BOLD, corner + Vector2(0, 27), "1–2P", HORIZONTAL_ALIGNMENT_CENTER, 89, 22, UiChrome.ink)
+		_badge(button, w, "1–2P", UiChrome.highlight)
 	if button == %DailyButton:
 		for i in 3:
 			var at := Vector2(w + 32 + 15 * i, button.size.y * 0.5 - 16)

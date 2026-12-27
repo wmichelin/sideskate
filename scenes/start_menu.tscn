@@ -58,9 +58,9 @@ offset_bottom = 670.0
 alignment = 1
 theme_override_constants/separation = 18
 
-[node name="BridgeButton" type="Button" parent="Stage/Center"]
+[node name="TrainingButton" type="Button" parent="Stage/Center"]
 unique_name_in_owner = true
-text = "Quick Lines"
+text = "Tutorial"
 
 [node name="DailyButton" type="Button" parent="Stage/Center"]
 unique_name_in_owner = true
@@ -78,9 +78,9 @@ text = "My Skater"
 unique_name_in_owner = true
 text = "Controls"
 
-[node name="TrainingButton" type="Button" parent="Stage/Center"]
+[node name="BridgeButton" type="Button" parent="Stage/Center"]
 unique_name_in_owner = true
-text = "Training"
+text = "Quick Lines"
 
 [node name="ResetView" type="Button" parent="Stage"]
 unique_name_in_owner = true

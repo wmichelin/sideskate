@@ -276,6 +276,14 @@ func _release_trick() -> void:
 	_root.set_primary(_root.primary, false, 0.0)
 
 
+func steering_held() -> bool:
+	return _steering_finger != NO_FINGER
+
+
+func trick_held() -> bool:
+	return _trick_finger != NO_FINGER
+
+
 func is_overlay_active() -> bool:
 	return visible and _root != null and _root.visible and not _joypad_hidden \
 		and _window_focused and not _is_pause_open()

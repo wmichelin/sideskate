@@ -7,7 +7,7 @@ signal closed
 @onready var _next: Button = %NextButton
 @onready var _rows: VBoxContainer = %Rows
 
-var _page := ControlsCatalog.Topic.QUICK
+var _page := ControlsCatalog.Topic.PARKS
 var _tabs: Array[Button] = []
 var _last_safe := Rect2()
 var _touch := false
@@ -40,10 +40,7 @@ func _player() -> Node:
 func _open_guide() -> void:
 	if not is_visible_in_tree():
 		return
-	var player := _player()
-	if player == null:
-		_open_page(ControlsCatalog.Topic.QUICK)
-	elif GameSession.daily_day >= 0 or GameSession.timed_run:
+	if _player() != null and (GameSession.daily_day >= 0 or GameSession.timed_run):
 		_open_page(ControlsCatalog.Topic.TIMED)
 	else:
 		_open_page(ControlsCatalog.Topic.PARKS)

@@ -345,11 +345,8 @@ async function desktopSmoke() {
   check('desktop:six_home_actions', menuRows(originalMenu).length === 6);
   const mapFrames = [];
   for (const [index, level] of levels.entries()) {
-    if (level === 'first_line') {
-      await press(page, 'ArrowUp'); // Training wraps above Quick Lines.
-    } else {
-      await press(page, 'ArrowDown');
-      await press(page, 'ArrowDown');
+    // Tutorial has initial focus. Graduates return directly to Skate Parks.
+    if (level !== 'first_line') {
       await press(page, 'Enter', 450);
       const picker = await snapshot(page, level + '-picker');
       await press(page, 'ArrowRight', 460);
@@ -380,8 +377,6 @@ async function desktopSmoke() {
     else await pauseCycle(page, level);
     if (level === 'school_yard') {
       // Restart at a standstill so other movement cannot satisfy the jump check.
-      await press(page, 'ArrowDown');
-      await press(page, 'ArrowDown');
       await press(page, 'Enter', 450);
       await press(page, 'Enter', 1000);
       await waitForPark(page);
@@ -448,7 +443,7 @@ async function phoneTutorial() {
   await tap(110, 650);
   await menuReady(page, 'phone:cancel_to_home');
   // Open the real course and switch the HUD before leaving through Home.
-  await tap(172, 278);
+  await tap(172, 650);
   const score = await waitForPark(page, 'phone-bridge-score');
   await tap(187, 40);
   const line = await snapshot(page, 'phone-bridge-line');
@@ -471,13 +466,13 @@ async function phoneTutorial() {
   const schoolYard = await snapshot(page, 'phone-school_yard');
   check('phone:swipe_preview', difference(parks, schoolYard, [0.04, 0.23, 0.59, 0.79]) > 0.08);
   await tap(1120, 72);
-  await tap(300, 625);
+  await tap(230, 278);
   await waitForPark(page);
   const ready = await snapshot(page, 'phone-tutorial-ready');
   await snapshot(page, 'phone-full-viewport', true);
   const card = [0.78, 0.025, 0.99, 0.22];
   const meter = [0.755, 0.11, 0.96, 0.23];
-  check('phone:training_opens_school', menuTitle(ready) < MENU_WORDMARK_FRACTION && difference(menu, ready) > 0.08);
+  check('phone:tutorial_opens_school', menuTitle(ready) < MENU_WORDMARK_FRACTION && difference(menu, ready) > 0.08);
   const ollie = await touchPoint(page, 1110, 560);
   await finger('touchStart', 290, 430);
   await finger('touchMove', 430, 430);
@@ -570,7 +565,7 @@ async function touchSmoke() {
   const page = await boot(context, 'touch');
   const button = await touchPoint(page, 235, 425);
   const skate = await touchPoint(page, 1010, 518);
-  const training = await touchPoint(page, 300, 625);
+  const training = await touchPoint(page, 230, 278);
   const enter = () => page.touchscreen.tap(training.x, training.y);
   await enter();
   await waitForPark(page);
