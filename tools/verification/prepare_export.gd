@@ -36,7 +36,6 @@ func _initialize() -> void:
 			quit(1)
 			return
 		preset = ios
-	preset.set_value("preset.0", "include_filter", preset.get_value("preset.0", "include_filter") + ",assets/street/OFL.txt")
 	var error := preset.save(args[-1])
 	if error != OK:
 		push_error("Cannot write resolved release preset: " + error_string(error))

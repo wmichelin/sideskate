@@ -28,7 +28,8 @@ func _initialize() -> void:
 	for name in ["endless_alley", "school_yard", "shopping_mall", "skate_park", "mexico", "new_york"]:
 		var path := "res://assets/street/%s.jpg" % name
 		_check("preview:" + name, ResourceLoader.exists(path))
-	_check("font_license", FileAccess.file_exists("res://assets/street/OFL.txt"))
+	for path in ["res://assets/street/OFL.txt", "res://assets/fonts/LICENSE-DejaVu.txt"]:
+		_check("font_license:" + path, FileAccess.file_exists(path) and not FileAccess.get_file_as_string(path).is_empty())
 	_check("single_presentation", not Array(files).any(func(p): return p.begins_with("res://assets/parks/") or "ssk_skater.glb" in p))
 	for cue in ["wheels", "rail", "pop", "landing", "fall"]:
 		var path := "res://assets/audio/%s.wav" % cue
