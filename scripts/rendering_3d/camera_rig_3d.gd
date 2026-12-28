@@ -51,6 +51,11 @@ func _ready() -> void:
 
 
 func _on_tick(state: SimState, _popped: bool) -> void:
+	if state.tick == 0:
+		_rear = null
+		_last_descent = 0.0
+		_impact = 0.0
+		_fall_lock_active = false
 	if state.is_grounded() and not state.falling and _last_descent > 0.0:
 		_impact = smoothstep(400.0, 1050.0, _last_descent)
 		_impact_age = 0.0

@@ -26,10 +26,13 @@ const VIEW_PATH := "user://park_view.cfg"
 var rear_preview := OS.has_feature("rear_preview") or (OS.is_debug_build() and "--rear-preview" in OS.get_cmdline_user_args())
 var rear_selected := true
 var preview_start := false
+var lesson_id := -1
+var practising: bool:
+	get: return rear_preview and lesson_id >= 0 and daily_day < 0 and pending_level_path == SkateLesson.path_for(lesson_id)
 var can_change_view: bool:
 	get: return rear_preview and daily_day < 0 and is_park(pending_level_path)
 var rear_view: bool:
-	get: return can_change_view and rear_selected
+	get: return practising or (can_change_view and rear_selected)
 var selected_park := ALLEY_LEVEL
 var quick_course := BridgeTrial.COURSE
 var quick_line_goal := false
@@ -171,7 +174,13 @@ func start_training() -> void:
 	play_level(RAIL_LEVEL)
 
 
-func play_level(path: String, timed := true) -> void:
+func play_lesson(id: int) -> void:
+	var path := SkateLesson.path_for(id)
+	if rear_preview and not path.is_empty() and daily_day < 0:
+		play_level(path, false, id)
+
+
+func play_level(path: String, timed := true, spot := -1) -> void:
 	if _loading.visible or not can_play(path):
 		return
 	if path in [RAIL_LEVEL, SPINE_LEVEL, RAILS_LEVEL]:
@@ -185,16 +194,17 @@ func play_level(path: String, timed := true) -> void:
 		_loading.show()
 		# Present the cover before synchronous resource loading can block rendering.
 		await RenderingServer.frame_post_draw
-	_load_scene.call_deferred(path, timed)
+	_load_scene.call_deferred(path, timed, spot)
 
 
-func _load_scene(path: String, timed := false) -> void:
+func _load_scene(path: String, timed := false, spot := -1) -> void:
 	var tree := get_tree()
 	if timed_run and timed and path == pending_level_path:
 		stats.play.reset()
 	else:
 		stats.play.leave()
 	timed_run = timed and is_park(path)
+	lesson_id = spot
 	pending_level_path = path
 	var err := tree.change_scene_to_file(GAMEPLAY_SCENE)
 	if err != OK:
@@ -255,6 +265,7 @@ func return_to_menu() -> void:
 		daily_replay = ""
 		daily_rivals = []
 	timed_run = false
+	lesson_id = -1
 	pending_level_path = ""
 	var tree := get_tree()
 	if tree != null:

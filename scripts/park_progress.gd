@@ -9,9 +9,25 @@ var _records: ConfigFile
 var save_failed := false
 var _path: String
 var completed := 0
+var spots := 0
 var grabs := 0
 var pinned := 0
 var _legacy_access := false
+
+
+func learn_spot(id: int) -> void:
+	if id < 0 or id >= SkateLesson.NAMES.size() or spots & (1 << id):
+		return
+	spots |= 1 << id
+	_records.set_value(SchoolMissions.PARK, "spots_v1", spots)
+	_save()
+
+
+func next_spot() -> int:
+	for i in SkateLesson.NAMES.size():
+		if not spots & (1 << i):
+			return i
+	return 0
 
 
 func tutorial_complete() -> bool:
@@ -65,6 +81,7 @@ func _init(path: String) -> void:
 		push_warning("Could not load park records. Leaving the existing file untouched.")
 		save_failed = true
 		_records = ConfigFile.new()
+	spots = _number(SchoolMissions.PARK, "spots_v1") & ((1 << SkateLesson.NAMES.size()) - 1)
 	var saved := _number(SchoolMissions.PARK, "missions_v1")
 	var legacy: Variant = _records.get_value(SchoolMissions.PARK, "legacy_access", false)
 	_legacy_access = (saved & SchoolMissions.LEGACY_BASICS) == SchoolMissions.LEGACY_BASICS \

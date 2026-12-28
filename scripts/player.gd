@@ -58,6 +58,9 @@ var air_abs_height: float = 0.0
 var last_surface: Dictionary = {}
 var _level: RampLevel
 var _sim: PlayerSim
+var lesson: SkateLesson
+var last_tip := ""
+var _retry_lesson := false
 var daily: DailyRun
 var _retry_daily := false
 var bridge: BridgeHud
@@ -141,7 +144,10 @@ func _boot_sim() -> void:
 		push_error("PlayerSim failed to use the compiled level")
 		_sim = null
 		return
-	if GameSession.daily_day >= 0:
+	if GameSession.practising:
+		lesson = SkateLesson.new(GameSession.lesson_id, _sim.model)
+		_wait_for_ollie_release = Input.is_action_pressed("ollie")
+	elif GameSession.daily_day >= 0:
 		_sim.daily_elapsed = 0
 		daily = DailyRun.new(GameSession.daily_day, GameSession.daily_replay)
 		# The same button may have opened this scene from a focused menu.
@@ -152,6 +158,22 @@ func _boot_sim() -> void:
 	_assert_presentation_hash()
 	_sync_from_sim()
 	_capture_pose_snapshots()
+
+
+func retry_lesson() -> void:
+	if lesson != null:
+		_retry_lesson = true
+
+
+func _restart_run() -> void:
+	_last_wish = Vector2.ZERO
+	_pose_snap_ready = false
+	_board_force_snap = true
+	_pose_curr = null
+	_boot_sim()
+	$"../SkateAudio/Impact".stop()
+	$"../SkateAudio/Contact".stop()
+	_publish_tick()
 
 
 func retry_daily() -> void:
@@ -231,17 +253,22 @@ func _physics_process(_delta: float) -> void:
 			if bridge.trial.finished:
 				$"../SkateAudio/Contact".stop()
 		return
+	if lesson != null:
+		if GameSession._loading.visible:
+			return
+		if _retry_lesson or lesson.retry_due():
+			_retry_lesson = false
+			last_tip = lesson.reason
+			cancel_controls()
+			_restart_run()
+			return
+		if lesson.result != SkateLesson.Result.RIDING:
+			return
 	if daily != null:
 		if _retry_daily and GameSession.daily_day >= 0:
 			_retry_daily = false
 			GameSession.daily_replay = ""
-			_last_wish = Vector2.ZERO
-			_pose_snap_ready = false
-			_board_force_snap = true
-			_pose_curr = null
-			_boot_sim()
-			$"../SkateAudio/Impact".stop()
-			_publish_tick()
+			_restart_run()
 			return
 		if GameSession._loading.visible or daily.finished(_sim):
 			return
@@ -250,10 +277,10 @@ func _physics_process(_delta: float) -> void:
 			_last_wish = _sim.last_wish
 			_publish_tick()
 			return
+	if _wait_for_ollie_release:
+		_wait_for_ollie_release = Input.is_action_pressed("ollie")
 		if _wait_for_ollie_release:
-			_wait_for_ollie_release = Input.is_action_pressed("ollie")
-			if _wait_for_ollie_release:
-				return
+			return
 	if _sim.trick_match != null and (GameSession._loading.visible or _sim.trick_match.ticks_left == 0):
 		return
 	var swipe := _touch.consume_swipe() if _touch != null else TrickRun.NONE
@@ -342,6 +369,10 @@ func _physics_process(_delta: float) -> void:
 		var score := _sim.tricks.award
 		if score > 0 and score == _sim.tricks.best_combo and score > GameSession.daily_best():
 			GameSession.daily_bank(score, daily.bank_replay(_sim))
+	elif lesson != null:
+		lesson.step(_sim)
+		if lesson.result == SkateLesson.Result.LANDED:
+			GameSession.progress.learn_spot(lesson.move)
 	else:
 		_sim.tick(SimTolerances.FIXED_DT)
 	if _sim.wrap_shift_x != 0.0 and _pose_curr != null:
@@ -363,17 +394,20 @@ func _physics_process(_delta: float) -> void:
 		if earned:
 			medals_earned.emit(earned)
 	_publish_tick()
+	if lesson != null and lesson.result != SkateLesson.Result.RIDING:
+		cancel_controls()
+		$"../SkateAudio/Contact".stop()
 
 
 func _publish_tick() -> void:
-	if GameSession.can_change_view:
+	if GameSession.can_change_view or lesson != null:
 		travel_direction = SteeringInput.travel_direction(_sim, travel_direction)
 	_animation_pop_pending = _sim.ollie_just_popped
 	_sim.ollie_just_popped = false
 	_sync_from_sim()
 	_capture_pose_snapshots()
 	completed_tick.emit(_sim.state, _animation_pop_pending)
-	if not _sim.state.alive:
+	if not _sim.state.alive and lesson == null:
 		_begin_death()
 
 

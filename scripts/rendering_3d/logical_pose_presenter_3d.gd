@@ -628,7 +628,14 @@ func _physics_process(delta: float) -> void:
 		_player != null and _player.has_method("is_falling") and bool(_player.call("is_falling"))
 	)
 	if _player != null and _player.has_method("get_sim") and _player.get_sim() != null:
-		_tick_grind_pose(_player.get_sim().state)
+		var state: SimState = _player.get_sim().state
+		if state.tick == 0:
+			_grind_pose = Transform3D.IDENTITY
+			_previous_grind_pose = Transform3D.IDENTITY
+			_was_grinding = false
+			if _skater_animator != null:
+				_skater_animator.reset()
+		_tick_grind_pose(state)
 	if falling:
 		if not _was_falling:
 			var pose := _interpolated_pose()

@@ -1,0 +1,159 @@
+extends RefCounted
+## Use actual touch ownership, park assets and the normal follow rig for retries.
+
+const L = preload("res://scripts/sim/skate_lesson.gd")
+const STEP := SimTolerances.FIXED_DT
+var f := PlayerRuntimeFixture.new()
+
+
+func cases() -> Array:
+	return ["resume_spot", "retry_touch", "again_after_landing", "retry_mid_turn"]
+
+
+func run() -> bool:
+	for test in cases():
+		if not call(test):
+			return false
+	return true
+
+
+func resume_spot() -> bool:
+	var path := "user://test_spots_%d.cfg" % Time.get_ticks_usec()
+	var p := ParkProgress.new(path)
+	p.complete(SchoolMissions.ROLL)
+	p.finish_match("park", 14)
+	p.learn_spot(L.MANUAL)
+	p.learn_spot(L.BRAKE)
+	p.learn_spot(-1)
+	p.learn_spot(L.NAMES.size())
+	p = ParkProgress.new(path)
+	var ok := p.completed == SchoolMissions.ROLL and p.match_best("park") == 14
+	ok = ok and p.spots == (1 | 1 << L.MANUAL) and p.next_spot() == L.CARVE
+	for i in L.NAMES.size():
+		p.learn_spot(i)
+	ok = ok and p.next_spot() == L.BRAKE and not p.save_failed
+	for suffix in ["", ".bak"]:
+		DirAccess.remove_absolute(path + suffix)
+	return ok
+
+
+func _play(id: int, check: Callable) -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	var size := tree.root.size
+	var mobile: Variant = PlatformCaps.mobile_os_override
+	var path := GameSession.pending_level_path
+	var preview := GameSession.rear_preview
+	var selected := GameSession.rear_selected
+	var old := GameSession.lesson_id
+	var profile := GameSession.progress
+	GameSession.progress = ParkProgress.new("")
+	GameSession.rear_preview = true
+	GameSession.rear_selected = false
+	GameSession.lesson_id = id
+	GameSession.pending_level_path = L.path_for(id)
+	PlatformCaps.mobile_os_override = true
+	tree.root.size = Vector2i(1280, 720)
+	var ok := f.setup(GameSession.pending_level_path)
+	if ok:
+		f.player.completed_tick.disconnect(f.main.get_node("SkateAudio").observe_tick)
+		ok = GameSession.rear_view and not GameSession.can_change_view and check.call()
+		f.player.cancel_controls()
+		Input.flush_buffered_events()
+	f.teardown()
+	ok = ok and not GameSession.rear_selected and not GameSession.practising
+	GameSession.progress = profile
+	GameSession.lesson_id = old
+	GameSession.rear_selected = selected
+	GameSession.rear_preview = preview
+	GameSession.pending_level_path = path
+	tree.root.size = size
+	PlatformCaps.mobile_os_override = mobile
+	return ok
+
+
+func _step(count: int) -> void:
+	for i in count:
+		Input.flush_buffered_events()
+		f.player._physics_process(STEP)
+		f.main.get_node("TouchControls")._physics_process(STEP)
+
+
+func retry_touch() -> bool:
+	return _play(L.OLLIE, _ollie)
+
+
+func _ollie() -> bool:
+	var t := f.main.get_node("TouchControls") as TouchControls
+	var right := t.get_viewport().get_visible_rect().size * Vector2(0.8, 0.7)
+	var initial := f.sim.gameplay_hash()
+	t._pointer(9, right, true, false)
+	for i in 120:
+		_step(1)
+		if f.player.lesson.result == L.Result.MISSED:
+			break
+	_step(L.RETRY_TICKS - 1)
+	if f.player.lesson.result != L.Result.MISSED or f.player.get_sim() != f.sim:
+		return false
+	_step(1)
+	var fresh: PlayerSim = f.player.get_sim()
+	if fresh == f.sim or fresh.model != f.sim.model or fresh.gameplay_hash() != initial:
+		return false
+	# The old thumb must not lift the new board, even after a delayed drag.
+	t._drag(9, right + Vector2.LEFT * 108.0)
+	t._pointer(9, right, false, false)
+	_step(24)
+	return f.player.lesson.elapsed == 0 and not f.player.last_tip.is_empty() and not GameSession.progress.spots
+
+
+func again_after_landing() -> bool:
+	return _play(L.OLLIE, _land)
+
+
+func _land() -> bool:
+	var fresh := f.sim
+	var initial := fresh.gameplay_hash()
+	var t := f.main.get_node("TouchControls") as TouchControls
+	var right := t.get_viewport().get_visible_rect().size * Vector2(0.8, 0.7)
+	t._pointer(9, right, true, false)
+	_step(56)
+	t._pointer(9, right, false, false)
+	_step(75)
+	if f.player.lesson.result != L.Result.LANDED or GameSession.progress.spots != 1 << L.OLLIE:
+		return false
+	var tick := fresh.state.tick
+	_step(75)
+	if fresh.state.tick != tick:
+		return false
+	f.player.retry_lesson()
+	_step(1)
+	return f.player.get_sim().gameplay_hash() == initial and f.player.last_tip.is_empty()
+
+
+func retry_mid_turn() -> bool:
+	return _play(L.CARVE, _turn)
+
+
+func _turn() -> bool:
+	var t := f.main.get_node("TouchControls") as TouchControls
+	var left := t.get_viewport().get_visible_rect().size * Vector2(0.2, 0.7)
+	var rig := f.main.get_node("World3D/CameraRig3D") as CameraRig3D
+	var rider := f.main.get_node("World3D/PlayerVisual") as LogicalPosePresenter3D
+	rider._process(STEP)
+	rig._process(STEP)
+	var view := rig.global_transform
+	t._pointer(0, left, true, false)
+	t._drag(0, left + Vector2.UP * 92)
+	_step(17)
+	t._drag(0, left + Vector2.RIGHT * 92)
+	_step(17)
+	rider._process(STEP)
+	rig._process(STEP)
+	if f.player.travel_direction.is_equal_approx(Vector2.RIGHT) or view.is_equal_approx(rig.global_transform):
+		return false
+	f.player.retry_lesson()
+	_step(1)
+	rider._process(STEP)
+	rig._process(STEP)
+	_step(60)
+	return view.is_equal_approx(rig.global_transform) and f.player.travel_direction == Vector2.RIGHT \
+			and f.player.lesson.elapsed == 0
