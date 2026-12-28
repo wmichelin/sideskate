@@ -1,7 +1,8 @@
 extends Node2D
-## Trace flips, reverts and grind sparks. Reproject past samples
+## Trace flips, reverts, manuals and grind sparks. Reproject past samples
 ## through the current camera so zoom and follow never smear the deck.
 
+const DISPLAY := preload("res://assets/street/Anton-Regular.ttf")
 const TRAIL_TIME := 0.095
 const IMPACT_TIME := 0.22
 const SPARK_GRAVITY := 14.0
@@ -21,6 +22,7 @@ var _last_grind := -1
 var _last_state: SimState
 var _last_tick := -1
 var _moving := false
+var _manual := ""
 
 @onready var player: Node = $"../Player"
 @onready var rider: LogicalPosePresenter3D = $"../World3D/PlayerVisual"
@@ -57,7 +59,15 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()
 	_moving = _last_tick != sim.state.tick
 	_last_tick = sim.state.tick
-	var direction := _top_speed_direction(sim) if _moving else 0.0
+	# The pre-landing lift, a charging hold and a past combo entry are
+	# not wheel contact. Clear the marker on the exact tick of the exit.
+	var balancing := sim.tricks.stance == TrickRun.Stance.MANUAL and sim.state.is_grounded() \
+			and sim.state.alive and not sim.state.falling
+	var label := sim.tricks.manual_name() if balancing else ""
+	if _manual != label:
+		_manual = label
+		queue_redraw()
+	var direction := _top_speed_direction(sim) if _moving and not balancing else 0.0
 	if direction != _speed_direction:
 		_speed_direction = direction
 		_speed_time = 0.0
@@ -88,7 +98,7 @@ func _process(delta: float) -> void:
 	var run := sim.tricks
 	var flick := _moving and run.active not in [TrickRun.NONE, TrickRun.Kind.OLLIE] and run.progress < TrickRun.CATCH
 	var revert := _moving and run.is_reverting()
-	if not flick and not revert and _poses.is_empty() and _remaining <= 0.0 \
+	if _manual.is_empty() and not flick and not revert and _poses.is_empty() and _remaining <= 0.0 \
 			and _sparks.is_empty() and _grind_time <= 0.0 and _speed_direction == 0.0:
 		return
 	for i in _ages.size():
@@ -111,7 +121,9 @@ func _draw() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or not board.visible:
 		return
-	if _speed_direction != 0.0:
+	if not _manual.is_empty():
+		_draw_manual(cam)
+	elif _speed_direction != 0.0:
 		if GameSession.rear_view:
 			_draw_wheel_speed(cam, player.travel_direction)
 		else:
@@ -135,6 +147,50 @@ func _draw() -> void:
 		# Skip subpixel wedges at the end of the fade.
 		if _remaining > IMPACT_TIME * 0.15:
 			_draw_impact(cam.unproject_position(_impact), side, tint)
+
+
+## Follow the lower axle through pivots and switch. Measure it in the
+## rider's surface frame so a bank doesn't swap the supporting wheels.
+func _draw_manual(cam: Camera3D) -> void:
+	var nose: bool = player.get_sim().tricks.nose_manual
+	var color := UiChrome.highlight if nose else UiChrome.accent
+	var axle := -signf(board.basis.x.y) * Skateboard.AXLE_OFFSET
+	var travel: Vector3 = player.motion_world(MotionVectors.Kind.MOMENTUM)
+	var back := -travel.limit_length(7.0) * (0.072 if nose else 0.054)
+	for side: float in [-1.0, 1.0]:
+		var wheel := board.to_global(rider.board_size * Vector3(axle, -0.5, Skateboard.WHEEL_OFFSET * side))
+		for i in 5:
+			var a := cam.unproject_position(wheel + back * (i * 0.2))
+			var b := cam.unproject_position(wheel + back * ((i + 1) * 0.2))
+			var strength := 1.0 - i * 0.2
+			# The front wheel tracks emerge from under the tail.
+			if nose and i < 2:
+				strength *= 0.30
+			draw_line(a, b, Color(UiChrome.ink, 0.56 * strength), 7.0 * strength, true)
+			draw_line(a, b, Color(color, strength), 5.5 * strength, true)
+		draw_circle(cam.unproject_position(wheel), 3.2, color, true, -1, true)
+
+	# A small deck icon identifies the loaded end even without color.
+	var title := _manual.to_upper()
+	var width := 60.0 + DISPLAY.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	var safe := UiChrome.safe_area(get_viewport())
+	var feet := cam.unproject_position(rider.global_position)
+	var x := feet.x - 86.0 - width
+	if x < safe.position.x + 10:
+		x = feet.x + 86.0
+	var at := Vector2(x, clampf(feet.y - 54, safe.position.y + 94, safe.end.y - 100)).round()
+	var panel := PackedVector2Array([at + Vector2(6, -20), at + Vector2(width + 6, -20),
+			at + Vector2(width, 20), at + Vector2(0, 20)])
+	draw_colored_polygon(panel, UiChrome.ink)
+	draw_line(panel[3], panel[2], color, 3.0, true)
+	draw_string(DISPLAY, at + Vector2(48, 10), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, color)
+	var center := at + Vector2(26, -3)
+	var tilt := Vector2(14, 6 if nose else -6)
+	draw_line(center - tilt, center + tilt, color, 3.5, true)
+	for side: float in [-1.0, 1.0]:
+		var wheel := center + tilt * side * 0.64 + Vector2.DOWN * 6.0
+		var loaded := side * tilt.y > 0
+		draw_circle(wheel, 3.6, color, loaded, -1.0 if loaded else 1.6, true)
 
 
 static func _top_speed_direction(sim: PlayerSim) -> float:

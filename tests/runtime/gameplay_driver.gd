@@ -835,7 +835,8 @@ func _manual_story() -> void:
 	var sim := _sim()
 	_key(KEY_SPACE, true)
 	await _ticks(18)
-	_check("manual:charge_only", sim.tricks.stance == TrickRun.Stance.RIDE)
+	var effects := get_tree().current_scene.get_node("TrickEffects")
+	_check("manual:charge_only", sim.tricks.stance == TrickRun.Stance.RIDE and effects._manual.is_empty())
 	_key(KEY_SPACE, false)
 	_key(KEY_F, true)
 	await _ticks(3)
@@ -844,6 +845,7 @@ func _manual_story() -> void:
 	var reached := await _until(func(): return sim.state.is_grounded(), 80)
 	_check("manual:flat", reached and sim.tricks.parts == ["Kickflip", "Manual"]
 			and sim.tricks.award == 0 and sim.tricks.stance == TrickRun.Stance.MANUAL, _snapshot())
+	_check("manual:indicator", effects._manual == "Manual")
 	_check("manual:no_scuff", not get_tree().current_scene.get_node("SkateAudio/Scuff").playing)
 	var player := get_tree().current_scene.get_node("Player")
 	_check("manual:two_wheel_contact", player._pose_prev.airborne
@@ -865,7 +867,8 @@ func _manual_story() -> void:
 	await _capture("manual", func(): return sim.tricks.stance == TrickRun.Stance.MANUAL)
 	_key(KEY_SPACE, false)
 	await _ticks(3)
-	_check("manual:release", sim.state.is_airborne() and sim.tricks.stance == TrickRun.Stance.RIDE, _snapshot())
+	_check("manual:release", sim.state.is_airborne() and sim.tricks.stance == TrickRun.Stance.RIDE
+			and effects._manual.is_empty(), _snapshot())
 	_key(KEY_SPACE, true)
 	reached = await _until(func(): return sim.state.velocity.z < 0.0 and player._pose_curr.manual_pitch < deg_to_rad(-8.0), 60)
 	_check("manual:prepare_again", reached)
@@ -1768,12 +1771,14 @@ func _grabs_story() -> void:
 		_check(label + ":truck", sim.tricks.nose_manual == nose, _snapshot())
 		if nose:
 			var rider := get_tree().current_scene.get_node("Player")
-			_check(label + ":nose_contact", rider._pose_curr.manual_pitch > deg_to_rad(13.0))
+			var effects := get_tree().current_scene.get_node("TrickEffects")
+			_check(label + ":nose_contact", rider._pose_curr.manual_pitch > deg_to_rad(13.0)
+					and effects._manual == "Nose Manual")
 			await _ground_sweep(touch, 1)
 			_check(label + ":pivot", sim.tricks.turn == TrickRun.Turn.PIVOT and sim.state.spin_settle_to < 0.0)
 			await _ticks(25)
 			_check(label + ":pivot_exit", not sim.tricks.nose_manual and rider._pose_curr.manual_pitch < deg_to_rad(-13.0)
-					and sim.tricks.parts.count("Pivot to Manual") == 1, _snapshot())
+					and effects._manual == "Manual" and sim.tricks.parts.count("Pivot to Manual") == 1, _snapshot())
 		else:
 			await _ticks(24)
 		if not release:

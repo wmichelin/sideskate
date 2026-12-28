@@ -650,7 +650,9 @@ func _capture_pose_snapshots() -> void:
 		_update_manual_lift()
 	if _sim != null and _sim.tricks.turn == TrickRun.Turn.PIVOT:
 		next.manual_turn = spin_yaw
-	next.manual_pitch = signf(_manual_lift) * deg_to_rad(14.0) * smoothstep(0.0, 1.0, absf(_manual_lift))
+	# The chase view foreshortens the raised end of the deck.
+	var pitch := deg_to_rad(18.0 if GameSession.rear_view else 14.0)
+	next.manual_pitch = signf(_manual_lift) * pitch * smoothstep(0.0, 1.0, absf(_manual_lift))
 	next.yaw_rebase = yaw_rebase
 	if _sim != null and _sim.model != null and _sim.model.plaza != null and not falling:
 		var s := _sim.state
