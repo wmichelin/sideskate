@@ -371,8 +371,8 @@ func _physics_process(_delta: float) -> void:
 			GameSession.daily_bank(score, daily.bank_replay(_sim))
 	elif lesson != null:
 		lesson.step(_sim)
-		if lesson.result == SkateLesson.Result.LANDED:
-			GameSession.progress.learn_spot(lesson.move)
+		if lesson.result == SkateLesson.Result.LANDED and GameSession.progress.learn_spot(lesson.move):
+			GameSession.stats.play.cleared_spot(lesson.move, GameSession.progress.knows_basics())
 	else:
 		_sim.tick(SimTolerances.FIXED_DT)
 	if _sim.wrap_shift_x != 0.0 and _pose_curr != null:

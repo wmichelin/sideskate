@@ -43,7 +43,9 @@ func _ready() -> void:
 		hud.name = "TrickMatchHud"
 		add_child(hud)
 	elif GameSession.daily_day < 0:
-		if GameSession.is_park(GameSession.pending_level_path):
+		if GameSession.practising:
+			GameSession.stats.play.start_spots(GameSession.progress.knows_basics())
+		elif GameSession.is_park(GameSession.pending_level_path):
 			GameSession.stats.play.start("FreeSkate")
 		elif GameSession.pending_level_path == GameSession.RAIL_LEVEL and not GameSession.training.tutorial_complete():
 			GameSession.stats.play.start("Tutorial")

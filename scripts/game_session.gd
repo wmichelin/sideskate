@@ -211,7 +211,8 @@ func _load_scene(path: String, timed := false, spot := -1) -> void:
 	var tree := get_tree()
 	if timed_run and timed and path == pending_level_path:
 		stats.play.reset()
-	else:
+	elif not (practising and spot >= 0):
+		# A different obstacle continues the same tutorial visit.
 		stats.play.leave()
 	timed_run = timed and is_park(path)
 	lesson_id = spot

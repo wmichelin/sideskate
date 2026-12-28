@@ -8,7 +8,7 @@ var _timings: Array = []
 
 
 func cases() -> Array:
-	return ["boundaries", "daily_chase", "first_trick", "tutorial_and_decks", "quick_lines", "match_clock", "live_and_replay",
+	return ["boundaries", "daily_chase", "first_trick", "tutorial_and_decks", "practice_visit", "quick_lines", "match_clock", "live_and_replay",
 			"background", "split_record"]
 
 
@@ -117,6 +117,21 @@ func tutorial_and_decks() -> bool:
 	play.board(BoardGraphics.KOI, 0)
 	return _labels == ["Run:Start:Tutorial", "Tutorial:Ollie", "Tutorial:RollBrake", "Tutorial:Flip",
 			"Tutorial:Complete", "Run:Finish:Tutorial:Clear", "Board:KoiTide"]
+
+
+func practice_visit() -> bool:
+	var play := _watch()
+	var profile := ParkProgress.new("")
+	play.set_session(true)
+	for id in [SkateLesson.FLIP, SkateLesson.BRAKE, SkateLesson.OLLIE, SkateLesson.BRAKE, SkateLesson.CARVE, SkateLesson.GRAB]:
+		play.start_spots(profile.knows_basics())
+		if profile.learn_spot(id):
+			play.cleared_spot(id, profile.knows_basics())
+	play.leave()
+	play.start_spots(profile.knows_basics())
+	play.leave()
+	return _labels == ["Run:Start:Tutorial", "Tutorial:Flip", "Tutorial:RollBrake", "Tutorial:Ollie",
+			"Tutorial:Complete", "Run:Finish:Tutorial:Clear", "Run:Start:Lessons", "Run:Leave:Lessons"]
 
 
 func _exercise(path: String, timed: bool, scenario: Callable) -> bool:

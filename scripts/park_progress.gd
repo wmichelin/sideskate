@@ -15,12 +15,13 @@ var pinned := 0
 var _legacy_access := false
 
 
-func learn_spot(id: int) -> void:
+func learn_spot(id: int) -> bool:
 	if id < 0 or id >= SkateLesson.NAMES.size() or spots & (1 << id):
-		return
+		return false
 	spots |= 1 << id
 	_records.set_value(SchoolMissions.PARK, "spots_v1", spots)
 	_save()
+	return true
 
 
 func knows_basics() -> bool:

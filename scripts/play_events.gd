@@ -95,8 +95,21 @@ func finish(score: int, previous: int, rival := 0, now: int = Time.get_ticks_mse
 	event.emit("Run:Finish:%s:%s" % [_mode, _result], -1)
 
 
+func start_spots(basics_complete: bool) -> void:
+	if _mode.is_empty():
+		start("Lessons" if basics_complete else "Tutorial")
+
+
+func cleared_spot(id: int, basics_complete: bool) -> void:
+	match id:
+		SkateLesson.BRAKE: tutorial(SchoolMissions.ROLL, basics_complete)
+		SkateLesson.OLLIE: tutorial(SchoolMissions.OLLIE, basics_complete)
+		SkateLesson.FLIP: tutorial(SchoolMissions.FLIP, basics_complete)
+		SkateLesson.CARVE: tutorial(0, basics_complete)
+
+
 func tutorial(earned: int, complete: bool) -> void:
-	if _mode != "Tutorial" or not _result.is_empty() or not (earned & SchoolMissions.TUTORIAL):
+	if _mode != "Tutorial" or not _result.is_empty() or (not complete and not (earned & SchoolMissions.TUTORIAL)):
 		return
 	for bit in TUTORIAL:
 		if earned & bit:
