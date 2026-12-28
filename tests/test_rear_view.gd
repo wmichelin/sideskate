@@ -485,6 +485,8 @@ func _return_line() -> bool:
 	var rider := _fixture.main.get_node("World3D/PlayerVisual") as LogicalPosePresenter3D
 	var prior := Vector3.ZERO
 	var high := false
+	var lip := 0.0
+	var clear_air := false
 	var previous_yaw := 0.0
 	var returning := false
 	Input.action_press("move_up")
@@ -504,8 +506,13 @@ func _return_line() -> bool:
 				return false
 			previous_yaw = yaw
 		if state.is_hanging():
+			if not high:
+				lip = WorldSpace.logic_to_meters(state.position.z)
 			high = true
+			var rise := rider.global_position.y - lip
+			if rise > 0.55 and camera.global_position.y < rider.global_position.y + 0.45:
+				clear_air = true
 		elif high and state.is_grounded() and _fixture.player.travel_direction.x < 0.0 and forward.x > 0.9:
 			returning = true
 			break
-	return returning and _fixture.sim.last_wish.x < 0.0
+	return returning and clear_air and _fixture.sim.last_wish.x < 0.0
