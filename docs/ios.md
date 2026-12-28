@@ -100,7 +100,9 @@ For the [skating playtest](gameplay.md#skating-playtest), append
 `tools/testflight.py deploy`. The app opens in High Pop and offers all four
 settings in Pause. Playtest saves use a separate filename prefix on iOS.
 For the [rear camera playtest](gameplay.md#rear-camera-playtest), use
-`--rear-preview` instead. The app opens in School Yard Free Skate. Verify
+`--rear-preview` instead. With rear view selected, the app opens in Turntable
+Free Skate. Check the starting curb, a held landing on the mint bar and a
+manual around the outer bank. Verify
 that a short push starts a run. Carve across the park, let go and
 ollie. Check that diagonal travel carries through landing. Center, then
 steer in the air to spin. Swipe left for a regular Kickflip. Check that

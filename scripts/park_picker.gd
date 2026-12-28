@@ -7,6 +7,7 @@ const DISPLAY := preload("res://assets/street/Anton-Regular.ttf")
 const PINK := Color("#ff388a")
 const WIDTH := 714
 const PARKS := {
+	GameSession.TURNTABLE_LEVEL: [ParkGoals.TURNTABLE, "Circular banks   /   Angled rails", preload("res://assets/street/turntable.jpg")],
 	GameSession.ALLEY_LEVEL: [ParkGoals.ALLEY, "Endless curb   /   Wallrides", preload("res://assets/street/endless_alley.jpg")],
 	GameSession.YARD_LEVEL: [ParkGoals.YARD, "Court rails   /   Split banks", preload("res://assets/street/school_yard.jpg")],
 	GameSession.MALL_LEVEL: [ParkGoals.MALL, "Curb to rail   /   Twin banks", preload("res://assets/street/shopping_mall.jpg")],
@@ -16,6 +17,7 @@ const PARKS := {
 }
 
 var _paths := GameSession.PARKS.duplicate()
+var _park_count := 0
 var _page := Control.new()
 var _grid := Control.new()
 var _preview := TextureRect.new()
@@ -37,6 +39,9 @@ var _slide: Tween
 
 func _ready() -> void:
 	size = Vector2(1280, 720)
+	if GameSession.rear_preview:
+		_paths.push_front(GameSession.TURNTABLE_LEVEL)
+	_park_count = _paths.size()
 	if DebugTools.available:
 		for file in DirAccess.get_files_at("res://debug_levels"):
 			if file.ends_with(".ssk") and not file.begins_with("_"):
@@ -94,13 +99,13 @@ func _draw() -> void:
 	draw_rect(Rect2(54, 163, WIDTH, 5), PINK)
 	draw_rect(Rect2(54, 570, WIDTH, 5), UiChrome.accent)
 	draw_line(Vector2(810, 297), Vector2(1224, 297), Color("#474275"), 2)
-	if _index < PARKS.size():
-		draw_string(UiChrome.BOLD, Vector2(539, 100), "%02d  /  %02d" % [_index + 1, PARKS.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UiChrome.accent)
-		for i in PARKS.size():
-			draw_circle(Vector2(411 + 38 * (i - (PARKS.size() - 1) * 0.5), 640), 10 if i == _index else 7,
+	if _index < _park_count:
+		draw_string(UiChrome.BOLD, Vector2(539, 100), "%02d  /  %02d" % [_index + 1, _park_count], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UiChrome.accent)
+		for i in _park_count:
+			draw_circle(Vector2(411 + 38 * (i - (_park_count - 1) * 0.5), 640), 10 if i == _index else 7,
 					UiChrome.highlight if i == _index else Color("#7364a4"), true, -1, true)
 	else:
-		draw_string(UiChrome.BOLD, Vector2(235, 650), "DEBUG   /   %d" % (_index - PARKS.size() + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 24)
+		draw_string(UiChrome.BOLD, Vector2(235, 650), "DEBUG   /   %d" % (_index - _park_count + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 24)
 
 
 func _button(parent: Control, button: Button, caption: String, rect: Rect2, action: Callable, font_size := 28) -> void:
@@ -132,18 +137,25 @@ func _show_grid() -> void:
 	_finger = -1
 	_page.hide()
 	if not _grid.get_child_count():
-		for i in PARKS.size():
+		# Keep the original six tiles in regular builds. In the rear preview
+		# the new park gets a wide photo across the first two columns.
+		var featured: bool = _paths[0] == GameSession.TURNTABLE_LEVEL
+		var columns := 4 if featured else 3
+		var pitch := 1188.0 / columns
+		for i in _park_count:
 			var tile := Button.new()
 			var path: String = _paths[i]
-			var point := Vector2(54 + (i % 3) * 396, 148 + floori(i / 3.0) * 275)
-			_button(_grid, tile, PARKS[path][0], Rect2(point, Vector2(378, 257)), _pick.bind(i), 26)
+			var slot := i + 1 if featured and i > 0 else i
+			var width := pitch * (2 if featured and i == 0 else 1) - 18
+			var point := Vector2(54 + (slot % columns) * pitch, 148 + floori(float(slot) / columns) * 275)
+			_button(_grid, tile, PARKS[path][0], Rect2(point, Vector2(width, 257)), _pick.bind(i), 26)
 			for state in ["normal", "focus", "hover", "pressed", "hover_pressed"]:
 				tile.get_theme_stylebox(state).content_margin_top = 205
 			var photo := TextureRect.new()
 			photo.texture = _photo(path)
-			_image(tile, photo, Rect2(5, 5, 368, 200))
+			_image(tile, photo, Rect2(5, 5, width - 10, 200))
 	_grid.show()
-	(_grid.get_child(_index if _index < PARKS.size() else 0) as Button).grab_focus()
+	(_grid.get_child(_index if _index < _park_count else 0) as Button).grab_focus()
 	queue_redraw()
 
 

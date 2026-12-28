@@ -21,7 +21,7 @@ Legacy projection helpers support debug/calibration queries.
 
 Run `godot --path . -- --rear-preview` in a debug build or use the
 [`--rear-preview` iOS export](ios.md#testflight). The first run opens
-School Yard in Free Skate. **Pause → Use Side View** or **Use Rear View**
+Turntable in Free Skate. **Pause → Use Side View** or **Use Rear View**
 switches in place without restarting or resetting the score. A preview
 export remembers this choice. Selecting Side View restores the usual
 Home screen at launch. The switch is available in Skate Parks, including
@@ -31,6 +31,12 @@ Push up once and release to keep rolling in rear view. Left and right
 carve. Nudge to adjust, steer diagonally for a wide turn or hold
 sideways to tighten the arc. The board keeps its heading when you
 let go. Pull back to brake and hold fully down to reverse once.
+
+Hold Ollie to accelerate along the current heading. Lift on the opening
+gold curb and press again before landing to carry speed through a grind
+or manual. Follow the outside bank for a lap, cut across the raised record
+or steer through a manual into a diagonal curb. Pause and choose Level Select
+to replay Turntable in Free Skate or start a 60-second Trick Match.
 
 An ollie carries the launch direction and speed. Hold left or right
 through takeoff or steer in the air to spin. Lift to stop spinning.

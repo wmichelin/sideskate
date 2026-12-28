@@ -22,15 +22,15 @@ func _park(path := GameSession.ALLEY_LEVEL) -> PlayerSim:
 
 
 func level_pools() -> bool:
-	for path in GameSession.PARKS:
+	for path in GameSession.PARKS + [GameSession.TURNTABLE_LEVEL]:
 		var sim := _park(path)
 		var game := sim.trick_match
 		var pool := game.obstacles
 		if ("Spine" in pool) != (path in [GameSession.PARK_LEVEL, GameSession.MEXICO_LEVEL]) \
-				or ("Air-out" in pool) != (path != GameSession.ALLEY_LEVEL) \
+				or ("Air-out" in pool) != (path not in [GameSession.ALLEY_LEVEL, GameSession.TURNTABLE_LEVEL]) \
 				or ("Rail grind" in pool) != (path != GameSession.ALLEY_LEVEL) \
 				or ("Slappy" in pool) != (path != GameSession.NYC_LEVEL) \
-				or "Wallride" not in pool or "Boardslide" not in pool:
+				or ("Wallride" in pool) != (path != GameSession.TURNTABLE_LEVEL) or "Boardslide" not in pool:
 			print(path, pool)
 			return false
 		var other := TrickMatch.new(sim.model, game.run_seed)

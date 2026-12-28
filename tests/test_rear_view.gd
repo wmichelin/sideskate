@@ -6,7 +6,7 @@ var _fixture := PlayerRuntimeFixture.new()
 
 
 func cases() -> Array:
-	return ["mode_scope", "one_push", "carry_line", "carry_jump", "turn_circle", "takeoff_steer",
+	return ["mode_scope", "park_picker", "one_push", "carry_line", "carry_jump", "turn_circle", "takeoff_steer",
 			"steering_response", "course_correction", "brake_cone", "revert_keeps_steering",
 			"brake_and_turn", "stop_and_restart", "ollie_restart", "fence", "board_directions",
 			"nose_manual", "ollie_and_spin", "chase_turn", "chase_reverse", "chase_jump", "carve_pose",
@@ -45,6 +45,36 @@ func mode_scope() -> bool:
 	GameSession.rear_preview = preview
 	GameSession.rear_selected = selected
 	GameSession.daily_day = day
+	return ok
+
+
+func park_picker() -> bool:
+	var preview := GameSession.rear_preview
+	var selected := GameSession.selected_park
+	var ok := true
+	for enabled in [false, true]:
+		GameSession.rear_preview = enabled
+		GameSession.selected_park = GameSession.TURNTABLE_LEVEL
+		var picker := ParkPicker.new()
+		(Engine.get_main_loop() as SceneTree).root.add_child(picker)
+		var first := GameSession.TURNTABLE_LEVEL if enabled else GameSession.ALLEY_LEVEL
+		ok = ok and GameSession.selected_park == first and picker._preview.texture != null
+		ok = ok and picker._free.visible and picker._skate.text.contains("TRICK MATCH")
+		picker._show_grid()
+		var tiles := picker._grid.get_children()
+		ok = ok and tiles.size() == GameSession.PARKS.size() + int(enabled)
+		for i in tiles.size():
+			var bounds: Rect2 = tiles[i].get_rect()
+			ok = ok and Rect2(Vector2.ZERO, picker.size).encloses(bounds)
+			for j in i:
+				ok = ok and not bounds.intersects(tiles[j].get_rect())
+		picker._pick(int(enabled) + 1)
+		ok = ok and GameSession.selected_park == GameSession.YARD_LEVEL
+		picker._turn(-1 - int(enabled))
+		ok = ok and GameSession.selected_park == first and picker._page.visible
+		picker.free()
+	GameSession.rear_preview = preview
+	GameSession.selected_park = selected
 	return ok
 
 
