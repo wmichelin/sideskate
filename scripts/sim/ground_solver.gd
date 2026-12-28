@@ -859,6 +859,9 @@ func _leave_slope_at_z_end(state: SimState, surf, proposed_z: float) -> bool:
 	var world_vz := state.tangent_velocity.y
 	var leaving_ramp := model.ramps.has(state.surface_id)
 	var takeoff_u := state.u
+	# Both a ride-off and a level exit must clear the originating endcap.
+	var thick := SimTolerances.CAPSULE_RADIUS + 1.0
+	var past_z := _clamp_park_depth(end_z + signf(proposed_z - end_z) * thick)
 	var top := query.top_support(x, proposed_z, h + SimTolerances.CONTACT_EPS)
 	if not top.is_empty() and absf(float(top.height) - h) <= SimTolerances.SEAM_EPS:
 		var dest_id := str(top.surface_id)
@@ -866,6 +869,16 @@ func _leave_slope_at_z_end(state: SimState, surf, proposed_z: float) -> bool:
 		# steals the rider into hang / fly-out. Ramps only seam onto flats/ramps.
 		var dest_is_pipe := model.pipes.has(dest_id)
 		if not (leaving_ramp and dest_is_pipe):
+			if carving and model.patches.has(dest_id):
+				var contact := query.blocker_at(Vector3(x, proposed_z, top.height))
+				if contact.get("surface_id") == state.surface_id and contact.get("axis") == "z":
+					# A shallow diagonal can meet the floor inside the slab.
+					# Never skip a gap, a different support or a foreign wall.
+					var clear := query.top_support(x, past_z, h + SimTolerances.CONTACT_EPS)
+					if clear.get("surface_id") != dest_id or not model.is_traversable_xz(x, past_z) \
+							or not query.blocker_at(Vector3(x, past_z, top.height)).is_empty():
+						return false
+					proposed_z = past_z
 			state.surface_id = dest_id
 			state.position = Vector3(x, proposed_z, float(top.height))
 			if _is_slope_kind(int(top.kind)):
@@ -883,20 +896,8 @@ func _leave_slope_at_z_end(state: SimState, surf, proposed_z: float) -> bool:
 			return true
 	if not model.is_traversable_xz(x, proposed_z):
 		return false
-	# Step past endcap wall thickness so leave-into-air is not immediately bounced.
-	var past_z := proposed_z
-	var thick := SimTolerances.CAPSULE_RADIUS + 1.0
-	if proposed_z > float(surf.z_max):
-		past_z = float(surf.z_max) + thick
-	elif proposed_z < float(surf.z_min):
-		past_z = float(surf.z_min) - thick
-	past_z = _clamp_park_depth(past_z)
-	var probe := Vector3(x, past_z, h)
-	var hit := query.blocker_at(probe)
-	if not hit.is_empty() and str(hit.get("kind", "")) in ["pipe", "ramp"]:
-		pass
 	_enter_air(state, Vector3(world_vx, world_vz, 0.0))
-	state.position = probe
+	state.position = Vector3(x, past_z, h)
 	if leaving_ramp:
 		_maybe_upright_after_ramp_lip_leave(state, takeoff_u, ollie_lip_frac)
 	return true

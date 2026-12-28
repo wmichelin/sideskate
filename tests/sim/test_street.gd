@@ -13,11 +13,11 @@ height 0
 
 
 func cases() -> Array:
-	return ["ollie_depth", "slappy", "curb_landing", "curb_contact", "wall_arc", "wall_pop", "wall_guards", "connected_sides", "endcap_guards"]
+	return ["ollie_depth", "slappy", "curb_landing", "curb_contact", "wall_arc", "wall_pop", "wall_guards", "connected_sides", "endcap_guards", "carve_off_endcap"]
 
 
 func run() -> bool:
-	return ollie_depth() and slappy() and curb_landing() and curb_contact() and wall_arc() and wall_pop() and wall_guards() and connected_sides() and endcap_guards()
+	return ollie_depth() and slappy() and curb_landing() and curb_contact() and wall_arc() and wall_pop() and wall_guards() and connected_sides() and endcap_guards() and carve_off_endcap()
 
 
 func ollie_depth() -> bool:
@@ -361,3 +361,30 @@ func endcap_guards() -> bool:
 	sim.set_input(Vector2.ZERO, false, false, false, true)
 	sim.tick()
 	return sim.state.is_airborne() and sim.state.velocity.z > 0 and sim.state.velocity.y < 0
+
+
+func carve_off_endcap() -> bool:
+	# At the foot of a slope, an outward diagonal reaches the floor
+	# within the seam tolerance but still inside the side collision slab.
+	for layout in [CONNECTED, CONNECTED.replace(")))", ">>>").replace("(((", "<<<")]:
+		for side in [-1.0, 1.0]:
+			var sim := PlayerSim.new()
+			if not sim.setup_from_text(layout, "endcap"):
+				return false
+			var slopes: Dictionary = sim.model.pipes if layout == CONNECTED else sim.model.ramps
+			var slope = slopes.values()[0]
+			var z: float = slope.z_min + 1.0 if side < 0.0 else slope.z_max - 1.0
+			var theta := 0.004
+			var state := sim.state
+			state.surface_id = slope.id
+			state.u = theta / (0.5 * PI)
+			state.position = Vector3(slope.x_at_theta(z, theta), z, slope.height_at_theta(z, theta))
+			state.tangent_velocity = Vector2(-380, side * 180)
+			sim.carving = true
+			for i in 3:
+				sim.tick()
+				if state.falling or not state.is_grounded() or not sim.model.patches.has(state.surface_id):
+					return false
+				if not sim.query.blocker_at(state.position).is_empty() or side * state.tangent_velocity.y < 150:
+					return false
+	return true
