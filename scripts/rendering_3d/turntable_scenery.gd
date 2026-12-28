@@ -104,14 +104,24 @@ func _disc(p: Vector3, radius: float, color: Color) -> void:
 
 func _apron() -> void:
 	_frame = Transform3D(Basis.IDENTITY, _center)
+	# The apron and bowl use different angular steps. Overlap the inner
+	# edge by 5 mm to cover the gap between their chords.
+	var lip := _radius - 0.005
+	var back := _radius + 2.65
+	# Keep the apron triangles short in the Simulator GLES rasterizer.
+	var strips := 8 if OS.has_feature("ios_simulator") else 1
 	for i in 160:
 		var a := Vector3(cos(i * TAU / 160), 0, sin(i * TAU / 160))
 		var b := Vector3(cos((i + 1) * TAU / 160), 0, sin((i + 1) * TAU / 160))
-		var c := a * (_radius + 2.65)
-		var d := b * (_radius + 2.65)
+		var c := a * back
+		var d := b * back
 		var up := Vector3.UP
-		_quad(a * _radius, b * _radius, d, c, STEEL if i % 4 else SHADE)
-		_quad(a * _radius, b * _radius, b * (_radius + 0.09) + up * 0.02,
+		var inner := lip
+		for j in strips:
+			var outer := lerpf(lip, back, float(j + 1) / strips)
+			_quad(a * inner, b * inner, b * outer, a * outer, STEEL if i % 4 else SHADE)
+			inner = outer
+		_quad(a * lip, b * lip, b * (_radius + 0.09) + up * 0.02,
 				a * (_radius + 0.09) + up * 0.02, MILK)
 		_quad(c - up * 0.02, d - up * 0.02, d + up * 0.68, c + up * 0.68, NIGHT)
 		var accent := MINT if (i % 80) >= 40 else RED
