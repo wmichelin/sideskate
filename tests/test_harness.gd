@@ -9,6 +9,9 @@ static func run_all() -> int:
 	var tree := Engine.get_main_loop() as SceneTree
 	var diagnostics = Diagnostics.new()
 	diagnostics.start()
+	# The command-line runner starts before the first process frame. Godot
+	# needs that boundary for action edges even when one case runs alone.
+	await tree.process_frame
 	var options := _options()
 	var paths: PackedStringArray = []
 	_collect_tests("res://tests", paths)
