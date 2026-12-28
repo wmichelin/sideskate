@@ -107,6 +107,14 @@ that a short push starts a run. Carve across the park, let go and
 ollie. Check that diagonal travel carries through landing. Center, then
 steer in the air to spin. Swipe left for a regular Kickflip. Check that
 holding down brakes and reverses once. Use Pause to switch views mid-run. Check the score and timer, then relaunch and verify the preference.
+In this preview choose **Pause → Tutorial**. Miss an Ollie by holding
+past the curb. Confirm the camera returns to the start, lifting the
+old touch does nothing and a new charge works. Use **Spots** to try
+a switch flip down four steps, both manuals on the pink pad and a
+square hit on the low bar in Change grind. Test **Again**, **Next**
+and **Spots → Rail School**. Relaunch and verify checkmarks persist.
+Opening Tutorial from side view should leave the saved view intact.
+
 The view choice uses its own file. Existing skater and park records stay
 available. Omit both flags to build the regular game with the side view.
 

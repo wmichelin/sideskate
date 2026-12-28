@@ -25,7 +25,9 @@ Turntable in Free Skate. **Pause → Use Side View** or **Use Rear View**
 switches in place without restarting or resetting the score. A preview
 export remembers this choice. Selecting Side View restores the usual
 Home screen at launch. The switch is available in Skate Parks, including
-Trick Match. Tutorial, Quick Lines and Daily Spot keep the side view.
+Trick Match. Tutorial uses the rear camera for its practice spots without
+changing this preference. Rail School, Quick Lines and Daily Spot keep
+the side view.
 
 The raised camera stays centered behind the skater for rail approaches
 and follows more of the jump to keep the board in view. On steep walls
@@ -55,8 +57,10 @@ to replay Turntable in Free Skate or start a 60-second Trick Match.
 An ollie carries the launch direction and speed. Hold left or right
 through takeoff or steer in the air to spin. Lift to stop spinning.
 For swipes and the right stick the nose always points up. In regular stance, flick left for a Kickflip, right for a
-Heelflip or down for a Pop shuv-it. Goofy and switch each mirror
-left and right. Hold up on the right through landing for a nose manual.
+Heelflip or down for a Pop shuv-it. The chosen goofy stance mirrors
+the trick names. Riding switch keeps your flick directions, including
+diagonals, after a 180 or a pivot. Hold up on the right through landing
+for a nose manual.
 Keyboard numbers keep their named moves.
 
 ## Skating playtest
@@ -126,7 +130,37 @@ A live manual, grind or wallride can hold several pending matches. Ground contac
 
 ## Tutorial and Rail School
 
-Skate Parks opens all six parks immediately. Pause → Level Select uses the same picker and keeps the current run frozen until you start another park. Endless Alley shares the Street layout with independent medals and records. Tutorial is the first item on Home. It opens Rail School on Street with a fresh checklist on every entry. Roll and brake, Ollie and First Flip form the three introductory steps. They use the same observed landings and braking as Street, in any order. On touch the moving cue appears in the relevant half of the screen until that thumb is down. The card follows the current steering, charge or swipe. Completing the three steps removes the Start Here badge and puts focus on Skate Parks on the next visit to Home. The tutorial can still be replayed.
+### Rear tutorial
+
+In the rear preview choose Tutorial on Home or from Pause in a park.
+There are 24 spots on 13 small maps. Spots opens a paused picker with
+every move available. Press R or controller Y to retry. Press Enter or
+controller A after a landing to continue. Tab or the controller View
+button opens Spots. The final landing leads to Free Skate at the previously
+selected park. The picker also leads back to Rail School and Free Skate.
+
+Each attempt starts at rest on a compiled spawn facing the obstacle.
+Gold marks the stopping box or the recommended release window. Mint
+marks the turn, ride-on approach or finish. Hold the loaded wheels
+across the checkered line for the manual lessons. The regular controls
+and contact solvers apply throughout, including on the crosswise
+funbox, curved wall and quarter. Each success needs its own evidence,
+such as a changed grind after contact or two distinct rails in one combo.
+
+SkateLesson observes the completed PlayerSim tick. A miss freezes that
+attempt for 36 physics ticks, then the player starts a fresh sim using the
+same compiled park. Old fingers and camera history are cleared. Remedial
+text remains until the next push. A success holds the landing until the
+player chooses another attempt or spot. No idle timeout or unlock gate
+applies. ParkProgress stores cleared spots in `spots_v1`, separate from
+Rail School missions and score records. Stable spot IDs are append-only.
+The four Basics spots clear Start Here. With play stats enabled a visit
+keeps one run across spot changes. Only the existing introduction labels
+are emitted for newly learned moves.
+
+### Side-view lessons
+
+Skate Parks opens all six parks immediately. Pause → Level Select uses the same picker and keeps the current run frozen until you start another park. Endless Alley shares the Street layout with independent medals and records. In the regular side-view release Tutorial opens Rail School on Street with a fresh checklist on every entry. Roll and brake, Ollie and First Flip form the three introductory steps. They use the same observed landings and braking as Street, in any order. On touch the moving cue appears in the relevant half of the screen until that thumb is down. The card follows the current steering, charge or swipe. Completing the three steps removes the Start Here badge and puts focus on Skate Parks on the next visit to Home. The tutorial can still be replayed.
 
 Rail School continues after the introduction. It has three endless lessons. Each has its own set of missions that can be completed in any order. The Missions sheet lets players switch between earned lessons. GameSession.training tracks this visit and GameSession.progress stores lifetime accomplishments. A single gesture cue can be pinned by tapping the hint or choosing Missions from Pause. A queue shows each completed objective below it.
 
@@ -251,7 +285,7 @@ Physics ticks publish `_pose_prev` / `_pose_curr`; `LogicalPosePresenter3D` and
 `CameraRig3D` interpolate on `_process`. `scenes/main.tscn` uses the same skater as the home screen
 (`assets/street/street_skater.glb`) with the selected deck. The capsule remains the fallback for an unassigned skinned rider.
 `SkaterAnimationController` observes completed physics ticks and blends riding,
-charge crouch, successful ollie pop, airborne, landing and grind clips. The fall clip serves as a fallback for rigs without the crash joints.
+charge crouch, successful ollie pop, airborne, landing, manual, nose manual and grind clips. The fall clip serves as a fallback for rigs without the crash joints.
 Holding Ollie lowers the rider into a crouch. A hold started in midair begins charging on the landing tick, including when mounting a rail. Release after landing for the next ollie.
 See the [eight-direction controls](../README.md#trick-directions). A right-side swipe or right-stick flick on a surface launches a flip. On a rail or in a manual, flick from the held position to exit. A stick used for launch must center before a grab. The nose points along travel. Goofy reflects the lateral axis. In side view a switch landing also reflects it. In rear view the same flick always calls the same trick for your chosen stance, even after a 180 or a pivot. The rider changes footwork to keep a right flick rolling right and a left flick rolling left. Midair inputs use takeoff facing.
 
@@ -335,6 +369,10 @@ Tunable sim values sync into `SimTolerances` / `PlayerSim` each physics tick. Ca
 | [`sim/daily_run.gd`](../scripts/sim/daily_run.gd) and [`daily_hub.gd`](../scripts/daily_hub.gd) | Daily clock, replay inputs, dates and rankings |
 | [`skater_creator.gd`](../scripts/skater_creator.gd) and [`rendering_3d/board_graphics.gd`](../scripts/rendering_3d/board_graphics.gd) | Outfit editor and stable deck IDs |
 | [`player.gd`](../scripts/player.gd) | Input → tick → pose sync |
+| [sim/skate_lesson.gd](../scripts/sim/skate_lesson.gd) | Practice windows, attempt results and retry ticks |
+| [lesson_coach.gd](../scripts/lesson_coach.gd) and [lesson_hud.gd](../scripts/rendering_3d/lesson_hud.gd) | Device-specific instructions, gesture demonstrations and retry actions |
+| [lesson_markings.gd](../scripts/rendering_3d/lesson_markings.gd) | Course markings drawn from the practice windows |
+| [lesson_picker.gd](../scripts/lesson_picker.gd) | Paused practice selection |
 | [`ramp_level.gd`](../scripts/ramp_level.gd) | Load `.ssk`, compile shared model, debug sample |
 | [`mesh/level_geometry.gd`](../scripts/mesh/level_geometry.gd) | Compiled model → shared `MeshPart` geometry |
 | [`mesh/compiled_park_mesh_builder.gd`](../scripts/mesh/compiled_park_mesh_builder.gd) | Tessellates authoritative support footprints, slopes, walls and rails |

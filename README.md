@@ -129,9 +129,17 @@ Center for a 50-50. Land sideways for a boardslide. Hold toward travel on flat c
 
 Choose **Skate Parks** to skate any of six parks. Swipe, press left or right, or choose **All parks** for a grid. **Endless Alley** gives the wall and slappy curb their own records and medals. Try School Yard, Shopping Mall, Skate Park, Mexico and New York for five more lines.
 
-**Tutorial** opens Rail School. Roll and brake, land an ollie, then land a flip. On touch, follow the moving dot on the left to steer and the one on the right to jump or flip. You can start anywhere on that half of the screen. After all three moves, Home highlights **Skate Parks**. Stay in the lesson to learn wallrides and grinds.
+In the rear camera playtest, open **Pause → Tutorial** from a park or choose **Tutorial** on Home. The 24 spots start you facing the obstacle. You can take as long as you like before moving. Miss and you return to the same start with a tip. Tap **Again** to replay a landing, **Next** to move on or **Spots** to pick any trick.
 
-Replay **Tutorial** any time for a fresh checklist. The Missions screen still lets you jump to lessons earned on previous visits.
+- **Manual** starts at the pink pad. Hold on the right, lift in the gold, then hold again before the wheels land. Keep the back wheels rolling to the checkered stripe.
+- **Change grind** lines you up square to a low bar. Hold right and roll straight at it. Once the trucks catch, drag up and hold to change to a nosegrind.
+- **Switch flip** takes you down four stairs. Spin a 180 and flick again after landing. The same right flick rolls the board right in either stance.
+
+Your cleared spots stay on this device. The next visit starts at the first unfinished spot. **Spots → Rail School** opens the side-view lessons.
+
+In the regular side-view build, **Tutorial** opens Rail School. Roll and brake, land an ollie, then land a flip. On touch, follow the moving dot on the left to steer and the one on the right to jump or flip. You can start anywhere on that half of the screen. After all three moves, Home highlights **Skate Parks**. Stay in the lesson to learn wallrides and grinds.
+
+Replay **Rail School** any time for a fresh checklist. The Missions screen still lets you jump to lessons earned on previous visits.
 
 Tap the hint in the upper right or choose **Missions** from Pause. Pin any hint or follow the suggestions. Every mission in the current lesson counts from the first push. Checkmarks appear below the hint, one for each completed mission.
 
@@ -149,7 +157,7 @@ On a quarter pipe, coast through the lip and swipe down during the rise to
 grab Indy in regular stance riding right. Swipe up when riding left.
 For a fly-out, steer outward through the lip before the grab.
 
-Playable parks live at the top of `levels/`. Quick Lines uses `levels/bridge/` and Daily Spot uses `levels/daily/`. The tutorial uses `first_line.ssk` and the Spines and Rails maps in `levels/tutorial/`. Layers and Offset Demo remain available as `layered_demo`
+Playable parks live at the top of `levels/`. Quick Lines uses `levels/bridge/` and Daily Spot uses `levels/daily/`. Rear practice maps live in `levels/tutorial/spots/`. Rail School uses `first_line.ssk` and the Spines and Rails maps in `levels/tutorial/`. Layers and Offset Demo remain available as `layered_demo`
 and `offset_demo` in `debug_levels/` with debug tools enabled.
 Format: [docs/level_format.md](docs/level_format.md).
 
