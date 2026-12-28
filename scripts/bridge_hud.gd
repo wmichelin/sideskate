@@ -278,7 +278,7 @@ func _aim(point: Vector2) -> void:
 	var delta := point - _origin
 	if delta.length() >= TouchControls.FLIP_SWIPE:
 		var screen := TrickRun.sector(delta.normalized())
-		var sector := TrickRun.board_sector(screen, player.mirrored_tricks(), player.tricks_left())
+		var sector: int = player.trick_sector(screen)
 		_selected = TrickRun.TOUCH_FLIPS[sector]
 
 

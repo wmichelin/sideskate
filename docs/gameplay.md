@@ -27,12 +27,18 @@ export remembers this choice. Selecting Side View restores the usual
 Home screen at launch. The switch is available in Skate Parks, including
 Trick Match. Tutorial, Quick Lines and Daily Spot keep the side view.
 
-In rear view, push up to roll, steer left or right to change lanes and
-hold down to brake and reverse. Release to coast. Up follows the new
-direction of travel after a reversal. In the air, steer left or right to
-spin. Holding up alone carries a straight ollie. Right-thumb tricks are
-unchanged. The fixed-tick steering sample uses travel along the park,
-independently of camera easing, board spins and render rate.
+Push up once and release to keep rolling in rear view. Left and right
+carve. Up diagonals make wide turns and a sideways stick makes tight
+turns. The board keeps the new heading when you let go. Hold down to
+brake, release at a stop or keep holding to reverse once.
+
+An ollie carries the launch direction and speed. To spin, center the
+left stick or thumb and steer in the air. A steering hold from takeoff
+doesn't start a spin. For swipes and the right stick the nose always
+points up. In regular stance, flick left for a Kickflip, right for a
+Heelflip or down for a Pop shuv-it. Goofy and switch each mirror
+left and right. Hold up on the right through landing for a nose manual.
+Keyboard numbers keep their named moves.
 
 ## Skating playtest
 

@@ -478,7 +478,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	if turn_just != 0 and started_supported and state.is_grounded() and state.alive \
 			and not state.falling and not pivot_started and not ollie_just_released \
 			and _is_checkpoint_surface(previous_surface_id) and _is_checkpoint_surface(state.surface_id) \
-			and absf(ground.roll_momentum_x(state)) > SimTolerances.FACING_SPEED_EPS:
+			and _rolling_speed() > SimTolerances.FACING_SPEED_EPS:
 		if landing_stance == TrickRun.Stance.MANUAL:
 			start_turn = TrickRun.Turn.PIVOT
 		elif tricks.stance == TrickRun.Stance.RIDE:
@@ -775,8 +775,16 @@ func _apply_lava_kill() -> void:
 	state.alive = false
 
 
+func _rolling_speed() -> float:
+	if carving:
+		return state.tangent_velocity.length() if state.is_grounded() else Vector2(state.velocity.x, state.velocity.y).length()
+	return absf(ground.roll_momentum_x(state))
+
+
 ## The physical stick follows travel, independent of trick mirroring.
 func nose_manual_input() -> bool:
+	if carving:
+		return manual_axis > 0.15 and _rolling_speed() > SimTolerances.FACING_SPEED_EPS
 	var speed := ground.roll_momentum_x(state) if state.is_grounded() else state.velocity.x
 	return absf(speed) > SimTolerances.FACING_SPEED_EPS and manual_axis * signf(speed) > 0.15
 

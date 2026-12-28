@@ -192,8 +192,12 @@ func tricks_left() -> bool:
 	return (state.spin_takeoff_facing if state.is_airborne() else state.facing) == "l"
 
 
+func trick_sector(screen: int) -> int:
+	return TrickRun.board_sector(screen, mirrored_tricks(), tricks_left(), GameSession.rear_view)
+
+
 func trick_axis(local: int) -> Vector2:
-	return Vector2.UP.rotated(TrickRun.screen_sector(local, mirrored_tricks(), tricks_left()) * PI / 4)
+	return Vector2.UP.rotated(TrickRun.screen_sector(local, mirrored_tricks(), tricks_left(), GameSession.rear_view) * PI / 4)
 
 
 ## Reset gesture latches only. The next physics sample cancels stale charge
@@ -281,7 +285,7 @@ func _physics_process(_delta: float) -> void:
 	var rot_r := Input.is_action_pressed("rotate_right") or _steering.spin > 0
 	var axis := Input.get_vector("flip_left", "flip_right", "flip_up", "flip_down", 0.0)
 	var raw_sector := TrickRun.sector(axis)
-	var sector := TrickRun.board_sector(raw_sector, mirrored_tricks(), tricks_left())
+	var sector := trick_sector(raw_sector)
 	var balancing := _sim.tricks.stance != TrickRun.Stance.RIDE
 	var key_grab := keyboard_flips.air_grab(airborne, balancing)
 	var grab := _touch.consume_grab() if _touch != null else TrickRun.NONE
@@ -289,14 +293,14 @@ func _physics_process(_delta: float) -> void:
 	if _touch != null and _touch.grind_tweak != Vector2.ZERO and ollie_down:
 		tweak = _touch.grind_tweak
 	# Rail poses use board space. Nose manuals still use the physical direction of travel.
-	var manual_axis := tweak.x
-	var truck := TrickRun.board_sector(TrickRun.sector(tweak), mirrored_tricks(), tricks_left())
+	var manual_axis := -tweak.y if GameSession.rear_view else tweak.x
+	var truck := trick_sector(TrickRun.sector(tweak))
 	tweak = Vector2.UP.rotated(truck * PI / 4) if truck >= 0 else Vector2.ZERO
 	if (is_grinding() and ollie_down) or airborne:
 		for i in KeyboardFlips.TRUCKS.size():
 			if Input.is_action_pressed(KeyboardFlips.TRUCKS[i]):
 				tweak = Vector2.UP.rotated(KeyboardFlips.TRUCK_SECTORS[i] * PI / 4)
-				manual_axis = float(i % 3 - 1)
+				manual_axis = -tweak.y if GameSession.rear_view else float(i % 3 - 1)
 				break
 	# Resolve the gesture on support. A stick used for launch must return
 	# to neutral before it can also request a grab on the same jump.

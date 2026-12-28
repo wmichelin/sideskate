@@ -257,6 +257,11 @@ air-out anchors and explicit transfer plans keep their own constraints.
 The camera and rider use the fixed-step heading. Neither supplies input
 back to the simulation. Record the resolved park-space input on every tick.
 
+For trick input the rear screen origin is the nose (up), independent
+of the sign of X. Mirror around that axis for goofy or switch as usual.
+The manual axis measures forward input in this frame. Nose manuals and
+ground turns use total rolling speed, including motion across the park.
+
 ## Input
 
 | Input | Condition |

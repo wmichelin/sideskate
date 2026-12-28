@@ -35,7 +35,7 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 		var slot := TrickRun.TOUCH_FLIPS.find(TrickRun.NAMES.find(move))
 		if slot >= 0:
 			if pad or touch:
-				var flick := axis + " " + TrickRun.direction(slot, mirrored, left)
+				var flick := axis + " " + TrickRun.direction(slot, mirrored, left, sim.carving)
 				if pad and sim.ollie_pressed:
 					flick += " on release"
 				return flick
@@ -44,7 +44,7 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 		if slot >= 0 or move == TrickMatch.ANY_GRAB:
 			var grab: String
 			if touch or pad:
-				grab = axis + " " + (TrickRun.direction(slot, mirrored, left) if slot >= 0 else "any way")
+				grab = axis + " " + (TrickRun.direction(slot, mirrored, left, sim.carving) if slot >= 0 else "any way")
 			else:
 				grab = "Tap %d" % (KeyboardFlips.SECTORS.find(slot) + 1) if slot >= 0 else "Tap 1–8"
 			if not air and move == task:
@@ -53,6 +53,8 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 				grab = "Center   /   " + grab
 			return grab + " in air"
 		if move.ends_with("°"):
+			if sim.carving:
+				return "Center, then steer ← / → in air for " + move
 			if pad and not air and task == move:
 				return "Hold left stick ↑ through ollie for " + move
 			return "Spin " + move + " with " + ("left stick ↑ / ↓" if pad and sim.state.ollie_in_flight else steer)
@@ -66,34 +68,34 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 			"Grind": return "Land on a rail or curb"
 			"50-50": return "Land centered on a rail or curb"
 			"Boardslide": return "Spin 90° onto a rail or curb"
-			"Manual", "Nose Manual": return _balance(move, left, jump, pad, touch)
+			"Manual", "Nose Manual": return _balance(move, left, jump, pad, touch, sim.carving)
 			_:
 				var truck := GrindSolver.TWEAKS.find(TrickRun.GRIND_NAMES.find(move))
 				var index := KeyboardFlips.TRUCK_SECTORS.find(truck)
 				if index >= 0:
 					var hold: String = KeyboardFlips.TRUCK_KEYS[index]
 					if pad or touch:
-						hold = TrickRun.direction(KeyboardFlips.TRUCK_SECTORS[index], mirrored, left)
+						hold = TrickRun.direction(KeyboardFlips.TRUCK_SECTORS[index], mirrored, left, sim.carving)
 					return "Drag " + hold + " on rail or curb" if touch else "Hold %s + %s on rail or curb" % [jump, hold]
 	var steps := game.prompt(card).split(TrickMatch.LINK)
 	var next := game.step_for(card) + 1
 	if next < steps.size():
 		var following := steps[next]
 		if following in ["Manual", "Nose Manual"]:
-			return _balance(following, left, jump, pad, touch)
+			return _balance(following, left, jump, pad, touch, sim.carving)
 		if following == "50-50":
 			return "Land centered on a rail or curb"
 		return "Land in " + following
 	return "Land clean to bank"
 
 
-static func _balance(move: String, left: bool, jump: String, pad: bool, touch: bool) -> String:
+static func _balance(move: String, left: bool, jump: String, pad: bool, touch: bool, rear: bool) -> String:
 	if move == "Manual":
 		return "Hold %s through landing" % jump
-	var toward := "←" if left else "→"
+	var toward := "↑" if rear else ("←" if left else "→")
 	var control := "right thumb" if touch else "right stick"
 	if not touch and not pad:
-		return "Hold %s through landing" % ("J" if left else "L")
+		return "Hold %s through landing" % ("K" if rear else ("J" if left else "L"))
 	return "Hold %s %s through landing" % [control, toward]
 
 
@@ -112,6 +114,8 @@ static func match_tip(sim: PlayerSim, pad: bool, touch: bool) -> String:
 				exit = "Hold ↑ or ↓ on the left and lift on the right"
 			elif pad:
 				exit = "Hold ↑ or ↓ and release Cross"
+			if sim.carving:
+				exit = exit.replace("↑ or ↓", "← or →")
 			return bank + "    /    " + exit
 		return bank + "    /    Jump clear or ride off the end"
 	if game.pending:

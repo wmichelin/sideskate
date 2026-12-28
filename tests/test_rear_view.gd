@@ -7,7 +7,8 @@ var _fixture := PlayerRuntimeFixture.new()
 
 func cases() -> Array:
 	return ["mode_scope", "one_push", "carry_line", "carry_jump", "turn_circle", "takeoff_steer",
-			"brake_and_turn", "stop_and_restart", "fence", "ollie_and_spin", "pause_and_switch", "air_out_return"]
+			"brake_and_turn", "stop_and_restart", "fence", "board_directions",
+			"nose_manual", "ollie_and_spin", "pause_and_switch", "air_out_return"]
 
 
 func run() -> bool:
@@ -180,6 +181,68 @@ func _fence() -> bool:
 
 func brake_and_turn() -> bool:
 	return _play(_reverse)
+
+
+func board_directions() -> bool:
+	return _play(_arrows)
+
+
+func _arrows() -> bool:
+	_step(1)
+	var sim := _fixture.sim
+	sim.trick_match = TrickMatch.new(sim.model, 17)
+	for left in [true, false]:
+		for mirror in [true, false]:
+			var wheel := ControlsCatalog.page(ControlsCatalog.Topic.FLIPS, true, mirror, left, true)
+			var rails := ControlsCatalog.page(ControlsCatalog.Topic.RAILS, true, mirror, left, true)
+			if not rails[2][0].contains("↑ / ↓"):
+				return false
+			for i in 8:
+				var slot := posmod(-i if mirror else i, 8)
+				if TrickRun.board_sector(i, mirror, left, true) != slot \
+						or TrickRun.screen_sector(slot, mirror, left, true) != i:
+					return false
+				var name: String = TrickRun.NAMES[TrickRun.TOUCH_FLIPS[slot]]
+				sim.trick_match.calls[0] = name
+				if not wheel[i][1].begins_with(name + "  /  ") \
+						or TrickHints.current(sim, mirror, left, false, true) != "Swipe " + TrickRun.DIRECTIONS[i]:
+					return false
+	var player = _fixture.player
+	var touch := _fixture.main.get_node("TouchControls") as TouchControls
+	touch._root.set_sector(0)
+	if touch.aimed_grab() != TrickRun.Grab.NOSEGRAB or player.trick_axis(0) != Vector2.UP:
+		return false
+	Input.action_press("move_up")
+	_step(12)
+	Input.action_press("ollie")
+	_step(18)
+	Input.action_press("flip_right" if player.mirrored_tricks() else "flip_left")
+	Input.action_release("ollie")
+	_step(1)
+	return sim.tricks.active == TrickRun.Kind.KICKFLIP
+
+
+func nose_manual() -> bool:
+	return _play(_manual)
+
+
+func _manual() -> bool:
+	Input.action_press("move_down")
+	_step(20)
+	Input.action_release("move_down")
+	Input.action_press("flip_left")
+	_step(1)
+	Input.action_release("flip_left")
+	_step(5)
+	if not _fixture.sim.state.is_airborne() or _fixture.sim.state.velocity.x >= 0:
+		return false
+	Input.action_press("ollie")
+	Input.action_press("flip_up")
+	for i in 90:
+		_step(1)
+		if _fixture.sim.state.is_grounded():
+			return _fixture.sim.tricks.nose_manual
+	return false
 
 
 func ollie_and_spin() -> bool:

@@ -230,8 +230,9 @@ func _airborne() -> bool:
 
 
 func _aimed_sector() -> int:
-	return TrickRun.board_sector(_root.sector, _player != null and _player.mirrored_tricks(),
-			_player != null and _player.tricks_left())
+	if _player != null:
+		return _player.trick_sector(_root.sector)
+	return TrickRun.board_sector(_root.sector, false, false, GameSession.rear_view)
 
 
 func aimed_grab() -> int:

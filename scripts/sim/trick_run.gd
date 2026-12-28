@@ -106,19 +106,24 @@ static func sector(axis: Vector2) -> int:
 	return posmod(roundi(Vector2.UP.angle_to(axis) / (TAU / 8.0)), 8)
 
 
-static func board_sector(screen: int, mirrored := false, left := false) -> int:
+## The nose points up in rear view throughout a carve, including across X = 0.
+static func _nose(left: bool, rear: bool) -> int:
+	return 0 if rear else (6 if left else 2)
+
+
+static func board_sector(screen: int, mirrored := false, left := false, rear := false) -> int:
 	if screen == NONE:
 		return NONE
-	var local := screen - (6 if left else 2)
+	var local := screen - _nose(left, rear)
 	return posmod(-local if mirrored else local, 8)
 
 
-static func screen_sector(local: int, mirrored := false, left := false) -> int:
-	return posmod((6 if left else 2) + (-local if mirrored else local), 8)
+static func screen_sector(local: int, mirrored := false, left := false, rear := false) -> int:
+	return posmod(_nose(left, rear) + (-local if mirrored else local), 8)
 
 
-static func direction(local: int, mirrored := false, left := false) -> String:
-	return DIRECTIONS[screen_sector(local, mirrored, left)]
+static func direction(local: int, mirrored := false, left := false, rear := false) -> String:
+	return DIRECTIONS[screen_sector(local, mirrored, left, rear)]
 
 
 func hold_grab(kind: int) -> void:

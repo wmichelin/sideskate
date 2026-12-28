@@ -101,9 +101,10 @@ For the [skating playtest](gameplay.md#skating-playtest), append
 settings in Pause. Playtest saves use a separate filename prefix on iOS.
 For the [rear camera playtest](gameplay.md#rear-camera-playtest), use
 `--rear-preview` instead. The app opens in School Yard Free Skate. Verify
-that holding up rolls forward through an ollie, left and right steer,
-and holding down reverses once. Use Pause to change views during the same
-run. Check the score and timer, then relaunch and verify the preference.
+that a short push starts a run. Carve across the park, let go and
+ollie. Check that diagonal travel carries through landing. Center, then
+steer in the air to spin. Swipe left for a regular Kickflip. Check that
+holding down brakes and reverses once. Use Pause to switch views mid-run. Check the score and timer, then relaunch and verify the preference.
 The view choice uses its own file. Existing skater and park records stay
 available. Omit both flags to build the regular game with the side view.
 

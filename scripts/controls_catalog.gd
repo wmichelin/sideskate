@@ -7,14 +7,14 @@ const PAGES := ["Quick Lines", "Timed runs", "Parks", "Flip / Grab", "Rails", "M
 const DIRECTIONS := ["up", "up-right", "right", "down-right", "down", "down-left", "left", "up-left"]
 
 
-static func page(topic: Topic, touch: bool, mirrored: bool, left: bool) -> Array:
+static func page(topic: Topic, touch: bool, mirrored: bool, left: bool, rear := false) -> Array:
 	match topic:
 		Topic.QUICK: return _quick_lines(touch)
 		Topic.TIMED: return _timed(touch)
-		Topic.PARKS: return _parks(touch)
-		Topic.FLIPS: return _wheel(touch, mirrored, left)
-		Topic.RAILS: return _rails(touch, mirrored, left)
-		Topic.MANUALS: return _manuals(touch)
+		Topic.PARKS: return _rear_parks(touch) if rear else _parks(touch)
+		Topic.FLIPS: return _wheel(touch, mirrored, left, rear)
+		Topic.RAILS: return _rails(touch, mirrored, left, rear)
+		Topic.MANUALS: return _manuals(touch, rear)
 	return []
 
 
@@ -47,6 +47,19 @@ static func _timed(touch: bool) -> Array:
 	]
 
 
+static func _rear_parks(touch: bool) -> Array:
+	return [
+		["Left thumb ↑" if touch else "W / ↑ / Left stick ↑", "Push once. Lift to keep rolling."],
+		["Carve ← →" if touch else "A / D · ← → · Left stick", "Diagonal for wide turns. Sideways for tight."],
+		["Brake ↓" if touch else "S / ↓ / Left stick ↓", "Release at a stop or hold to reverse."],
+		["Right thumb" if touch else "Space / Pad A", "Hold to crouch. Release to ollie."],
+		["Spin in the air", "Center first, then steer left or right."],
+		["Swipe on release" if touch else "Right stick / 1–8", "Flip on takeoff. Flick again in air to grab."],
+		["Nose ↑    /    Tail ↓", "Trick directions turn with the board."],
+		["Pause", "Switch views without ending the run."],
+	]
+
+
 static func _parks(touch: bool) -> Array:
 	if touch:
 		return [
@@ -71,10 +84,10 @@ static func _parks(touch: bool) -> Array:
 	]
 
 
-static func _wheel(touch: bool, mirrored: bool, left: bool) -> Array:
+static func _wheel(touch: bool, mirrored: bool, left: bool, rear: bool) -> Array:
 	var entries := []
 	for i in TrickRun.DIRECTIONS.size():
-		var sector := TrickRun.board_sector(i, mirrored, left)
+		var sector := TrickRun.board_sector(i, mirrored, left, rear)
 		var label := "%s    %s %s" % [TrickRun.DIRECTIONS[i], "Swipe" if touch else "Right stick", DIRECTIONS[i]]
 		if not touch:
 			label += "  /  %d" % (KeyboardFlips.SECTORS.find(sector) + 1)
@@ -83,18 +96,18 @@ static func _wheel(touch: bool, mirrored: bool, left: bool) -> Array:
 	return entries
 
 
-static func _pair(a: int, b: int, mirrored: bool, left: bool) -> String:
-	return TrickRun.direction(a, mirrored, left) + " / " + TrickRun.direction(b, mirrored, left)
+static func _pair(a: int, b: int, mirrored: bool, left: bool, rear: bool) -> String:
+	return TrickRun.direction(a, mirrored, left, rear) + " / " + TrickRun.direction(b, mirrored, left, rear)
 
 
-static func _rails(touch: bool, mirrored: bool, left: bool) -> Array:
+static func _rails(touch: bool, mirrored: bool, left: bool, rear: bool) -> Array:
 	return [
 		["Grind", "Land on top. Tap to pull onto a rail."] if touch else
 			["Tap Space / Pad A in air", "Assist a rail landing. Hold to manual."],
 		["Rail or curb", "Drag and hold on the right to change pose." if touch else "Hold Space or Pad A and tweak the grind."],
-		["Hold " + _pair(0, 4, mirrored, left) + ("" if touch else " or K / I"), "Nosegrind / 5-0"],
-		["Hold " + _pair(7, 1, mirrored, left) + ("" if touch else " or J / L"), "Crook / Overcrook"],
-		["Hold " + _pair(5, 3, mirrored, left) + ("" if touch else " or U / O"), "Smith / Feeble"],
+		["Hold " + _pair(0, 4, mirrored, left, rear) + ("" if touch else " or K / I"), "Nosegrind / 5-0"],
+		["Hold " + _pair(7, 1, mirrored, left, rear) + ("" if touch else " or J / L"), "Crook / Overcrook"],
+		["Hold " + _pair(5, 3, mirrored, left, rear) + ("" if touch else " or U / O"), "Smith / Feeble"],
 		["Land sideways on rail", "Boardslide"],
 		["Transfer", "Hold toward the next pipe before takeoff."] if touch else
 			["P / T / RT (R2)", "Hold before takeoff to transfer."],
@@ -102,15 +115,20 @@ static func _rails(touch: bool, mirrored: bool, left: bool) -> Array:
 	]
 
 
-static func _manuals(touch: bool) -> Array:
+static func _manuals(touch: bool, rear: bool) -> Array:
+	var nose := "Drag right thumb toward travel in air." if touch else "Hold the right stick toward travel."
+	var keys := "Hold J riding left or L riding right in air."
+	if rear:
+		nose = "Drag right thumb ↑ through landing." if touch else "Hold right stick ↑ through landing."
+		keys = "Hold K through landing."
 	return [
 		["Manual", "Hold on the right as you land." if touch else "Hold Space or Pad A through landing."],
-		["Nose manual", "Drag right thumb toward travel in air." if touch else "Hold the right stick toward travel."],
+		["Nose manual", nose],
 		["Landing", "Keep holding until the nose touches."] if touch else
-			["Keyboard nose manual", "Hold J riding left or L riding right in air."],
+			["Keyboard nose manual", keys],
 		["Pivot in a manual", "Trace a half-circle with your left thumb." if touch else "Half-circle on the left stick or WASD."],
 		["Balance", "The same wheels stay down as you turn."],
 		["Flat revert", "Same arc on four wheels, even crouched."],
 		["Wallride", "Steer into a tall side wall at speed."],
-		["Slappy", "Ride on. Hold ↑ or ↓ as you pop off."],
+		["Slappy", "Ride on. Steer as you pop off." if rear else "Ride on. Hold ↑ or ↓ as you pop off."],
 	]
