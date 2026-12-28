@@ -164,6 +164,8 @@ static func parse_text(
 		var placement := plaza.validate(spec)
 		if placement != "":
 			return _fail(label, placement)
+		for rail in spec.rails:
+			rail["banked"] = not rail.get("curb", false)
 	if spec.challenge in ["endless_spines", "endless_rails"]:
 		# Six identical bays, with joins on clear flat or the continuous rear wall.
 		var cells := spec.grid_w / 6

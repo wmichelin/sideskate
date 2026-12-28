@@ -202,8 +202,8 @@ static func _patch_parts(model: ParkModel, patch: SupportPatch) -> Array:
 ## Use a shared ring of vertices at every band. This keeps the circular
 ## perimeter closed and follows the very same profile as ground contact.
 static func _append_bowl(top: MeshPart, bowl: PlazaBowl) -> void:
-	const SEGMENTS := 160
-	var bands := ceili(bowl.radius / 30.0)
+	const SEGMENTS := 224
+	var bands := ceili(bowl.radius / 23.0)
 	var inner := PackedVector3Array()
 	for j in range(bands + 1):
 		var outer := PackedVector3Array()

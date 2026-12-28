@@ -7,7 +7,7 @@ const FLICKS := {
 
 
 func cases() -> Array:
-	return ["opening_line", "diagonal_link", "hold_and_carve"]
+	return ["opening_line", "across_boxes", "diagonal_link", "hold_and_carve"]
 
 
 func run() -> bool:
@@ -38,7 +38,7 @@ func _tick(sim: PlayerSim, input: SteeringInput, heading: Vector2, axis: Vector2
 func opening_line() -> bool:
 	# A plain lift from the starting curb reaches the mint bar. Allow
 	# a timing window on either side of the painted chevrons.
-	for pop: int in [77, 79, 88, 98, 109]:
+	for pop: int in [65, 77, 79, 88, 98, 109, 119]:
 		var sim := _park()
 		if not sim:
 			return false
@@ -51,8 +51,48 @@ func opening_line() -> bool:
 				return false
 		if not sim.state.is_grinding() or sim.model.rails[sim.state.grind_rail_id].curb:
 			return false
-		if sim.tricks.rails.size() != 2 or absf(sim.state.grind_along) < 679.0:
+		# The earliest hop lands back on the same curb before the approach.
+		var contacts := 3 if pop == 65 else 2
+		if sim.tricks.score != 0 or sim.tricks.rails.size() != contacts or absf(sim.state.grind_along) < 679.0:
 			return false
+	return true
+
+
+func across_boxes() -> bool:
+	var sim := _park()
+	if not sim or sim.model.plaza.boxes.is_empty():
+		return false
+	var bowl := sim.model.plaza
+	for rail in bowl.boxes:
+		var p := rail.at(rail.span() * 0.5)
+		var center := Vector2(p.x, p.y)
+		if bowl.sample(center) != Vector3(0, 0, rail.top_height - RailSurface.CURB_HEIGHT):
+			return false
+		var across := rail.axis.orthogonal()
+		for side: float in [-1.0, 1.0]:
+			var dir := across * side
+			var slope := bowl.sample(center - dir * bowl.box_width * 0.6)
+			if slope.z <= 0.0 or slope.z >= rail.base_height or Vector2(slope.x, slope.y).dot(dir) <= 0:
+				return false
+			# Roll across on the pavement and also land directly over the cap.
+			for jump in [true, false]:
+				var run := _park()
+				var input := SteeringInput.new()
+				var start := center - dir * 155.0
+				run.state.position = Vector3(start.x, start.y, bowl.height_at(start.x, start.y))
+				run.state.tangent_velocity = dir * run.max_speed
+				if jump:
+					run.state.surface_id = ""
+					run.state.mode = SimState.Mode.AIRBORNE
+					run.state.position.z = 110.0
+					run.state.velocity = Vector3(dir.x * run.max_speed, dir.y * run.max_speed, -80)
+					run.state.tangent_velocity = Vector2.ZERO
+				for tick in 28:
+					var heading := _tick(run, input, dir, Vector2.ZERO, true, false)
+					if heading.dot(dir) < 0.999 or run.state.is_grinding() or run.state.falling:
+						return false
+				if not run.state.is_grounded() or run.state.tangent_velocity.dot(dir) < 679:
+					return false
 	return true
 
 

@@ -90,7 +90,7 @@ vec3 school_finish(vec3 pos, vec3 rel) {
 
 // Paint the playable floor in metres, following the length of each run.
 vec3 floor_paint(vec3 base, vec2 at, float wear) {
-	if (place == TURNTABLE) { return turntable_paint(at, wear); }
+	if (place == TURNTABLE) { return turntable_paint(at, world.y, wear); }
 	float x = -at.x;
 	float z = abs(at.y - mid_lane);
 	vec3 cream = vec3(1.0, 0.92, 0.73);

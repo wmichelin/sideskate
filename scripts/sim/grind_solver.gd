@@ -24,23 +24,24 @@ static func held_grind(tweak: Vector2) -> int:
 	return TWEAKS[posmod(roundi(Vector2.UP.angle_to(tweak) / (TAU / 8.0)), 8)]
 
 
-## Crossing a curb footprint at rolling speed catches either end or the side.
-func try_slappy(state: SimState, previous: Vector3, tweak: Vector2, carving := false) -> void:
+## Curbs catch on entry. Ride-on bars can also be caught by pressing
+## Ollie along the top of the box, including just after landing.
+func try_slappy(state: SimState, previous: Vector3, tweak: Vector2, carving := false, hold := false) -> void:
 	if state.tangent_velocity.length() < AUTO_GRIND_MIN_SPEED or state.falling or state.request_fall or not state.alive:
 		return
 	for id in model.all_rail_ids():
 		var rail: RailSurface = model.rails[id]
-		if not rail.curb or not rail.in_span(state.position):
+		if not (rail.curb or (rail.banked and hold)) or not rail.in_span(state.position):
 			continue
 		var speed := absf(state.tangent_velocity.dot(rail.axis))
 		# Crossing a curb sideways should never hijack a carve.
-		if speed < AUTO_GRIND_MIN_SPEED or (carving and speed < 0.5 * state.tangent_velocity.length()):
+		if speed < AUTO_GRIND_MIN_SPEED or ((carving or rail.banked) and speed < 0.5 * state.tangent_velocity.length()):
 			continue
 		if absf(state.position.z - rail.base_height) > SimTolerances.CONTACT_EPS:
 			continue
 		if absf(rail.offset(state.position)) > RailSurface.CURB_CATCH:
 			continue
-		if rail.in_span(previous) and absf(rail.offset(previous)) <= RailSurface.CURB_CATCH:
+		if rail.curb and rail.in_span(previous) and absf(rail.offset(previous)) <= RailSurface.CURB_CATCH:
 			continue
 		state.grind_kind = held_grind(tweak)
 		_enter_grind(state, rail, state.tangent_velocity, carving)
@@ -60,8 +61,17 @@ func try_mount(state: SimState, grind_held: bool, tweak := Vector2.ZERO, carving
 
 ## A new descent can land on the launch curb once the pop cooldown expires.
 static func can_land(state: SimState, rail: RailSurface) -> bool:
-	var speed := Vector2(state.velocity.x, state.velocity.y).dot(rail.axis)
-	return absf(speed) >= AUTO_GRIND_MIN_SPEED and state.velocity.z <= 0 and _eligible(state)
+	var roll := Vector2(state.velocity.x, state.velocity.y)
+	return absf(roll.dot(rail.axis)) >= AUTO_GRIND_MIN_SPEED and state.velocity.z <= 0 \
+			and _eligible(state) and _can_follow(rail, roll)
+
+
+## Jumping across the box should keep the line across it.
+static func _can_follow(rail: RailSurface, roll: Vector2) -> bool:
+	if not rail.banked:
+		return true
+	var along := absf(roll.dot(rail.axis))
+	return along >= AUTO_GRIND_MIN_SPEED and along >= 0.5 * roll.length()
 
 
 static func _eligible(state: SimState) -> bool:
@@ -73,10 +83,11 @@ static func _eligible(state: SimState) -> bool:
 func pull_down(state: SimState) -> void:
 	if not _eligible(state) or state.velocity.z > 0 or state.velocity.z <= -SimTolerances.RAIL_PULL_SPEED:
 		return
+	var roll := Vector2(state.velocity.x, state.velocity.y)
 	for id in model.all_rail_ids():
 		var rail: RailSurface = model.rails[id]
 		var above := state.position.z - rail.top_height
-		if above <= 0 or above > SimTolerances.RAIL_PULL_HEIGHT:
+		if above <= 0 or above > SimTolerances.RAIL_PULL_HEIGHT or not _can_follow(rail, roll):
 			continue
 		if rail.in_span(state.position) and absf(rail.offset(state.position)) <= SimTolerances.RAIL_SNAP_RADIUS:
 			state.velocity.z = -SimTolerances.RAIL_PULL_SPEED
@@ -100,12 +111,19 @@ func mount_candidate(state: SimState) -> String:
 		return ""
 	var best_id := ""
 	var best_d := INF
+	var roll := Vector2(state.velocity.x, state.velocity.y)
 	for id in model.all_rail_ids():
 		var rail: RailSurface = model.rails[id]
-		# Past either end: do not remount.
-		if not rail.in_span(state.position, SimTolerances.CONTACT_EPS):
+		if not _can_follow(rail, roll):
 			continue
-		if rail.curb and state.velocity.z > 0.0:
+		# Allow the front truck to reach the start of a ride-on bar,
+		# without pulling the skater back after clearing its other end.
+		if not rail.in_span(state.position, SimTolerances.CONTACT_EPS):
+			if not rail.banked or not rail.in_span(state.position, SimTolerances.RAIL_TRUCK_REACH):
+				continue
+			if (rail.along(state.position) < 0.0) != (roll.dot(rail.axis) > 0.0):
+				continue
+		if (rail.curb or rail.banked) and state.velocity.z > 0.0:
 			continue
 		var d := rail.distance_to_pose(state.position)
 		if d < best_d:

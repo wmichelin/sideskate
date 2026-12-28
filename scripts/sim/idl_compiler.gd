@@ -161,6 +161,8 @@ static func _compile_rails(spec: LevelSpec, model: ParkModel) -> void:
 	for rail_dict in spec.rails:
 		var rail := RailSurface.from_spec(rail_dict)
 		rail.id = "rail_%d_L%d" % [i, rail.layer]
+		if rail.banked:
+			model.plaza.boxes.append(rail)
 		model.rails[rail.id] = rail
 		i += 1
 
@@ -756,7 +758,8 @@ static func _hash_model(model: ParkModel) -> String:
 	])
 	if model.plaza != null:
 		data["plaza"] = [model.plaza.hips, model.plaza.bank_width, PlazaBowl.TABLE,
-				PlazaBowl.RIM_RISE, PlazaBowl.HIP_RISE, PlazaBowl.RUNOUT]
+				PlazaBowl.RIM_RISE, PlazaBowl.HIP_RISE, PlazaBowl.RUNOUT,
+				model.plaza.box_width, PlazaBowl.BOX_TOP]
 	if model.wrap_x > 0.0:
 		data["wrap_x"] = model.wrap_x
 	if not model.practice_rail_id.is_empty():
@@ -785,6 +788,8 @@ static func _hash_model(model: ParkModel) -> String:
 			item.depth_span = model.rails[id].depth_span
 		if model.rails[id].curb:
 			item.curb = true
+		if model.rails[id].banked:
+			item.banked = true
 		data.rails[id] = item
 	data["walls"] = {}
 	for id in model.walls:

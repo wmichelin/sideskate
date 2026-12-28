@@ -7,12 +7,16 @@ const BANK_CELLS := 9.0
 const RIM_RISE := 0.34
 const HIP_RISE := 0.245
 const TABLE := 0.32
+const BOX_CELLS := 2.8
+const BOX_TOP := 0.25
 const RUNOUT := 236.0
 
 var surface_id: String
 var center: Vector2
 var radius: float
 var bank_width: float
+var box_width: float
+var boxes: Array[RailSurface] = []
 var hips: Array[Vector3] # center X, center Z, radius
 
 
@@ -20,6 +24,7 @@ func _init(size: float, pitch: float, features: Array[Vector3]) -> void:
 	radius = size * 0.5
 	center = Vector2.ONE * radius
 	bank_width = BANK_CELLS * pitch
+	box_width = BOX_CELLS * pitch
 	hips = features.duplicate()
 
 
@@ -35,16 +40,28 @@ func validate(spec: LevelSpec) -> String:
 			var other := hips[j]
 			if p.distance_to(Vector2(other.x, other.y)) < hip.z + other.z:
 				return "overlapping hips"
+	var spans: Array[RailSurface] = []
 	for row in spec.rails:
 		var rail := RailSurface.from_spec(row)
 		var a := Vector2(rail.x_min, rail.z)
 		var b := a + rail.axis * rail.span()
-		if not _flat(a, RailSurface.CURB_HALF_WIDTH) or not _flat(b, RailSurface.CURB_HALF_WIDTH):
+		var width := RailSurface.CURB_HALF_WIDTH if rail.curb else box_width
+		if not _flat(a, width) or not _flat(b, width):
 			return "rail end off the flat"
+		var spawn := Vector2(spec.spawn_x, spec.spawn_z)
+		if Geometry2D.get_closest_point_to_segment(spawn, a, b).distance_to(spawn) < width:
+			return "spawn on a rail"
 		for hip in hips:
 			var p := Vector2(hip.x, hip.y)
-			if Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < hip.z + RailSurface.CURB_HALF_WIDTH:
+			if Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < hip.z + width:
 				return "rail crosses a hip"
+		for other in spans:
+			var start := Vector2(other.x_min, other.z)
+			var closest := Geometry2D.get_closest_points_between_segments(a, b, start, start + other.axis * other.span())
+			var clearance := RailSurface.CURB_HALF_WIDTH if other.curb else box_width
+			if closest[0].distance_to(closest[1]) < width + clearance:
+				return "overlapping rails or banks"
+		spans.append(rail)
 	return ""
 
 
@@ -70,10 +87,23 @@ func sample(p: Vector2) -> Vector3:
 		var offset := p - Vector2(hip.x, hip.y)
 		if offset.length_squared() >= hip.z * hip.z:
 			continue
-		var t := clampf((hip.z - offset.length()) / (hip.z * (1.0 - TABLE)), 0.0, 1.0)
-		var slope := -offset.normalized() * (6.0 * HIP_RISE * t * (1.0 - t) / (1.0 - TABLE))
-		return Vector3(slope.x, slope.y, hip.z * HIP_RISE * t * t * (3.0 - 2.0 * t))
+		return _shoulder(offset, hip.z, TABLE, hip.z * HIP_RISE)
+	# A narrow funbox carries each bar. Carving across it rides the
+	# shoulders, and following its length puts the trucks on the cap.
+	for rail in boxes:
+		var a := Vector2(rail.x_min, rail.z)
+		var d := clampf((p - a).dot(rail.axis), 0.0, rail.span())
+		var offset := p - (a + rail.axis * d)
+		if offset.length_squared() < box_width * box_width:
+			return _shoulder(offset, box_width, BOX_TOP, rail.base_height)
 	return Vector3.ZERO
+
+
+static func _shoulder(offset: Vector2, width: float, top: float, lift: float) -> Vector3:
+	var run := width * (1.0 - top)
+	var t := clampf((width - offset.length()) / run, 0.0, 1.0)
+	var slope := -offset.normalized() * (6.0 * lift * t * (1.0 - t) / run)
+	return Vector3(slope.x, slope.y, lift * t * t * (3.0 - 2.0 * t))
 
 
 func height_at(x: float, z: float) -> float:

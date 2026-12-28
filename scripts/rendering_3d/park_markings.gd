@@ -99,10 +99,10 @@ func _plaza_approach(paint: SurfaceTool, model: ParkModel, rail: RailSurface) ->
 	var side := Vector3(-rail.axis.y, rail.axis.x, 0)
 	for end: float in [-1.0, 1.0]:
 		var start := rail.at(0.0 if end < 0 else rail.span())
-		start.z = 0.7
+		start.z = rail.base_height + 0.7
 		var out := axis * end
 		for sign_side: float in [-1.0, 1.0]:
-			var edge := start + side * sign_side * (25.0 if rail.curb else 39.0)
+			var edge := start + side * sign_side * 25.0
 			_strip(paint, edge - out * 60, edge, side * 2.7, CHALK)
 			_strip(paint, edge, edge - side * sign_side * 11, out * 2.7, CHALK)
 		if rail.curb:
@@ -110,6 +110,7 @@ func _plaza_approach(paint: SurfaceTool, model: ParkModel, rail: RailSurface) ->
 		# Both approaches use the same takeoff distance. Marks outside
 		# the flat would be hidden by the bank.
 		var gate := start + out * (6.8 * model.cell_w)
+		gate.z = 0.7
 		if model.plaza.height_at(gate.x, gate.y) > 0.0:
 			continue
 		for offset: float in [0.0, 28.0]:

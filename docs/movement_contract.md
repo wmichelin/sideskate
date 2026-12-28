@@ -265,7 +265,11 @@ score distance, direction at release and the exit nudge all use that line.
 Steering on release deflects travel across the bar while keeping its speed.
 
 A round layout is a single floor. Its analytical height and gradient define
-the bank, hip shoulders and tabletops. Ground travel follows this height.
+the outer bank, hip shoulders and tabletops, including the funboxes below
+raised bars. The flat top of each box sits one curb height below the bar.
+Roll across on the shoulders, or hold Ollie along the cap to grind.
+Approaches more than 60 degrees across the bar keep their heading even
+on a held landing. Ground travel follows the height of the floor.
 An ollie adds 65% of uphill speed to its vertical impulse, capped at 180,
 and clears the initial incline. Air contacts use decreasing height relative
 to the same profile. Approaching the rim on the ground or in flight eases

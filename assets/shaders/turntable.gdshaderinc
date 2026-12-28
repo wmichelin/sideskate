@@ -9,7 +9,7 @@ const vec3 LAGOON = vec3(0.145, 0.73, 0.737);
 const vec3 CORAL = vec3(1.0, 0.33, 0.255);
 const vec3 CITRUS = vec3(1.0, 0.725, 0.14);
 
-vec3 turntable_paint(vec2 at, float wear) {
+vec3 turntable_paint(vec2 at, float elevation, float wear) {
 	vec2 p = vec2(-at.x, at.y) - vec2(mid_lane);
 	float r = length(p);
 	float angle = atan(p.y, p.x + 0.00001);
@@ -31,6 +31,14 @@ vec3 turntable_paint(vec2 at, float wear) {
 	float keys = mod(floor(angle * 88.0 / PI), 2.0);
 	paint = max(paint, (1.0 - step(0.5, edge)) * keys);
 	paint = max(paint, stripe(abs(edge - 0.61), 0.028));
+	// The raised bars sit on smooth concrete boxes. A dark top and a
+	// pale edge make their landing width visible at a shallow angle.
+	if (elevation > 0.003 && edge > bank_width) {
+		vec3 body = mix(vec3(0.55, 0.40, 0.67), vec3(0.265, 0.22, 0.46),
+				smoothstep(0.36, 0.43, elevation));
+		col = mix(col, body, smoothstep(0.003, 0.055, elevation));
+		paint = max(paint, stripe(abs(elevation - 0.38), 0.018));
+	}
 	// A vinyl centre with a warm label, four smaller contrasting speaker cones.
 	for (int i = 0; i < 5; i++) {
 		vec2 local = p - platters[i].xy;
@@ -38,6 +46,7 @@ vec3 turntable_paint(vec2 at, float wear) {
 		float radius = platters[i].z;
 		if (radius > 0.0 && dist < radius + 0.48) {
 			float u = dist / radius;
+			if (u <= 1.0) { paint = 0.0; }
 			bool main_record = radius > 3.0;
 			vec3 accent = main_record ? CORAL : (abs(platters[i].x) > 1.0 ? CITRUS : LAGOON);
 			float bands = stripe(abs(fract(dist * 3.65) - 0.5), 0.065);

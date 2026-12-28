@@ -7,6 +7,7 @@ const CURB_HALF_WIDTH := 6.5
 const CURB_CATCH := 14.0 # Include the width of the trucks.
 
 var curb := false
+var banked := false
 
 
 var id: String = ""
@@ -31,6 +32,9 @@ static func from_spec(row: Dictionary) -> RailSurface:
 	rail.base_height = float(row.get("base_height", 0.0))
 	rail.curb = row.get("curb", false)
 	rail.top_height = rail.base_height + (RailSurface.CURB_HEIGHT if rail.curb else SimTolerances.RAIL_OFFSET)
+	rail.banked = row.get("banked", false)
+	if rail.banked:
+		rail.base_height = rail.top_height - CURB_HEIGHT
 	rail.layer = int(row.get("layer", 0))
 	return rail
 
