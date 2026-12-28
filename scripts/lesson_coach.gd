@@ -160,9 +160,11 @@ func _jump(spot: SkateLesson, sim: PlayerSim) -> void:
 	elif id in [L.GRAB, L.FLIP_GRAB] and run.last_grab == TrickRun.NONE and run.pending_grab == TrickRun.NONE:
 		_show(_grab, Cue.FLICK)
 	elif id in [L.MANUAL, L.NOSE, L.PIVOT, L.LINK]:
-		if id == L.NOSE and sim.ollie_pressed:
+		if not sim.ollie_pressed:
+			_show(_bank + " before landing", Cue.PRESS)
+		elif id == L.NOSE:
 			_show(_nose + " to land on the nose", Cue.UP)
 		else:
-			_show(_bank + " before landing", Cue.PRESS if not sim.ollie_pressed else Cue.NONE)
+			_show("Keep holding as you land")
 	else:
 		_show("Land straight on the rail" if id == L.FIFTY else "Let the board land")

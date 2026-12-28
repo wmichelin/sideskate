@@ -40,10 +40,25 @@ func build(tool: SurfaceTool, park: ParkModel, id: int) -> void:
 	else:
 		_arrow(Vector2(end * 0.41, 0), Vector2.RIGHT, MINT)
 		_arrow(Vector2(end * 0.41 + 57, 0), Vector2.RIGHT, MINT)
-	if id in [L.MANUAL, L.NOSE, L.PIVOT, L.LINK, L.SWITCH_FLIP]:
+	if spot.stairs:
+		for step: SupportPatch in park.patches.values():
+			if step.height > 0:
+				_start.z = step.height + 0.7
+				var edge := step.x_max - park.spawn_x - 5.0
+				_line(Vector2(edge, -300), Vector2(edge, 300), 10, CHALK)
+				if step.height == park.spawn_height:
+					for side: float in [-1.0, 1.0]:
+						_cone(Vector2(edge - 18, side * 201), MINT)
+		_start.z = 0.7
+		if id == L.SWITCH_FLIP:
+			_arrow(Vector2(1490, 0), Vector2.RIGHT, MINT)
+	if spot.pad != null:
+		_start.z = spot.pad.height + 0.7
+		var start := spot.target + 6
+		_line(Vector2(start, -255), Vector2(start, 255), 11, MINT)
 		for side: float in [-1.0, 1.0]:
 			var y := side * L.LANE_HALF
-			_line(Vector2(926, y), Vector2(L.MANUAL_END, y), 9, MINT)
+			_line(Vector2(start, y), Vector2(L.MANUAL_END, y), 9, MINT)
 			_cone(Vector2(L.MANUAL_END, y + side * 26.0), MINT)
 		_finish(L.MANUAL_END, 0, MINT)
 	elif id == L.WALL:

@@ -163,7 +163,7 @@ func retry() -> bool:
 
 
 func forgiving_windows() -> bool:
-	for id in [L.OLLIE, L.FLIP, L.FIFTY, L.ACID]:
+	for id in [L.OLLIE, L.FLIP, L.GRAB, L.SPIN, L.MANUAL, L.NOSE, L.FIFTY, L.ACID]:
 		for lift in ([57, 64, 70] if id == L.ACID else [46, 55, 67]):
 			if not _ride(id, true, lift):
 				return false

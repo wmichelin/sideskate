@@ -99,7 +99,13 @@ func rebuild() -> void:
 	_ridden_pipe = ""
 	var style := DailySpots.style_for(source_model.name)
 	_place = ParkGoals.TURNTABLE if source_model.plaza != null else style.get("venue", source_model.name)
+	if GameSession.practising and GameSession.lesson_id in [SkateLesson.GRAB, SkateLesson.SPIN,
+			SkateLesson.SWITCH_FLIP, SkateLesson.FLIP_GRAB]:
+		_place = ParkGoals.NYC
 	_pigments = style.get("paint", PIGMENTS.get(_place, {}))
+	if GameSession.practising and GameSession.lesson_id in [SkateLesson.MANUAL, SkateLesson.NOSE,
+			SkateLesson.PIVOT, SkateLesson.LINK]:
+		_pigments = {"floor": "#56577c", "deck": "#d17fa4", "deck_wall": "#814880"}
 	_fence.visible = source_model.plaza == null and source_model.wrap_x == 0.0 and _place not in [ParkGoals.MALL, ParkGoals.MEXICO, ParkGoals.PARK]
 	var fence := _fence.mesh as QuadMesh
 	fence.size = Vector2(WorldSpace.logic_to_meters(source_model.width), 0.88)

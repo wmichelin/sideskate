@@ -32,6 +32,8 @@ var elapsed := 0
 var x := 0.0
 var depth := 0.0
 var target := 0.0
+var pad: SupportPatch
+var stairs := false
 var window := Vector2.ZERO
 var second_window := Vector2.ZERO
 var crossed := false
@@ -53,8 +55,9 @@ var _drop := false
 static func path_for(id: int) -> String:
 	match id:
 		BRAKE, CARVE: return ROOT + "plaza.ssk"
-		OLLIE, FLIP, GRAB, SPIN, SWITCH_FLIP, FLIP_GRAB, MANUAL, NOSE, PIVOT, LINK:
-			return ROOT + "hurdle.ssk"
+		OLLIE, FLIP: return ROOT + "hurdle.ssk"
+		GRAB, SPIN, SWITCH_FLIP, FLIP_GRAB: return ROOT + "stairs.ssk"
+		MANUAL, NOSE, PIVOT, LINK: return ROOT + "pad.ssk"
 		SLAPPY, EXIT: return ROOT + "ledge.ssk"
 		CHANGE: return ROOT + "box.ssk"
 		FIFTY, SLIDE: return ROOT + "bar.ssk"
@@ -73,11 +76,19 @@ func _init(id: int, model: ParkModel) -> void:
 		window = STOP
 	elif id == CARVE:
 		target = GATE.x
-	elif id == ACID:
+	elif id in [MANUAL, NOSE, PIVOT, LINK]:
+		for patch: SupportPatch in model.patches.values():
+			if patch.kind == SimKinds.SurfaceKind.DECK:
+				pad = patch
+				target = pad.x_min - model.spawn_x
+				window = Vector2(target - 392.0, target - 89.0)
+				break
+	elif id in [ACID, GRAB, SPIN, SWITCH_FLIP, FLIP_GRAB]:
 		var deck := model.get_patch(SurfaceQuery.new(model).top_support(
 				model.spawn_x, model.spawn_z, model.spawn_height + 1.0).surface_id)
 		target = deck.x_max - model.spawn_x
-		window = Vector2(target - 165.0, target - 34.0)
+		stairs = id != ACID
+		window = Vector2(target - 366.0, target - 76.0) if stairs else Vector2(target - 165.0, target - 34.0)
 	elif not model.rails.is_empty():
 		target = INF
 		var far := 0.0
@@ -130,6 +141,9 @@ func step(sim: PlayerSim) -> void:
 		return
 	elapsed += 1
 	_stopped = _stopped + 1 if s.is_grounded() and s.tangent_velocity.length() < 10.0 else 0
+	if pad != null and not crossed and not s.is_airborne() and x >= target - 28.0:
+		_miss("Lift in gold to get onto the pad")
+		return
 	if _stopped >= 24 or elapsed > 480 or x < -75.0:
 		_miss("Keep rolling toward the target")
 		return
@@ -174,10 +188,11 @@ func _hurdle(sim: PlayerSim, landed: bool) -> void:
 	var s := sim.state
 	var run := sim.tricks
 	if s.is_grinding() or (x >= target and not crossed and not s.is_airborne()):
-		_miss("Jump before the curb")
+		_miss("Jump before the pad" if pad else ("Jump before the stairs" if stairs else "Jump before the curb"))
 		return
 	if not crossed and x >= target:
-		if not _popped or s.position.z <= RailSurface.CURB_HEIGHT:
+		var height := pad.height if pad else (sim.model.spawn_height if stairs else RailSurface.CURB_HEIGHT)
+		if not _popped or s.position.z <= height:
 			_miss("Lift earlier in the gold")
 			return
 		crossed = true
@@ -188,6 +203,12 @@ func _hurdle(sim: PlayerSim, landed: bool) -> void:
 		_balance_or_exit(sim, landed)
 		return
 	if not landed:
+		return
+	if pad != null and s.surface_id != pad.id:
+		_miss("Land on the pink pad")
+		return
+	if stairs and s.position.z > SimTolerances.CONTACT_EPS:
+		_miss("Wait longer to clear all four steps")
 		return
 	if run.landed == TrickRun.NONE:
 		_miss("Give the board time to finish")
