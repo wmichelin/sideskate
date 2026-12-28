@@ -236,6 +236,27 @@ Facing never changes velocity, spin classification or trick credit.
 - Maneuver plans: `FLY_OUT` exits X-lock and seeds outward free air; `TRANSFER` carries accepted spine/acid motion to its fixed target. No mid-plan retargeting.
 - Grinding: keep signed entry `vx` as `grind_along` regardless of steering. Holding Ollie on contact charges a rail jump. Riding off the end clears that charge. Both exits preserve speed and start the remount cooldown.
 
+### Rear-view skating in parks
+
+Only an input sample with `carving` set uses the rear controls. The
+component-wise stick and centering rules above continue to apply to side
+view, Daily Spot, Quick Lines and recorded inputs without that flag.
+
+On support the signed along speed and depth speed form one rolling vector.
+A push starts the board. Level ground sustains it automatically to the speed
+cap. Steering rotates that vector at up to 4.3 radians per second. Centering
+preserves its direction. Close to a depth boundary, finish the arc parallel
+to the fence before the usual contact checks. Slope gravity, surface ownership,
+transfer eligibility, falls and rail locks still belong to the same solvers.
+A manual coasts with drag and does not end just because a turn crosses zero X.
+
+A jump carries both planar components even after the thumb lifts. A new
+sideways command spins the skater independently of the trajectory. The same
+rule preserves depth on natural launches. Rail departures, wall clearance,
+air-out anchors and explicit transfer plans keep their own constraints.
+The camera and rider use the fixed-step heading. Neither supplies input
+back to the simulation. Record the resolved park-space input on every tick.
+
 ## Input
 
 | Input | Condition |

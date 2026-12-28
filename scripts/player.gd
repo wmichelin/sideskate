@@ -64,7 +64,9 @@ var bridge: BridgeHud
 var _wait_for_ollie_release := false
 var keyboard_flips := KeyboardFlips.new()
 var _steering := SteeringInput.new()
-var travel_sign := 1.0
+var travel_direction := Vector2.RIGHT
+var travel_sign: float:
+	get: return -1.0 if travel_direction.x < 0.0 else 1.0
 @onready var _touch := get_node_or_null("../TouchControls") as TouchControls
 var _pose_prev
 var _pose_curr
@@ -134,7 +136,7 @@ func _boot_sim() -> void:
 	_animation_pop_pending = false
 	keyboard_flips.selected = TrickRun.NONE
 	_steering.reset()
-	travel_sign = -1.0 if _level.model.spawn_facing == "l" else 1.0
+	travel_direction = Vector2.LEFT if _level.model.spawn_facing == "l" else Vector2.RIGHT
 	_sim = PlayerSim.new()
 	_sync_tuning_to_sim()
 	if not _sim.setup_from_model(_level.model):
@@ -263,9 +265,8 @@ func _physics_process(_delta: float) -> void:
 		Input.get_axis("move_down", "move_up")
 	)
 	var airborne := _sim.state.is_airborne()
-	if GameSession.can_change_view:
-		travel_sign = SteeringInput.travel_sign(_sim, travel_sign)
-	_steering.sample(_sim, movement, Input.is_action_pressed("transfer"), travel_sign if GameSession.rear_view else 0.0)
+	_steering.sample(_sim, movement, Input.is_action_pressed("transfer"),
+			travel_direction if GameSession.rear_view else Vector2.ZERO)
 	_last_wish = _steering.wish
 	var action_edge := not airborne and Input.is_action_just_pressed("transfer")
 	var ollie_down := Input.is_action_pressed("ollie")
@@ -328,7 +329,7 @@ func _physics_process(_delta: float) -> void:
 		_sim.begin_fall()
 	_sim.set_input(
 		_steering.wish, _steering.transfer, action_edge, ollie_down, ollie_released, rot_l, rot_r, false,
-		false, 0.0, swipe, tweak, grab, _steering.turn, manual_axis, _steering.stick_held,
+		false, 0.0, swipe, tweak, grab, _steering.turn, manual_axis, _steering.stick_held, GameSession.rear_view,
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.
 	if daily != null:
@@ -360,6 +361,8 @@ func _physics_process(_delta: float) -> void:
 
 
 func _publish_tick() -> void:
+	if GameSession.can_change_view:
+		travel_direction = SteeringInput.travel_direction(_sim, travel_direction)
 	_animation_pop_pending = _sim.ollie_just_popped
 	_sim.ollie_just_popped = false
 	_sync_from_sim()

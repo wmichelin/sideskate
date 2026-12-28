@@ -333,7 +333,7 @@ func _integrate_air_wish(state: SimState, wish: Vector2, delta: float) -> void:
 	var max_z := _max_speed_z
 	if state.is_hanging():
 		state.velocity.x = 0.0
-	else:
+	elif not ground.carving:
 		if absf(w.x) >= 0.15:
 			var target := clampf(w.x, -1.0, 1.0) * max_x
 			var vx := state.velocity.x
@@ -342,7 +342,7 @@ func _integrate_air_wish(state: SimState, wish: Vector2, delta: float) -> void:
 			elif absf(vx) < absf(target):
 				state.velocity.x = move_toward(vx, target, 800.0 * delta)
 	# PlayerSim has already applied the timed fall slowdown on both planar axes.
-	if not state.falling and not state.ollie_in_flight:
+	if not ground.carving and not state.falling and not state.ollie_in_flight:
 		state.velocity.y = 0.0 if absf(w.y) < 0.15 else w.y * max_z
 	# Absolute ceiling — gravity/ballistic/seeds may not exceed max_speed X.
 	state.velocity.x = clampf(state.velocity.x, -max_x, max_x)
@@ -2144,7 +2144,7 @@ func _step_transfer(
 		state.facing_yaw = 0.0
 	var prev_h := state.position.z
 	state.velocity.z += SimTolerances.GRAVITY * delta
-	if not state.ollie_in_flight:
+	if not ground.carving and not state.ollie_in_flight:
 		state.velocity.y = wish.y * _max_speed_z if absf(wish.y) >= 0.15 else 0.0
 	state.velocity.x = 0.0
 	plan.elapsed += delta

@@ -65,6 +65,7 @@ var swipe_kind := TrickRun.NONE
 var grind_tweak := Vector2.ZERO
 var manual_axis := 0.0
 var stick_held := false
+var carving := false
 var grab_held := TrickRun.NONE
 var turn_just := 0
 var wrap_shift_x := 0.0 ## Presentation delta for this tick only.
@@ -151,6 +152,7 @@ func _finish_setup() -> bool:
 	grind_tweak = Vector2.ZERO
 	manual_axis = 0.0
 	stick_held = false
+	carving = false
 	grab_held = TrickRun.NONE
 	turn_just = 0
 	state = ground.spawn_state()
@@ -182,7 +184,9 @@ func set_input(
 	turn_direction := 0,
 	manual_x := NAN,
 	air_stick_held := false,
+	carve := false,
 ) -> void:
+	carving = carve
 	last_wish = wish
 	stick_held = air_stick_held
 	action_held = action_down
@@ -323,18 +327,20 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	var air_tap := state.is_airborne() and ollie_just_released and ollie_charge == 0.0
 	var pop_from_support := false
 	state.tick += 1
+	ground.carving = carving
 	var falling := state.falling
 	var keep_manual := ollie_pressed or grab_held != TrickRun.NONE
 	if not keep_manual or falling or not state.is_grounded():
 		manual_stopped = false
 	var coasting := state.is_grounded() and not falling and keep_manual and not ollie_just_released \
 			and (tricks.stance != TrickRun.Stance.RIDE or manual_stopped)
-	var previous_roll := ground.roll_momentum_x(state) if coasting else 0.0
+	var previous_roll := ground.roll_momentum(state) if coasting else Vector2.ZERO
 	var wish := Vector2.ZERO if falling else WallrideSolver.exit_steer(model, state, last_wish, delta, stick_held)
 	if coasting:
-		wish.x = 0.0
+		if not carving:
+			wish.x = 0.0
 		if manual_stopped:
-			wish.y = 0.0
+			wish = Vector2.ZERO
 	if falling:
 		ollie_just_released = false
 		action_just = false
@@ -385,14 +391,15 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 				rail_distance = absf(clampf(state.position.x, rail.x_min, rail.x_max) - previous_x)
 	elif state.is_grounded():
 		ground.ollie_lip_frac = ollie_lip_frac
+		var push := slope_accel if slope_accel > 0.0 and not model.patches.has(state.surface_id) else accel
 		ground.step(
 			state,
 			wish,
 			delta,
-			slope_accel if slope_accel > 0.0 and not model.patches.has(state.surface_id) else accel,
+			0.0 if carving and coasting else push,
 			max_speed,
 			max_speed_z,
-			brake,
+			0.0 if carving and coasting else brake,
 			friction + (MANUAL_DRAG if coasting else 0.0),
 			ramp_friction + (MANUAL_DRAG if coasting else 0.0),
 			ollie_pressed and not falling and not coasting,
@@ -419,7 +426,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		if state.is_airborne():
 			if state.wall_push > 0.0:
 				wish.y = -state.wall_side * 0.60
-			elif state.ollie_in_flight and not falling and not stick_held and last_wish.length_squared() < 0.15 * 0.15:
+			elif not carving and state.ollie_in_flight and not falling and not stick_held and last_wish.length_squared() < 0.15 * 0.15:
 				# Centering brakes depth once. A later spin cannot recreate it.
 				state.velocity.y = 0.0
 			air.step(state, wish, delta, max_speed, max_speed_z)
@@ -462,7 +469,9 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	elif coasting and state.is_grounded() and not state.falling:
 		landing_stance = tricks.stance
 		# Drop the wheels and bank before an uphill manual rolls backwards.
-		if landing_stance == TrickRun.Stance.MANUAL and previous_roll * ground.roll_momentum_x(state) <= 0.0:
+		var roll := ground.roll_momentum(state)
+		var stopped := previous_roll.dot(roll) <= 0.0 if carving else previous_roll.x * roll.x <= 0.0
+		if landing_stance == TrickRun.Stance.MANUAL and stopped:
 			manual_stopped = true
 			landing_stance = TrickRun.Stance.RIDE
 	var start_turn := TrickRun.Turn.NONE
@@ -1159,6 +1168,7 @@ const INPUT_FIELDS := [
 	"grind_tweak",
 	"manual_axis",
 	"stick_held",
+	"carving",
 	"grab_held",
 	"turn_just",
 ]
@@ -1224,7 +1234,7 @@ func restore_input(data: Dictionary) -> void:
 		data.rotate_left, data.rotate_right, data.grind_held, data.flip_just,
 		data.get("flip_direction", data.last_wish.y), data.get("swipe_kind", TrickRun.NONE),
 		data.get("grind_tweak", Vector2.ZERO), data.get("grab_held", TrickRun.NONE), data.get("turn_just", 0),
-		data.get("manual_axis", NAN), data.get("stick_held", false),
+		data.get("manual_axis", NAN), data.get("stick_held", false), data.get("carving", false),
 	)
 
 
@@ -1340,6 +1350,8 @@ static func snapshot_hash(snapshot: Dictionary) -> String:
 		identity.sim.erase("manual_stopped")
 	# Preserve v2 hashes when the flip direction is implied by movement.
 	var input: Dictionary = identity.input
+	if not input.get("carving", false):
+		input.erase("carving")
 	if not input.get("stick_held", false):
 		input.erase("stick_held")
 	if input.get("flip_direction") == (input.last_wish.y if input.flip_just else 0.0):
@@ -1401,6 +1413,7 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	if checked.get("input") is Dictionary and not checked.input.has("flip_direction"):
 		expected.input.erase("flip_direction")
 	if checked.get("input") is Dictionary:
+		checked.input.get_or_add("carving", false)
 		checked.input.get_or_add("stick_held", false)
 		if not checked.input.get_or_add("grind_tweak", Vector2.ZERO) is Vector2:
 			return false

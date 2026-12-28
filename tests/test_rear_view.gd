@@ -6,11 +6,15 @@ var _fixture := PlayerRuntimeFixture.new()
 
 
 func cases() -> Array:
-	return ["mode_scope", "brake_and_turn", "ollie_and_spin", "pause_and_switch", "air_out_return"]
+	return ["mode_scope", "one_push", "carry_line", "carry_jump", "turn_circle", "takeoff_steer",
+			"brake_and_turn", "stop_and_restart", "fence", "ollie_and_spin", "pause_and_switch", "air_out_return"]
 
 
 func run() -> bool:
-	return mode_scope() and brake_and_turn() and ollie_and_spin() and pause_and_switch() and air_out_return()
+	for name in cases():
+		if not call(name):
+			return false
+	return true
 
 
 func mode_scope() -> bool:
@@ -38,6 +42,140 @@ func mode_scope() -> bool:
 	GameSession.rear_selected = selected
 	GameSession.daily_day = day
 	return ok
+
+
+func one_push() -> bool:
+	return _play(_push)
+
+
+func _push() -> bool:
+	_step(15)
+	if _fixture.sim.state.tangent_velocity != Vector2.ZERO:
+		return false
+	Input.action_press("move_up")
+	_step(3)
+	Input.action_release("move_up")
+	_step(36)
+	return _fixture.sim.state.tangent_velocity.x > 570.0
+
+
+func carry_line() -> bool:
+	return _play(_carry.bind(false))
+
+
+func carry_jump() -> bool:
+	return _play(_carry.bind(true))
+
+
+func _carry(jump: bool) -> bool:
+	var state := _fixture.sim.state
+	Input.action_press("move_up")
+	_step(23)
+	if jump:
+		Input.action_press("ollie")
+		_step(14)
+	Input.action_press("move_right")
+	_step(7)
+	var launch := state.tangent_velocity
+	Input.action_release("move_up")
+	Input.action_release("move_right")
+	if jump:
+		Input.action_release("ollie")
+	_step(18)
+	var motion := Vector2(state.velocity.x, state.velocity.y) if jump else state.tangent_velocity
+	return state.is_airborne() == jump and not state.falling and launch.y < -65.0 \
+			and absf(launch.length() - _fixture.sim.max_speed) < 0.1 \
+			and launch.distance_to(motion) < 0.1 and state.spin_yaw == 0.0
+
+
+func turn_circle() -> bool:
+	return _play(_circle)
+
+
+func _circle() -> bool:
+	var sim := _fixture.sim
+	if not sim.start_recording():
+		return false
+	Input.action_press("move_up")
+	_step(22)
+	Input.action_release("move_up")
+	var start := sim.state.position
+	Input.action_press("move_right")
+	var ok := true
+	for direction in [Vector2.UP, Vector2.LEFT, Vector2.DOWN, Vector2.RIGHT]:
+		_step(22)
+		ok = ok and not sim.state.falling and sim.state.tangent_velocity.dot(direction) > 650.0
+	Input.action_release("move_right")
+	var recording := sim.stop_recording()
+	if not ok or sim.state.position.distance_to(start) > 15.0 or recording.get("error", "") != "":
+		return false
+	var target := PlayerSim.new()
+	if not target.setup_from_model(sim.model):
+		return false
+	var replay := SimTrace.replay(SimSnapshot.decode(SimSnapshot.encode(recording)), target)
+	return replay.ok and replay.final_hash == sim.gameplay_hash()
+
+
+func takeoff_steer() -> bool:
+	return _play(_steer_through_pop)
+
+
+func _steer_through_pop() -> bool:
+	var state := _fixture.sim.state
+	Input.action_press("move_up")
+	Input.action_press("ollie")
+	_step(19)
+	Input.action_press("move_left")
+	_step(6)
+	Input.action_release("ollie")
+	_step(10)
+	if not state.is_airborne() or state.spin_yaw != 0.0 or state.velocity.y < 55.0:
+		return false
+	Input.action_release("move_left")
+	_step(2)
+	Input.action_press("move_left")
+	_step(7)
+	return state.spin_yaw > 0.5 and state.velocity.y > 55.0
+
+
+func stop_and_restart() -> bool:
+	return _play(_stop)
+
+
+func _stop() -> bool:
+	Input.action_press("move_up")
+	Input.action_press("move_right")
+	_step(20)
+	Input.action_release("move_up")
+	Input.action_release("move_right")
+	var state := _fixture.sim.state
+	var heading := state.tangent_velocity.normalized()
+	Input.action_press("move_down")
+	_step(37)
+	Input.action_release("move_down")
+	_step(8)
+	if state.tangent_velocity != Vector2.ZERO:
+		return false
+	Input.action_press("move_up")
+	_step(6)
+	return heading.dot(state.tangent_velocity.normalized()) > 0.999
+
+
+func fence() -> bool:
+	return _play(_fence)
+
+
+func _fence() -> bool:
+	Input.action_press("move_up")
+	_step(22)
+	Input.action_release("move_up")
+	Input.action_press("move_right")
+	_step(18)
+	Input.action_release("move_right")
+	_step(48)
+	var state := _fixture.sim.state
+	return not state.falling and state.position.y > 0.0 and state.position.y < 40.0 \
+			and state.tangent_velocity.x > 650.0 and absf(state.tangent_velocity.y) < 0.5
 
 
 func brake_and_turn() -> bool:

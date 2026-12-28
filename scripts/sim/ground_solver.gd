@@ -6,6 +6,7 @@ extends RefCounted
 var model: ParkModel
 var query: SurfaceQuery
 var crash: CrashClassifier
+var carving := false
 ## Synced from PlayerSim each tick — lip band for ramp free-air upright.
 var ollie_lip_frac: float = 0.50
 
@@ -133,13 +134,7 @@ func _step_patch(
 	# Stuck under a deck volume (floor wrap / clip) → only legal pose is the top.
 	if _rescue_deck_top(state):
 		return
-	state.tangent_velocity.x = _integrate_axis(
-		state.tangent_velocity.x, wish.x, max_speed, accel, brake, friction, delta
-	)
-	# Depth has no momentum: stick drives Z velocity; release snaps to 0.
-	state.tangent_velocity.y = _integrate_depth(state, wish.y, max_speed_z)
-	_apply_ollie_world_x(state, wish, delta, max_speed, ollie, ollie_accel)
-	_clamp_along_speed(state, max_speed)
+	_drive(state, wish, 1.0, 0.0, delta, max_speed, max_speed_z, accel, brake, friction, ollie, ollie_accel)
 	var next := state.position + Vector3(
 		state.tangent_velocity.x * delta,
 		state.tangent_velocity.y * delta,
@@ -147,7 +142,8 @@ func _step_patch(
 	)
 	next.z = patch.height
 	# World/space: axis-slide. Deck/pipe/wall: remount onto ride surface — never pin.
-	var contained := _contain_ground_xz(state, next, wish.y)
+	var steer := state.tangent_velocity.y / maxf(max_speed_z, 1.0) if carving else wish.y
+	var contained := _contain_ground_xz(state, next, steer)
 	if bool(contained.get("remounted", false)):
 		return
 	if not bool(contained.get("ok", false)):
@@ -241,16 +237,10 @@ func _step_pipe(
 ) -> void:
 	var pipe: PipeSurface = model.pipes[state.surface_id]
 	# +along = toward coping. Map world wish X by outward so both sides match.
-	var along_wish := wish.x * pipe.outward_sign()
 	var th := clampf(state.u, 0.0, 1.0) * PI * 0.5
 	var g_along := SimTolerances.GRAVITY * sin(th)
-	state.tangent_velocity.x = _integrate_axis(
-		state.tangent_velocity.x, along_wish, max_speed, accel, brake, ramp_friction, delta
-	)
-	state.tangent_velocity.x += g_along * delta
-	state.tangent_velocity.y = _integrate_depth(state, wish.y, max_speed_z)
-	_apply_ollie_pipe(state, pipe, wish, delta, max_speed, ollie, ollie_accel)
-	_clamp_along_speed(state, max_speed)
+	_drive(state, wish, pipe.outward_sign(), g_along, delta, max_speed, max_speed_z,
+			accel, brake, ramp_friction, ollie, ollie_accel)
 	var sample := pipe.sample_at_z(state.position.y)
 	var radius := float(sample.radius)
 	if radius <= 0.001:
@@ -325,19 +315,13 @@ func _step_ramp(
 	ollie_accel: float,
 ) -> void:
 	var ramp: RampSurface = model.ramps[state.surface_id]
-	var along_wish := wish.x * ramp.outward_sign()
 	var sample0 := ramp.sample_at_z(state.position.y)
 	var run0 := float(sample0.get("radius", 0.0))
 	var rise0 := float(sample0.get("rise", run0))
 	var hyp0 := sqrt(run0 * run0 + rise0 * rise0)
 	var g_along := SimTolerances.GRAVITY * (rise0 / maxf(hyp0, 0.001))
-	state.tangent_velocity.x = _integrate_axis(
-		state.tangent_velocity.x, along_wish, max_speed, accel, brake, ramp_friction, delta
-	)
-	state.tangent_velocity.x += g_along * delta
-	state.tangent_velocity.y = _integrate_depth(state, wish.y, max_speed_z)
-	_apply_ollie_slope(state, ramp.outward_sign(), wish, delta, max_speed, ollie, ollie_accel)
-	_clamp_along_speed(state, max_speed)
+	_drive(state, wish, ramp.outward_sign(), g_along, delta, max_speed, max_speed_z,
+			accel, brake, ramp_friction, ollie, ollie_accel)
 	var sample := ramp.sample_at_z(state.position.y)
 	var radius := float(sample.radius)
 	if radius <= 0.001:
@@ -443,14 +427,8 @@ func _step_wall(
 ) -> void:
 	var wall: WallSurface = model.walls[state.surface_id]
 	var source: PipeSurface = model.pipes[wall.source_pipe_id]
-	var along_wish := wish.x * source.outward_sign()
-	state.tangent_velocity.x = _integrate_axis(
-		state.tangent_velocity.x, along_wish, max_speed, accel, brake, ramp_friction, delta
-	)
-	state.tangent_velocity.x += SimTolerances.GRAVITY * delta
-	state.tangent_velocity.y = _integrate_depth(state, wish.y, max_speed_z)
-	_apply_ollie_pipe(state, source, wish, delta, max_speed, ollie, ollie_accel)
-	_clamp_along_speed(state, max_speed)
+	_drive(state, wish, source.outward_sign(), SimTolerances.GRAVITY, delta, max_speed, max_speed_z,
+			accel, brake, ramp_friction, ollie, ollie_accel)
 	var new_z := _clamp_park_depth(state.position.y + state.tangent_velocity.y * delta)
 	if not wall.contains_z(new_z):
 		var source_edge := query.edge_at(source.id, new_z, "coping")
@@ -1284,8 +1262,31 @@ func roll_momentum_x(state: SimState) -> float:
 	return state.tangent_velocity.x * _slope_outward(surface)
 
 
-## Hard ceiling on along / world-X speed (gravity and seeds included).
-func _clamp_along_speed(state: SimState, max_speed: float) -> void:
+func roll_momentum(state: SimState) -> Vector2:
+	return Vector2(roll_momentum_x(state), state.tangent_velocity.y)
+
+
+func _drive(state: SimState, wish: Vector2, outward: float, gravity: float, delta: float,
+		max_speed: float, max_speed_z: float, accel: float, brake: float, drag: float,
+		ollie: bool, ollie_accel: float) -> void:
+	if carving and not state.falling:
+		var roll := Vector2(state.tangent_velocity.x * outward, state.tangent_velocity.y)
+		roll = CarveControl.roll(roll, wish, delta, max_speed, accel, brake, drag, ollie, state.facing)
+		roll.x += gravity * outward * delta
+		roll = CarveControl.along_fence(roll.limit_length(max_speed), state.position.y, model.depth, state.facing)
+		state.tangent_velocity = Vector2(roll.x * outward, roll.y)
+		return
+	# Preserve the side-view component writes, including their rounding for recorded runs.
+	state.tangent_velocity.x = _integrate_axis(
+		state.tangent_velocity.x, wish.x * outward, max_speed, accel, brake, drag, delta
+	)
+	state.tangent_velocity.x += gravity * delta
+	state.tangent_velocity.y = _integrate_depth(state, wish.y, max_speed_z)
+	var face := 1.0 if state.facing == "r" else -1.0
+	if ollie and ollie_accel > 0.0 and wish.x * face >= -0.15:
+		state.tangent_velocity.x = move_toward(
+			state.tangent_velocity.x, face * outward * max_speed, ollie_accel * delta
+		)
 	var cap := maxf(max_speed, 0.0)
 	state.tangent_velocity.x = clampf(state.tangent_velocity.x, -cap, cap)
 
@@ -1315,57 +1316,3 @@ func _integrate_depth(state: SimState, wish_n: float, max_spd: float) -> float:
 	if absf(wish_n) < 0.15:
 		return 0.0
 	return clampf(wish_n, -1.0, 1.0) * max_spd
-
-
-## Mild forward thrust toward max_speed in facing direction (world X on flats).
-func _apply_ollie_world_x(
-	state: SimState,
-	wish: Vector2,
-	delta: float,
-	max_speed: float,
-	ollie: bool,
-	ollie_accel: float,
-) -> void:
-	if not ollie or ollie_accel <= 0.0:
-		return
-	var face := 1.0 if state.facing == "r" else -1.0
-	# Skip while stick brakes opposite facing.
-	if wish.x * face < -0.15:
-		return
-	state.tangent_velocity.x = move_toward(
-		state.tangent_velocity.x, face * max_speed, ollie_accel * delta
-	)
-
-
-## Ollie on pipe: accelerate along-arc so world X matches facing.
-func _apply_ollie_pipe(
-	state: SimState,
-	pipe: PipeSurface,
-	wish: Vector2,
-	delta: float,
-	max_speed: float,
-	ollie: bool,
-	ollie_accel: float,
-) -> void:
-	_apply_ollie_slope(state, pipe.outward_sign(), wish, delta, max_speed, ollie, ollie_accel)
-
-
-func _apply_ollie_slope(
-	state: SimState,
-	outward: float,
-	wish: Vector2,
-	delta: float,
-	max_speed: float,
-	ollie: bool,
-	ollie_accel: float,
-) -> void:
-	if not ollie or ollie_accel <= 0.0:
-		return
-	var face := 1.0 if state.facing == "r" else -1.0
-	if wish.x * face < -0.15:
-		return
-	# world_vx = along * outward → along_target = face * outward * max_speed
-	var along_target := face * outward * max_speed
-	state.tangent_velocity.x = move_toward(
-		state.tangent_velocity.x, along_target, ollie_accel * delta
-	)

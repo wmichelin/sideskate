@@ -10,7 +10,9 @@ var turn := 0
 var transfer := false
 # A held brake becomes one reversal. Keep its destination until the thumb
 # returns to center, even when the camera swings around behind the rider.
-var _reverse := 0.0
+var _reverse := Vector2.ZERO
+var _stopped_ticks := 0
+var _takeoff_steer := 0.0
 var _ground_turn := preload("res://scripts/ground_turn_input.gd").new()
 # A late press cannot take over from a released transfer hold.
 var _transfer_direction := 0.0
@@ -19,41 +21,45 @@ var _transfer_shortcut := false
 
 func reset() -> void:
 	_ground_turn.reset()
-	_reverse = 0.0
+	_reverse = Vector2.ZERO
+	_stopped_ticks = 0
+	_takeoff_steer = 0.0
 	_transfer_direction = 0.0
 	_transfer_shortcut = false
 
 
-## Signed X travel, independent of both trick rotations and the render clock.
-static func travel_sign(sim: PlayerSim, previous: float) -> float:
+## The rolling frame is shared by the left stick, board and chase camera.
+## Preserve the last heading at rest. A spin never changes this vector.
+static func travel_direction(sim: PlayerSim, previous: Vector2) -> Vector2:
 	var state := sim.state
-	if state.falling:
+	if state.falling or not state.alive:
 		return previous
-	if state.is_hanging() and state.velocity.z < 0.0:
+	if state.is_hanging():
 		var edge: TopologyEdge = sim.model.edges.get(state.hang_launch_edge_id)
 		if edge != null and sim.model.pipes.has(edge.from_surface_id):
-			return -sim.model.pipes[edge.from_surface_id].outward_sign()
-	var speed := state.velocity.x
-	if state.is_grounded():
-		speed = sim.ground.roll_momentum_x(state)
+			var sign_x: float = sim.model.pipes[edge.from_surface_id].outward_sign()
+			return Vector2(-sign_x if state.velocity.z < 0.0 else sign_x, 0.0)
+		return previous
+	if state.has_maneuver():
+		return Vector2(state.maneuver.travel_sign, 0.0)
+	var roll := Vector2(state.velocity.x, state.velocity.y)
+	if state.is_grounded() or state.is_wallriding():
+		roll = sim.ground.roll_momentum(state)
 	elif state.is_grinding():
-		speed = state.grind_along
-	return signf(speed) if absf(speed) > 12.0 else previous
+		roll = Vector2(state.grind_along, 0.0)
+	return roll.normalized() if roll.length() > SimTolerances.FACING_SPEED_EPS else previous
 
 
-func sample(sim: PlayerSim, axis: Vector2, shortcut := false, rear_sign := 0.0) -> void:
-	var across := axis.x
-	if rear_sign != 0.0:
-		if axis.y >= -0.15:
-			_reverse = 0.0
-		elif _reverse == 0.0:
-			_reverse = -rear_sign
-		var roll := axis.y * rear_sign if _reverse == 0.0 else -axis.y * _reverse
-		# With +X travel, screen right points toward decreasing park depth.
-		axis = Vector2(roll, -across * rear_sign)
+func sample(sim: PlayerSim, axis: Vector2, shortcut := false, rear_forward := Vector2.ZERO) -> void:
+	var raw := axis
+	if rear_forward != Vector2.ZERO:
+		axis = _rear_axis(sim, raw, rear_forward)
 	var airborne := sim.state.is_airborne()
 	var direction := signf(axis.x) if absf(axis.x) >= 0.5 and absf(axis.x) > absf(axis.y) else 0.0
+	if rear_forward != Vector2.ZERO and raw.y < 0.5:
+		direction = 0.0
 	if not airborne:
+		_takeoff_steer = signf(raw.x) if absf(raw.x) > 0.25 else 0.0
 		_transfer_direction = direction
 		_transfer_shortcut = shortcut
 	else:
@@ -62,7 +68,7 @@ func sample(sim: PlayerSim, axis: Vector2, shortcut := false, rear_sign := 0.0) 
 		_transfer_shortcut = _transfer_shortcut and shortcut
 	turn = 0
 	if sim.state.is_grounded() and not sim.state.falling:
-		turn = _ground_turn.sample(axis)
+		turn = _ground_turn.sample(raw)
 		if _ground_turn.consuming():
 			axis = Vector2.ZERO
 			_transfer_direction = 0.0
@@ -87,8 +93,34 @@ func sample(sim: PlayerSim, axis: Vector2, shortcut := false, rear_sign := 0.0) 
 		if absf(axis.y) > absf(axis.x):
 			spin_axis = -axis.y
 		wish.y = 0.0
-	if rear_sign != 0.0:
-		# Holding forward through an ollie must never request a spin.
-		spin_axis = across
-		stick_held = stick_held and absf(across) >= 0.15
+	if rear_forward != Vector2.ZERO:
+		# A carve held through takeoff is not a new command to spin.
+		if absf(raw.x) < 0.18 or raw.x * _takeoff_steer < 0.0:
+			_takeoff_steer = 0.0
+		spin_axis = raw.x if _takeoff_steer == 0.0 else 0.0
+		stick_held = stick_held and absf(raw.x) >= 0.15
 	spin = int(signf(spin_axis)) if airborne and absf(spin_axis) > 0.25 else 0
+
+
+## Map thumb axes into the same rolling frame the chase camera follows.
+## Never sample the eased Camera3D transform or the spinning rider.
+func _rear_axis(sim: PlayerSim, raw: Vector2, forward: Vector2) -> Vector2:
+	var state := sim.state
+	var moving := state.tangent_velocity.length_squared() > 0.001
+	if raw.y > -0.20 or state.falling:
+		_reverse = Vector2.ZERO
+		_stopped_ticks = 0
+	elif state.is_grounded():
+		if _reverse == Vector2.ZERO:
+			_reverse = -forward
+		# Give the player a short window to stop without reversing.
+		if not moving and _stopped_ticks < 9:
+			_stopped_ticks += 1
+			return Vector2.ZERO
+		return _reverse
+	var push := raw.y if raw.y >= 0.15 else 0.0
+	var amount := clampf((absf(raw.x) - 0.10) / 0.90, 0.0, 1.0)
+	var steer := signf(raw.x) * amount * (0.38 + 0.62 * amount)
+	if state.is_grounded() and not moving and steer != 0.0:
+		return forward
+	return forward * push + Vector2(forward.y, -forward.x) * steer
