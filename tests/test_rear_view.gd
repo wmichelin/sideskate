@@ -10,7 +10,7 @@ func cases() -> Array:
 			"steering_response", "course_correction", "brake_cone", "revert_keeps_steering",
 			"brake_and_turn", "stop_and_restart", "ollie_restart", "fence", "board_directions",
 			"nose_manual", "ollie_and_spin", "chase_turn", "chase_reverse", "chase_jump", "carve_pose",
-			"switch_wallride", "pause_and_switch", "turntable_side_view", "air_out_return"]
+			"switch_wallride", "pause_and_switch", "turntable_side_view", "raised_view", "air_out_return"]
 
 
 func run() -> bool:
@@ -506,6 +506,29 @@ func _near_bank() -> bool:
 		var at_lip := feet.lerp(eye, feet.z / (feet.z - eye.z))
 		return at_lip.y > WorldSpace.logic_to_meters(bowl.bank_width * PlazaBowl.RIM_RISE)
 	return false
+
+
+func raised_view() -> bool:
+	return _play(_board_in_frame, GameSession.TURNTABLE_LEVEL)
+
+
+func _board_in_frame() -> bool:
+	var rider := _fixture.main.get_node("World3D/PlayerVisual") as LogicalPosePresenter3D
+	Input.action_press("ollie")
+	for i in 48:
+		var camera := _frame()
+		var screen := camera.get_viewport().get_visible_rect().size
+		var half := Vector3.RIGHT * rider.board_size.x * 0.5
+		var nose := camera.unproject_position(rider._board.to_global(half)) / screen
+		var tail := camera.unproject_position(rider._board.to_global(-half)) / screen
+		# Keep room for the landing while the first bar lines up with the deck.
+		if absf(nose.x - 0.5) > 0.01 or absf(tail.x - 0.5) > 0.01:
+			return false
+		if minf(nose.y, tail.y) < 0.60 or maxf(nose.y, tail.y) > 0.93:
+			return false
+		if absf(tail.y - nose.y) < 0.11:
+			return false
+	return true
 
 
 func chase_turn() -> bool:

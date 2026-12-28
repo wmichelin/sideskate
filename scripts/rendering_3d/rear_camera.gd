@@ -67,10 +67,10 @@ func follow(rig: Node3D, camera: Camera3D, focus: Vector3, motion: Vector3, dire
 	if not state.is_airborne():
 		_launch_height = focus.y
 	var rise := maxf(0.0, focus.y - _launch_height)
-	var relief := minf((0.56 + 0.24 * _steep) * rise, 0.65)
+	var relief := minf((0.50 + 0.24 * _steep) * rise, 0.55)
 	var airborne := smoothstep(0.0, 1.30, rise)
 	_lift = lerpf(_lift, focus.y - relief, 1.0 - exp(-16.0 * delta))
-	_lift = clampf(_lift, focus.y - 0.67, focus.y + 0.09)
+	_lift = clampf(_lift, focus.y - 0.57, focus.y + 0.09)
 	var foot := Vector3(focus.x, _lift, focus.z)
 	var boom := 1.43 + 0.23 * _pace + 0.32 * airborne
 	var height := 0.96 + 0.13 * _pace - 0.36 * _steep
@@ -79,9 +79,15 @@ func follow(rig: Node3D, camera: Camera3D, focus: Vector3, motion: Vector3, dire
 		boom += 0.09 + 0.24 * bank
 		height += 0.16 * bank
 		aim += 0.035
+	# Raise the sightline and bring the board closer without offsetting the
+	# skater from the rail. Keep the full orbit distance on steep walls.
+	var flat := 1.0 - _steep
+	boom -= flat * (0.215 + 0.055 * airborne)
+	height += flat * 0.04
+	aim = lerpf(aim, 0.238, flat)
 	rig.global_position = foot - forward * boom + Vector3.UP * height
 	camera.fov = 54.0 + 5.0 * _pace + 1.8 * airborne
-	camera.look_at(foot + forward * (1.08 - 0.86 * _steep) + Vector3.UP * aim)
+	camera.look_at(foot + forward * lerpf(0.99, 0.22, _steep) + Vector3.UP * aim)
 
 
 ## Start the orbit on the climb. Stay on the ride side of the coping until

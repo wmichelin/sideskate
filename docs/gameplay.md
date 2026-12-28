@@ -27,6 +27,11 @@ export remembers this choice. Selecting Side View restores the usual
 Home screen at launch. The switch is available in Skate Parks, including
 Trick Match. Tutorial, Quick Lines and Daily Spot keep the side view.
 
+The raised camera stays centered behind the skater for rail approaches
+and follows more of the jump to keep the board in view. On steep walls
+it eases back into the coping orbit. In these parks the keyboard guide
+sits in the lower left, clear of the wheels.
+
 Push up once and release to keep rolling in rear view. Left and right
 carve. Nudge to adjust, steer diagonally for a wide turn or hold
 sideways to tighten the arc. The board keeps its heading when you
