@@ -40,6 +40,8 @@ const report = {
 };
 const consoleLog = [];
 const networkLog = [];
+const statsEndpoint = 'https://slashfm-play-stats.slashfm-skating.workers.dev/v1/webgl';
+const playEvents = [];
 let levels;
 let browser;
 let args;
@@ -181,6 +183,21 @@ async function waitForPark(page, name) {
 
 async function boot(context, label) {
   const page = await context.newPage();
+  // Never send automated plays to a live dashboard. Keep only the labels in
+  // this process, so a failure report contains no player or session IDs.
+  await page.route(statsEndpoint, async route => {
+    const request = route.request();
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    if (request.method() === 'GET') {
+      playEvents.push('Check');
+      return route.fulfill({ json: { ready: true }, headers });
+    }
+    const batch = request.postDataJSON();
+    playEvents.push(...batch.events.map(event => event[0]));
+    return route.fulfill({ json: { accepted: true }, headers });
+  });
   page.on('console', message => {
     consoleLog.push({ context: label, type: message.type(), text: message.text() });
     if (message.type() === 'error') report.errors.push(label + ' console: ' + message.text());
@@ -422,6 +439,16 @@ async function phoneTutorial() {
     type, touchPoints: type === 'touchEnd' ? [] : [{ ...await touchPoint(page, x, y), id: 0 }] });
   await tap(1160, 72);
   const settings = await snapshot(page, 'phone-settings');
+  await tap(860, 145);
+  const statsOff = await snapshot(page, 'phone-stats-off');
+  await tap(264, 620);
+  check('phone:stats_optional', playEvents.length === 0 && difference(settings, statsOff) > 0.08);
+  await tap(860, 145);
+  const started = page.waitForResponse(r => r.url() === statsEndpoint && r.request().method() === 'POST');
+  await tap(992, 620);
+  await started;
+  await tap(264, 620);
+  check('phone:stats_opt_in', playEvents.join() === 'Check,user');
   await tap(520, 310);
   await tap(680, 468);
   const adjusted = await snapshot(page, 'phone-audio-levels');
@@ -491,6 +518,13 @@ async function phoneTutorial() {
   const pausedSettings = await snapshot(page, 'phone-paused-settings');
   check('phone:pause_keeps_levels', difference(adjusted, pausedSettings, gameTrack) < 0.05
     && difference(adjusted, pausedSettings, musicTrack) < 0.05);
+  await tap(860, 145);
+  await tap(992, 620);
+  const disabled = await snapshot(page, 'phone-stats-disabled');
+  const afterDisable = playEvents.length;
+  check('phone:stats_off_in_pause', playEvents.filter(e => e === 'user').length === 1
+    && difference(statsOff, disabled, [0.08, 0.08, 0.92, 0.76]) < 0.02);
+  await tap(264, 620);
   await tap(830, 575);
   await tap(1160, 172);
   const unmuted = await snapshot(page, 'phone-unmuted');
@@ -554,6 +588,7 @@ async function phoneTutorial() {
   }
   check('phone:held_ollie_fills_charge_meter', fullFrames > 0 && addedCharge > 0.012,
     { added_gold_fraction: Number.isFinite(addedCharge) ? addedCharge : null, full_meter_frames: fullFrames });
+  check('phone:no_stats_after_disable', playEvents.length === afterDisable);
   await context.close();
 }
 

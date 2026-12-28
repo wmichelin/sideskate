@@ -9,6 +9,7 @@ signal session_closed
 const ENDPOINT := "https://slashfm-play-stats.slashfm-skating.workers.dev/v1/"
 # git archive stamps the same build in both release packages.
 const REVISION := "$Format:%H$"
+const NOTICE_VERSION := 1
 const MAX_AGE := 86400
 const MAX_EVENTS := 96
 const BATCH_SIZE := 24
@@ -19,6 +20,7 @@ var enabled: bool:
 	get: return not _player.is_empty()
 var checking := false
 var message := ""
+var erase_failed := false
 
 var _path := ""
 var _platform := ""
@@ -26,6 +28,7 @@ var _major := 0
 var _build := ""
 var _player := ""
 var _number := 0
+var _shared_at := 0
 var _active: Dictionary = {}
 var _queue: Array[Dictionary] = []
 var _pending := 0
@@ -66,8 +69,11 @@ func _configure(path: String, platform: String, major: int) -> void:
 	file.close()
 	var data: Variant = json.data
 	if not data is Dictionary or not data.get("share") is bool or not data.share \
+			or not _integer(data.get("notice"), NOTICE_VERSION, NOTICE_VERSION) \
+			or not _integer(data.get("shared_at"), 1, 9999999999) \
 			or not _valid_id(data.get("player")) or not _integer(data.get("number"), 1, 2147483646):
 		return
+	_shared_at = int(data.shared_at)
 	_player = data.player
 	_number = int(data.number)
 	_recover_end(data.get("clock"))
@@ -105,7 +111,7 @@ func player_id() -> String:
 
 
 func request_sharing() -> void:
-	if not supported or enabled or checking:
+	if not supported or enabled or checking or erase_failed:
 		return
 	message = ""
 	checking = true
@@ -137,6 +143,7 @@ func turn_off() -> void:
 		var path: String = _path + suffix
 		if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
 			if ProfileFile.replace_text(path, "{}") != OK:
+				erase_failed = true
 				message = "Off for now. Couldn’t clear the saved setting. Try again."
 	changed.emit()
 
@@ -151,6 +158,8 @@ func _stop() -> void:
 	_player = ""
 	_last_clock = {}
 	_number = 0
+	_shared_at = 0
+	erase_failed = false
 	_next_send = 0
 	_retry_ms = 0
 	message = ""
@@ -158,7 +167,8 @@ func _stop() -> void:
 
 
 func _save() -> bool:
-	var data := {"share": true, "player": _player, "number": _number, "clock": _last_clock}
+	var data := {"share": true, "notice": NOTICE_VERSION, "shared_at": _shared_at,
+			"player": _player, "number": _number, "clock": _last_clock}
 	return ProfileFile.replace_text(_path, JSON.stringify(data)) == OK
 
 
@@ -280,6 +290,12 @@ func _send(method: HTTPClient.Method, body: String, count := 0) -> void:
 		_finished(HTTPRequest.RESULT_REQUEST_FAILED, 0, PackedStringArray(), PackedByteArray(), http, count)
 
 
+static func _affirmative(body: PackedByteArray, field: String) -> bool:
+	var json := JSON.new()
+	return json.parse(body.get_string_from_utf8()) == OK and json.data is Dictionary \
+			and json.data.get(field) is bool and json.data[field]
+
+
 func _finished(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray,
 		http: HTTPRequest, count: int) -> void:
 	if http != _http:
@@ -289,9 +305,8 @@ func _finished(result: int, code: int, _headers: PackedStringArray, body: Packed
 	var success := result == HTTPRequest.RESULT_SUCCESS
 	if checking:
 		checking = false
-		var json := JSON.new()
-		if success and code == 200 and json.parse(body.get_string_from_utf8()) == OK \
-				and json.data is Dictionary and json.data.get("ready") is bool and json.data.ready:
+		if success and code == 200 and _affirmative(body, "ready"):
+			_shared_at = int(Time.get_unix_time_from_system())
 			_player = _new_id()
 			_begin()
 		if not enabled and message.is_empty():
@@ -306,7 +321,7 @@ func _finished(result: int, code: int, _headers: PackedStringArray, body: Packed
 		return
 	_retry_ms = 0
 	var group := _queue.front() as Dictionary
-	if code == 204:
+	if code == 200 and _affirmative(body, "accepted"):
 		if group.events[0][0] == "user" and group.session == _active.get("session"):
 			_active.started = true
 			_remember()

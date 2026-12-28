@@ -21,7 +21,7 @@ func offline_notices() -> bool:
 	var ok: bool = settings.is_open() and not menu._stage.visible and not settings._panel.visible
 	ok = ok and view.is_visible_in_tree() and view._tabs[0].has_focus()
 	var privacy := view._body.get_parsed_text()
-	for phrase in ["Daily Spot", "View rankings", "Post best", "Remove a score", "90 days", "offline", GameNotices.POLICY_URL]:
+	for phrase in ["Daily Spot", "View rankings", "Post best", "Remove a score", "90 days", "offline", "Off by default", "GameAnalytics", "stats ID", "Turn off", GameNotices.POLICY_URL]:
 		ok = ok and privacy.contains(phrase)
 	view._tabs[1].pressed.emit()
 	ok = ok and view._body.get_parsed_text().contains(Engine.get_license_text())

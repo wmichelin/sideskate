@@ -31,8 +31,8 @@ because upstream collection URLs contain game keys.
 On the deployed Worker, GET /v1/ios and GET /v1/webgl indicate whether the
 corresponding keys are configured. To check delivery, opt in on a real build,
 play one run and inspect Realtime in that platform's game. Use the GameAnalytics
-sandbox for synthetic events. An HTTP 204 on a POST means the collector
-accepted the batch. A GET never creates an event.
+sandbox for synthetic events. A POST returns HTTP 200 with
+a JSON acknowledgement once the collector has accepted the batch. A GET never creates an event.
 
 ## Event contract
 

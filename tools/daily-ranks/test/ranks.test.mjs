@@ -320,7 +320,7 @@ test("the public privacy page is static and describes controls to withdraw a res
   assert.match(response.headers.get("Content-Security-Policy"), /default-src 'none'/);
   assert.equal(response.headers.get("Set-Cookie"), null);
   const page = await response.text();
-  for (const key of ["slashFM skateboarding", "View rankings", "Remove score", "89 UTC", "IP address"]) {
+  for (const key of ["slashFM skateboarding", "View rankings", "Remove score", "89 UTC", "IP address", "GameAnalytics", "Play stats", "Turn off", "stats ID", "one year"]) {
     assert.ok(page.includes(key));
   }
   assert.doesNotMatch(page, /do-not-show|<script|<iframe|<form/);

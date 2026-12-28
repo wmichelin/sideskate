@@ -43,9 +43,17 @@ Pick **Daily Spot** on the home screen. Everyone gets the same spot until midnig
 
 - Land a combo on consecutive days to earn Mint Flash on day 1, a pink shirt color on day 3 and a gold hat color on day 7. Equip them in **My Skater**. You keep them if your streak breaks.
 - **Watch mine** replays your best line. The date arrows let you practice old spots without affecting your streak or the rankings.
-- The game starts offline. **View rankings** connects to the leaderboard. If a higher score is available, choose **Chase** after a run to try to beat it. **Watch #1** plays the leading line when its replay is available.
+- Rankings start offline. **View rankings** connects to the leaderboard. If a higher score is available, choose **Chase** after a run to try to beat it. **Watch #1** plays the leading line when its replay is available.
 - **Post best** lets you review your score before sharing it and the replay inputs under a generated name. Only the leading replay stays on the board. On the same device, choose the date, **View rankings → Remove → Remove score** to take down your post. Your local best and streak stay put.
 - **Close** disconnects from rankings. **Settings → Privacy & credits** explains storage and sharing offline.
+
+## Optional play stats
+
+On iOS and Web, **Settings → Play stats** lets you share which runs get a
+retry, how long the first trick takes and where skaters leave the tutorial.
+Sharing starts off. It uses a separate random ID and leaves out scores,
+replay inputs and rankings credentials. Save your stats ID for data requests
+before turning it off. All modes and rewards work either way.
 
 ## Trick Match
 

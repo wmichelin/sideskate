@@ -7,8 +7,10 @@ signal closed
 const POLICY_URL := "https://slashfm-daily-ranks.slashfm-skating.workers.dev/privacy"
 const TABS := ["Privacy", "Credits", "Fonts", "Libraries"]
 const PRIVACY := {
-	"On this device": "Your skater, boards, settings, records and personal replays stay here. Daily Spot starts offline.",
-	"View rankings": "Choose View rankings to connect. Cloudflare uses your IP address to limit requests. After your first post, the game sends a different player code per date. Close rankings to go offline.",
+	"On this device": "The game saves your skater, boards, settings, records and replays here. You can play offline. Daily Spot rankings and play stats are separate choices.",
+	"Play stats · Off by default": "On iOS and Web, choose Settings → Play stats → Share stats to help tune the game. GameAnalytics receives a random ID, session times, platform and build, modes, results, retries, trick timing, tutorial progress and saved board choices through Cloudflare. Stats exclude names, scores and replays.",
+	"Stop sharing": "Choose Turn off to stop sending stats and clear your stats ID and queue. Previous data can remain for up to a year. For access or deletion, save your stats ID first and use private TestFlight feedback or contact privacy@gameanalytics.com with the game and studio name slashFM skateboarding.",
+	"View rankings": "Choose View rankings to connect. Cloudflare uses your IP address to limit requests. After your first post, the game sends a different player code per date. Close rankings to stop these requests.",
 	"Sharing a score": "Post best asks before sending your score and replay inputs. Scores use generated names. The leaderboard keeps daily IDs, scores and post times for 90 days and only the leading replay.",
 	"Remove a score": "On this device, choose the date, View rankings and Remove. Your local best stays. Remove posts before clearing app data. Backup copies may last up to 30 more days.",
 }

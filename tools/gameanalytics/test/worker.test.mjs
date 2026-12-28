@@ -58,7 +58,7 @@ for (const platform of ["ios", "webgl"]) {
     const batch = sample();
     if (platform === "webgl") batch.os = 2;
     assert.deepEqual(await (await worker.fetch(new Request(url + platform), bindings)).json(), { ready: true });
-    assert.equal((await worker.fetch(request(batch, platform), bindings)).status, 204);
+    assert.deepEqual(await (await worker.fetch(request(batch, platform), bindings)).json(), { accepted: true });
     assert.deepEqual(calls.map(c => c.where), ["init", "events"].map(s => "https://api.gameanalytics.com/v2/" + game + "/" + s));
     for (const { opts } of calls) {
       assert.deepEqual(opts.headers, { "Content-Type": "application/json",
@@ -78,7 +78,7 @@ for (const platform of ["ios", "webgl"]) {
     assert.equal(payload[2].build, batch.build);
     assert.equal(payload[5].length, 9);
     batch.events = [["Run:Finish:BridgeRun:Best", 2], ["Run:Retry:BridgeRun:Best:Within10s", 0]];
-    assert.equal((await worker.fetch(request(batch, platform), bindings)).status, 204);
+    assert.deepEqual(await (await worker.fetch(request(batch, platform), bindings)).json(), { accepted: true });
     assert.equal(calls.length, 3);
     assert.equal(JSON.parse(calls[2].opts.body)[1].event_id, batch.events[1][0]);
   });

@@ -106,7 +106,8 @@ async function collect(data, platform, keys) {
     console.warn(JSON.stringify({ event: "collector_error", status: result.status, platform }));
     return reply(result.status === 400 ? 422 : 503);
   }
-  return reply(204);
+  // Godot Web treats a bodyless 204 as no response and retries the same batch.
+  return Response.json({ accepted: true }, { headers: HEADERS });
 }
 
 async function handle(request, env) {

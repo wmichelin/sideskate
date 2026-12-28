@@ -27,7 +27,7 @@ class LocalStats extends PlayStats:
 
 
 func cases() -> Array:
-	return ["explicit_consent", "forget_and_renew", "broken_storage", "bounded_queue", "foreground", "interruption"]
+	return ["explicit_consent", "forget_and_renew", "broken_storage", "bounded_queue", "foreground", "interruption", "settings_flow", "changed_notice"]
 
 
 func run() -> bool:
@@ -77,7 +77,7 @@ func forget_and_renew() -> bool:
 	ok = ok and PlayStats._valid_id(start.player) and PlayStats._valid_id(start.session) and start.player != start.session
 	ok = ok and start.events.size() == 1 and start.events[0][0] == "user" and start.number == 1 and start.os == 2
 	client.record("Board:KoiTide")
-	client.respond(204)
+	client.respond(200, '{"accepted":true}')
 	client.flush_now()
 	ok = ok and client.sent().events[0][0] == "Board:KoiTide"
 	ok = ok and not FileAccess.get_file_as_string(client._path).contains("KoiTide")
@@ -129,7 +129,7 @@ func bounded_queue() -> bool:
 	for i in 4:
 		client.flush_now()
 		ok = ok and client.sent().events.size() == 24
-		client.respond(204)
+		client.respond(200, '{"accepted":true}')
 	ok = ok and client._pending == 0 and client._queue.is_empty() and client._retry_ms == 0
 	client.record("FirstTrick:Tutorial", 7)
 	client.flush_now()
@@ -145,14 +145,14 @@ func foreground() -> bool:
 	var client := _client("", "ios")
 	client.opt_in()
 	var first := client.sent()
-	client.respond(204)
+	client.respond(200, '{"accepted":true}')
 	client._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	client._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	var end := client.sent()
 	var ok: bool = first.os == 18 and end.session == first.session and end.events[0][0] == "session_end"
 	client._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 	client._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
-	client.respond(204)
+	client.respond(200, '{"accepted":true}')
 	client.flush_now()
 	var next := client.sent()
 	ok = ok and first.player == next.player and first.session != next.session and next.number == 2
@@ -167,21 +167,68 @@ func interruption() -> bool:
 	client.opt_in()
 	var start := client.sent()
 	client._active.start -= 12000
-	client.respond(204)
+	client.respond(200, '{"accepted":true}')
 	var path := client._path
 	client.free()
 	client = _client(path)
 	var end := client.sent()
 	var ok: bool = end.session == start.session and end.events[0][0] == "session_end" and end.events[0][2] >= 12
-	client.respond(204)
+	client.respond(200, '{"accepted":true}')
 	client.flush_now()
 	ok = ok and client.sent().number == 2 and client.sent().player == start.player and client.sent().session != start.session
-	client.respond(204)
+	client.respond(200, '{"accepted":true}')
 	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
-	client.respond(204)
+	client.respond(200, '{"accepted":true}')
 	client.free()
 	client = _client(path)
 	ok = ok and client.sent().number == 3 and client.sent().events[0][0] == "user"
+	client.turn_off()
+	client.free()
+	return ok
+
+
+func settings_flow() -> bool:
+	var original := GameSession.stats
+	var client := _client()
+	GameSession.stats = client
+	var controls := AudioControls.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(controls)
+	controls.open_settings()
+	controls._stats.pressed.emit()
+	var panel := controls._stats_panel
+	var ok := panel._back.has_focus() and not controls._panel.visible and client.requests.is_empty()
+	panel._switch.pressed.emit()
+	ok = ok and client.checking and panel._switch.disabled and panel._back.has_focus()
+	panel._back.pressed.emit()
+	ok = ok and not client.checking and controls._panel.visible and controls._stats.has_focus()
+	controls._stats.pressed.emit()
+	panel = controls._stats_panel
+	panel._switch.pressed.emit()
+	client.respond(200, '{"ready":true}')
+	ok = ok and client.enabled and panel._id.text.contains(client.player_id()) and panel._copy.visible
+	ok = ok and controls._stats.text.ends_with("On") and panel._switch.text == "Turn off"
+	panel._switch.pressed.emit()
+	ok = ok and not client.enabled and not panel._copy.visible and panel._id.text.is_empty()
+	ok = ok and controls._stats.text.ends_with("Off") and panel._back.has_focus()
+	controls.close_settings()
+	ok = ok and not controls.is_open() and not FileAccess.file_exists(client._path)
+	controls.free()
+	GameSession.stats = original
+	client.free()
+	return ok
+
+
+func changed_notice() -> bool:
+	var client := _client()
+	client.opt_in()
+	var path := client._path
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var ok: bool = saved.share and saved.shared_at > 0 and saved.notice == PlayStats.NOTICE_VERSION
+	client.free()
+	saved.notice -= 1
+	ok = ok and ProfileFile.replace_text(path, JSON.stringify(saved)) == OK
+	client = _client(path)
+	ok = ok and not client.enabled and client.requests.is_empty()
 	client.turn_off()
 	client.free()
 	return ok

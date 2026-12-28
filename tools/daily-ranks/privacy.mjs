@@ -16,10 +16,17 @@ a{color:#6cffe2;text-underline-offset:.2em}
 <main>
 <header>slashFM skateboarding</header>
 <h1>Privacy policy</h1>
-<small>Game version 1.0.0 · Updated 27 December 2026</small>
+<small>Game version 1.0.0 · Updated 28 December 2026</small>
 <p>You can skate without an account. The game saves your skater, boards, settings, records, streak and personal Daily Spot replays on this device. On the web, these saves live in your browser.</p>
-<h2>When you go online</h2>
-<p>Daily Spot starts offline. Choose <strong>View rankings</strong> to load the board for a date. While rankings are open, changing dates or returning to the board can refresh the results. Choose <strong>Close</strong> to stop these requests. Earlier builds loaded rankings when you opened Daily Spot.</p>
+<h2>Optional play stats</h2>
+<p>Play stats start <strong>off</strong> on iOS and Web. Every mode works with them off. Choose <strong>Settings → Play stats → Share stats</strong> if you want to help us learn where players get stuck, retry or return. We use these patterns to tune the game.</p>
+<p>After you opt in we save your choice, a random ID for this installation, a session count and a session clock. We send the ID, session IDs and times, build, platform and major system or WebGL version, game modes, run outcomes, retries, time to a first trick, tutorial milestones and saved board graphics. These events exclude your name, exact scores, replay inputs, advertising IDs and rankings codes. The game does not connect stats to rankings or use them to track you across apps.</p>
+<p>Cloudflare processes network information including your IP address to handle and rate-limit requests. Our relay checks events and sends them to <a href="https://www.gameanalytics.com/trust/privacy-faq" rel="noreferrer">GameAnalytics</a> for analysis. The relay has no player database. GameAnalytics can retain events and player summaries for up to one year and keep non-identifying statistics longer for research, benchmarks and product improvement.</p>
+<h2>Stop sharing or request your data</h2>
+<p>Choose <strong>Settings → Play stats → Turn off</strong> to stop sharing and clear this device’s stats ID, session clock and unsent events. Already delivered events are separate. If you turn sharing on again you get a new ID. Each installation has its own setting.</p>
+<p>For access or deletion, save your <strong>stats ID</strong> before turning off or clearing the app. Send it privately with the platform and request through TestFlight feedback. On the web you can also email <a href="mailto:privacy@gameanalytics.com">privacy@gameanalytics.com</a> to ask them to forward your request. The studio and game are called slashFM skateboarding. Include “Web” for the browser version. Keep your ID out of public comments.</p>
+<h2>Daily Spot rankings</h2>
+<p>Rankings start offline. Choose <strong>View rankings</strong> to load the board for a date. While rankings are open, changing dates or returning to the board can refresh the results. Choose <strong>Close</strong> to stop these requests. Earlier builds loaded rankings when you opened Daily Spot.</p>
 <p>Our rankings service runs on Cloudflare. It processes connection details such as IP addresses to deliver requests and limit repeated traffic. The game database does not store your IP address. Cloudflare may process technical request information for operations and security.</p>
 <h2>What you share</h2>
 <p>When you post a score, the game sends the score, date, replay inputs and a player code. A replay contains game controls, with no camera or microphone recording. A random key stays on this device. It produces a different code for each date so that the service can recognize your result when you post, check rankings or remove a score.</p>

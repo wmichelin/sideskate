@@ -12,6 +12,8 @@ var _panel := VBoxContainer.new()
 var _page_mute := Button.new()
 var _info := Button.new()
 var _notices: GameNotices
+var _stats := Button.new()
+var _stats_panel: PlayStatsPanel
 var _game := HSlider.new()
 var _music := HSlider.new()
 var _warning: Label
@@ -32,9 +34,18 @@ func _ready() -> void:
 	_page.hide()
 	_page.add_child(_panel)
 	_panel.add_theme_constant_override("separation", 16)
-	var title := _label(_panel, "SETTINGS", 62)
+	var header := HBoxContainer.new()
+	_panel.add_child(header)
+	var title := _label(header, "SETTINGS", 62)
+	title.size_flags_horizontal = SIZE_EXPAND_FILL
 	title.add_theme_font_override("font", preload("res://assets/street/Anton-Regular.ttf"))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if GameSession.stats.supported:
+		_button(header, _stats, "", _open_stats, 278)
+		_sync_stats()
+		GameSession.stats.changed.connect(_sync_stats)
+	else:
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_stats.free()
 	_slider(_game, "Game", UiChrome.accent)
 	_slider(_music, "Music", UiChrome.highlight)
 	var actions := HBoxContainer.new()
@@ -44,6 +55,9 @@ func _ready() -> void:
 	_button(actions, _info, "Privacy & credits", _open_notices, 280, 24)
 	_button(actions, Button.new(), "Back", close_settings, 200, 24)
 	# The wide slider can otherwise win Godot's left/right focus search.
+	if GameSession.stats.supported:
+		_stats.focus_neighbor_bottom = _stats.get_path_to(_game)
+		_game.focus_neighbor_top = _game.get_path_to(_stats)
 	_music.focus_neighbor_bottom = _music.get_path_to(_info)
 	var buttons := actions.get_children()
 	for i in buttons.size():
@@ -137,7 +151,7 @@ func _sync_warning() -> void:
 		return
 	var park := not is_open() and GameSession.daily_day < 0 and GameSession.progress.save_failed
 	_warning.text = UiChrome.save_warning(park, GameSession.audio.save_failed, " " if is_open() else "\n")
-	_warning.visible = _notices == null and not _warning.text.is_empty()
+	_warning.visible = _notices == null and _stats_panel == null and not _warning.text.is_empty()
 	if not _warning.visible:
 		return
 	# Keep the sliders and buttons stationary if saving fails mid-gesture.
@@ -161,6 +175,28 @@ func open_settings() -> void:
 	_game.grab_focus()
 
 
+func _sync_stats() -> void:
+	_stats.text = "Play stats · On" if GameSession.stats.enabled else "Play stats · Off"
+
+
+func _open_stats() -> void:
+	_panel.hide()
+	_stats_panel = PlayStatsPanel.new()
+	_stats_panel.closed.connect(_close_stats)
+	_page.add_child(_stats_panel)
+	_layout()
+
+
+func _close_stats() -> void:
+	GameSession.stats.cancel_check()
+	_stats_panel.hide()
+	_stats_panel.queue_free()
+	_stats_panel = null
+	_panel.show()
+	_sync_warning()
+	_stats.grab_focus()
+
+
 func _open_notices() -> void:
 	_panel.hide()
 	_notices = GameNotices.new()
@@ -179,6 +215,8 @@ func _close_notices() -> void:
 
 
 func close_settings() -> void:
+	if _stats_panel != null:
+		_close_stats()
 	if _notices != null:
 		_close_notices()
 	GameSession.audio.save()
@@ -191,7 +229,9 @@ func close_settings() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_open() and (event.is_action_pressed("menu_back") or event.is_action_pressed("ui_cancel")):
-		if _notices != null:
+		if _stats_panel != null:
+			_close_stats()
+		elif _notices != null:
 			_close_notices()
 		else:
 			close_settings()
@@ -211,6 +251,9 @@ func _layout() -> void:
 	_panel.reset_size()
 	_panel.scale = Vector2.ONE * fit
 	_panel.position = _safe.get_center() - _panel.size * fit / 2.0
+	if _stats_panel != null:
+		_stats_panel.scale = Vector2.ONE * fit
+		_stats_panel.position = _safe.get_center() - _stats_panel.size * fit / 2.0
 	if _notices != null:
 		_notices.scale = Vector2.ONE * fit
 		_notices.position = _safe.get_center() - _notices.size * fit / 2.0
