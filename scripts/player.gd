@@ -267,11 +267,11 @@ func _physics_process(_delta: float) -> void:
 		Input.get_axis("move_down", "move_up")
 	)
 	var airborne := _sim.state.is_airborne()
+	var ollie_down := Input.is_action_pressed("ollie")
 	_steering.sample(_sim, movement, Input.is_action_pressed("transfer"),
-			travel_direction if GameSession.rear_view else Vector2.ZERO)
+			travel_direction if GameSession.rear_view else Vector2.ZERO, ollie_down)
 	_last_wish = _steering.wish
 	var action_edge := not airborne and Input.is_action_just_pressed("transfer")
-	var ollie_down := Input.is_action_pressed("ollie")
 	var ollie_released := Input.is_action_just_released("ollie")
 	if _touch != null and _touch.consume_cancel_release():
 		ollie_released = false

@@ -11,13 +11,12 @@ const EDGE_EASE := 22.0
 
 
 static func roll(velocity: Vector2, wish: Vector2, delta: float, max_speed: float,
-		accel: float, brake: float, drag: float, ollie: bool, facing: String) -> Vector2:
+		accel: float, brake: float, drag: float, ollie_accel: float) -> Vector2:
 	var speed := velocity.length()
 	if is_zero_approx(speed):
-		if wish == Vector2.ZERO and not ollie:
+		if wish == Vector2.ZERO:
 			return Vector2.ZERO
-		var start := Vector2.LEFT if facing == "l" else Vector2.RIGHT
-		velocity = start if wish == Vector2.ZERO else wish.normalized()
+		velocity = wish
 	var forward := velocity.normalized()
 	var push := forward.dot(wish)
 	if push < -0.15:
@@ -28,6 +27,10 @@ static func roll(velocity: Vector2, wish: Vector2, delta: float, max_speed: floa
 	var limit := max_speed * (1.0 - 0.20 * smoothstep(0.69, 1.0, absf(turn)))
 	forward = forward.rotated(turn * TURN_RATE * delta)
 	var thrust := accel * lerpf(CRUISE_ACCEL, 1.0, clampf(push, 0.0, 1.0))
+	# Pump along the new heading, including a manual. Never add braking
+	# just because the rider crouched in an already tight turn.
+	if speed < limit:
+		thrust += maxf(0.0, ollie_accel)
 	speed = move_toward(speed, limit, thrust * delta)
 	return forward * move_toward(speed, 0.0, drag * delta)
 

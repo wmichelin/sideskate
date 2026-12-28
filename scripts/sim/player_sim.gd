@@ -50,6 +50,7 @@ var ollie_pressed: bool = false
 ## A spent manual keeps the jump charge, but the same hold can't push off again.
 var manual_stopped := false
 const MANUAL_DRAG := 55.0
+const REAR_MANUAL_DRAG := 8.0
 var ollie_just_released: bool = false
 ## Air spin hold (Q/E). Ignored while falling; grounded no-ops in AirSolver.
 var rotate_left: bool = false
@@ -383,7 +384,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 			ollie_charge_peak_height = 0.0
 	elif state.is_grinding():
 		if grind != null:
-			grind.step(state, delta, grind_tweak)
+			grind.step(state, delta, grind_tweak, ollie_accel if carving and ollie_pressed else 0.0, max_speed)
 			# Riding off the end spends the rail charge. Lifting just after the
 			# end should not launch another jump from empty air.
 			if not state.is_grinding():
@@ -396,6 +397,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	elif state.is_grounded():
 		ground.ollie_lip_frac = ollie_lip_frac
 		var push := slope_accel if slope_accel > 0.0 and not model.patches.has(state.surface_id) else accel
+		var drag := (REAR_MANUAL_DRAG if carving else MANUAL_DRAG) if coasting else 0.0
 		ground.step(
 			state,
 			wish,
@@ -403,14 +405,14 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 			0.0 if carving and coasting else push,
 			max_speed,
 			max_speed_z,
-			0.0 if carving and coasting else brake,
-			friction + (MANUAL_DRAG if coasting else 0.0),
-			ramp_friction + (MANUAL_DRAG if coasting else 0.0),
-			ollie_pressed and not falling and not coasting,
+			brake,
+			friction + drag,
+			ramp_friction + drag,
+			ollie_pressed and not falling and (not coasting or (carving and not manual_stopped)),
 			ollie_accel,
 		)
 		if state.is_grounded() and not pivot_started and _is_checkpoint_surface(state.surface_id):
-			grind.try_slappy(state, previous_position, grind_tweak)
+			grind.try_slappy(state, previous_position, grind_tweak, carving)
 	else:
 		air.grind_tweak = grind_tweak
 		air.rotate_left = rotate_left
@@ -423,7 +425,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 				rail_tap_ticks = SimTolerances.RAIL_TAP_TICKS
 			var held := grind_held or (ollie_pressed and not ollie_just_released)
 			if held or (rail_tap_ticks > 0 and state.velocity.z <= 0):
-				if not grind.try_mount(state, true, grind_tweak):
+				if not grind.try_mount(state, true, grind_tweak, carving):
 					grind.pull_down(state)
 			elif rail_line != null and rail_line.phase == RailLine.Phase.POPPED and state.velocity.x > 0.0:
 				rail_line.note_unheld_mount(grind.mount_candidate(state))

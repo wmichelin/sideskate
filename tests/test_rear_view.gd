@@ -8,7 +8,7 @@ var _fixture := PlayerRuntimeFixture.new()
 func cases() -> Array:
 	return ["mode_scope", "one_push", "carry_line", "carry_jump", "turn_circle", "takeoff_steer",
 			"steering_response", "course_correction", "brake_cone", "revert_keeps_steering",
-			"brake_and_turn", "stop_and_restart", "fence", "board_directions",
+			"brake_and_turn", "stop_and_restart", "ollie_restart", "fence", "board_directions",
 			"nose_manual", "ollie_and_spin", "chase_turn", "chase_reverse", "chase_jump", "carve_pose",
 			"switch_wallride", "pause_and_switch", "air_out_return"]
 
@@ -239,7 +239,15 @@ func stop_and_restart() -> bool:
 	return _play(_stop)
 
 
+func ollie_restart() -> bool:
+	return _play(_restart.bind("ollie"))
+
+
 func _stop() -> bool:
+	return _restart("move_up")
+
+
+func _restart(action: String) -> bool:
 	Input.action_press("move_up")
 	Input.action_press("move_right")
 	_step(20)
@@ -253,7 +261,7 @@ func _stop() -> bool:
 	_step(8)
 	if state.tangent_velocity != Vector2.ZERO:
 		return false
-	Input.action_press("move_up")
+	Input.action_press(action)
 	_step(6)
 	return heading.dot(state.tangent_velocity.normalized()) > 0.999
 

@@ -1272,7 +1272,7 @@ func _drive(state: SimState, wish: Vector2, outward: float, gravity: float, delt
 		ollie: bool, ollie_accel: float) -> void:
 	if carving and not state.falling:
 		var roll := Vector2(state.tangent_velocity.x * outward, state.tangent_velocity.y)
-		roll = CarveControl.roll(roll, wish, delta, max_speed, accel, brake, drag, ollie, state.facing)
+		roll = CarveControl.roll(roll, wish, delta, max_speed, accel, brake, drag, ollie_accel if ollie else 0.0)
 		roll.x += gravity * outward * delta
 		roll = CarveControl.along_fence(roll.limit_length(max_speed), state.position.y, model.depth, state.facing)
 		state.tangent_velocity = Vector2(roll.x * outward, roll.y)

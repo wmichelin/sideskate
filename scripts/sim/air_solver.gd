@@ -670,7 +670,7 @@ func _mount_air_contact(state: SimState, contact: Dictionary, from_height: float
 	var mounted := false
 	if kind == "rail_top" or kind == "rail":
 		state.position = contact.point
-		GrindSolver.mount_air(state, model.rails[owner_id], grind_tweak)
+		GrindSolver.mount_air(state, model.rails[owner_id], grind_tweak, ground.carving)
 		return true
 	# Hang anchor remount.
 	if role == SimKinds.ContactRole.HANG_ANCHOR or kind == "hang_anchor":

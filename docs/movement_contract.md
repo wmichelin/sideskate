@@ -251,7 +251,15 @@ turn opens. Centering preserves the heading. Only a deliberate pull back
 brakes. A full hold for another 15 stopped ticks reverses once. Close to
 a depth boundary, ease the arc parallel to the fence before contact checks. Slope gravity, surface ownership,
 transfer eligibility, falls and rail locks still belong to the same solvers.
-A manual coasts with drag and does not end just because a turn crosses zero X.
+Holding Ollie adds its configured acceleration along the rolling vector,
+including a restart along the last heading. Braking takes priority. A manual
+keeps steering, cuts passive drag from 55 to 8 units/s² and can recover speed
+with the held charge. It ends on a stop, not on a turn through zero X.
+
+On a grind, the sign comes from the approach along the rail. The entry speed
+is the full planar magnitude, excluding vertical drop. A held charge builds
+towards cruise along the rail. Crossing a low curb more than 60° off its
+axis does not pull a rear-view rider sideways onto it.
 
 A jump carries both planar components even after the thumb lifts. A
 sideways hold through takeoff or a fresh airborne press spins the skater

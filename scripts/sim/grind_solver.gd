@@ -25,8 +25,11 @@ static func held_grind(tweak: Vector2) -> int:
 
 
 ## Crossing a curb footprint at rolling speed catches either end or the side.
-func try_slappy(state: SimState, previous: Vector3, tweak: Vector2) -> void:
+func try_slappy(state: SimState, previous: Vector3, tweak: Vector2, carving := false) -> void:
 	var speed := state.tangent_velocity.x
+	if carving and absf(speed) < 0.5 * state.tangent_velocity.length():
+		# A low curb crossed nearly sideways should not pull us off our line.
+		return
 	if absf(speed) < AUTO_GRIND_MIN_SPEED or state.falling or state.request_fall or not state.alive:
 		return
 	for id in model.all_rail_ids():
@@ -40,18 +43,18 @@ func try_slappy(state: SimState, previous: Vector3, tweak: Vector2) -> void:
 		if rail.contains_x(previous.x) and absf(previous.y - rail.z) <= RailSurface.CURB_CATCH:
 			continue
 		state.grind_kind = held_grind(tweak)
-		_enter_grind(state, rail, speed)
+		_enter_grind(state, rail, state.tangent_velocity, carving)
 		return
 
 
 ## Airborne + Ollie held + near a rail → lock on. Returns true if mounted.
-func try_mount(state: SimState, grind_held: bool, tweak := Vector2.ZERO) -> bool:
+func try_mount(state: SimState, grind_held: bool, tweak := Vector2.ZERO, carving := false) -> bool:
 	if not grind_held:
 		return false
 	var candidate := mount_candidate(state)
 	if candidate.is_empty():
 		return false
-	mount_air(state, model.rails[candidate], tweak)
+	mount_air(state, model.rails[candidate], tweak, carving)
 	return true
 
 
@@ -79,13 +82,13 @@ func pull_down(state: SimState) -> void:
 			return
 
 
-static func mount_air(state: SimState, rail: RailSurface, tweak: Vector2) -> void:
+static func mount_air(state: SimState, rail: RailSurface, tweak: Vector2, carving := false) -> void:
 	# Sample the board before aligning to the rail. Either end can lead.
 	if absf(cos(state.spin_yaw)) <= sin(SimTolerances.BOARDSLIDE_WINDOW):
 		state.grind_kind = Grind.BOARDSLIDE
 	else:
 		state.grind_kind = held_grind(tweak)
-	_enter_grind(state, rail, state.velocity.x)
+	_enter_grind(state, rail, Vector2(state.velocity.x, state.velocity.y), carving)
 
 
 ## The mount the current physics pose would accept if Ollie were held.
@@ -112,7 +115,12 @@ func mount_candidate(state: SimState) -> String:
 	return best_id
 
 
-static func _enter_grind(state: SimState, rail: RailSurface, speed: float) -> void:
+static func _enter_grind(state: SimState, rail: RailSurface, roll: Vector2, carving: bool) -> void:
+	# Align planar momentum to the rail without counting the drop as speed.
+	var speed := roll.x
+	if carving:
+		var direction := signf(speed) if speed != 0.0 else (-1.0 if state.facing == "l" else 1.0)
+		speed = direction * roll.length()
 	state.clear_hang()
 	state.maneuver = null
 	state.mode = SimState.Mode.GRINDING
@@ -138,14 +146,17 @@ static func _enter_grind(state: SimState, rail: RailSurface, speed: float) -> vo
 
 
 ## Physics tick while grinding.
-func step(state: SimState, delta: float, tweak := Vector2.ZERO) -> void:
+func step(state: SimState, delta: float, tweak := Vector2.ZERO, ollie_accel := 0.0,
+		max_speed := SimTolerances.DEFAULT_MAX_SPEED) -> void:
 	if state == null or model == null or not state.is_grinding():
 		return
 	if not model.rails.has(state.grind_rail_id):
 		_exit_to_air(state, state.grind_along, 0.0)
 		return
 	var rail: RailSurface = model.rails[state.grind_rail_id]
-	# Stay locked at entry speed until an ollie or the rail end.
+	# A charge can recover speed on the rail. Never accelerate past cruise.
+	if ollie_accel > 0.0 and absf(state.grind_along) < max_speed:
+		state.grind_along = move_toward(state.grind_along, signf(state.grind_along) * max_speed, ollie_accel * delta)
 	if state.grind_kind != Grind.BOARDSLIDE:
 		state.grind_kind = held_grind(tweak)
 	var along := state.grind_along

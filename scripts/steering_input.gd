@@ -52,11 +52,12 @@ static func travel_direction(sim: PlayerSim, previous: Vector2) -> Vector2:
 	return roll.normalized() if roll.length() > SimTolerances.FACING_SPEED_EPS else previous
 
 
-func sample(sim: PlayerSim, axis: Vector2, shortcut := false, rear_forward := Vector2.ZERO) -> void:
+func sample(sim: PlayerSim, axis: Vector2, shortcut := false,
+		rear_forward := Vector2.ZERO, ollie_down := false) -> void:
 	var rear := rear_forward != Vector2.ZERO
 	var raw := axis.limit_length() if rear else axis
 	if rear:
-		axis = _rear_axis(sim, raw, rear_forward)
+		axis = _rear_axis(sim, raw, rear_forward, ollie_down)
 	var airborne := sim.state.is_airborne()
 	var direction := signf(axis.x) if absf(axis.x) >= 0.5 and absf(axis.x) > absf(axis.y) else 0.0
 	if rear and raw.y < 0.5:
@@ -106,7 +107,7 @@ func sample(sim: PlayerSim, axis: Vector2, shortcut := false, rear_forward := Ve
 
 ## Use the board's rolling frame, never the eased camera or the spinning rider.
 ## The sim records the resulting park-space sample on each physics tick.
-func _rear_axis(sim: PlayerSim, raw: Vector2, forward: Vector2) -> Vector2:
+func _rear_axis(sim: PlayerSim, raw: Vector2, forward: Vector2, ollie_down: bool) -> Vector2:
 	var state := sim.state
 	var grounded := state.is_grounded() and not state.falling
 	var moving := state.tangent_velocity.length_squared() > 0.001
@@ -139,7 +140,9 @@ func _rear_axis(sim: PlayerSim, raw: Vector2, forward: Vector2) -> Vector2:
 			_steer = move_toward(_steer, 0.0, 0.5)
 		var response := 10.0 if absf(target) > absf(_steer) else 22.0
 		_steer = lerpf(_steer, target, 1.0 - exp(-response * SimTolerances.FIXED_DT))
-		if not moving and _steer != 0.0:
+		# At a standstill the last rolling heading still includes depth.
+		# Record it in park space so an Ollie restart replays the same way.
+		if not moving and (_steer != 0.0 or ollie_down):
 			return forward
 		target = _steer
 	else:
