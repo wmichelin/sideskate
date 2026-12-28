@@ -21,9 +21,9 @@ func _ready() -> void:
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var why := _text("Which challenges make you want another run?", 166, 34)
 	why.add_theme_color_override("font_color", UiChrome.accent)
-	var body := _text("Help us tune the game by sharing modes, results, retries, tutorial progress,\ntrick timing and board choices with GameAnalytics through Cloudflare.\nWe include a random ID for this install, session times, platform and version.\nPlay stats leave out your name, scores and replay inputs.", 232, 27)
+	var body := _text("Help us tune the game by sharing modes, results, retries, tutorial progress,\ntrick timing and board choices with GameAnalytics through Cloudflare.\nWe include a random ID for this install, session times, platform and version.\nThe connection may give a rough region. The game never uses GPS.\nPlay stats leave out your name, scores and replay inputs.", 224, 27)
 	body.add_theme_font_override("font", preload("res://assets/fonts/DejaVuSans.ttf"))
-	body.add_theme_constant_override("line_spacing", 7)
+	body.add_theme_constant_override("line_spacing", 5)
 	_notice = _text("", 420, 24)
 	_id = _text("", 484, 24)
 	_id.add_theme_color_override("font_color", UiChrome.accent)

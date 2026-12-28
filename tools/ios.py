@@ -86,14 +86,25 @@ def verify_privacy(manifest: dict) -> None:
     if manifest.get("NSPrivacyTracking") is not False or manifest.get("NSPrivacyTrackingDomains"):
         raise RuntimeError("Unexpected tracking declaration")
     disclosures = manifest.get("NSPrivacyCollectedDataTypes", [])
-    expected = {"NSPrivacyCollectedDataTypeGameplayContent", "NSPrivacyCollectedDataTypeUserID"}
-    if len(disclosures) != 2 or {item.get("NSPrivacyCollectedDataType") for item in disclosures} != expected:
-        raise RuntimeError("Expected Daily Spot gameplay content and player ID disclosures")
+    functionality = "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+    analytics = "NSPrivacyCollectedDataTypePurposeAnalytics"
+    # Separate opt-in stats ID per installation. Include the approximate
+    # region the collector may infer from the relay's connection.
+    expected = {
+        "NSPrivacyCollectedDataTypeGameplayContent": {functionality, analytics},
+        "NSPrivacyCollectedDataTypeUserID": {functionality, analytics},
+        "NSPrivacyCollectedDataTypeDeviceID": {analytics},
+        "NSPrivacyCollectedDataTypeProductInteraction": {analytics},
+        "NSPrivacyCollectedDataTypeCoarseLocation": {analytics},
+    }
+    if len(disclosures) != len(expected) or {item.get("NSPrivacyCollectedDataType") for item in disclosures} != set(expected):
+        raise RuntimeError("Expected Daily Spot and optional play stats disclosures")
     for item in disclosures:
+        kind = item["NSPrivacyCollectedDataType"]
         if (item.get("NSPrivacyCollectedDataTypeLinked") is not True
                 or item.get("NSPrivacyCollectedDataTypeTracking") is not False
-                or item.get("NSPrivacyCollectedDataTypePurposes") != ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]):
-            raise RuntimeError("Expected Daily Spot data only for app functionality")
+                or set(item.get("NSPrivacyCollectedDataTypePurposes", [])) != expected[kind]):
+            raise RuntimeError(f"Unexpected privacy declaration for {kind}")
 
 
 def verify_app(app: Path, platform: str, bundle_id: str, build: str) -> None:
