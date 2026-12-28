@@ -253,7 +253,7 @@ Physics ticks publish `_pose_prev` / `_pose_curr`; `LogicalPosePresenter3D` and
 `SkaterAnimationController` observes completed physics ticks and blends riding,
 charge crouch, successful ollie pop, airborne, landing and grind clips. The fall clip serves as a fallback for rigs without the crash joints.
 Holding Ollie lowers the rider into a crouch. A hold started in midair begins charging on the landing tick, including when mounting a rail. Release after landing for the next ollie.
-See the [eight-direction controls](../README.md#trick-directions). A right-side swipe or right-stick flick on a surface launches a flip. On a rail or in a manual, flick from the held position to exit. A stick used for launch must center before a grab. The nose points along travel. Goofy and switch each reflect the lateral axis once. Midair inputs use takeoff facing.
+See the [eight-direction controls](../README.md#trick-directions). A right-side swipe or right-stick flick on a surface launches a flip. On a rail or in a manual, flick from the held position to exit. A stick used for launch must center before a grab. The nose points along travel. Goofy reflects the lateral axis. In side view a switch landing also reflects it. In rear view the same flick always calls the same trick for your chosen stance, even after a 180 or a pivot. The rider changes footwork to keep a right flick rolling right and a left flick rolling left. Midair inputs use takeoff facing.
 
 On keyboard hold **Space**, tap a number, then release **Space**. F or Square launches a kickflip from support. Swipes get at least 20% jump charge, including gestures between physics ticks. The flick and catch take up to 0.40 seconds.
 

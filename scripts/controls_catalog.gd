@@ -55,7 +55,7 @@ static func _rear_parks(touch: bool) -> Array:
 		["Right thumb" if touch else "Space / Pad A", "Hold to build speed. Lift to ollie."],
 		["Spin in the air", "Hold left or right through or after takeoff."],
 		["Swipe on release" if touch else "Right stick / 1–8", "Flip on takeoff. Flick again in air to grab."],
-		["Nose ↑    /    Tail ↓", "Trick directions turn with the board."],
+		["Nose ↑    /    Tail ↓", "Flick directions stay the same in switch."],
 		["Pause", "Switch views without ending the run."],
 	]
 

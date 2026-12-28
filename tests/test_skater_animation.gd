@@ -266,7 +266,9 @@ func rear_flip_timing() -> bool:
 	var marker := _bone(skeleton, "board_pose")
 	var ok := true
 	for kind in [TrickRun.Kind.KICKFLIP, TrickRun.Kind.HEELFLIP]:
-		for charge in [0, 16]:
+		for attempt in 4:
+			var charge := 16 if attempt % 2 else 0
+			var riding_switch := attempt >= 2
 			controller.reset()
 			var sim := PlayerSim.new()
 			sim.setup_from_path("res://tests/levels/runtime/flat.ssk")
@@ -281,7 +283,7 @@ func rear_flip_timing() -> bool:
 				sim.carving = true
 				sim.tick()
 				controller.tick(DT, sim.state.is_airborne(), false, sim.ollie_charge, sim.ollie_just_popped,
-						false, sim.state.velocity.z, sim.tricks, false, true)
+						false, sim.state.velocity.z, sim.tricks, false, true, riding_switch)
 				sim.ollie_just_popped = false
 				if tick < charge:
 					continue
@@ -290,6 +292,9 @@ func rear_flip_timing() -> bool:
 				arc += 1
 				var deck := controller.board_rotation(Skateboard.marker_rotation(skeleton, marker))
 				var normal := Quaternion(deck.x.normalized(), Vector3.RIGHT) * deck.y
+				# The board's length points back at the camera after a 180.
+				if riding_switch:
+					normal = Basis(Vector3.UP, PI) * normal
 				var step := angle_difference(roll, atan2(normal.z, normal.y))
 				roll += step
 				peak = maxf(peak, absf(step))

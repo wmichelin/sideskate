@@ -110,7 +110,7 @@ On touch, drag on the left to steer or spin. Hold on the right to charge. Lift t
 
 ### Trick directions
 
-Right stick and touch below are for regular riding right. Rotate the arrows 180° when riding left. Goofy and switch each exchange up and down, including the diagonals. A jump keeps its takeoff directions through spins. The number keys always select the same flip and grab.
+Right stick and touch below are for regular riding right. Rotate the arrows 180° when riding left. In side view, goofy and switch each exchange up and down, including the diagonals. In rear view the nose points up. Your flicks stay in place when you land switch. A jump keeps its takeoff directions through spins. The number keys always select the same flip and grab.
 
 | Stick or swipe | Number | Flip on support | Grab in air | Hold on a rail with Ollie |
 |---|---|---|---|---|

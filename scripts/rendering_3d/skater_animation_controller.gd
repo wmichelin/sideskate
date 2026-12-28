@@ -32,6 +32,7 @@ var _trick := TrickRun.NONE
 var _flip_progress := 0.0
 var _reversed := false
 var _caught_shove := false
+var _switch_flick := false
 
 var pose_name: StringName = &""
 var elapsed: float = 0.0
@@ -71,7 +72,7 @@ func reset() -> void:
 
 func tick(delta: float, airborne: bool, falling: bool, charge: float,
 		popped: bool, grinding: bool, vertical_velocity: float,
-		tricks: TrickRun = null, preparing_manual := false, rear := false) -> void:
+		tricks: TrickRun = null, preparing_manual := false, rear := false, riding_switch := false) -> void:
 	if _player == null:
 		return
 	# Swap the painted ends exactly once at the catch, even when a grab
@@ -93,7 +94,8 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 		if tricks != null and tricks.grab != TrickRun.NONE and not preparing_manual:
 			_transition(GRABS[tricks.grab], 0.10)
 		elif tricks != null and tricks.active > TrickRun.Kind.OLLIE and tricks.last_grab == TrickRun.NONE:
-			_transition(_flip_clip(tricks.active), 0.055)
+			_switch_flick = rear and riding_switch
+			_transition(_flip_clip(tricks.active, _switch_flick), 0.055)
 		elif vertical_velocity > 0.0 and snap and pose_name not in GRABS:
 			_transition(OLLIE, 0.035)
 		else:
@@ -147,7 +149,7 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 			_sample_progress(extension)
 
 
-static func _flip_clip(kind: int) -> StringName:
+static func _flip_clip(kind: int, switch_flick := false) -> StringName:
 	match kind:
 		TrickRun.Kind.FS_SHOVE:
 			return FS_SHOVE
@@ -156,12 +158,12 @@ static func _flip_clip(kind: int) -> StringName:
 		TrickRun.Kind.IMPOSSIBLE:
 			return IMPOSSIBLE
 		TrickRun.Kind.HEELFLIP, TrickRun.Kind.DOUBLE_HEELFLIP:
-			return HEELFLIP
+			return KICKFLIP if switch_flick else HEELFLIP
 		TrickRun.Kind.LASER_FLIP, TrickRun.Kind.INWARD_HEEL_360, TrickRun.Kind.INWARD_HEEL:
-			return SCOOP_HEEL
+			return SCOOP_FLIP if switch_flick else SCOOP_HEEL
 		TrickRun.Kind.TRE_FLIP, TrickRun.Kind.HARD_FLIP_360, TrickRun.Kind.HARDFLIP:
-			return SCOOP_FLIP
-	return KICKFLIP
+			return SCOOP_HEEL if switch_flick else SCOOP_FLIP
+	return HEELFLIP if switch_flick else KICKFLIP
 
 
 func board_rotation(authored: Basis) -> Basis:
@@ -185,6 +187,10 @@ func board_rotation(authored: Basis) -> Basis:
 			roll = 3
 		TrickRun.Kind.HEELFLIP, TrickRun.Kind.LASER_FLIP, TrickRun.Kind.INWARD_HEEL_360, TrickRun.Kind.INWARD_HEEL:
 			roll = 2
+	# The rider's local X axis reverses in switch. Reflect the net roll
+	# (baked -1 plus the extra turns) without reversing the scoop or wrap.
+	if _switch_flick and _trick != TrickRun.Kind.IMPOSSIBLE:
+		roll = 2 - roll
 	match _trick:
 		TrickRun.Kind.HARDFLIP, TrickRun.Kind.INWARD_HEEL:
 			if not _caught_shove:

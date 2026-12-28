@@ -9,7 +9,7 @@ func cases() -> Array:
 	return ["mode_scope", "park_picker", "one_push", "carry_line", "carry_jump", "turn_circle", "takeoff_steer",
 			"steering_response", "course_correction", "brake_cone", "revert_keeps_steering",
 			"brake_and_turn", "stop_and_restart", "ollie_restart", "fence", "board_directions",
-			"nose_manual", "ollie_and_spin", "chase_turn", "chase_reverse", "chase_jump", "carve_pose",
+			"switch_flick", "nose_manual", "ollie_and_spin", "chase_turn", "chase_reverse", "chase_jump", "carve_pose",
 			"switch_wallride", "pause_and_switch", "turntable_side_view", "raised_view", "rim_line", "air_out_return"]
 
 
@@ -359,6 +359,46 @@ func _arrows() -> bool:
 	Input.action_release("ollie")
 	_step(1)
 	return sim.tricks.active == TrickRun.Kind.KICKFLIP
+
+
+func switch_flick() -> bool:
+	var original: int = GameSession.skater_look.choices.Stance
+	var ok := true
+	for foot in 2:
+		GameSession.skater_look.choices.Stance = foot
+		ok = _play(_flick_after_spin, GameSession.TURNTABLE_LEVEL) and ok
+	GameSession.skater_look.choices.Stance = original
+	return ok
+
+
+func _flick_after_spin() -> bool:
+	var player = _fixture.player
+	var sim := _fixture.sim
+	var touch := _fixture.main.get_node("TouchControls") as TouchControls
+	var slots := []
+	for i in 8:
+		slots.append(player.trick_sector(i))
+	Input.action_press("move_up")
+	_step(24)
+	Input.action_release("move_up")
+	Input.action_press("flip_left")
+	_step(1)
+	Input.action_release("flip_left")
+	Input.action_press("move_right")
+	_step(20)
+	Input.action_release("move_right")
+	_step(21)
+	if not player._riding_switch or not sim.state.is_grinding():
+		return false
+	for i in 8:
+		touch._root.set_sector(i)
+		if touch.aimed_trick() != TrickRun.TOUCH_FLIPS[slots[i]] or touch.aimed_grab() != TrickRun.AIR_GRABS[slots[i]] \
+				or not player.trick_axis(slots[i]).is_equal_approx(Vector2.UP.rotated(i * PI / 4)):
+			return false
+	touch._root.set_sector(TrickRun.NONE)
+	Input.action_press("flip_right")
+	_step(1)
+	return sim.tricks.active == TrickRun.TOUCH_FLIPS[slots[2]]
 
 
 func nose_manual() -> bool:

@@ -180,7 +180,9 @@ func _assert_presentation_hash() -> void:
 
 
 func mirrored_tricks() -> bool:
-	return GameSession.skater_look.goofy != _riding_switch
+	# A rear flick keeps its slot through a 180. The presenter changes
+	# which foot flicks the deck. Side view keeps its original mapping.
+	return GameSession.skater_look.goofy != (_riding_switch and not GameSession.rear_view)
 
 
 func tricks_left() -> bool:
