@@ -139,6 +139,9 @@ static func _patch_parts(model: ParkModel, patch: SupportPatch) -> Array:
 	top.meta["height"] = patch.height
 	top.meta["base_height"] = patch.base_height
 	var query := SurfaceQuery.new(model)
+	# In low-angle views a four-cell triangle can span most of the screen.
+	# Simulator GLES drops those triangles near the lens, exposing the quay.
+	var span := 1 if OS.has_feature("ios_simulator") else SLAB_CELLS
 	# Grid-aligned slabs preserve holes and concavity and keep triangles local.
 	# The support query selects the compiled owner when lava overlaps a floor.
 	var r0 := maxi(0, int(floor(patch.z_min / model.cell_h)))
@@ -154,7 +157,7 @@ static func _patch_parts(model: ParkModel, patch: SupportPatch) -> Array:
 				c += 1
 				continue
 			var end := c + 1
-			var limit := mini(c1, c + SLAB_CELLS)
+			var limit := mini(c1, c + span)
 			while end < limit and _patch_cell_visible(query, patch, (end + 0.5) * model.cell_w, (z0 + z1) * 0.5):
 				end += 1
 			var a := _world(Vector3(c * model.cell_w, z0, patch.height))
