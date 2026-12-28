@@ -195,7 +195,12 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 func _drag(index: int, pos: Vector2) -> bool:
 	if index == _steering_finger:
 		var drag := pos - _steering_start
-		_steer(steering_input(drag.x, drag.y))
+		if GameSession.rear_view:
+			# Preserve the angle even beyond the throw. Independent axis clamps
+			# turn every long diagonal into the same 45-degree input.
+			_steer((drag / UiChrome.touch_size(get_viewport(), 54)).limit_length())
+		else:
+			_steer(steering_input(drag.x, drag.y))
 		return true
 	if index != _trick_finger:
 		return false

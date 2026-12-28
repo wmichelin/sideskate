@@ -54,7 +54,7 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 			return grab + " in air"
 		if move.ends_with("°"):
 			if sim.carving:
-				return "Center, then steer ← / → in air for " + move
+				return "Hold ← / → in the air for " + move
 			if pad and not air and task == move:
 				return "Hold left stick ↑ through ollie for " + move
 			return "Spin " + move + " with " + ("left stick ↑ / ↓" if pad and sim.state.ollie_in_flight else steer)

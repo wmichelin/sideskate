@@ -7,6 +7,7 @@ var _fixture := PlayerRuntimeFixture.new()
 
 func cases() -> Array:
 	return ["mode_scope", "one_push", "carry_line", "carry_jump", "turn_circle", "takeoff_steer",
+			"steering_response", "course_correction", "brake_cone", "revert_keeps_steering",
 			"brake_and_turn", "stop_and_restart", "fence", "board_directions",
 			"nose_manual", "ollie_and_spin", "chase_turn", "chase_jump", "carve_pose",
 			"switch_wallride", "pause_and_switch", "air_out_return"]
@@ -77,7 +78,7 @@ func _carry(jump: bool) -> bool:
 		Input.action_press("ollie")
 		_step(14)
 	Input.action_press("move_right")
-	_step(7)
+	_step(12)
 	var launch := state.tangent_velocity
 	Input.action_release("move_up")
 	Input.action_release("move_right")
@@ -101,12 +102,16 @@ func _circle() -> bool:
 	Input.action_press("move_up")
 	_step(22)
 	Input.action_release("move_up")
-	var start := sim.state.position
 	Input.action_press("move_right")
-	var ok := true
-	for direction in [Vector2.UP, Vector2.LEFT, Vector2.DOWN, Vector2.RIGHT]:
-		_step(22)
-		ok = ok and not sim.state.falling and sim.state.tangent_velocity.dot(direction) > 650.0
+	# Measure the circle once the skater has leaned all the way in.
+	_step(35)
+	var start := sim.state.position
+	var ok := sim.state.tangent_velocity.normalized().dot(Vector2.UP) > 0.995
+	for direction in [Vector2.LEFT, Vector2.DOWN, Vector2.RIGHT, Vector2.UP]:
+		_step(30 if direction.x != 0 else 29)
+		var roll := sim.state.tangent_velocity
+		ok = ok and not sim.state.falling and roll.normalized().dot(direction) > 0.995
+		ok = ok and roll.length() >= 0.79 * sim.max_speed
 	Input.action_release("move_right")
 	var recording := sim.stop_recording()
 	if not ok or sim.state.position.distance_to(start) > 15.0 or recording.get("error", "") != "":
@@ -128,16 +133,106 @@ func _steer_through_pop() -> bool:
 	Input.action_press("ollie")
 	_step(19)
 	Input.action_press("move_left")
-	_step(6)
+	_step(11)
+	var launch := state.tangent_velocity
 	Input.action_release("ollie")
 	_step(10)
-	if not state.is_airborne() or state.spin_yaw != 0.0 or state.velocity.y < 55.0:
+	var held := state.spin_yaw
+	if not state.is_airborne() or held < 1.0 or launch.y < 55.0:
 		return false
 	Input.action_release("move_left")
 	_step(2)
-	Input.action_press("move_left")
+	if not is_equal_approx(state.spin_yaw, held):
+		return false
+	Input.action_press("move_right")
+	_step(4)
+	return state.spin_yaw < held - 0.45 and Vector2(state.velocity.x, state.velocity.y).is_equal_approx(launch)
+
+
+func steering_response() -> bool:
+	return _play(_response)
+
+
+func _response() -> bool:
+	var state := _fixture.sim.state
+	Input.action_press("move_up")
+	_step(22)
+	Input.action_release("move_up")
+	Input.action_press("stick_right")
+	var last := 0.0
+	var rate := 0.0
+	for i in 6:
+		_step(1)
+		var angle := -rad_to_deg(state.tangent_velocity.angle())
+		if angle - last <= rate or angle - last > 2.0:
+			return false
+		rate = angle - last
+		last = angle
+	Input.action_release("stick_right")
+	var carry := state.tangent_velocity
+	_step(4)
+	return last > 4.0 and last < 10.0 and carry.is_equal_approx(state.tangent_velocity) \
+			and carry.length() > 675.0
+
+
+func course_correction() -> bool:
+	return _play(_correction)
+
+
+func _correction() -> bool:
+	var state := _fixture.sim.state
+	Input.action_press("move_up")
+	_step(22)
+	Input.action_release("move_up")
+	Input.action_press("stick_right")
 	_step(7)
-	return state.spin_yaw > 0.5 and state.velocity.y > 55.0
+	Input.action_release("stick_right")
+	Input.action_press("move_up")
+	_step(4)
+	Input.action_release("move_up")
+	Input.action_press("stick_left")
+	_step(11)
+	# Three straight strokes used to latch a revert and swallow steering.
+	return state.tangent_velocity.y > 40.0 and state.spin_yaw == 0.0 and not state.spin_settling
+
+
+func brake_cone() -> bool:
+	return _play(_slant)
+
+
+func _slant() -> bool:
+	Input.action_press("move_up")
+	_step(23)
+	Input.action_release("move_up")
+	Input.action_press("stick_right", 0.90)
+	Input.action_press("move_down", 0.45)
+	_step(16)
+	var roll := _fixture.sim.state.tangent_velocity
+	return roll.y < -200.0 and roll.length() > 535.0
+
+
+func revert_keeps_steering() -> bool:
+	return _play(_revert_and_steer)
+
+
+func _revert_and_steer() -> bool:
+	Input.action_press("move_up")
+	_step(22)
+	Input.action_release("move_up")
+	var turns := 0
+	for i in 19:
+		var direction := Vector2.RIGHT.rotated(PI * i / 18.0)
+		Input.action_press("move_up", direction.y)
+		Input.action_press("stick_right" if direction.x > 0 else "stick_left", absf(direction.x))
+		if i == 9:
+			Input.action_release("stick_right")
+		_step(1)
+		if _fixture.player._steering.turn != 0:
+			turns += 1
+	Input.action_release("move_up")
+	var before := _fixture.sim.state.tangent_velocity
+	_step(8)
+	return turns == 1 and before.angle_to(_fixture.sim.state.tangent_velocity) > 0.1
 
 
 func stop_and_restart() -> bool:
@@ -172,10 +267,14 @@ func _fence() -> bool:
 	_step(22)
 	Input.action_release("move_up")
 	Input.action_press("move_right")
-	_step(18)
+	_step(22)
 	Input.action_release("move_right")
-	_step(48)
 	var state := _fixture.sim.state
+	for i in 60:
+		var before := state.tangent_velocity
+		_step(1)
+		if absf(before.angle_to(state.tangent_velocity)) > deg_to_rad(4.2):
+			return false
 	return not state.falling and state.position.y > 0.0 and state.position.y < 40.0 \
 			and state.tangent_velocity.x > 650.0 and absf(state.tangent_velocity.y) < 0.5
 
@@ -368,12 +467,13 @@ func _orbit() -> bool:
 	var last := -_frame().global_basis.z
 	var effects := _fixture.main.get_node("TrickEffects")
 	Input.action_press("move_right")
-	for i in 88:
+	for i in 128:
 		var forward := -_frame().global_basis.z
 		var chase := Vector2(-forward.x, forward.z).normalized()
 		var travel: Vector2 = _fixture.player.travel_direction
 		effects._physics_process(STEP)
-		if effects._speed_direction == 0.0:
+		var roll := _fixture.sim.state.tangent_velocity
+		if (effects._speed_direction != 0.0) != (roll.length() >= _fixture.sim.max_speed - 0.01):
 			return false
 		if chase.dot(travel) < 0.94 or forward.angle_to(last) > 0.11:
 			return false
@@ -435,7 +535,7 @@ func _lean() -> bool:
 			return false
 		if board.dot(Vector3(-line.x, 0.0, line.y)) < 0.98:
 			return false
-		if i > 16 and pose.depth_roll > -deg_to_rad(8.0):
+		if i >= 20 and pose.depth_roll > -deg_to_rad(8.0):
 			return false
 		last = board
 	Input.action_release("move_right")
@@ -457,12 +557,13 @@ func _spin_to_wall() -> bool:
 		match tick:
 			8: Input.action_press("move_up")
 			16: Input.action_release("move_up")
-			23: Input.action_press("move_right", 0.41)
-			38: Input.action_release("move_right")
-			44: Input.action_press("flip_left")
-			45: Input.action_release("flip_left")
-			53: Input.action_press("move_left")
-			77: Input.action_release("move_left")
+			18: Input.action_press("ollie")
+			23: Input.action_press("move_left", 0.40)
+			38:
+				Input.action_press("flip_left")
+				Input.action_release("ollie")
+			39: Input.action_release("flip_left")
+			62: Input.action_release("move_left")
 		_step(1)
 		rider._physics_process(STEP)
 		rider._process(STEP)

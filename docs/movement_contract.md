@@ -244,14 +244,18 @@ view, Daily Spot, Quick Lines and recorded inputs without that flag.
 
 On support the signed along speed and depth speed form one rolling vector.
 A push starts the board. Level ground sustains it automatically to the speed
-cap. Steering rotates that vector at up to 4.3 radians per second. Centering
-preserves its direction. Close to a depth boundary, finish the arc parallel
-to the fence before the usual contact checks. Slope gravity, surface ownership,
+cap. Steering builds progressively on physics ticks up to 3.2 radians
+per second. A nudge preserves speed. Sustained tight turns ease down to
+80% of cruise speed at full lock, then accelerate automatically as the
+turn opens. Centering preserves the heading. Only a deliberate pull back
+brakes. A full hold for another 15 stopped ticks reverses once. Close to
+a depth boundary, ease the arc parallel to the fence before contact checks. Slope gravity, surface ownership,
 transfer eligibility, falls and rail locks still belong to the same solvers.
 A manual coasts with drag and does not end just because a turn crosses zero X.
 
-A jump carries both planar components even after the thumb lifts. A new
-sideways command spins the skater independently of the trajectory. The same
+A jump carries both planar components even after the thumb lifts. A
+sideways hold through takeoff or a fresh airborne press spins the skater
+independently of the trajectory. Centering stops spin. The same
 rule preserves depth on natural launches. Rail departures, wall clearance,
 air-out anchors and explicit transfer plans keep their own constraints.
 The camera and rider use the fixed-step heading. Neither supplies input

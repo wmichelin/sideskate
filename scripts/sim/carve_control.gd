@@ -3,10 +3,11 @@ extends RefCounted
 ## Rear skating uses one rolling velocity in surface coordinates. Its X
 ## component is signed along the park, including a climb up a vertical face.
 
-const TURN_RATE := 4.3 # radians/s at full lock
+const TURN_RATE := 3.20 # radians/s at full lock
 const CRUISE_ACCEL := 0.56
 const EDGE_MARGIN := 26.0
-const EDGE_RADIUS := 132.0
+const EDGE_RADIUS := 160.0
+const EDGE_EASE := 22.0
 
 
 static func roll(velocity: Vector2, wish: Vector2, delta: float, max_speed: float,
@@ -21,27 +22,30 @@ static func roll(velocity: Vector2, wish: Vector2, delta: float, max_speed: floa
 	var push := forward.dot(wish)
 	if push < -0.15:
 		return forward * move_toward(speed, 0.0, brake * delta)
-	# Turning rotates the rolling vector. A centered thumb keeps the line.
-	# Forward plus steering makes a broad arc. Steering alone carves tightly.
-	var turn := forward.cross(wish) * (1.0 - 0.68 * clampf(push, 0.0, 1.0))
+	# Shallow carves keep full momentum. A sustained deep lean scrubs
+	# just enough speed to turn around within a half court at full lock.
+	var turn := clampf(forward.cross(wish), -1.0, 1.0)
+	var limit := max_speed * (1.0 - 0.20 * smoothstep(0.69, 1.0, absf(turn)))
 	forward = forward.rotated(turn * TURN_RATE * delta)
 	var thrust := accel * lerpf(CRUISE_ACCEL, 1.0, clampf(push, 0.0, 1.0))
-	speed = move_toward(speed, max_speed, thrust * delta)
+	speed = move_toward(speed, limit, thrust * delta)
 	return forward * move_toward(speed, 0.0, drag * delta)
 
 
-## At the two long park boundaries, finish a shallow carve parallel to
-## the fence. For a circular arc the depth needed is radius * (1 - cos).
-## Do this on support before the sweep. Never move a contact or steer in air.
+## Blend into a tangent before the fence. A circular turn needs depth
+## R * (1 - cos(a)). Adding a short runway * sin(a) lets the last few
+## degrees ease out instead of snapping parallel in one tick.
 static func along_fence(velocity: Vector2, z: float, depth: float, facing: String) -> Vector2:
 	var remaining := depth - z if velocity.y > 0.0 else z
-	if remaining >= EDGE_RADIUS + EDGE_MARGIN or is_zero_approx(velocity.y):
+	var room := maxf(remaining - EDGE_MARGIN, 0.0)
+	if room >= EDGE_RADIUS + EDGE_EASE or is_zero_approx(velocity.y):
 		return velocity
 	var speed := velocity.length()
-	var cosine := 1.0 - clampf((remaining - EDGE_MARGIN) / EDGE_RADIUS, 0.0, 1.0)
-	if absf(velocity.x) >= speed * cosine:
+	if EDGE_RADIUS * (speed - absf(velocity.x)) + EDGE_EASE * absf(velocity.y) <= room * speed:
 		return velocity
+	var arc := Vector2(EDGE_RADIUS, EDGE_EASE)
+	var angle := maxf(0.0, acos((EDGE_RADIUS - room) / arc.length()) - arc.angle())
 	var direction := signf(velocity.x)
 	if direction == 0.0:
 		direction = -1.0 if facing == "l" else 1.0
-	return Vector2(direction * cosine, signf(velocity.y) * sqrt(1.0 - cosine * cosine)) * speed
+	return Vector2(direction * cos(angle), signf(velocity.y) * sin(angle)) * speed

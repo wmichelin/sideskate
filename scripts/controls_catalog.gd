@@ -50,10 +50,10 @@ static func _timed(touch: bool) -> Array:
 static func _rear_parks(touch: bool) -> Array:
 	return [
 		["Left thumb ↑" if touch else "W / ↑ / Left stick ↑", "Push once. Lift to keep rolling."],
-		["Carve ← →" if touch else "A / D · ← → · Left stick", "Diagonal for wide turns. Sideways for tight."],
-		["Brake ↓" if touch else "S / ↓ / Left stick ↓", "Release at a stop or hold to reverse."],
+		["Carve ← →" if touch else "A / D · ← → · Left stick", "Nudge to adjust. Hold sideways to carve."],
+		["Brake ↓" if touch else "S / ↓ / Left stick ↓", "Pull back to brake. Hold fully to reverse."],
 		["Right thumb" if touch else "Space / Pad A", "Hold to crouch. Release to ollie."],
-		["Spin in the air", "Center first, then steer left or right."],
+		["Spin in the air", "Hold left or right through or after takeoff."],
 		["Swipe on release" if touch else "Right stick / 1–8", "Flip on takeoff. Flick again in air to grab."],
 		["Nose ↑    /    Tail ↓", "Trick directions turn with the board."],
 		["Pause", "Switch views without ending the run."],

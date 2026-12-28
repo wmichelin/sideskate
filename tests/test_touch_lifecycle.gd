@@ -13,7 +13,7 @@ func cases() -> Array:
 	return ["floating_halves", "safe_area_respects_letterboxing", "pause_cancels_and_resumes", "touch_restores_after_gamepad", "cancel_preserves_physical_input", "focus_and_visibility_cancel", "teardown_releases_owned_actions",
 		"trick_buttons_accept_independent_holds", "trick_input_cancels_on_focus_loss",
 		"swipe_from_ollie", "stance_directions", "slide_ignores_extra_finger", "steering_keeps_first_finger",
-		"second_controller_steers_and_ollies"]
+		"rear_touch_angle", "second_controller_steers_and_ollies"]
 
 
 func run() -> bool:
@@ -349,6 +349,29 @@ func steering_keeps_first_finger() -> bool:
 			"Crossing the origin reverses steering without lifting") and ok
 	_finger("Steering", false, 0)
 	_teardown()
+	return ok
+
+
+func rear_touch_angle() -> bool:
+	var preview := GameSession.rear_preview
+	var selected := GameSession.rear_selected
+	var path := GameSession.pending_level_path
+	GameSession.rear_preview = true
+	GameSession.rear_selected = true
+	GameSession.pending_level_path = GameSession.YARD_LEVEL
+	_setup()
+	_finger("Steering", true, 0)
+	var ok := true
+	for drag in [Vector2(30, 0), Vector2(82, -156), Vector2(-144, 52), Vector2.ZERO]:
+		_drag("Steering", 0, drag)
+		var axis := Vector2(Input.get_axis("stick_left", "stick_right"), Input.get_axis("move_up", "move_down"))
+		var expected: Vector2 = (drag / UiChrome.touch_size(_tree.root, 54)).limit_length()
+		ok = _check(axis.is_equal_approx(expected), "Rear stick must retain angle and analog strength") and ok
+	_finger("Steering", false, 0)
+	_teardown()
+	GameSession.pending_level_path = path
+	GameSession.rear_preview = preview
+	GameSession.rear_selected = selected
 	return ok
 
 

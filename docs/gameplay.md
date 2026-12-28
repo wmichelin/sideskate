@@ -28,13 +28,13 @@ Home screen at launch. The switch is available in Skate Parks, including
 Trick Match. Tutorial, Quick Lines and Daily Spot keep the side view.
 
 Push up once and release to keep rolling in rear view. Left and right
-carve. Up diagonals make wide turns and a sideways stick makes tight
-turns. The board keeps the new heading when you let go. Hold down to
-brake, release at a stop or keep holding to reverse once.
+carve. Nudge to adjust, steer diagonally for a wide turn or hold
+sideways to tighten the arc. The board keeps its heading when you
+let go. Pull back to brake and hold fully down to reverse once.
 
-An ollie carries the launch direction and speed. To spin, center the
-left stick or thumb and steer in the air. A steering hold from takeoff
-doesn't start a spin. For swipes and the right stick the nose always
+An ollie carries the launch direction and speed. Hold left or right
+through takeoff or steer in the air to spin. Lift to stop spinning.
+For swipes and the right stick the nose always
 points up. In regular stance, flick left for a Kickflip, right for a
 Heelflip or down for a Pop shuv-it. Goofy and switch each mirror
 left and right. Hold up on the right through landing for a nose manual.

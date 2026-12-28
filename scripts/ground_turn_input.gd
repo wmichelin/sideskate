@@ -16,8 +16,9 @@ func reset() -> void:
 	_latched = false
 
 
-func sample(axis: Vector2) -> int:
-	if axis.length_squared() < 0.45 * 0.45:
+func sample(axis: Vector2, rear := false) -> int:
+	var inner := 0.68 if rear else 0.45
+	if axis.length_squared() < inner * inner:
 		reset()
 		return 0
 	if _latched:
@@ -25,11 +26,13 @@ func sample(axis: Vector2) -> int:
 	var step := _last.angle_to(axis) if _last != Vector2.ZERO else 0.0
 	_last = axis
 	_age += 1
-	# Opposite inputs through center are steering changes, never a sweep.
-	if _age > WINDOW or absf(step) > deg_to_rad(100.0):
+	# In rear view, a quick left / up / right correction is steering.
+	# A half-circle must include the intervening diagonals.
+	var gap := deg_to_rad(62.0 if rear else 100.0)
+	if _age > WINDOW or absf(step) > gap:
 		_angle = 0.0
 		_age = 0
-		if absf(step) > deg_to_rad(100.0):
+		if absf(step) > gap:
 			return 0
 	if step * _angle < 0.0 and absf(step) > deg_to_rad(12.0):
 		_angle = 0.0
