@@ -93,7 +93,7 @@ func _process(delta: float) -> void:
 					_cam.h_offset = 0.0
 					_cam.v_offset = 0.0
 					_framing = 0.0
-				_rear.follow(self, _cam, _focus_point(), motion, _player.travel_sign, sim, delta)
+				_rear.follow(self, _cam, _focus_point(), motion, _player.travel_direction, sim, delta)
 				return
 			if _rear != null:
 				# A past landing in rear view must not kick the side camera.

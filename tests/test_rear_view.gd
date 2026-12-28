@@ -8,7 +8,7 @@ var _fixture := PlayerRuntimeFixture.new()
 func cases() -> Array:
 	return ["mode_scope", "one_push", "carry_line", "carry_jump", "turn_circle", "takeoff_steer",
 			"brake_and_turn", "stop_and_restart", "fence", "board_directions",
-			"nose_manual", "ollie_and_spin", "pause_and_switch", "air_out_return"]
+			"nose_manual", "ollie_and_spin", "chase_turn", "chase_jump", "pause_and_switch", "air_out_return"]
 
 
 func run() -> bool:
@@ -287,11 +287,12 @@ func _reverse() -> bool:
 	Input.action_release("move_up")
 	if state.position.x <= origin.x or state.position.y >= origin.y:
 		return false
+	var before: Vector2 = _fixture.player.travel_direction
 	Input.action_press("move_down")
 	_step(72)
 	Input.action_release("move_down")
 	var z := state.position.y
-	if state.tangent_velocity.x >= -500 or _fixture.player.travel_sign != -1.0:
+	if state.tangent_velocity.x >= -500 or _fixture.player.travel_direction.dot(before) > -0.999:
 		return false
 	# Up now accelerates in the return direction. Screen right is +depth.
 	Input.action_press("move_up")
@@ -312,7 +313,7 @@ func _jump() -> bool:
 		return false
 	Input.action_press("move_left")
 	_step(25)
-	return state.spin_yaw > PI and state.velocity.x > 0.0 and _fixture.player.travel_sign == 1.0
+	return state.spin_yaw > PI and state.velocity.x > 0.0 and _fixture.player.travel_direction.x == 1.0
 
 
 func _switch() -> bool:
@@ -342,6 +343,70 @@ func _switch() -> bool:
 	return GameSession.rear_view and -camera.global_basis.z.x < -0.85 and is_zero_approx(camera.h_offset)
 
 
+func chase_turn() -> bool:
+	return _play(_orbit)
+
+
+func chase_jump() -> bool:
+	return _play(_float_ollie)
+
+
+func _frame() -> Camera3D:
+	var rider := _fixture.main.get_node("World3D/PlayerVisual") as LogicalPosePresenter3D
+	var rig := _fixture.main.get_node("World3D/CameraRig3D") as CameraRig3D
+	_step(1)
+	rider._process(STEP)
+	rig._process(STEP)
+	return rig.get_node("Camera3D") as Camera3D
+
+
+func _orbit() -> bool:
+	Input.action_press("move_up")
+	_step(23)
+	Input.action_release("move_up")
+	var last := -_frame().global_basis.z
+	Input.action_press("move_right")
+	for i in 88:
+		var forward := -_frame().global_basis.z
+		var chase := Vector2(-forward.x, forward.z).normalized()
+		var travel: Vector2 = _fixture.player.travel_direction
+		if chase.dot(travel) < 0.94 or forward.angle_to(last) > 0.11:
+			return false
+		last = forward
+	Input.action_release("move_right")
+	for i in 22:
+		_frame()
+	var view := -_frame().global_basis.z
+	return Vector2(-view.x, view.z).normalized().dot(_fixture.player.travel_direction) > 0.999
+
+
+func _float_ollie() -> bool:
+	var sim := _fixture.sim
+	Input.action_press("move_up")
+	_step(13)
+	Input.action_press("ollie")
+	for i in 20:
+		_frame()
+	var camera := _frame()
+	var height := camera.global_position.y
+	var launch := sim.state.position.z
+	var arc := 0.0
+	var lift := 0.0
+	Input.action_release("move_up")
+	Input.action_release("ollie")
+	for i in 80:
+		if i == 5:
+			Input.action_press("move_right")
+		_frame()
+		arc = maxf(arc, WorldSpace.logic_to_meters(sim.state.position.z - launch))
+		lift = maxf(lift, camera.global_position.y - height)
+		if camera.global_basis.z.x < 0.90 or absf(camera.global_basis.z.z) > 0.01:
+			return false
+		if sim.state.has_support():
+			return arc > 0.9 and lift > 0.1 and lift < 0.75 * arc
+	return false
+
+
 func air_out_return() -> bool:
 	return _play(_return_line)
 
@@ -365,7 +430,7 @@ func _return_line() -> bool:
 		var state := _fixture.sim.state
 		if state.is_hanging():
 			high = true
-		elif high and state.is_grounded() and _fixture.player.travel_sign < 0.0 and forward.x > 0.9:
+		elif high and state.is_grounded() and _fixture.player.travel_direction.x < 0.0 and forward.x > 0.9:
 			returning = true
 			break
 	return returning and _fixture.sim.last_wish.x < 0.0

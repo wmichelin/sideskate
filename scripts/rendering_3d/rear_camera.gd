@@ -1,64 +1,91 @@
 class_name RearCamera
 extends RefCounted
-## Chase the travel line, never the board's trick rotation. The rider's
-## interpolated pose supplies planar position, including wrap and respawn.
+## Follow the same rolling frame as the controls. The board's trick rotation
+## is independent, and no eased render value feeds back into the simulation.
+
+const MAX_ORBIT := 6.3 # radians per second, including a deliberate reversal
+const LIP_ANGLE := deg_to_rad(64.0)
+const RETURN_ANGLE := deg_to_rad(84.0)
 
 var _heading := 0.0
-var _turn := 0.0
-var _lift := 0.0
 var _pace := 0.0
-var _bank := 0.0
+var _steep := 0.0
 var _flank := 0.0
+var _launch_height := 0.0
+var _lift := 0.0
 var _initialized := false
 var sky_travel := 0.0
 
 
-func follow(rig: Node3D, camera: Camera3D, focus: Vector3, motion: Vector3, direction: float,
+func follow(rig: Node3D, camera: Camera3D, focus: Vector3, motion: Vector3, direction: Vector2,
 		sim: PlayerSim, delta: float) -> void:
 	var middle := WorldSpace.logic_to_meters(sim.model.depth) * 0.5
 	var state := sim.state
 	var steep := 1.0 if state.is_hanging() else 0.0
 	if state.is_grounded() and sim.model.pipes.has(state.surface_id):
-		steep = smoothstep(0.0, 0.85, state.u)
-	# Stay above the coping until the trailing camera clears it on re-entry.
-	var rate := 11.0 if steep > _bank else 2.6
-	_bank = lerpf(_bank, steep, 1.0 - exp(-rate * delta))
-	var pace := smoothstep(0.0, 7.0, absf(motion.x))
-	var target := 0.0 if direction > 0.0 else PI
-	# On an air-out, show the arc from beside the lip. Swing behind only
-	# when the board clears the vertical face on the way back down.
-	if state.is_hanging() and minf(state.position.x, sim.model.width - state.position.x) < 1.0:
-		if _flank == 0.0:
-			_flank = -1.0 if focus.z > middle else 1.0
-	elif not state.is_grounded() or not sim.model.pipes.has(state.surface_id) or state.u < 0.5:
-		_flank = 0.0
-	if _flank != 0.0:
-		target = atan2(_flank, -0.2 if state.position.x < sim.model.width * 0.5 else 0.2)
+		steep = smoothstep(0.0, 0.90, state.u)
+	var target := _course(sim, direction, middle - focus.z)
+	var speed := Vector2(motion.x, motion.z).length() if state.is_airborne() else motion.length()
+	var pace := _pace if state.is_hanging() else smoothstep(0.0, 7.0, speed)
 	if not _initialized:
 		_heading = target
+		_launch_height = focus.y
 		_lift = focus.y
 		_pace = pace
+		_steep = steep
 		_initialized = true
-	# At a reversal, swing around the outside so the park stays in view.
-	# Complete the same arc even if the rider crosses the center on the way.
 	var arc := angle_difference(_heading, target)
-	if absf(arc) > PI - 0.01:
-		arc = PI * direction * (1.0 if focus.z > middle else -1.0)
-	_heading += clampf(arc * (1.0 - exp(-10.0 * delta)), -6.3 * delta, 6.3 * delta)
-	var steer := atan2(motion.z, maxf(absf(motion.x), 4.0)) * direction * (1.0 - _bank)
-	_turn = lerpf(_turn, clampf(steer * 0.65, -0.21, 0.21), 1.0 - exp(-5.5 * delta))
-	var yaw := _heading + _turn
-	var forward := Vector3(-cos(yaw), 0.0, sin(yaw))
-	# The panorama pans with turns and lane changes, never forward speed.
-	sky_travel = -yaw * 23.0 - cos(yaw) * (focus.z - middle)
-	_pace = lerpf(_pace, pace, 1.0 - exp(-4.0 * delta))
-	# Let the rider rise in frame first. Bound the lag both ways so the
-	# board and the landing remain visible on tall transitions.
-	_lift = lerpf(_lift, focus.y, 1.0 - exp(-8.0 * delta))
-	_lift = clampf(_lift, focus.y - 0.38, focus.y + 0.19)
+	if absf(arc) >= PI - 0.001:
+		# Pick the outside orbit on a full stop and reverse.
+		arc = PI * (1.0 if direction.x * (focus.z - middle) >= 0.0 else -1.0)
+	_heading += clampf(arc * (1.0 - exp(-17.0 * delta)), -MAX_ORBIT * delta, MAX_ORBIT * delta)
+	var forward := Vector3(-cos(_heading), 0.0, sin(_heading))
+	sky_travel = -_heading * 23.0 - cos(_heading) * (focus.z - middle)
+	_pace = lerpf(_pace, pace, 1.0 - exp(-5.0 * delta))
+	# Keep the boom high until it has cleared the lip on the way back down.
+	_steep = lerpf(_steep, steep, 1.0 - exp(-(12.0 if steep > _steep else 4.2) * delta))
+
+	# Let the skater rise against a stable horizon. Keep the takeoff in
+	# frame on ordinary ollies and follow the excess height on tall jumps.
+	if not state.is_airborne():
+		_launch_height = focus.y
+	var rise := maxf(0.0, focus.y - _launch_height)
+	var relief := minf(0.56 * rise, 0.61)
+	var airborne := smoothstep(0.0, 1.30, rise)
+	_lift = lerpf(_lift, focus.y - relief, 1.0 - exp(-16.0 * delta))
+	_lift = clampf(_lift, focus.y - 0.67, focus.y + 0.09)
 	var foot := Vector3(focus.x, _lift, focus.z)
-	var boom := 1.43 + 0.22 * _pace - 0.08 * _bank
-	var height := 0.96 + 0.13 * _pace + 1.02 * _bank
+	var boom := 1.43 + 0.23 * _pace + 0.32 * airborne
+	var height := 0.96 + 0.13 * _pace + 0.69 * _steep
 	rig.global_position = foot - forward * boom + Vector3.UP * height
-	camera.fov = 54.0 + 5.0 * _pace
-	camera.look_at(foot + forward * (1.08 - 0.64 * _bank) + Vector3.UP * (0.23 - 0.20 * _bank))
+	camera.fov = 54.0 + 5.0 * _pace + 1.8 * airborne
+	camera.look_at(foot + forward * (1.08 - 0.55 * _steep) + Vector3.UP * (0.23 - 0.17 * _steep))
+
+
+## Start the orbit on the climb. Stay on the ride side of the coping until
+## the board rolls back into the bowl. Keep the chosen side through the apex.
+func _course(sim: PlayerSim, direction: Vector2, to_middle: float) -> float:
+	var state := sim.state
+	var heading := direction.angle()
+	var pipe: PipeSurface = sim.model.pipes.get(state.surface_id)
+	if state.is_hanging():
+		var edge: TopologyEdge = sim.model.edges.get(state.hang_launch_edge_id)
+		if edge != null:
+			pipe = sim.model.pipes.get(edge.from_surface_id)
+	if pipe == null:
+		_flank = 0.0
+		return heading
+	var outward := pipe.outward_sign()
+	if _flank == 0.0:
+		var side := signf(direction.y) if absf(direction.y) > 0.15 else (1.0 if to_middle >= 0.0 else -1.0)
+		_flank = side * outward
+	var out_yaw := 0.0 if outward > 0.0 else PI
+	if state.is_hanging():
+		var launch := maxf(absf(state.hang_launch_along), 1.0)
+		var progress := clampf(0.5 - 0.5 * state.velocity.z / launch, 0.0, 1.0)
+		return out_yaw + _flank * lerpf(LIP_ANGLE, RETURN_ANGLE, smoothstep(0.0, 0.80, progress))
+	if state.tangent_velocity.x <= 0.0:
+		# The line of sight over a quarter circle opens gradually on descent.
+		var clearance := (1.0 - state.u) * 0.47
+		return lerp_angle(out_yaw + _flank * RETURN_ANGLE, heading, clearance)
+	return lerp_angle(heading, out_yaw + _flank * LIP_ANGLE, smoothstep(0.06, 1.0, state.u))

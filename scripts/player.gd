@@ -65,8 +65,6 @@ var _wait_for_ollie_release := false
 var keyboard_flips := KeyboardFlips.new()
 var _steering := SteeringInput.new()
 var travel_direction := Vector2.RIGHT
-var travel_sign: float:
-	get: return -1.0 if travel_direction.x < 0.0 else 1.0
 @onready var _touch := get_node_or_null("../TouchControls") as TouchControls
 var _pose_prev
 var _pose_curr
