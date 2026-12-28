@@ -876,7 +876,8 @@ func _logical_motion_velocity() -> Vector3:
 	if st.is_airborne():
 		return st.velocity
 	if st.is_grinding():
-		return Vector3(st.grind_along, 0.0, 0.0)
+		var roll := _sim.grind.momentum(st)
+		return Vector3(roll.x, roll.y, 0.0)
 	var along := st.tangent_velocity.x
 	var depth_speed := st.tangent_velocity.y
 	if _sim.model.pipes.has(st.surface_id):

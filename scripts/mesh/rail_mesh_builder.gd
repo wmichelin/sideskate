@@ -1,6 +1,6 @@
 class_name RailMeshBuilder
 extends RefCounted
-## Along-X grind bars + vertical posts from LevelSpec.rails.
+## Straight grind bars + vertical posts from LevelSpec.rails.
 
 
 const _MeshPart := preload("res://scripts/mesh/mesh_part.gd")
@@ -11,62 +11,45 @@ static func build_parts(spec: LevelSpec) -> Array:
 	var out: Array = []
 	if spec == null:
 		return out
-	var thickness := maxf(SimTolerances.RAIL_THICKNESS, 1.0)
-	var half_z := maxf(thickness * 0.5, 2.0)
-	var post_half := maxf(thickness * 0.45, 1.5)
-	for rail in spec.rails:
-		var x0 := float(rail.get("x_min", 0.0))
-		var x1 := float(rail.get("x_max", 0.0))
-		var z := float(rail.get("z", 0.0))
-		var base := float(rail.get("base_height", 0.0))
-		var curb: bool = rail.get("curb", false)
-		var top := base + (RailSurface.CURB_HEIGHT if curb else SimTolerances.RAIL_OFFSET)
-		var bottom := base if curb else top - thickness
-		var layer := int(rail.get("layer", 0))
-		var bar = _MeshPart.make(
-			"rail",
-			layer,
-			{
-				"zone": "rail",
-				"layer": layer,
-				"face_role": "rail",
-				"height": top,
-				"base_height": bottom,
-			},
-		)
-		if curb:
-			append_curb(bar, x0, x1, z, base)
-			out.append(bar)
-			continue
-		_append_box(bar, x0, x1, z - half_z, z + half_z, bottom, top)
-		if not bar.is_empty():
-			out.append(bar)
-		# End posts from floor up to the underside of the bar.
-		if bottom > base + 0.5:
-			for px in [x0 + post_half, x1 - post_half]:
-				var post = _MeshPart.make(
-					"rail_post",
-					layer,
-					{
-						"zone": "rail",
-						"layer": layer,
-						"face_role": "rail_post",
-						"height": bottom,
-						"base_height": base,
-					},
-				)
-				_append_box(
-					post,
-					px - post_half,
-					px + post_half,
-					z - post_half,
-					z + post_half,
-					base,
-					bottom,
-				)
-				if not post.is_empty():
-					out.append(post)
+	for item in spec.rails:
+		out.append_array(parts_for(RailSurface.from_spec(item)))
 	return out
+
+
+static func _part(rail: RailSurface, role: String, top: float, base: float) -> MeshPart:
+	return _MeshPart.make(role, rail.layer, {
+		"zone": "rail", "layer": rail.layer, "face_role": role,
+		"height": top, "base_height": base,
+	})
+
+
+## Extrude along local X, then rotate all faces about the same logical
+## endpoint. World X is mirrored, so positive depth turns toward world +Z.
+static func parts_for(rail: RailSurface) -> Array:
+	var x0 := rail.x_min
+	var x1 := x0 + rail.span()
+	var z := rail.z
+	var bottom := rail.bottom_height()
+	var bar := _part(rail, "rail", rail.top_height, bottom)
+	var parts := [bar]
+	if rail.curb:
+		append_curb(bar, x0, x1, z, rail.base_height)
+	else:
+		var thickness := rail.top_height - bottom
+		var half_z := maxf(thickness * 0.5, 2.0)
+		var post_half := maxf(thickness * 0.45, 1.5)
+		_append_box(bar, x0, x1, z - half_z, z + half_z, bottom, rail.top_height)
+		if bottom > rail.base_height + 0.5:
+			for x in [x0 + post_half, x1 - post_half]:
+				var post := _part(rail, "rail_post", bottom, rail.base_height)
+				_append_box(post, x - post_half, x + post_half, z - post_half, z + post_half, rail.base_height, bottom)
+				parts.append(post)
+	if rail.depth_span != 0.0:
+		var origin := _WorldSpace.logical_to_world(x0, z, 0.0)
+		var basis := Basis(Vector3.UP, rail.axis.angle())
+		for part in parts:
+			part.faces = Transform3D(basis, origin - basis * origin) * part.faces
+	return parts
 
 
 ## Extrude the chamfered profile of a painted concrete parking stop.

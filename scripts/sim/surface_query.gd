@@ -608,36 +608,24 @@ func _rail_blocker_at(x: float, z: float, h: float) -> Dictionary:
 		var rail: RailSurface = model.rails[id]
 		if rail.curb:
 			continue # Rolled onto from the supporting floor.
-		if x < rail.x_min - SimTolerances.CONTACT_EPS or x > rail.x_max + SimTolerances.CONTACT_EPS:
+		var point := Vector3(x, z, h)
+		if not rail.in_span(point, SimTolerances.CONTACT_EPS):
 			continue
-		if absf(z - rail.z) > half_z + SimTolerances.CONTACT_EPS:
+		if absf(rail.offset(point)) > half_z + SimTolerances.CONTACT_EPS:
 			continue
 		var bottom := rail.bottom_height()
 		var top := rail.top_height
 		if h < bottom - SimTolerances.CONTACT_EPS or h > top + SimTolerances.CONTACT_EPS:
 			continue
-		var nx := 0.0
-		if x < rail.x_min + 1.0:
-			nx = -1.0
-		elif x > rail.x_max - 1.0:
-			nx = 1.0
-		elif h < (bottom + top) * 0.5:
-			# Underside / approach — push down-away via +Z normal bias using X from vel later.
-			nx = signf(x - (rail.x_min + rail.x_max) * 0.5)
-			if absf(nx) < 0.001:
-				nx = 1.0
-		else:
-			nx = signf(x - (rail.x_min + rail.x_max) * 0.5)
-			if absf(nx) < 0.001:
-				nx = 1.0
+		var outward := rail.axis if rail.along(point) >= rail.span() * 0.5 else -rail.axis
 		return {
 			"kind": "rail",
 			"feature_id": rail.id,
 			"surface_id": rail.id,
 			"owner_id": rail.id,
 			"role": SimKinds.ContactRole.SOLID,
-			"normal": Vector3(nx, 0.0, 0.0),
-			"projection": Vector3(clampf(x, rail.x_min, rail.x_max), rail.z, top),
+			"normal": Vector3(outward.x, outward.y, 0.0),
+			"projection": rail.closest(point),
 			"reason": "rail bar",
 		}
 	return {}
@@ -1050,7 +1038,7 @@ func collect_air_contacts(
 			var t := inverse_lerp(from.z, to.z, rail.top_height)
 			var at := from.lerp(to, t)
 			var reach := RailSurface.CURB_CATCH if rail.curb else SimTolerances.RAIL_TRUCK_REACH
-			if rail.contains_x(at.x) and absf(at.y - rail.z) <= reach:
+			if rail.in_span(at) and absf(rail.offset(at)) <= reach:
 				out.append({"kind": "rail_top", "surface_id": id, "owner_id": id, "point": at, "t": t})
 	# 3) Hang anchor lip crossing (real remount edge only — not synthetic gaps).
 	if not hang_edge_id.is_empty():

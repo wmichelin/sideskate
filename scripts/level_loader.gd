@@ -229,7 +229,7 @@ static func _is_map_row(stripped: String) -> bool:
 		return false
 	# Must contain at least one map glyph (not only spaces)
 	for glyph in stripped:
-		if glyph in ["(", ")", "<", ">", "=", ".", "#", "@", "x", "X", "-", "c", "w", " "]:
+		if glyph in ["(", ")", "<", ">", "=", ".", "#", "@", "x", "X", "-", "c", "R", "C", "w", " "]:
 			continue
 		return false
 	for glyph2 in stripped:
@@ -382,6 +382,7 @@ static func _append_layer_geometry(
 	var deck_cells: Array = []
 	var rail_cells: Array = []
 	var curb_cells: Array = []
+	var oriented := {}
 	var wall_cells: Array = []
 	var story_mask := PackedByteArray()
 	story_mask.resize(W * H)
@@ -415,11 +416,15 @@ static func _append_layer_geometry(
 					wall_cells.append(Vector2i(c, r))
 				"#":
 					deck_cells.append(Vector2i(c, r))
-				"-", "c":
+				"-", "c", "R", "C":
 					# Rails stand over the same floor support as the story mask.
-					floor_cells.append(Vector2i(c, r))
-					var cells := curb_cells if glyph == "c" else rail_cells
-					cells.append(Vector2i(c, r))
+					var cell := Vector2i(c, r)
+					floor_cells.append(cell)
+					if glyph in ["R", "C"]:
+						oriented[cell] = glyph
+					else:
+						var cells := curb_cells if glyph == "c" else rail_cells
+						cells.append(cell)
 					story_mask[r * W + c] = 1
 				"(", ")":
 					pass
@@ -481,6 +486,38 @@ static func _append_layer_geometry(
 	for i in range(first_curb, spec.rails.size()):
 		spec.rails[i]["curb"] = true
 
+	return _oriented_runs(spec, oriented, cw, ch, H, base_height, layer_index)
+
+
+## R/C runs connect through edges or corners. Walk once from the low-X
+## endpoint (low logical Z for verticals). Reject bends and forks.
+static func _oriented_runs(spec: LevelSpec, grid: Dictionary, cw: float, ch: float,
+		rows: int, base: float, layer: int) -> String:
+	const STEPS := [Vector2i.RIGHT, Vector2i.UP, Vector2i(1, 1), Vector2i(1, -1)]
+	for cell: Vector2i in grid:
+		var kind: String = grid[cell]
+		var direction := Vector2i.ZERO
+		for step: Vector2i in STEPS:
+			if grid.get(cell + step) == kind or grid.get(cell - step) == kind:
+				if direction != Vector2i.ZERO:
+					return "%s rail must run straight at %s" % [kind, cell]
+				direction = step
+		if direction == Vector2i.ZERO:
+			return "%s rail needs at least two cells at %s" % [kind, cell]
+		if grid.get(cell - direction) == kind:
+			continue
+		var cells: Array[Vector2i] = []
+		var cursor := cell
+		while grid.get(cursor) == kind:
+			cells.append(cursor)
+			cursor += direction
+		var step_world := Vector2(direction.x * cw, -direction.y * ch)
+		var a := Vector2((cell.x + 0.5) * cw, (rows - cell.y - 0.5) * ch) - step_world * 0.5
+		var b := a + step_world * cells.size()
+		spec.rails.append({
+			"x_min": a.x, "x_max": b.x, "z": a.y, "end_z": b.y, "curb": kind == "C",
+			"base_height": base, "layer": layer, "cells": cells,
+		})
 	return ""
 
 

@@ -9,7 +9,7 @@ const SPARK_GRAVITY := 14.0
 class Spark:
 	var origin: Vector3
 	var velocity: Vector3
-	var travel: float
+	var travel: Vector3
 	var life: float
 	var age: float
 	var size: float
@@ -200,11 +200,11 @@ func _tick_sparks(state: SimState, delta: float, moving := true) -> void:
 	_grind_time += delta
 	var p := state.position
 	var center := WorldSpace.logical_to_world(p.x, p.y, p.z)
-	var travel := -WorldSpace.logic_to_meters(state.grind_along)
-	var axle := Vector3.RIGHT * signf(travel) * rider.board_size.x * Skateboard.AXLE_OFFSET
+	var travel: Vector3 = player.motion_world(MotionVectors.Kind.MOMENTUM)
+	var axle := travel.normalized() * rider.board_size.x * Skateboard.AXLE_OFFSET
 	var burst := state.grind_kind != _last_grind
 	_last_grind = state.grind_kind
-	var count := 3 if absf(travel) > 4.0 else 2
+	var count := 3 if travel.length() > 4.0 else 2
 	if state.grind_kind == SimState.Grind.FIFTY_FIFTY:
 		_emit_sparks(center + axle, travel, 3 if burst else 1, 0.55)
 		_emit_sparks(center - axle, travel, count + (6 if burst else 0), 1.0)
@@ -213,7 +213,7 @@ func _tick_sparks(state: SimState, delta: float, moving := true) -> void:
 				travel, count + (7 if burst else 0), 1.0)
 
 
-func _emit_sparks(at: Vector3, travel: float, count: int, strength: float) -> void:
+func _emit_sparks(at: Vector3, travel: Vector3, count: int, strength: float) -> void:
 	for i in count:
 		var spark := Spark.new()
 		spark.origin = at
@@ -221,8 +221,9 @@ func _emit_sparks(at: Vector3, travel: float, count: int, strength: float) -> vo
 		spark.size = strength * _spark_rng.randf_range(0.55, 1.15)
 		# Most filings skim the rail. A few kick up or drop below the edge.
 		var lift := _spark_rng.randf_range(-1.0, 1.0)
-		spark.velocity = Vector3(-travel * _spark_rng.randf_range(-0.55, 0.32),
-				0.75 + lift * absf(lift) * 3.5, _spark_rng.randf_range(-0.55, 0.55))
+		spark.velocity = -travel * _spark_rng.randf_range(-0.55, 0.32) \
+				+ Vector3.UP * (0.75 + lift * absf(lift) * 3.5) \
+				+ Vector3.UP.cross(travel.normalized()) * _spark_rng.randf_range(-0.55, 0.55)
 		spark.life = strength * _spark_rng.randf_range(0.06, 0.14)
 		spark.age = -SimTolerances.FIXED_DT
 		_sparks.append(spark)
@@ -231,7 +232,7 @@ func _emit_sparks(at: Vector3, travel: float, count: int, strength: float) -> vo
 func _draw_grind(cam: Camera3D) -> void:
 	var elapsed := Engine.get_physics_interpolation_fraction() * SimTolerances.FIXED_DT
 	if _grind_time > SimTolerances.FIXED_DT:
-		var back := Vector3.RIGHT * signf(player.get_sim().state.grind_along)
+		var back: Vector3 = -player.motion_world(MotionVectors.Kind.MOMENTUM).normalized()
 		var axle := back * rider.board_size.x * Skateboard.AXLE_OFFSET
 		if _last_grind == SimState.Grind.FIFTY_FIFTY:
 			_glint(cam, rider.global_position - axle, back, 0.55)
@@ -244,7 +245,7 @@ func _draw_grind(cam: Camera3D) -> void:
 			continue
 		var heat := 1.0 - t / spark.life
 		var tip := spark.origin + spark.velocity * t + Vector3.DOWN * (0.5 * SPARK_GRAVITY * t * t)
-		var relative := spark.velocity - Vector3.RIGHT * spark.travel + Vector3.DOWN * SPARK_GRAVITY * t
+		var relative := spark.velocity - spark.travel + Vector3.DOWN * SPARK_GRAVITY * t
 		var a := cam.unproject_position(tip)
 		var b := cam.unproject_position(tip - relative * minf(t, 0.021 * spark.size * heat))
 		var width := spark.size * (0.9 + heat * 1.6)

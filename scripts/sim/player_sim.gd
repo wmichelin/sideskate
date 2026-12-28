@@ -232,7 +232,8 @@ func _begin_fall() -> void:
 	if state.is_grinding():
 		# Start a forced fall clear of the rail top, with the signed roll speed.
 		state.position.z += 1.0
-		state.velocity = Vector3(state.grind_along, 0.0, 0.0)
+		var roll := grind.momentum(state)
+		state.velocity = Vector3(roll.x, roll.y, 0.0)
 		state.mode = SimState.Mode.AIRBORNE
 		state.surface_id = ""
 	state.clear_grind()
@@ -366,8 +367,18 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 			state.ollie_in_flight = true
 			# On a rail the skater can choose a side to jump to at release.
 			# A wallride already supplies its own outward push.
-			if previous_grind >= 0 and absf(wish.y) >= 0.15:
-				state.velocity.y = wish.y * max_speed_z
+			if previous_grind >= 0:
+				var rail: RailSurface = model.rails.get(previous_surface_id)
+				if rail != null:
+					var across := Vector2(-rail.axis.y, rail.axis.x)
+					var steer := wish.dot(across)
+					if absf(steer) >= 0.15:
+						var roll := Vector2(state.velocity.x, state.velocity.y)
+						var aimed := roll + across * (steer * max_speed_z)
+						if carving:
+							aimed = aimed.normalized() * roll.length()
+						state.velocity.x = aimed.x
+						state.velocity.y = aimed.y
 		if coasting:
 			transfer_hold_eligible = 0.0
 		else:
@@ -393,7 +404,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 			var rail: RailSurface = model.rails.get(previous_surface_id)
 			if rail != null:
 				# Exclude the exit nudge and any travel after popping off.
-				rail_distance = absf(clampf(state.position.x, rail.x_min, rail.x_max) - previous_x)
+				rail_distance = previous_position.distance_to(rail.closest(state.position))
 	elif state.is_grounded():
 		ground.ollie_lip_frac = ollie_lip_frac
 		var push := slope_accel if slope_accel > 0.0 and not model.patches.has(state.surface_id) else accel

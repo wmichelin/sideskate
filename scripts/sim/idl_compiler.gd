@@ -154,15 +154,8 @@ static func _compile_decks(spec: LevelSpec, model: ParkModel) -> void:
 static func _compile_rails(spec: LevelSpec, model: ParkModel) -> void:
 	var i := 0
 	for rail_dict in spec.rails:
-		var rail := RailSurface.new()
-		rail.id = "rail_%d_L%d" % [i, int(rail_dict.get("layer", 0))]
-		rail.x_min = float(rail_dict.get("x_min", 0.0))
-		rail.x_max = float(rail_dict.get("x_max", 0.0))
-		rail.z = float(rail_dict.get("z", 0.0))
-		rail.base_height = float(rail_dict.get("base_height", 0.0))
-		rail.curb = rail_dict.get("curb", false)
-		rail.top_height = rail.base_height + (RailSurface.CURB_HEIGHT if rail.curb else SimTolerances.RAIL_OFFSET)
-		rail.layer = int(rail_dict.get("layer", 0))
+		var rail := RailSurface.from_spec(rail_dict)
+		rail.id = "rail_%d_L%d" % [i, rail.layer]
 		model.rails[rail.id] = rail
 		i += 1
 
@@ -780,6 +773,8 @@ static func _hash_model(model: ParkModel) -> String:
 		var item := SimSnapshot.fields(model.rails[id], [
 			"id", "x_min", "x_max", "z", "top_height", "base_height", "layer",
 		])
+		if model.rails[id].depth_span != 0.0:
+			item.depth_span = model.rails[id].depth_span
 		if model.rails[id].curb:
 			item.curb = true
 		data.rails[id] = item

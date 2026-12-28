@@ -107,6 +107,7 @@ height 120
 | `@` | Spawn + floor | `layer.height` |
 | `w` | Freestanding wall | Solid deck four steps tall with a landable top. Run along X with open floor alongside for wallrides. No adjoining ramp required. |
 | `c` | Slappy curb (along-X run over floor) | 10 high, 13 wide. Roll onto either end, steer in from the side or land on top at speed for an automatic grind. |
+| `R` / `C` | Straight grind bar / slappy curb in any of eight directions | Use at least two matching cells in a row, column or diagonal. Matching runs must not touch, even at corners. Ends extend half a step past the endpoint centers. Height and catch match the corresponding horizontal obstacles. |
 | `-` | Grind rail (along-X run) | top = `layer.height + RAIL_OFFSET`; thickness tunable |
 | `(` | Left-facing pipe (lip on **right** edge of run) | `base + rise·(1−cosθ)` |
 | `)` | Right-facing pipe (lip on **left** edge of run) | `base + rise·(1−cosθ)` |

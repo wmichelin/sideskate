@@ -1,6 +1,6 @@
 class_name GrindSolver
 extends RefCounted
-## Along-X rail grind: mount, coast, ollie/end leave.
+## Straight rail grind: mount, coast, ollie/end leave.
 
 
 const Grind := SimState.Grind
@@ -26,21 +26,21 @@ static func held_grind(tweak: Vector2) -> int:
 
 ## Crossing a curb footprint at rolling speed catches either end or the side.
 func try_slappy(state: SimState, previous: Vector3, tweak: Vector2, carving := false) -> void:
-	var speed := state.tangent_velocity.x
-	if carving and absf(speed) < 0.5 * state.tangent_velocity.length():
-		# A low curb crossed nearly sideways should not pull us off our line.
-		return
-	if absf(speed) < AUTO_GRIND_MIN_SPEED or state.falling or state.request_fall or not state.alive:
+	if state.tangent_velocity.length() < AUTO_GRIND_MIN_SPEED or state.falling or state.request_fall or not state.alive:
 		return
 	for id in model.all_rail_ids():
 		var rail: RailSurface = model.rails[id]
-		if not rail.curb or not rail.contains_x(state.position.x):
+		if not rail.curb or not rail.in_span(state.position):
+			continue
+		var speed := absf(state.tangent_velocity.dot(rail.axis))
+		# Crossing a curb sideways should never hijack a carve.
+		if speed < AUTO_GRIND_MIN_SPEED or (carving and speed < 0.5 * state.tangent_velocity.length()):
 			continue
 		if absf(state.position.z - rail.base_height) > SimTolerances.CONTACT_EPS:
 			continue
-		if absf(state.position.y - rail.z) > RailSurface.CURB_CATCH:
+		if absf(rail.offset(state.position)) > RailSurface.CURB_CATCH:
 			continue
-		if rail.contains_x(previous.x) and absf(previous.y - rail.z) <= RailSurface.CURB_CATCH:
+		if rail.in_span(previous) and absf(rail.offset(previous)) <= RailSurface.CURB_CATCH:
 			continue
 		state.grind_kind = held_grind(tweak)
 		_enter_grind(state, rail, state.tangent_velocity, carving)
@@ -59,8 +59,9 @@ func try_mount(state: SimState, grind_held: bool, tweak := Vector2.ZERO, carving
 
 
 ## A new descent can land on the launch curb once the pop cooldown expires.
-static func can_land(state: SimState) -> bool:
-	return absf(state.velocity.x) >= AUTO_GRIND_MIN_SPEED and state.velocity.z <= 0 and _eligible(state)
+static func can_land(state: SimState, rail: RailSurface) -> bool:
+	var speed := Vector2(state.velocity.x, state.velocity.y).dot(rail.axis)
+	return absf(speed) >= AUTO_GRIND_MIN_SPEED and state.velocity.z <= 0 and _eligible(state)
 
 
 static func _eligible(state: SimState) -> bool:
@@ -77,7 +78,7 @@ func pull_down(state: SimState) -> void:
 		var above := state.position.z - rail.top_height
 		if above <= 0 or above > SimTolerances.RAIL_PULL_HEIGHT:
 			continue
-		if rail.contains_x(state.position.x) and absf(state.position.y - rail.z) <= SimTolerances.RAIL_SNAP_RADIUS:
+		if rail.in_span(state.position) and absf(rail.offset(state.position)) <= SimTolerances.RAIL_SNAP_RADIUS:
 			state.velocity.z = -SimTolerances.RAIL_PULL_SPEED
 			return
 
@@ -102,7 +103,7 @@ func mount_candidate(state: SimState) -> String:
 	for id in model.all_rail_ids():
 		var rail: RailSurface = model.rails[id]
 		# Past either end: do not remount.
-		if not rail.contains_x(state.position.x, SimTolerances.CONTACT_EPS):
+		if not rail.in_span(state.position, SimTolerances.CONTACT_EPS):
 			continue
 		if rail.curb and state.velocity.z > 0.0:
 			continue
@@ -117,7 +118,7 @@ func mount_candidate(state: SimState) -> String:
 
 static func _enter_grind(state: SimState, rail: RailSurface, roll: Vector2, carving: bool) -> void:
 	# Align planar momentum to the rail without counting the drop as speed.
-	var speed := roll.x
+	var speed := roll.dot(rail.axis)
 	if carving:
 		var direction := signf(speed) if speed != 0.0 else (-1.0 if state.facing == "l" else 1.0)
 		speed = direction * roll.length()
@@ -138,9 +139,7 @@ static func _enter_grind(state: SimState, rail: RailSurface, roll: Vector2, carv
 	state.board_align_to_facing = true
 	state.velocity = Vector3.ZERO
 	state.tangent_velocity = Vector2.ZERO
-	state.position.x = clampf(state.position.x, rail.x_min, rail.x_max)
-	state.position.y = rail.z
-	state.position.z = rail.top_height
+	state.position = rail.closest(state.position)
 	state.clear_air_peak()
 	state.free_air_upright = false
 
@@ -151,7 +150,7 @@ func step(state: SimState, delta: float, tweak := Vector2.ZERO, ollie_accel := 0
 	if state == null or model == null or not state.is_grinding():
 		return
 	if not model.rails.has(state.grind_rail_id):
-		_exit_to_air(state, state.grind_along, 0.0)
+		_exit_to_air(state, 0.0)
 		return
 	var rail: RailSurface = model.rails[state.grind_rail_id]
 	# A charge can recover speed on the rail. Never accelerate past cruise.
@@ -160,14 +159,13 @@ func step(state: SimState, delta: float, tweak := Vector2.ZERO, ollie_accel := 0
 	if state.grind_kind != Grind.BOARDSLIDE:
 		state.grind_kind = held_grind(tweak)
 	var along := state.grind_along
-	state.position.x += along * delta
-	state.position.y = rail.z
-	state.position.z = rail.top_height
-	if state.position.x < rail.x_min - 0.01 or state.position.x > rail.x_max + 0.01:
-		state.position.x = clampf(state.position.x, rail.x_min, rail.x_max)
-		_exit_to_air(state, along, 0.0)
+	var tangent := Vector3(rail.axis.x, rail.axis.y, 0.0)
+	state.position += tangent * (along * delta)
+	if not rail.in_span(state.position, 0.01):
+		state.position = rail.closest(state.position)
+		_exit_to_air(state, 0.0)
 		# Nudge past the end so we do not remount instantly.
-		state.position.x += signf(along) * maxf(SimTolerances.CONTACT_EPS * 2.0, 4.0)
+		state.position += tangent * signf(along) * maxf(SimTolerances.CONTACT_EPS * 2.0, 4.0)
 		state.position.z = rail.top_height + 2.0
 		state.grind_remount_cooldown = 0.25
 		return
@@ -177,26 +175,31 @@ func step(state: SimState, delta: float, tweak := Vector2.ZERO, ollie_accel := 0
 func ollie_out(state: SimState, pop_height_speed: float) -> void:
 	if state == null or not state.is_grinding():
 		return
-	var along := state.grind_along
 	var top := state.position.z
 	if model != null and model.rails.has(state.grind_rail_id):
 		top = (model.rails[state.grind_rail_id] as RailSurface).top_height
-	_exit_to_air(state, along, maxf(pop_height_speed, 0.0))
+	_exit_to_air(state, maxf(pop_height_speed, 0.0))
 	# Clear the rail solid volume so same-tick air contact does not Reject.
 	state.position.z = top + SimTolerances.CONTACT_EPS + 2.0
 	state.grind_remount_cooldown = 0.2
 
 
-func _exit_to_air(state: SimState, vx: float, vz: float) -> void:
+func momentum(state: SimState) -> Vector2:
+	var rail: RailSurface = model.rails.get(state.grind_rail_id) if model != null else null
+	return (rail.axis if rail != null else Vector2.RIGHT) * state.grind_along
+
+
+func _exit_to_air(state: SimState, vz: float) -> void:
 	var rail_id := state.grind_rail_id
 	var top := state.position.z
 	if model != null and model.rails.has(rail_id):
 		top = (model.rails[rail_id] as RailSurface).top_height
+	var roll := momentum(state)
 	state.clear_grind()
 	state.mode = SimState.Mode.AIRBORNE
 	state.surface_id = ""
 	state.air_launch_surface_id = rail_id
-	state.velocity = Vector3(vx, 0.0, vz)
+	state.velocity = Vector3(roll.x, roll.y, vz)
 	state.tangent_velocity = Vector2.ZERO
 	state.reset_air_spin()
 	state.position.z = maxf(state.position.z, top + SimTolerances.CONTACT_EPS + 1.0)

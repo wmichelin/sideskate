@@ -48,7 +48,7 @@ static func travel_direction(sim: PlayerSim, previous: Vector2) -> Vector2:
 	if state.is_grounded() or state.is_wallriding():
 		roll = sim.ground.roll_momentum(state)
 	elif state.is_grinding():
-		roll = Vector2(state.grind_along, 0.0)
+		roll = sim.grind.momentum(state)
 	return roll.normalized() if roll.length() > SimTolerances.FACING_SPEED_EPS else previous
 
 

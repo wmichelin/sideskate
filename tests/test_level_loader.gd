@@ -5,6 +5,8 @@ extends RefCounted
 func expected_errors() -> Dictionary:
 	return {
 		"Malformed level 'bad_uneven':": 1,
+		"Malformed level 'bend':": 1,
+		"Malformed level 'single':": 1,
 		"Malformed level 'old':": 1,
 		"Malformed level 'lr_conflict':": 1,
 		"Malformed level 'bad_space':": 1,
@@ -12,7 +14,9 @@ func expected_errors() -> Dictionary:
 
 
 func run() -> bool:
-	var ok := true
+	const HEADER := "ssk 2\nname Crossings\n---\nlayer 0\nheight 0\n"
+	var ok := LevelLoader.parse_text(HEADER + "@RR=\n==R=\n", "bend") == null
+	ok = LevelLoader.parse_text(HEADER + "@==C\n", "single") == null and ok
 	ok = _smoke_fixture("res://tests/levels/test_halfpipe.ssk") and ok
 	ok = _smoke_fixture("res://tests/levels/test_twin_bay.ssk") and ok
 	ok = _smoke_fixture("res://tests/levels/test_stagger_spine.ssk") and ok
