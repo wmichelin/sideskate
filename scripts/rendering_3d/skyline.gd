@@ -73,4 +73,6 @@ func _process(delta: float) -> void:
 	var pos := camera.global_position
 	var travel := 0.0 if level.model != null and level.model.wrap_x > 0.0 else -pos.x
 	_sky.set_shader_parameter("travel", camera.panorama_travel(travel))
+	if GameSession.can_change_view:
+		_sky.set_shader_parameter("rear_view", GameSession.rear_view)
 	_sky.set_shader_parameter("horizon", clampf(0.244 + pos.y * 0.018, 0.24, 0.40))

@@ -82,7 +82,8 @@ func _physics_process(delta: float) -> void:
 	_feedback = maxf(0.0, _feedback - delta)
 	_medal_time = maxf(0.0, _medal_time - delta)
 	_score.text = "SCORE   %05d" % run.score
-	_rolled = _rolled or absf(sim.state.tangent_velocity.x) > 50.0
+	var speed := sim.state.tangent_velocity.length() if sim.carving else absf(sim.state.tangent_velocity.x)
+	_rolled = _rolled or speed > 50.0
 	if GameSession.rear_view and not _rolled and not lower:
 		_score.text = "↑  Push once     ← →  Carve     ↓  Brake     ·     Pause to switch views"
 	elif _medal_time > 0.0:

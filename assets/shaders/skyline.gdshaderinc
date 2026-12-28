@@ -10,6 +10,7 @@ uniform vec4 high_sky : source_color = vec4(0.43, 0.32, 0.67, 1.0);
 uniform vec4 distant : source_color = vec4(0.86, 0.46, 0.50, 1.0);
 uniform sampler2D venue : source_color, repeat_enable, filter_linear;
 uniform bool has_venue = false;
+uniform bool rear_view = false;
 uniform bool moonlit = false;
 
 float hash(float x) {
@@ -38,6 +39,23 @@ vec3 rooftops(vec3 sky, vec2 p, float scale, vec3 lit, vec3 shade) {
 		col = mix(col, light > 0.82 ? vec3(1.0, 0.77, 0.48) : shade, 0.49);
 	}
 	return col;
+}
+
+// Looking across the coping reveals the bottom edge of the distant
+// facade. Continue it with shaded terraces, receding toward the horizon.
+vec3 perimeter(vec3 base, vec2 p) {
+	float depth = max(-p.y - 0.11, 0.0);
+	float row = log(1.0 + depth * 12.0) * 5.0;
+	float x = p.x / (0.33 + depth) + travel * 0.062;
+	float tread = fract(row);
+	float seam = abs(fract(x) - 0.5);
+	float gap = smoothstep(0.475, 0.495, seam);
+	float light = 1.0 - smoothstep(0.12, 0.17, tread);
+	float shade = smoothstep(0.58, 0.63, tread);
+	vec3 concrete = mix(base * 0.70, vec3(0.065, 0.080, 0.17), smoothstep(0.0, 0.56, depth));
+	concrete *= 1.0 - 0.16 * gap - 0.32 * shade;
+	concrete += light * (1.0 - gap) * mix(vec3(0.035, 0.04, 0.09), distant.rgb * 0.19, 0.44);
+	return mix(base, concrete, smoothstep(0.0, 0.052, depth));
 }
 
 vec3 skyline(vec2 uv, float aspect) {
@@ -76,6 +94,9 @@ vec3 skyline(vec2 uv, float aspect) {
 		vec2 st = vec2((uv.x - 0.5) * aspect / 2.1 + 0.5 + travel * 0.012, 0.67 - p.y * 2.18);
 		vec4 art = texture(venue, vec2(st.x, clamp(st.y, 0.005, 0.995)));
 		col = mix(col, art.rgb, art.a);
+		if (rear_view && p.y < -0.11) {
+			col = perimeter(col, vec2(p.x - 0.5 * aspect, p.y));
+		}
 	}
 	return col;
 }

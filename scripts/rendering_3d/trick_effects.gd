@@ -112,7 +112,10 @@ func _draw() -> void:
 	if cam == null or not board.visible:
 		return
 	if _speed_direction != 0.0:
-		_draw_speed(cam)
+		if GameSession.rear_view:
+			_draw_wheel_speed(cam, player.travel_direction)
+		else:
+			_draw_speed(cam)
 	if not _sparks.is_empty():
 		_draw_grind(cam)
 	for side: float in [-1.0, 1.0]:
@@ -138,12 +141,31 @@ static func _top_speed_direction(sim: PlayerSim) -> float:
 	var st := sim.state
 	if not st.alive or st.falling or sim.max_speed <= 0.0:
 		return 0.0
+	if sim.carving:
+		# Across the park is just as fast as along it. Leave the air
+		# clear for flips, and let sparks carry the motion on rails.
+		return 1.0 if st.is_grounded() and st.tangent_velocity.length() >= sim.max_speed - 0.01 else 0.0
 	var speed := st.velocity.x
 	if st.is_grounded():
 		speed = sim.ground.roll_momentum_x(st)
 	elif st.is_grinding():
 		speed = st.grind_along
 	return signf(speed) if absf(speed) >= sim.max_speed else 0.0
+
+
+## Project the two wheel paths on the local riding plane. A world-X
+## streak points across the screen when the board turns down the park.
+func _draw_wheel_speed(cam: Camera3D, direction: Vector2) -> void:
+	var back := Vector3(direction.x, 0.0, -direction.y)
+	var side := Vector3(direction.y, 0.0, direction.x)
+	var time := _speed_time + Engine.get_physics_interpolation_fraction() * SimTolerances.FIXED_DT
+	for i in 4:
+		var t := fmod(time * 3.3 + i * 0.618, 1.0)
+		var track := (0.074 + 0.028 * t) * (-1.0 if i % 2 else 1.0)
+		var point := side * track + back * (0.17 + 0.30 * t) + Vector3.UP * 0.012
+		var a := cam.unproject_position(rider.to_global(point))
+		var b := cam.unproject_position(rider.to_global(point + back * 0.085))
+		draw_line(a, b, Color(Skateboard.CREAM, 0.58 * sin(t * PI)), 2.0, true)
 
 
 func _draw_speed(cam: Camera3D) -> void:

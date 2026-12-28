@@ -366,11 +366,15 @@ func _orbit() -> bool:
 	_step(23)
 	Input.action_release("move_up")
 	var last := -_frame().global_basis.z
+	var effects := _fixture.main.get_node("TrickEffects")
 	Input.action_press("move_right")
 	for i in 88:
 		var forward := -_frame().global_basis.z
 		var chase := Vector2(-forward.x, forward.z).normalized()
 		var travel: Vector2 = _fixture.player.travel_direction
+		effects._physics_process(STEP)
+		if effects._speed_direction == 0.0:
+			return false
 		if chase.dot(travel) < 0.94 or forward.angle_to(last) > 0.11:
 			return false
 		last = forward
