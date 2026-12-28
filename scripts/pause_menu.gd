@@ -17,6 +17,8 @@ const CONTROLS_SCENE := preload("res://scenes/controls_panel.tscn")
 var _audio := AudioControls.new()
 var _view: Button
 var _picker: ParkPicker
+var _spots: LessonPicker
+var _from_riding := false
 var _prior_selection := ""
 var _controls_panel: Control = null
 var _goals := Label.new()
@@ -39,14 +41,15 @@ func _ready() -> void:
 	_missions.text = "Missions"
 	_pause_box.add_child(_missions)
 	_pause_box.move_child(_missions, 2)
-	_missions.pressed.connect(_open_sheet)
+	_missions.pressed.connect(_choose_lesson)
 	if GameSession.daily_day >= 0:
 		_select.hide()
 		_quit.text = "Back to Daily Spot"
 	elif GameSession.feel_index >= 0:
 		_add_feel_choices()
 	elif GameSession.can_change_view:
-		# Share the Controls row so the goals stay on screen on narrow phones.
+		# Keep the tutorial and all three medals inside the phone safe area.
+		_pause_box.add_theme_constant_override("separation", 7)
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override("separation", 12)
@@ -114,7 +117,9 @@ func open_pause() -> void:
 		return
 	_open = true
 	_goals.text = ""
-	_missions.visible = GameSession.pending_level_path in [GameSession.RAIL_LEVEL, GameSession.SPINE_LEVEL, GameSession.RAILS_LEVEL]
+	_missions.visible = GameSession.can_change_view or GameSession.practising or \
+			GameSession.pending_level_path in [GameSession.RAIL_LEVEL, GameSession.SPINE_LEVEL, GameSession.RAILS_LEVEL]
+	_missions.text = "All Spots" if GameSession.practising else ("Tutorial" if GameSession.can_change_view else "Missions")
 	var player := get_node_or_null("../Player")
 	var sim: PlayerSim = player.get_sim() if player != null else null
 	if GameSession.daily_day >= 0:
@@ -145,6 +150,7 @@ func close_pause() -> void:
 	if _audio.is_open():
 		_audio.close_settings()
 	_close_picker()
+	_close_spots(false)
 	_close_controls_panel()
 	_sheet.hide()
 	_open = false
@@ -179,7 +185,48 @@ func _close_picker() -> void:
 	_select.grab_focus()
 
 
+func _choose_lesson() -> void:
+	if GameSession.practising:
+		open_spots()
+	elif GameSession.can_change_view:
+		GameSession.start_training()
+	else:
+		_open_sheet()
+
+
+func open_spots() -> void:
+	if _spots != null or not GameSession.practising:
+		return
+	_from_riding = not _open
+	open_pause()
+	_audio.hide()
+	_pause_box.hide()
+	_goals.hide()
+	_spots = LessonPicker.new()
+	_spots.closed.connect(_close_spots)
+	_root.add_child(_spots)
+	_layout()
+
+
+func _close_spots(resume := true) -> void:
+	if _spots == null:
+		return
+	_spots.hide()
+	_spots.queue_free()
+	_spots = null
+	if not resume:
+		return
+	if _from_riding:
+		close_pause()
+	else:
+		_show_pause_root()
+		_missions.grab_focus()
+
+
 func toggle_pause() -> void:
+	if _spots != null:
+		_close_spots()
+		return
 	if _audio.is_open():
 		_audio.close_settings()
 		return
@@ -243,6 +290,7 @@ func _on_quit() -> void:
 	if _audio.is_open():
 		_audio.close_settings()
 	_close_picker()
+	_close_spots(false)
 	_close_controls_panel()
 	_sheet.hide()
 	_open = false
@@ -261,13 +309,16 @@ func _process(_delta: float) -> void:
 
 func _layout() -> void:
 	_safe = UiChrome.safe_area(get_viewport())
+	if _spots != null:
+		_spots.arrange(_safe)
+		return
 	if _picker != null:
 		var fit := minf(_safe.size.x / 1280.0, _safe.size.y / 720.0)
 		_picker.scale = Vector2.ONE * fit
 		_picker.position = _safe.get_center() - _picker.size * fit / 2
 		_picker.queue_redraw()
 		return
-	var height := UiChrome.touch_size(get_viewport(), 48)
+	var height := UiChrome.touch_size(get_viewport(), 44 if _view != null else 48)
 	for button in [_resume, _controls, _missions, _select, _quit]:
 		UiChrome.apply_menu_button(button, 26, Vector2(500, height))
 	if _view != null:

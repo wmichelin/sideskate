@@ -7,7 +7,7 @@ var f := PlayerRuntimeFixture.new()
 
 
 func cases() -> Array:
-	return ["stencils", "resume_spot", "retry_touch", "again_after_landing", "retry_mid_turn"]
+	return ["picker", "stencils", "resume_spot", "retry_touch", "again_after_landing", "retry_mid_turn"]
 
 
 func run() -> bool:
@@ -15,6 +15,38 @@ func run() -> bool:
 		if not call(test):
 			return false
 	return true
+
+
+func picker() -> bool:
+	return _play(L.MANUAL, _pick)
+
+
+func _pick() -> bool:
+	var pause := f.main.get_node("PauseMenu")
+	pause.open_spots()
+	var sheet: LessonPicker = pause._spots
+	var ok: bool = f.tree.paused and pause.is_open() and not pause._pause_box.visible
+	ok = ok and sheet.choices.size() == 24 and sheet.choices[L.MANUAL].has_focus()
+	for safe in [Rect2(0, 0, 960, 720), Rect2(98, 14, 1362, 665), Rect2(0, 0, 1280, 680)]:
+		sheet.arrange(safe)
+		var boxes: Array[Rect2] = []
+		for button in sheet.choices + [sheet.back, sheet.school, sheet.skate]:
+			var rect: Rect2 = button.get_global_rect()
+			if not safe.grow(0.1).encloses(rect) or button.disabled:
+				ok = false
+			for prev in boxes:
+				if prev.intersects(rect):
+					ok = false
+			boxes.append(rect)
+	pause.toggle_pause()
+	ok = ok and not f.tree.paused and not pause.is_open()
+	pause.open_pause()
+	pause._missions.pressed.emit()
+	ok = ok and pause._spots != null and f.tree.paused
+	pause.toggle_pause()
+	ok = ok and pause._spots == null and pause.is_open()
+	pause.close_pause()
+	return ok and not f.tree.paused
 
 
 func stencils() -> bool:

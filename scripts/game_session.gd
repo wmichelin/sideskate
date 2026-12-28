@@ -168,10 +168,20 @@ func restart_with_feel(index: int) -> void:
 
 
 func start_training() -> void:
-	if _loading.visible:
-		return
-	training = ParkProgress.new("")
-	play_level(RAIL_LEVEL)
+	if rear_preview:
+		play_lesson(progress.next_spot())
+	else:
+		start_school()
+
+
+func start_school() -> void:
+	if not _loading.visible:
+		training = ParkProgress.new("")
+		play_level(RAIL_LEVEL)
+
+
+func learned_basics() -> bool:
+	return progress.tutorial_complete() or (rear_preview and progress.knows_basics())
 
 
 func play_lesson(id: int) -> void:

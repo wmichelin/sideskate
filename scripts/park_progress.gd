@@ -23,6 +23,11 @@ func learn_spot(id: int) -> void:
 	_save()
 
 
+func knows_basics() -> bool:
+	var intro := (1 << (SkateLesson.FLIP + 1)) - 1
+	return spots & intro == intro
+
+
 func next_spot() -> int:
 	for i in SkateLesson.NAMES.size():
 		if not spots & (1 << i):

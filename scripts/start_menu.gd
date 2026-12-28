@@ -36,7 +36,7 @@ func _ready() -> void:
 	%SkaterButton.pressed.connect(_open_creator)
 	UiChrome.apply_menu_button(_reset, 23, Vector2(220, 88))
 	_reset.pressed.connect(_reset_view)
-	if GameSession.progress.tutorial_complete():
+	if GameSession.learned_basics():
 		%PlayButton.grab_focus()
 	else:
 		%TrainingButton.grab_focus()
@@ -81,7 +81,7 @@ func _badge(button: Button, offset: float, label: String, color: Color) -> void:
 func _underline(button: Button) -> void:
 	var font_size := button.get_theme_font_size("font_size")
 	var w := button.get_theme_font("font").get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	if button == %TrainingButton and not GameSession.progress.tutorial_complete():
+	if button == %TrainingButton and not GameSession.learned_basics():
 		_badge(button, w, "START HERE", UiChrome.accent)
 	if button == %BridgeButton:
 		_badge(button, w, "1–2P", UiChrome.highlight)
