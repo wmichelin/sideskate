@@ -111,7 +111,10 @@ func rebuild() -> void:
 			add_child(_near_fence)
 		_near_fence.position = WorldSpace.logical_to_world(source_model.width * 0.5, -1.0, 41.0)
 		_near_fence.hide()
-	_build_quay()
+	if source_model.plaza != null:
+		_scenery.add_child(TurntableScenery.new().build(source_model.plaza))
+	else:
+		_build_quay()
 	set_meta("sim_model_hash", source_model.model_hash)
 	var first_post := {}
 	var parts: Array = _level.geometry_parts

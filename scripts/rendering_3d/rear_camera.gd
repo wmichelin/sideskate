@@ -27,6 +27,14 @@ func follow(rig: Node3D, camera: Camera3D, focus: Vector3, motion: Vector3, dire
 	if state.is_grounded() and sim.model.pipes.has(state.surface_id):
 		steep = smoothstep(0.0, 0.90, state.u)
 	var target := _course(sim, direction, middle - focus.z)
+	var plaza := sim.model.plaza
+	var bank := 0.0
+	if plaza != null:
+		# Open the inside of the curve. While the trucks follow the rim,
+		# show the next way back into the park instead of empty deck.
+		var radial := Vector2(-focus.x - middle, focus.z - middle)
+		bank = smoothstep(middle - WorldSpace.logic_to_meters(plaza.bank_width), middle, radial.length())
+		target += radial.normalized().cross(direction) * bank * deg_to_rad(14.0)
 	var speed := Vector2(motion.x, motion.z).length() if state.is_airborne() else motion.length()
 	var pace := _pace if state.is_hanging() else smoothstep(0.0, 7.0, speed)
 	if not _initialized:
@@ -66,9 +74,14 @@ func follow(rig: Node3D, camera: Camera3D, focus: Vector3, motion: Vector3, dire
 	var foot := Vector3(focus.x, _lift, focus.z)
 	var boom := 1.43 + 0.23 * _pace + 0.32 * airborne
 	var height := 0.96 + 0.13 * _pace - 0.36 * _steep
+	var aim := 0.23 - 0.12 * _steep
+	if plaza != null:
+		boom += 0.09 + 0.24 * bank
+		height += 0.16 * bank
+		aim += 0.035
 	rig.global_position = foot - forward * boom + Vector3.UP * height
 	camera.fov = 54.0 + 5.0 * _pace + 1.8 * airborne
-	camera.look_at(foot + forward * (1.08 - 0.86 * _steep) + Vector3.UP * (0.23 - 0.12 * _steep))
+	camera.look_at(foot + forward * (1.08 - 0.86 * _steep) + Vector3.UP * aim)
 
 
 ## Start the orbit on the climb. Stay on the ride side of the coping until
