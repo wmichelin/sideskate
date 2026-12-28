@@ -273,8 +273,8 @@ func _physics_process(_delta: float) -> void:
 	_last_wish = _steering.wish
 	var action_edge := not airborne and Input.is_action_just_pressed("transfer")
 	var ollie_released := Input.is_action_just_released("ollie")
-	if _touch != null and _touch.consume_cancel_release():
-		ollie_released = false
+	if _touch != null:
+		ollie_released = _touch.consume_ollie_release(ollie_released)
 	if _sim.state.falling or swipe != TrickRun.NONE or GameSession.using_gamepad:
 		keyboard_flips.selected = TrickRun.NONE
 	else:

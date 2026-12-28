@@ -35,7 +35,9 @@ var _exit_hold := false
 var _flick_grab := TrickRun.NONE
 var _trick_position := Vector2.ZERO
 var _exit_positions: Array[Vector2] = []
-var _cancel_release := false
+enum Release { NONE, LIFT, CANCEL }
+var _release := Release.NONE
+var _skip_delayed_lift := false
 ## Only actions currently held by this overlay.
 var _held_actions: Dictionary[StringName, bool] = {}
 
@@ -152,8 +154,9 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 			_steer(Vector2.ZERO)
 		elif index == _trick_finger:
 			if canceled:
-				_cancel_release = true
+				_release = Release.CANCEL
 			else:
+				_release = Release.LIFT
 				_aim_swipe(pos)
 				if _airborne():
 					_flick_grab = aimed_grab()
@@ -265,10 +268,17 @@ func consume_swipe() -> int:
 
 
 ## Canceling a touch or losing focus must not pop the stored charge.
-func consume_cancel_release() -> bool:
-	var result := _cancel_release
-	_cancel_release = false
-	return result
+## The virtual action can become unpressed a physics tick before Godot
+## reports its release edge. Pop on the contact itself while charge is
+## still present, then ignore that one late edge (also after cancellation).
+func consume_ollie_release(action_edge: bool) -> bool:
+	var contact := _release
+	_release = Release.NONE
+	var physical := action_edge and not _skip_delayed_lift
+	_skip_delayed_lift = contact != Release.NONE and not action_edge
+	if contact != Release.NONE:
+		return contact == Release.LIFT
+	return physical
 
 
 func _release_trick() -> void:
@@ -381,7 +391,7 @@ func _send_action(action: StringName, down: bool, strength: float = 0.0) -> void
 ## cancellation below only releases this overlay's own virtual actions.
 func cancel_controls() -> void:
 	_clear_all_actions()
-	_cancel_release = true
+	_release = Release.CANCEL
 	for action in GAMEPLAY_ACTIONS + KeyboardFlips.actions + KeyboardFlips.TRUCKS + [
 			&"flip_left", &"flip_right", &"flip_up", &"flip_down", &"fall"]:
 		if Input.is_action_pressed(action):
@@ -396,7 +406,7 @@ func _clear_all_actions() -> void:
 		_root.steering.hide()
 		_steer(Vector2.ZERO)
 	if _trick_finger != NO_FINGER:
-		_cancel_release = true
+		_release = Release.CANCEL
 		_release_trick()
 
 

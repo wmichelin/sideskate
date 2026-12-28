@@ -13,7 +13,7 @@ func cases() -> Array:
 	return ["floating_halves", "safe_area_respects_letterboxing", "pause_cancels_and_resumes", "touch_restores_after_gamepad", "cancel_preserves_physical_input", "focus_and_visibility_cancel", "teardown_releases_owned_actions",
 		"trick_buttons_accept_independent_holds", "trick_input_cancels_on_focus_loss",
 		"swipe_from_ollie", "stance_directions", "slide_ignores_extra_finger", "steering_keeps_first_finger",
-		"rear_touch_angle", "second_controller_steers_and_ollies"]
+		"lift_preserves_charge", "rear_touch_angle", "second_controller_steers_and_ollies"]
 
 
 func run() -> bool:
@@ -202,7 +202,7 @@ func trick_buttons_accept_independent_holds() -> bool:
 			and Input.is_action_pressed("ollie"), "An extra finger never triggers transfer")
 	_finger("UpperRight", false, 1)
 	_finger("TrickButton", false, 2, Vector2.RIGHT * 80)
-	ok = _check(_touch.consume_swipe() == TrickRun.Kind.IMPOSSIBLE and not _touch.consume_cancel_release()
+	ok = _check(_touch.consume_swipe() == TrickRun.Kind.IMPOSSIBLE and _touch.consume_ollie_release(true)
 			and Input.is_action_pressed("stick_right"), "An extra finger cannot cancel a swipe or steering") and ok
 	for pair in [[-90, "rotate_left"], [90, "rotate_right"]]:
 		_finger("TrickButton", true, 1)
@@ -226,7 +226,7 @@ func trick_input_cancels_on_focus_loss() -> bool:
 		"Both thumbs must engage before focus loss")
 	_touch.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
 	ok = _check(not Input.is_action_pressed("ollie") and not Input.is_action_pressed("stick_right")
-			and _touch.consume_cancel_release(), "Focus loss cancels both holds without a pop") and ok
+			and not _touch.consume_ollie_release(true), "Focus loss cancels both holds without a pop") and ok
 	_finger("TrickButton", false, 0)
 	_finger("Steering", false, 1)
 	_touch.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
@@ -348,6 +348,24 @@ func steering_keeps_first_finger() -> bool:
 	ok = _check(Input.is_action_pressed("stick_left") and not Input.is_action_pressed("move_up"),
 			"Crossing the origin reverses steering without lifting") and ok
 	_finger("Steering", false, 0)
+	_teardown()
+	return ok
+
+
+func lift_preserves_charge() -> bool:
+	_setup()
+	var ok := true
+	for same_tick in [false, true]:
+		_finger("TrickButton", true)
+		_finger("TrickButton", false)
+		ok = _check(_touch.consume_ollie_release(same_tick), "Lift must pop on the first sample") and ok
+		ok = _check(not _touch.consume_ollie_release(not same_tick), "One contact must pop once") and ok
+		_finger("TrickButton", true)
+		_touch.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+		ok = _check(not _touch.consume_ollie_release(same_tick), "Canceled charge must not pop") and ok
+		ok = _check(not _touch.consume_ollie_release(not same_tick), "Canceled lift must stay canceled") and ok
+		_touch.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+	ok = _check(_touch.consume_ollie_release(true), "Physical button still releases normally") and ok
 	_teardown()
 	return ok
 
