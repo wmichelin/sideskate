@@ -1,0 +1,326 @@
+class_name PlayStats
+extends Node
+## Opt-in only. Events are kept in memory. The only durable state is consent,
+## the installation ID, the session counter and one interrupted session clock.
+
+signal changed
+signal session_closed
+
+const ENDPOINT := "https://slashfm-play-stats.slashfm-skating.workers.dev/v1/"
+# git archive stamps the same build in both release packages.
+const REVISION := "$Format:%H$"
+const MAX_AGE := 86400
+const MAX_EVENTS := 96
+const BATCH_SIZE := 24
+
+var supported: bool:
+	get: return not _path.is_empty()
+var enabled: bool:
+	get: return not _player.is_empty()
+var checking := false
+var message := ""
+
+var _path := ""
+var _platform := ""
+var _major := 0
+var _build := ""
+var _player := ""
+var _number := 0
+var _active: Dictionary = {}
+var _queue: Array[Dictionary] = []
+var _pending := 0
+var _http: HTTPRequest
+var _next_send := 0
+var _retry_ms := 0
+var _last_clock: Dictionary = {}
+var _checkpoint_at := 0
+
+
+func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
+	set_process(false)
+
+
+func setup(path: String) -> void:
+	if path.is_empty() or OS.is_debug_build() or OS.has_feature("skate_preview"):
+		return
+	if OS.has_feature("ios"):
+		_configure(path, "ios", OS.get_version().get_slice(".", 0).to_int())
+	elif OS.has_feature("web"):
+		_configure(path, "webgl", 2)
+
+
+func _configure(path: String, platform: String, major: int) -> void:
+	if major < 1 or major > 99:
+		return
+	_path = path
+	_platform = platform
+	_major = major
+	_build = REVISION.left(10) if REVISION.is_valid_hex_number(false) else "0000000"
+	if not FileAccess.file_exists(_path):
+		return
+	var file := FileAccess.open(_path, FileAccess.READ)
+	var json := JSON.new()
+	if file == null or file.get_length() > 1024 or json.parse(file.get_as_text()) != OK:
+		return
+	file.close()
+	var data: Variant = json.data
+	if not data is Dictionary or not data.get("share") is bool or not data.share \
+			or not _valid_id(data.get("player")) or not _integer(data.get("number"), 1, 2147483646):
+		return
+	_player = data.player
+	_number = int(data.number)
+	_recover_end(data.get("clock"))
+	_begin()
+
+
+static func _integer(value: Variant, low: int, high: int) -> bool:
+	return (value is float or value is int) and value >= low and value <= high and value == int(value)
+
+
+static func _valid_id(value: Variant) -> bool:
+	if not value is String or value.length() != 36 or value != value.to_lower():
+		return false
+	var plain: String = value.replace("-", "")
+	return plain.length() == 32 and not plain.begins_with("+") and plain.is_valid_hex_number(false) and plain[12] == "4" \
+			and plain[16] in "89ab" and _format_id(plain) == value
+
+
+static func _format_id(hex: String) -> String:
+	return "%s-%s-%s-%s-%s" % [hex.left(8), hex.substr(8, 4), hex.substr(12, 4), hex.substr(16, 4), hex.right(12)]
+
+
+static func _new_id() -> String:
+	# Never consume the game's RNG or reuse a daily rankings credential.
+	var bytes := Crypto.new().generate_random_bytes(16)
+	if bytes.size() != 16:
+		return ""
+	bytes[6] = (bytes[6] & 0x0f) | 0x40
+	bytes[8] = (bytes[8] & 0x3f) | 0x80
+	return _format_id(bytes.hex_encode())
+
+
+func player_id() -> String:
+	return _player
+
+
+func request_sharing() -> void:
+	if not supported or enabled or checking:
+		return
+	message = ""
+	checking = true
+	changed.emit()
+	_send(HTTPClient.METHOD_GET, "")
+
+
+func cancel_check() -> void:
+	if checking:
+		checking = false
+		_cancel_request()
+		changed.emit()
+
+
+func _cancel_request() -> void:
+	if _http != null:
+		var old := _http
+		_http = null
+		old.cancel_request()
+		old.queue_free()
+
+
+func turn_off() -> void:
+	if not supported:
+		return
+	_stop()
+	# Don't restore consent from a backup, even if an old write was interrupted.
+	for suffix in ["", ".tmp"]:
+		var path: String = _path + suffix
+		if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
+			if ProfileFile.replace_text(path, "{}") != OK:
+				message = "Off for now. Couldn’t clear the saved setting. Try again."
+	changed.emit()
+
+
+func _stop() -> void:
+	_cancel_request()
+	set_process(false)
+	checking = false
+	_active = {}
+	_queue.clear()
+	_pending = 0
+	_player = ""
+	_last_clock = {}
+	_number = 0
+	_next_send = 0
+	_retry_ms = 0
+	message = ""
+	session_closed.emit()
+
+
+func _save() -> bool:
+	var data := {"share": true, "player": _player, "number": _number, "clock": _last_clock}
+	return ProfileFile.replace_text(_path, JSON.stringify(data)) == OK
+
+
+func _begin() -> void:
+	if not enabled or not _active.is_empty() or _pending >= MAX_EVENTS:
+		return
+	var id := _new_id()
+	_number += 1
+	if id.is_empty() or _number > 2147483647 or not _save():
+		_stop()
+		message = "Couldn’t save play stats. Sharing is off for this session."
+		changed.emit()
+		return
+	_active = {"session": id, "number": _number, "build": _build, "os": _major,
+			"start": Time.get_ticks_msec(), "events": [], "started": false}
+	set_process(true)
+	record("user")
+	_flush()
+
+
+func _seconds() -> int:
+	return clampi(int((Time.get_ticks_msec() - _active.start) / 1000.0), 0, MAX_AGE)
+
+
+func _remember() -> void:
+	if _active.is_empty() or not _active.started:
+		return
+	_last_clock = {"id": _active.session, "when": int(Time.get_unix_time_from_system()),
+			"duration": _seconds(), "number": _number, "build": _build, "os": _major}
+	_checkpoint_at = Time.get_ticks_msec() + 60000
+	_save()
+
+
+# Mobile suspension and closing a Web tab can cut a request short. Recover
+# only the last acknowledged session, using its last known foreground time.
+func _recover_end(clock: Variant) -> void:
+	if not clock is Dictionary or not _valid_id(clock.get("id")) or clock.id == _player \
+			or not _integer(clock.get("number"), 1, _number) or not _integer(clock.get("duration"), 0, MAX_AGE) \
+			or not _integer(clock.get("when"), 0, 9999999999) or not _integer(clock.get("os"), 1, 99) \
+			or not clock.get("build") is String or clock.build.length() not in [7, 10] \
+			or not clock.build.is_valid_hex_number(false):
+		return
+	var age := int(Time.get_unix_time_from_system()) - int(clock.when)
+	if age < 0 or age > MAX_AGE or (_platform == "webgl" and clock.os != 2):
+		return
+	_last_clock = clock
+	_queue.append({"session": clock.id, "number": int(clock.number), "build": clock.build, "os": int(clock.os),
+			"events": [["session_end", Time.get_ticks_msec() - age * 1000, int(clock.duration)]]})
+	_pending = 1
+
+
+func _end() -> void:
+	if _active.is_empty():
+		return
+	_remember()
+	record("session_end", _seconds())
+	_active = {}
+	session_closed.emit()
+	_next_send = 0
+	_flush()
+
+
+func _notification(what: int) -> void:
+	if not enabled:
+		return
+	if what == NOTIFICATION_APPLICATION_PAUSED or (_platform == "webgl" and what == NOTIFICATION_APPLICATION_FOCUS_OUT):
+		_end()
+	elif what == NOTIFICATION_APPLICATION_RESUMED or (_platform == "webgl" and what == NOTIFICATION_APPLICATION_FOCUS_IN):
+		_begin()
+
+
+func record(event: String, value := -1) -> void:
+	if _active.is_empty() or _pending >= MAX_EVENTS:
+		return
+	var item := [event, Time.get_ticks_msec()]
+	if value >= 0:
+		item.append(mini(value, MAX_AGE))
+	if _active.events.is_empty():
+		_queue.append(_active)
+	_active.events.append(item)
+	_pending += 1
+
+
+# Only transport and persistence run on idle frames. Gameplay signals come
+# from the existing physics ticks and explicit menu actions.
+func _process(_delta: float) -> void:
+	if not _active.is_empty() and _active.started and Time.get_ticks_msec() >= _checkpoint_at:
+		_remember()
+	_flush()
+
+
+func _flush() -> void:
+	if _http != null or _queue.is_empty() or Time.get_ticks_msec() < _next_send:
+		return
+	var group := _queue.front() as Dictionary
+	var items: Array = group.events.slice(0, BATCH_SIZE)
+	var batch := []
+	var now := Time.get_ticks_msec()
+	for event in items:
+		var age := clampi(int((now - event[1]) / 1000.0), 0, MAX_AGE)
+		batch.append([event[0], age] if event.size() == 2 else [event[0], age, event[2]])
+	var data := {"player": _player, "session": group.session, "number": group.number,
+			"build": group.build, "os": group.os, "events": batch}
+	_send(HTTPClient.METHOD_POST, JSON.stringify(data), batch.size())
+
+
+func _send(method: HTTPClient.Method, body: String, count := 0) -> void:
+	var http := HTTPRequest.new()
+	http.max_redirects = 0
+	http.timeout = 12.0
+	http.body_size_limit = 1024
+	add_child(http)
+	_http = http
+	var headers := PackedStringArray()
+	if method == HTTPClient.METHOD_POST:
+		headers.append("Content-Type: application/json")
+	http.request_completed.connect(_finished.bind(http, count), CONNECT_ONE_SHOT)
+	if http.request(ENDPOINT + _platform, headers, method, body) != OK:
+		_finished(HTTPRequest.RESULT_REQUEST_FAILED, 0, PackedStringArray(), PackedByteArray(), http, count)
+
+
+func _finished(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray,
+		http: HTTPRequest, count: int) -> void:
+	if http != _http:
+		return
+	_http = null
+	http.queue_free()
+	var success := result == HTTPRequest.RESULT_SUCCESS
+	if checking:
+		checking = false
+		var json := JSON.new()
+		if success and code == 200 and json.parse(body.get_string_from_utf8()) == OK \
+				and json.data is Dictionary and json.data.get("ready") is bool and json.data.ready:
+			_player = _new_id()
+			_begin()
+		if not enabled and message.is_empty():
+			message = "Couldn’t connect. Play stats are still off."
+		changed.emit()
+		return
+	if _queue.is_empty():
+		return
+	if not success or code == 429 or code >= 500:
+		_retry_ms = clampi(_retry_ms * 2, 5000, 60000)
+		_next_send = Time.get_ticks_msec() + _retry_ms
+		return
+	_retry_ms = 0
+	var group := _queue.front() as Dictionary
+	if code == 204:
+		if group.events[0][0] == "user" and group.session == _active.get("session"):
+			_active.started = true
+			_remember()
+		if group.events[count - 1][0] == "session_end" and _last_clock.get("id") == group.session:
+			_last_clock = {}
+			_save()
+	elif group.events[0][0] == "user":
+		# A rejected start can't own later events. Wait until the next session.
+		if group.session == _active.get("session"):
+			_active = {}
+			session_closed.emit()
+		count = group.events.size()
+	group.events = group.events.slice(count)
+	_pending -= count
+	if group.events.is_empty():
+		_queue.pop_front()
+	_next_send = Time.get_ticks_msec() + (2000 if _queue.is_empty() else 0)

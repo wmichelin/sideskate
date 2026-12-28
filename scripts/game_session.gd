@@ -40,6 +40,7 @@ const _WEB_FULLSCREEN_JS := """
 """
 
 var audio := AudioMix.new()
+var stats := PlayStats.new()
 var progress: ParkProgress
 var daily_progress: DailyProgress
 var daily_ranks := DailyRanks.new()
@@ -67,6 +68,8 @@ func _ready() -> void:
 	var testing := "--report" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless"
 	audio.setup("" if testing else _save_prefix + "audio.cfg")
 	add_child(audio)
+	add_child(stats)
+	stats.setup("" if testing else _save_prefix + "play_stats.json")
 	get_tree().scene_changed.connect(_start_music)
 	_start_music.call_deferred()
 	if testing:

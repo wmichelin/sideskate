@@ -1,0 +1,187 @@
+extends RefCounted
+
+
+class LocalStats extends PlayStats:
+	var requests: Array = []
+	var _count := 0
+
+	func _send(method: HTTPClient.Method, body: String, count := 0) -> void:
+		requests.append({"method": method, "body": body})
+		_http = HTTPRequest.new()
+		add_child(_http)
+		_count = count
+
+	func respond(code: int, body := "") -> void:
+		_finished(HTTPRequest.RESULT_SUCCESS, code, PackedStringArray(), body.to_utf8_buffer(), _http, _count)
+
+	func opt_in() -> void:
+		request_sharing()
+		respond(200, '{"ready":true}')
+
+	func sent() -> Dictionary:
+		return JSON.parse_string(requests.back().body)
+
+	func flush_now() -> void:
+		_next_send = 0
+		_flush()
+
+
+func cases() -> Array:
+	return ["explicit_consent", "forget_and_renew", "broken_storage", "bounded_queue", "foreground", "interruption"]
+
+
+func run() -> bool:
+	for method in cases():
+		if not call(method):
+			return false
+	return true
+
+
+func _client(path := "", platform := "webgl") -> LocalStats:
+	var client := LocalStats.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(client)
+	client._configure("user://test_stats_%d.json" % Time.get_ticks_usec() if path == "" else path,
+			platform, 2 if platform == "webgl" else 18)
+	return client
+
+
+func explicit_consent() -> bool:
+	var client := _client()
+	client.record("Run:Start:Tutorial")
+	client.flush_now()
+	var ok := not GameSession.stats.supported and client.requests.is_empty() and not client.enabled
+	client.request_sharing()
+	client.request_sharing()
+	ok = ok and client.checking and not client.enabled and client.requests == [{"method": HTTPClient.METHOD_GET, "body": ""}]
+	var late := client._http
+	client.cancel_check()
+	client.request_sharing()
+	client._finished(HTTPRequest.RESULT_SUCCESS, 200, PackedStringArray(), '{"ready":true}'.to_utf8_buffer(), late, 0)
+	ok = ok and client.checking and not client.enabled
+	client.respond(503)
+	ok = ok and not client.message.is_empty()
+	for reply in ['{"ready":false}', '{"ready":"yes"}', '[]', 'offline']:
+		client.request_sharing()
+		client.respond(200, reply)
+		ok = ok and client.player_id().is_empty() and not client.checking and not client.enabled
+	ok = ok and not FileAccess.file_exists(client._path)
+	client.free()
+	return ok
+
+
+func forget_and_renew() -> bool:
+	var client := _client()
+	client.opt_in()
+	var start := client.sent()
+	var ok: bool = client.enabled and not client.checking and start.player == client.player_id()
+	ok = ok and PlayStats._valid_id(start.player) and PlayStats._valid_id(start.session) and start.player != start.session
+	ok = ok and start.events.size() == 1 and start.events[0][0] == "user" and start.number == 1 and start.os == 2
+	client.record("Board:KoiTide")
+	client.respond(204)
+	client.flush_now()
+	ok = ok and client.sent().events[0][0] == "Board:KoiTide"
+	ok = ok and not FileAccess.get_file_as_string(client._path).contains("KoiTide")
+	var late := client._http
+	client.turn_off()
+	client.record("Tutorial:Ollie")
+	client.flush_now()
+	ok = ok and not client.enabled and client._queue.is_empty() and client._http == null
+	ok = ok and not FileAccess.file_exists(client._path) and client.requests.size() == 3
+	client.opt_in()
+	client._finished(HTTPRequest.RESULT_SUCCESS, 204, PackedStringArray(), PackedByteArray(), late, 1)
+	ok = ok and client._pending == 1 and client.sent().player != start.player and client.sent().number == 1
+	client.turn_off()
+	client.free()
+	return ok
+
+
+func broken_storage() -> bool:
+	var path := "user://test_stats_%d.json" % Time.get_ticks_usec()
+	var ok := true
+	for broken in ["bad", "[]", '{"share":true,"player":"mail","number":1}',
+			JSON.stringify({"share": 1, "player": PlayStats._new_id(), "number": 1}),
+			JSON.stringify({"share": true, "player": PlayStats._new_id(), "number": -1})]:
+		ok = ok and ProfileFile.replace_text(path, broken) == OK
+		var client := _client(path)
+		ok = ok and not client.enabled and client.requests.is_empty()
+		client.free()
+	DirAccess.remove_absolute(path)
+	var missing := _client(path + "/missing.json")
+	missing.opt_in()
+	ok = ok and missing.requests.size() == 1 and not missing.enabled and not missing.message.is_empty()
+	missing.free()
+	return ok
+
+
+func bounded_queue() -> bool:
+	var client := _client()
+	client.opt_in()
+	client.respond(503)
+	client._flush()
+	var ok := client.requests.size() == 2 and client._retry_ms == 5000
+	for i in 140:
+		client.record("Run:Start:Tutorial")
+	ok = ok and client._pending == PlayStats.MAX_EVENTS
+	client.flush_now()
+	ok = ok and client.sent().events.size() == 24 and client.sent().events[0][0] == "user"
+	client.respond(429)
+	ok = ok and client._pending == PlayStats.MAX_EVENTS and client._retry_ms == 10000
+	for i in 4:
+		client.flush_now()
+		ok = ok and client.sent().events.size() == 24
+		client.respond(204)
+	ok = ok and client._pending == 0 and client._queue.is_empty() and client._retry_ms == 0
+	client.record("FirstTrick:Tutorial", 7)
+	client.flush_now()
+	ok = ok and client.sent().events[0][2] == 7
+	client.respond(422)
+	ok = ok and client._pending == 0 and client._queue.is_empty()
+	client.turn_off()
+	client.free()
+	return ok
+
+
+func foreground() -> bool:
+	var client := _client("", "ios")
+	client.opt_in()
+	var first := client.sent()
+	client.respond(204)
+	client._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	client._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	var end := client.sent()
+	var ok: bool = first.os == 18 and end.session == first.session and end.events[0][0] == "session_end"
+	client._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	client._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	client.respond(204)
+	client.flush_now()
+	var next := client.sent()
+	ok = ok and first.player == next.player and first.session != next.session and next.number == 2
+	ok = ok and next.events.size() == 1 and next.events[0][0] == "user"
+	client.turn_off()
+	client.free()
+	return ok
+
+
+func interruption() -> bool:
+	var client := _client()
+	client.opt_in()
+	var start := client.sent()
+	client._active.start -= 12000
+	client.respond(204)
+	var path := client._path
+	client.free()
+	client = _client(path)
+	var end := client.sent()
+	var ok: bool = end.session == start.session and end.events[0][0] == "session_end" and end.events[0][2] >= 12
+	client.respond(204)
+	client.flush_now()
+	ok = ok and client.sent().number == 2 and client.sent().player == start.player and client.sent().session != start.session
+	client.respond(204)
+	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	client.respond(204)
+	client.free()
+	client = _client(path)
+	ok = ok and client.sent().number == 3 and client.sent().events[0][0] == "user"
+	client.turn_off()
+	client.free()
+	return ok
