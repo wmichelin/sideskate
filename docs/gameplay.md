@@ -63,6 +63,15 @@ The hub opens offline. **View rankings** fetches the selected day. Browsing othe
 
 The [rankings service](../tools/daily-ranks/README.md) retains up to 90 UTC dates, with the leading replay only. It checks format and bounds. Scores are client-reported and playback checks the bank. **Remove score** deletes that result and any leading replay it owns. The next leader can opt to supply the missing replay for the current date. No local record or gear depends on the network. Settings includes offline privacy information, a link to the full policy and bundled credits.
 
+## Optional play stats
+
+The [event guide](../tools/gameanalytics/README.md) describes the iOS and
+Web consent flow and the difference between starts, resets and retries.
+`PlayStats` owns consent, sessions and network delivery. `PlayEvents` reads
+completed outcomes only. Neither changes gameplay or consumes the game's RNG.
+The build label comes from the release archive commit. Test runners, headless
+checks, debug builds and skate previews make no live analytics calls.
+
 ## Trick Match
 
 Skate Parks and Level Select focus the 60-second Trick Match button for the six regular parks. Free Skate, Tutorial and debug levels run untimed. The first playable physics tick spends the first of 3,600 ticks, even with no input. Falls consume time, pausing freezes it and the last tick can still bank a line.

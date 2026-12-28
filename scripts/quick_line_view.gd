@@ -398,6 +398,16 @@ func _meter(approach: bool) -> void:
 	draw_line(Vector2(x, BAR.position.y - 6), Vector2(x, BAR.end.y + 6), PAPER, 7)
 
 
+# Use the exact record the player was chasing before this attempt.
+func _result_target() -> int:
+	if trial.course == BridgeTrial.SPLIT:
+		if trial.marks & BridgeTrial.STREET:
+			return _street
+		if trial.marks & BridgeTrial.BOTH:
+			return _rails
+	return _before
+
+
 func _results() -> void:
 	var heading := QuickLineTips.outcome(trial)
 	var color := MINT if trial.marks else (PAPER if trial.bank else PINK)
@@ -409,14 +419,12 @@ func _results() -> void:
 		if _new_marks:
 			heading = "NEW MARK   /   " + heading if _film != BridgeTrial.ALL else "ALL THREE MARKS"
 	elif trial.bank:
-		var target := _before
+		var target := _result_target()
 		var label := "BEST"
 		if trial.course == BridgeTrial.SPLIT:
 			if trial.marks & BridgeTrial.STREET:
-				target = _street
 				label = "STREET BEST"
 			elif trial.marks & BridgeTrial.BOTH:
-				target = _rails
 				label = "TWO-RAIL BEST"
 		if trial.bank > target:
 			heading = "NEW %s    /    %d" % [label, trial.bank]

@@ -81,6 +81,11 @@ for (const platform of ["ios", "webgl"]) {
     assert.deepEqual(await (await worker.fetch(request(batch, platform), bindings)).json(), { accepted: true });
     assert.equal(calls.length, 3);
     assert.equal(JSON.parse(calls[2].opts.body)[1].event_id, batch.events[1][0]);
+    batch.events = [["Run:Start:DailyRival", 21], ["Run:Finish:DailyRival:Beat", 1],
+      ["Run:Retry:DailyRival:Beat:Within10s", 0], ["Run:Start:DailySpot", 0]];
+    const result = await worker.fetch(request(batch, platform), bindings);
+    assert.equal(result.status, 200);
+    assert.deepEqual(JSON.parse(calls[3].opts.body).map(event => event.event_id), batch.events.map(e => e[0]));
   });
 }
 
@@ -89,7 +94,7 @@ test("malformed or identifying data never reaches the collector", async t => {
   const full = sample();
   for (const patch of [{ player: "someone@example.test" }, { session: full.player }, { number: 0 },
     { build: "my-device" }, { os: 3.5 }, { token: "" }, { events: [] }, { events: Array(25).fill(["Board:KoiTide", 0]) },
-    ...[[["user", 0], ["user", 0]], [["Board:Alice", 1]], [["Run:Start:MyUsername", 0]], [["user", -1]],
+    ...[[["user", 0], ["user", 0]], [["Board:Alice", 1]], [["Run:Finish:DailySpot:Beat", 0]], [["Run:Start:MyUsername", 0]], [["user", -1]],
       [["session_end", 1, 20], ["Tutorial:Flip", 0]], [["Tutorial:Flip", 3, 8]], [["FirstTrick:FreeSkate", 2, -5]],
       [["Run:Retry:DailySpot:Best:Any", 2]], [["Run:Finish:TrickMatch:Miss", 3], ["Board:Orbit", 9]],
       [["session_end", 0, "100"]], [["Tutorial:Complete", 0, null]]].map(events => ({ events }))]) {

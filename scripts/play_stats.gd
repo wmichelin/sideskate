@@ -4,7 +4,6 @@ extends Node
 ## the installation ID, the session counter and one interrupted session clock.
 
 signal changed
-signal session_closed
 
 const ENDPOINT := "https://slashfm-play-stats.slashfm-skating.workers.dev/v1/"
 # git archive stamps the same build in both release packages.
@@ -14,6 +13,7 @@ const MAX_AGE := 86400
 const MAX_EVENTS := 96
 const BATCH_SIZE := 24
 
+var play := PlayEvents.new()
 var supported: bool:
 	get: return not _path.is_empty()
 var enabled: bool:
@@ -41,6 +41,7 @@ var _checkpoint_at := 0
 
 
 func _ready() -> void:
+	play.event.connect(record)
 	process_mode = PROCESS_MODE_ALWAYS
 	set_process(false)
 
@@ -174,7 +175,7 @@ func _stop() -> void:
 	_next_send = 0
 	_retry_ms = 0
 	message = ""
-	session_closed.emit()
+	play.set_session(false)
 
 
 func _save() -> bool:
@@ -209,6 +210,7 @@ func _begin(enrolling := false) -> void:
 	_active = {"session": id, "number": _number, "build": _build, "os": _major,
 			"start": Time.get_ticks_msec(), "events": [], "started": false}
 	set_process(true)
+	play.set_session(true)
 	record("user")
 	_flush()
 
@@ -259,7 +261,7 @@ func _end() -> void:
 	_remember(_active)
 	record("session_end", _active.ended)
 	_active = {}
-	session_closed.emit()
+	play.suspend()
 	_next_send = 0
 	_flush()
 
@@ -369,7 +371,7 @@ func _finished(result: int, code: int, _headers: PackedStringArray, body: Packed
 		# A rejected start can't own later events. Wait until the next session.
 		if group.session == _active.get("session"):
 			_active = {}
-			session_closed.emit()
+			play.set_session(false)
 		count = group.events.size()
 	group.events = group.events.slice(count)
 	_pending -= count

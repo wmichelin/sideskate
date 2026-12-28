@@ -229,6 +229,7 @@ func _save() -> void:
 	if _look.save(GameSession.skater_path) != OK:
 		_error.text = "Couldn’t save on this device. Try again."
 		return
+	GameSession.stats.play.board(GameSession.skater_look.choices.Deck, _look.choices.Deck)
 	GameSession.skater_look = _look
 	closed.emit()
 

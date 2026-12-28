@@ -319,6 +319,10 @@ func reset_pending() -> bool:
 
 
 func reset_trial(sim: PlayerSim) -> void:
+	if _toggle_duel or (_switch >= 0 and bool(_switch) != _line):
+		GameSession.stats.play.leave()
+	elif trial != null:
+		GameSession.stats.play.reset()
 	if _toggle_duel:
 		duel = QuickDuel.new() if duel == null else null
 		_toggle_duel = false
@@ -371,10 +375,13 @@ func play_tick(sim: PlayerSim) -> bool:
 		_release = false
 		return false
 	var rotation := 0 if line_pad != -1 else int(KEY_E in _keys) - int(KEY_Q in _keys)
+	var starting := not trial.started
 	trial.step(sim, _held, _release, _released_flip if _release else TrickRun.NONE, rotation, _movement())
 	_release = false
 	if not trial.started:
 		return false
+	if starting:
+		GameSession.stats.play.start_quick(trial.course, _line, duel != null)
 	var state := sim.state
 	_air = state.is_airborne()
 	_on_rail = state.is_grinding() and trial.caught
@@ -389,6 +396,9 @@ func play_tick(sim: PlayerSim) -> bool:
 	if _caption.length() > 74:
 		_caption = "%d moves   /   …   +   " % moves.size() + "  +  ".join(moves.slice(-3)).replace("Grind", "50-50")
 	if trial.finished:
+		if trial.bank > 0:
+			GameSession.stats.play.landed()
+		GameSession.stats.play.finish(trial.bank, _result_target())
 		if not _held:
 			line_pad = -1
 		# A solo player can keep steering through Retry. Pass a neutral

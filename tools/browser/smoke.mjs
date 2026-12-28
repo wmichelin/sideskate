@@ -523,6 +523,8 @@ async function phoneTutorial() {
   const afterDisable = playEvents.length;
   await tap(860, 145);
   const disabled = await snapshot(page, 'phone-stats-disabled');
+  check('phone:stats_tutorial', playEvents.includes('Run:Start:Tutorial')
+    && playEvents.includes('Tutorial:RollBrake') && !playEvents.some(event => event.startsWith('Board:')));
   check('phone:stats_off_in_pause', playEvents.filter(e => e === 'user').length === 1
     && difference(statsOff, disabled, [0.08, 0.08, 0.92, 0.76]) < 0.02);
   await tap(264, 620);

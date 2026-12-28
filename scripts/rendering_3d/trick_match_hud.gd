@@ -39,6 +39,10 @@ func _physics_process(_delta: float) -> void:
 	if sim == null or sim.trick_match == null:
 		return
 	var game := sim.trick_match
+	if game.ticks_left == TrickMatch.DURATION - 1:
+		GameSession.stats.play.start("TrickMatch")
+	if sim.tricks.award > 0:
+		GameSession.stats.play.landed()
 	if game.ticks_left == 0:
 		_finish(sim)
 		return
@@ -152,6 +156,7 @@ func _finish(sim: PlayerSim) -> void:
 	layer = 115
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var count := sim.trick_match.cleared
+	GameSession.stats.play.finish(count, _best)
 	var record := GameSession.progress.finish_match(sim.model.name, count)
 	var dim := ColorRect.new()
 	dim.color = Color(UiChrome.ink, 0.88)

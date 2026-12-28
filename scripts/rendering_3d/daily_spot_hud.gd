@@ -58,6 +58,7 @@ func _restart_against(rival: Dictionary) -> void:
 	if not GameSession.can_play_daily(GameSession.daily_day):
 		GameSession.daily_back()
 		return
+	GameSession.stats.play.reset()
 	player.retry_daily()
 	_chase = DailyChase.new(GameSession.daily_best(), _spot.medals, rival)
 	_flash = 0
@@ -117,6 +118,12 @@ func _physics_process(_delta: float) -> void:
 	if GameSession.daily_day < 0 or sim == null or daily == null or GameSession._loading.visible:
 		return
 	if not daily.watching:
+		if sim.daily_elapsed == 1:
+			GameSession.stats.play.start_daily(GameSession.daily_day != DailySpots.day_now(), not _chase.rival.is_empty())
+		if sim.tricks.award > 0:
+			GameSession.stats.play.landed()
+		if daily.finished(sim):
+			GameSession.stats.play.finish(sim.tricks.best_combo, _chase.before, _chase.target)
 		_chase.observe(sim, daily.finished(sim))
 	if daily.finished(sim):
 		_finish(sim, daily)

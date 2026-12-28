@@ -1,14 +1,14 @@
 // Only these game-defined events can reach GameAnalytics. Never relay arbitrary
 // client JSON, headers, URLs, scores, level names or leaderboard credentials.
 const MODES = new Set([
-  "Tutorial", "Lessons", "FreeSkate", "TrickMatch", "DailySpot", "DailyPractice",
+  "Tutorial", "Lessons", "FreeSkate", "TrickMatch", "DailySpot", "DailyRival", "DailyPractice",
   "BridgeRun", "NeonSplit", "PierRelay", "BridgeRunLine", "NeonSplitLine", "PierRelayLine", "Duel",
 ]);
 const BOARDS = new Set([
   "Classic", "MintFlash", "Blackout", "KoiTide", "GhostTrack",
   "SunsetStrip", "Viper", "PitCrew", "Orbit", "Kraken",
 ]);
-const RESULTS = new Set(["Miss", "First", "Best", "Tie", "Scored", "Clear"]);
+const RESULTS = new Set(["Miss", "First", "Best", "Tie", "Scored", "Clear", "Beat"]);
 const ID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const MAX_BODY = 4096;
 const MAX_BATCH = 24;
@@ -42,7 +42,7 @@ function validDesign(name, value) {
     return parts.length === 2 && ["RollBrake", "Ollie", "Flip", "Complete"].includes(action);
   if (kind !== "Run" || !MODES.has(mode)) return false;
   if (["Start", "Leave", "Reset"].includes(action)) return parts.length === 3;
-  if (!RESULTS.has(result)) return false;
+  if (!RESULTS.has(result) || (result === "Beat" && mode !== "DailyRival")) return false;
   if (action === "Finish") return parts.length === 4;
   return action === "Retry" && parts.length === 5 && ["Within10s", "Later"].includes(delay);
 }

@@ -337,10 +337,13 @@ func _physics_process(_delta: float) -> void:
 	if _sim.wrap_shift_x != 0.0 and _pose_curr != null:
 		# This sample becomes the previous endpoint of the interpolation.
 		_pose_curr.logical_x += _sim.wrap_shift_x
+	if daily == null and _sim.trick_match == null and _sim.tricks.award > 0:
+		GameSession.stats.play.landed()
 	if daily == null and _sim.school != null:
 		if _sim.school.events:
 			var events := _sim.school.events & _sim.school.lesson
-			GameSession.training.complete(events, _sim.school.grabs)
+			var learned := GameSession.training.complete(events, _sim.school.grabs)
+			GameSession.stats.play.tutorial(learned, GameSession.training.tutorial_complete())
 			GameSession.progress.complete(events, _sim.school.grabs)
 		if _sim.tricks.award > 0:
 			GameSession.progress.update(_sim.model.name, null, _sim.tricks)

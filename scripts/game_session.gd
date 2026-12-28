@@ -162,6 +162,10 @@ func play_level(path: String, timed := true) -> void:
 
 func _load_scene(path: String, timed := false) -> void:
 	var tree := get_tree()
+	if timed_run and timed and path == pending_level_path:
+		stats.play.reset()
+	else:
+		stats.play.leave()
 	timed_run = timed and path in PARKS
 	pending_level_path = path
 	var err := tree.change_scene_to_file(GAMEPLAY_SCENE)
@@ -215,6 +219,7 @@ func daily_back() -> void:
 
 
 func return_to_menu() -> void:
+	stats.play.leave()
 	if daily_day >= 0:
 		daily_return_day = daily_day
 		daily_day = -1
