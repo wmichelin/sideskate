@@ -501,15 +501,36 @@ async function phoneTutorial() {
   const meter = [0.755, 0.11, 0.96, 0.23];
   check('phone:tutorial_opens_school', menuTitle(ready) < MENU_WORDMARK_FRACTION && difference(menu, ready) > 0.08);
   const ollie = await touchPoint(page, 1110, 560);
+  // Software rendering can advance only a few physics ticks during a timed
+  // swipe. Watch the instruction change to brake, then the title advance to
+  // step two. The animated thumb and the moving park are outside both regions.
+  const instruction = [0.72, 0.09, 0.976, 0.127];
+  const step = [0.71, 0.04, 0.976, 0.082];
+  const waitForCue = async (region, cue) => {
+    const until = performance.now() + 90000;
+    do {
+      const frame = await snapshot(page);
+      if (difference(ready, frame, region) > 0.1) return;
+      await sleep(100);
+    } while (performance.now() < until);
+    await snapshot(page, 'phone-' + cue + '-timeout');
+    throw new Error('Tutorial did not show the ' + cue + ' cue');
+  };
   await finger('touchStart', 290, 430);
-  await finger('touchMove', 430, 430);
-  await sleep(490);
-  await finger('touchMove', 180, 430);
-  await sleep(790);
-  await finger('touchEnd');
-  await sleep(2000);
+  try {
+    await finger('touchMove', 430, 430);
+    await waitForCue(instruction, 'brake');
+    await finger('touchMove', 180, 430);
+    await waitForCue(step, 'ollie');
+  } finally {
+    await finger('touchEnd');
+  }
+  // Allow the real client to flush to the intercepted endpoint before
+  // turning sharing off, which intentionally discards unsent events.
+  const deliveryDeadline = performance.now() + 30000;
+  while (!playEvents.includes('Tutorial:RollBrake') && performance.now() < deliveryDeadline) await sleep(100);
   const lanes = await snapshot(page, 'phone-lanes');
-  check('phone:braking_updates_hint', difference(ready, lanes, card) > 0.025);
+  check('phone:braking_updates_hint', difference(ready, lanes, step) > 0.1 && difference(ready, lanes, card) > 0.025);
   await tap(74, 75);
   const paused = await snapshot(page, 'phone-paused');
   await tap(1160, 172);
@@ -523,8 +544,12 @@ async function phoneTutorial() {
   const afterDisable = playEvents.length;
   await tap(860, 145);
   const disabled = await snapshot(page, 'phone-stats-disabled');
-  check('phone:stats_tutorial', playEvents.includes('Run:Start:Tutorial')
-    && playEvents.includes('Tutorial:RollBrake') && !playEvents.some(event => event.startsWith('Board:')));
+  const tutorialStats = {
+    started: playEvents.includes('Run:Start:Tutorial'),
+    braked: playEvents.includes('Tutorial:RollBrake'),
+    previewSent: playEvents.some(event => event.startsWith('Board:')),
+  };
+  check('phone:stats_tutorial', tutorialStats.started && tutorialStats.braked && !tutorialStats.previewSent, tutorialStats);
   check('phone:stats_off_in_pause', playEvents.filter(e => e === 'user').length === 1
     && difference(statsOff, disabled, [0.08, 0.08, 0.92, 0.76]) < 0.02);
   await tap(264, 620);
