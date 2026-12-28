@@ -22,8 +22,10 @@ const LAND := &"landing"
 const GRABS := [&"melon", &"nosegrab", &"indy", &"shifty_mute", &"one_foot_tail",
 	&"tailgrab", &"crossbone", &"method", &"benihana"]
 const GRIND := &"grind"
+const MANUAL := &"manual"
+const NOSE_MANUAL := &"nose_manual"
 const FALL := &"fall"
-const REQUIRED := [RIDE, CHARGE, CHARGE_HOLD, OLLIE, AIR, LAND, HEAVY_LAND, GRIND, FALL] + FLIPS + GRABS
+const REQUIRED := [RIDE, CHARGE, CHARGE_HOLD, OLLIE, AIR, LAND, HEAVY_LAND, GRIND, MANUAL, NOSE_MANUAL, FALL] + FLIPS + GRABS
 # The steep snap needs clearance under the tail. One- and two-tick taps
 # use the level-board air pose; stronger launches can play the whole snap.
 const MIN_SNAP_SPEED := TrickRun.MIN_SNAP_SPEED
@@ -52,7 +54,7 @@ func configure(player: AnimationPlayer) -> bool:
 	for clip in REQUIRED:
 		var animation := _player.get_animation(clip)
 		# A held Benihana stays extended after the initial kick.
-		var loops: bool = clip in [RIDE, CHARGE_HOLD, GRIND, FALL] or (clip in GRABS and clip != &"benihana")
+		var loops: bool = clip in [RIDE, CHARGE_HOLD, GRIND, MANUAL, NOSE_MANUAL, FALL] or (clip in GRABS and clip != &"benihana")
 		animation.loop_mode = Animation.LOOP_LINEAR if loops else Animation.LOOP_NONE
 	reset()
 	return true
@@ -109,9 +111,14 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 	elif _was_airborne:
 		_transition(HEAVY_LAND if _previous_vertical_speed < -HEAVY_SPEED else LAND, 0.04)
 	elif tricks != null and tricks.stance != TrickRun.Stance.RIDE:
-		# Absorb the landing before extending into the arms-out balance pose.
+		# The clips load a physical foot. A pivot swaps the name of the
+		# manual and the stance together, keeping that same foot planted.
 		if pose_name not in [LAND, HEAVY_LAND] or elapsed >= 0.08:
-			_transition(GRIND, 0.12)
+			if tricks.stance == TrickRun.Stance.REVERT:
+				_transition(GRIND, 0.12)
+			else:
+				var front := tricks.nose_manual != riding_switch
+				_transition(NOSE_MANUAL if front else MANUAL, 0.15)
 	elif charge >= 1.0:
 		_transition(CHARGE_HOLD, 0.09)
 	elif charge > 0.0:

@@ -24,8 +24,10 @@
     "indy",
     "kickflip",
     "landing",
+    "manual",
     "melon",
     "method",
+    "nose_manual",
     "nosegrab",
     "ollie_charge",
     "ollie_charge_hold",
@@ -20038,6 +20040,3304 @@
       "ok": true
     },
     {
+      "name": "manual:1:shin.L:IK",
+      "ok": true,
+      "error": 1.2149747469687815e-05
+    },
+    {
+      "name": "manual:1:forearm.L:IK",
+      "ok": true,
+      "error": 1.97686242482388e-07
+    },
+    {
+      "name": "manual:1:knee.L",
+      "ok": true,
+      "degrees": 128.77829906438802
+    },
+    {
+      "name": "manual:1:shin.R:IK",
+      "ok": true,
+      "error": 3.571610645199126e-05
+    },
+    {
+      "name": "manual:1:forearm.R:IK",
+      "ok": true,
+      "error": 3.332000937312528e-07
+    },
+    {
+      "name": "manual:1:knee.R",
+      "ok": true,
+      "degrees": 109.19325754394254
+    },
+    {
+      "name": "manual:1:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:2:shin.L:IK",
+      "ok": true,
+      "error": 1.2204972071265365e-05
+    },
+    {
+      "name": "manual:2:forearm.L:IK",
+      "ok": true,
+      "error": 2.682209014892578e-07
+    },
+    {
+      "name": "manual:2:knee.L",
+      "ok": true,
+      "degrees": 128.7361431368307
+    },
+    {
+      "name": "manual:2:shin.R:IK",
+      "ok": true,
+      "error": 3.6089197327161236e-05
+    },
+    {
+      "name": "manual:2:forearm.R:IK",
+      "ok": true,
+      "error": 2.5636927089222153e-07
+    },
+    {
+      "name": "manual:2:knee.R",
+      "ok": true,
+      "degrees": 109.10115927317409
+    },
+    {
+      "name": "manual:2:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:3:shin.L:IK",
+      "ok": true,
+      "error": 1.2544131693712297e-05
+    },
+    {
+      "name": "manual:3:forearm.L:IK",
+      "ok": true,
+      "error": 3.47551816394645e-07
+    },
+    {
+      "name": "manual:3:knee.L",
+      "ok": true,
+      "degrees": 128.61892343029493
+    },
+    {
+      "name": "manual:3:shin.R:IK",
+      "ok": true,
+      "error": 3.6881325208553054e-05
+    },
+    {
+      "name": "manual:3:forearm.R:IK",
+      "ok": true,
+      "error": 1.4901161193847656e-07
+    },
+    {
+      "name": "manual:3:knee.R",
+      "ok": true,
+      "degrees": 108.84409827357149
+    },
+    {
+      "name": "manual:3:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:4:shin.L:IK",
+      "ok": true,
+      "error": 1.3102866502129949e-05
+    },
+    {
+      "name": "manual:4:forearm.L:IK",
+      "ok": true,
+      "error": 1.0323827311807139e-07
+    },
+    {
+      "name": "manual:4:knee.L",
+      "ok": true,
+      "degrees": 128.4408877193894
+    },
+    {
+      "name": "manual:4:shin.R:IK",
+      "ok": true,
+      "error": 3.846619819791849e-05
+    },
+    {
+      "name": "manual:4:forearm.R:IK",
+      "ok": true,
+      "error": 1.999200562387517e-07
+    },
+    {
+      "name": "manual:4:knee.R",
+      "ok": true,
+      "degrees": 108.45142386799829
+    },
+    {
+      "name": "manual:4:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:5:shin.L:IK",
+      "ok": true,
+      "error": 1.3760076692256285e-05
+    },
+    {
+      "name": "manual:5:forearm.L:IK",
+      "ok": true,
+      "error": 2.6151431761360534e-07
+    },
+    {
+      "name": "manual:5:knee.L",
+      "ok": true,
+      "degrees": 128.21663894855953
+    },
+    {
+      "name": "manual:5:shin.R:IK",
+      "ok": true,
+      "error": 4.0108237958832234e-05
+    },
+    {
+      "name": "manual:5:forearm.R:IK",
+      "ok": true,
+      "error": 1.519626234052415e-07
+    },
+    {
+      "name": "manual:5:knee.R",
+      "ok": true,
+      "degrees": 107.95279273783068
+    },
+    {
+      "name": "manual:5:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:6:shin.L:IK",
+      "ok": true,
+      "error": 1.4602531647380782e-05
+    },
+    {
+      "name": "manual:6:forearm.L:IK",
+      "ok": true,
+      "error": 3.538829710196828e-07
+    },
+    {
+      "name": "manual:6:knee.L",
+      "ok": true,
+      "degrees": 127.96060247733243
+    },
+    {
+      "name": "manual:6:shin.R:IK",
+      "ok": true,
+      "error": 4.2077639244992806e-05
+    },
+    {
+      "name": "manual:6:forearm.R:IK",
+      "ok": true,
+      "error": 1.6858739404357614e-07
+    },
+    {
+      "name": "manual:6:knee.R",
+      "ok": true,
+      "degrees": 107.37766348895892
+    },
+    {
+      "name": "manual:6:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:7:shin.L:IK",
+      "ok": true,
+      "error": 1.5387388126211804e-05
+    },
+    {
+      "name": "manual:7:forearm.L:IK",
+      "ok": true,
+      "error": 3.332000937312528e-07
+    },
+    {
+      "name": "manual:7:knee.L",
+      "ok": true,
+      "degrees": 127.68647966518313
+    },
+    {
+      "name": "manual:7:shin.R:IK",
+      "ok": true,
+      "error": 4.404492878408745e-05
+    },
+    {
+      "name": "manual:7:forearm.R:IK",
+      "ok": true,
+      "error": 2.1073424255447017e-07
+    },
+    {
+      "name": "manual:7:knee.R",
+      "ok": true,
+      "degrees": 106.75468876495123
+    },
+    {
+      "name": "manual:7:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:8:shin.L:IK",
+      "ok": true,
+      "error": 1.606967262657469e-05
+    },
+    {
+      "name": "manual:8:forearm.L:IK",
+      "ok": true,
+      "error": 4.842304232499576e-07
+    },
+    {
+      "name": "manual:8:knee.L",
+      "ok": true,
+      "degrees": 127.40717956964298
+    },
+    {
+      "name": "manual:8:shin.R:IK",
+      "ok": true,
+      "error": 4.601763513941861e-05
+    },
+    {
+      "name": "manual:8:forearm.R:IK",
+      "ok": true,
+      "error": 2.7314279645418166e-07
+    },
+    {
+      "name": "manual:8:knee.R",
+      "ok": true,
+      "degrees": 106.1117015866754
+    },
+    {
+      "name": "manual:8:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:9:shin.L:IK",
+      "ok": true,
+      "error": 1.6650420761216763e-05
+    },
+    {
+      "name": "manual:9:forearm.L:IK",
+      "ok": true,
+      "error": 3.816559456248789e-07
+    },
+    {
+      "name": "manual:9:knee.L",
+      "ok": true,
+      "degrees": 127.13445011608437
+    },
+    {
+      "name": "manual:9:shin.R:IK",
+      "ok": true,
+      "error": 5.358124599372554e-05
+    },
+    {
+      "name": "manual:9:forearm.R:IK",
+      "ok": true,
+      "error": 2.086162567138672e-07
+    },
+    {
+      "name": "manual:9:knee.R",
+      "ok": true,
+      "degrees": 105.47676720143102
+    },
+    {
+      "name": "manual:9:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:10:shin.L:IK",
+      "ok": true,
+      "error": 1.7412062646603436e-05
+    },
+    {
+      "name": "manual:10:forearm.L:IK",
+      "ok": true,
+      "error": 2.6151431761360534e-07
+    },
+    {
+      "name": "manual:10:knee.L",
+      "ok": true,
+      "degrees": 126.87909666377426
+    },
+    {
+      "name": "manual:10:shin.R:IK",
+      "ok": true,
+      "error": 1.450746473683205e-05
+    },
+    {
+      "name": "manual:10:forearm.R:IK",
+      "ok": true,
+      "error": 2.3276357876976293e-07
+    },
+    {
+      "name": "manual:10:knee.R",
+      "ok": true,
+      "degrees": 104.86271953466853
+    },
+    {
+      "name": "manual:10:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:11:shin.L:IK",
+      "ok": true,
+      "error": 1.7943202484604266e-05
+    },
+    {
+      "name": "manual:11:forearm.L:IK",
+      "ok": true,
+      "error": 1.0745380149674383e-07
+    },
+    {
+      "name": "manual:11:knee.L",
+      "ok": true,
+      "degrees": 126.65080442095577
+    },
+    {
+      "name": "manual:11:shin.R:IK",
+      "ok": true,
+      "error": 1.7521053748273594e-05
+    },
+    {
+      "name": "manual:11:forearm.R:IK",
+      "ok": true,
+      "error": 1.7881393432617188e-07
+    },
+    {
+      "name": "manual:11:knee.R",
+      "ok": true,
+      "degrees": 104.3160311935007
+    },
+    {
+      "name": "manual:11:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:12:shin.L:IK",
+      "ok": true,
+      "error": 1.8437385647334396e-05
+    },
+    {
+      "name": "manual:12:forearm.L:IK",
+      "ok": true,
+      "error": 2.950279395762582e-07
+    },
+    {
+      "name": "manual:12:knee.L",
+      "ok": true,
+      "degrees": 126.45857557695491
+    },
+    {
+      "name": "manual:12:shin.R:IK",
+      "ok": true,
+      "error": 1.986756236772987e-05
+    },
+    {
+      "name": "manual:12:forearm.R:IK",
+      "ok": true,
+      "error": 1.6858739404357614e-07
+    },
+    {
+      "name": "manual:12:knee.R",
+      "ok": true,
+      "degrees": 103.85008934870078
+    },
+    {
+      "name": "manual:12:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:13:shin.L:IK",
+      "ok": true,
+      "error": 1.8847302120496675e-05
+    },
+    {
+      "name": "manual:13:forearm.L:IK",
+      "ok": true,
+      "error": 3.125693941623424e-07
+    },
+    {
+      "name": "manual:13:knee.L",
+      "ok": true,
+      "degrees": 126.31077028331585
+    },
+    {
+      "name": "manual:13:shin.R:IK",
+      "ok": true,
+      "error": 2.1694683434426896e-05
+    },
+    {
+      "name": "manual:13:forearm.R:IK",
+      "ok": true,
+      "error": 1.228781230931777e-07
+    },
+    {
+      "name": "manual:13:knee.R",
+      "ok": true,
+      "degrees": 103.48823275666267
+    },
+    {
+      "name": "manual:13:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:14:shin.L:IK",
+      "ok": true,
+      "error": 1.9004713682395658e-05
+    },
+    {
+      "name": "manual:14:forearm.L:IK",
+      "ok": true,
+      "error": 3.182017282256875e-07
+    },
+    {
+      "name": "manual:14:knee.L",
+      "ok": true,
+      "degrees": 126.21568038969093
+    },
+    {
+      "name": "manual:14:shin.R:IK",
+      "ok": true,
+      "error": 2.2870986470665238e-05
+    },
+    {
+      "name": "manual:14:forearm.R:IK",
+      "ok": true,
+      "error": 2.4755668231600746e-07
+    },
+    {
+      "name": "manual:14:knee.R",
+      "ok": true,
+      "degrees": 103.25373187188862
+    },
+    {
+      "name": "manual:14:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:15:shin.L:IK",
+      "ok": true,
+      "error": 1.9063985927006056e-05
+    },
+    {
+      "name": "manual:15:forearm.L:IK",
+      "ok": true,
+      "error": 2.6151431761360534e-07
+    },
+    {
+      "name": "manual:15:knee.L",
+      "ok": true,
+      "degrees": 126.18196657594774
+    },
+    {
+      "name": "manual:15:shin.R:IK",
+      "ok": true,
+      "error": 2.3209279687877307e-05
+    },
+    {
+      "name": "manual:15:forearm.R:IK",
+      "ok": true,
+      "error": 2.1073424255447017e-07
+    },
+    {
+      "name": "manual:15:knee.R",
+      "ok": true,
+      "degrees": 103.17020548852854
+    },
+    {
+      "name": "manual:15:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:16:shin.L:IK",
+      "ok": true,
+      "error": 1.895957722161755e-05
+    },
+    {
+      "name": "manual:16:forearm.L:IK",
+      "ok": true,
+      "error": 1.228781230931777e-07
+    },
+    {
+      "name": "manual:16:knee.L",
+      "ok": true,
+      "degrees": 126.18497185918255
+    },
+    {
+      "name": "manual:16:shin.R:IK",
+      "ok": true,
+      "error": 2.3184310576901362e-05
+    },
+    {
+      "name": "manual:16:forearm.R:IK",
+      "ok": true,
+      "error": 3.182017282256875e-07
+    },
+    {
+      "name": "manual:16:knee.R",
+      "ok": true,
+      "degrees": 103.17766405510218
+    },
+    {
+      "name": "manual:16:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:17:shin.L:IK",
+      "ok": true,
+      "error": 1.9036057001572908e-05
+    },
+    {
+      "name": "manual:17:forearm.L:IK",
+      "ok": true,
+      "error": 3.551356580201681e-07
+    },
+    {
+      "name": "manual:17:knee.L",
+      "ok": true,
+      "degrees": 126.19452046364222
+    },
+    {
+      "name": "manual:17:shin.R:IK",
+      "ok": true,
+      "error": 2.314722129605853e-05
+    },
+    {
+      "name": "manual:17:forearm.R:IK",
+      "ok": true,
+      "error": 4.3187668163148874e-07
+    },
+    {
+      "name": "manual:17:knee.R",
+      "ok": true,
+      "degrees": 103.20131017000877
+    },
+    {
+      "name": "manual:17:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:18:shin.L:IK",
+      "ok": true,
+      "error": 1.8874219233876918e-05
+    },
+    {
+      "name": "manual:18:forearm.L:IK",
+      "ok": true,
+      "error": 4.0535540904806387e-07
+    },
+    {
+      "name": "manual:18:knee.L",
+      "ok": true,
+      "degrees": 126.21136371013547
+    },
+    {
+      "name": "manual:18:shin.R:IK",
+      "ok": true,
+      "error": 2.2885176000331593e-05
+    },
+    {
+      "name": "manual:18:forearm.R:IK",
+      "ok": true,
+      "error": 3.0538293021796936e-07
+    },
+    {
+      "name": "manual:18:knee.R",
+      "ok": true,
+      "degrees": 103.2430289654592
+    },
+    {
+      "name": "manual:18:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:19:shin.L:IK",
+      "ok": true,
+      "error": 1.8942400419187607e-05
+    },
+    {
+      "name": "manual:19:forearm.L:IK",
+      "ok": true,
+      "error": 4.0535540904806387e-07
+    },
+    {
+      "name": "manual:19:knee.L",
+      "ok": true,
+      "degrees": 126.23633488174104
+    },
+    {
+      "name": "manual:19:shin.R:IK",
+      "ok": true,
+      "error": 2.262805479383478e-05
+    },
+    {
+      "name": "manual:19:forearm.R:IK",
+      "ok": true,
+      "error": 3.8743019104003906e-07
+    },
+    {
+      "name": "manual:19:knee.R",
+      "ok": true,
+      "degrees": 103.30480119631281
+    },
+    {
+      "name": "manual:19:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:20:shin.L:IK",
+      "ok": true,
+      "error": 1.8861597652661482e-05
+    },
+    {
+      "name": "manual:20:forearm.L:IK",
+      "ok": true,
+      "error": 4.777675730550706e-07
+    },
+    {
+      "name": "manual:20:knee.L",
+      "ok": true,
+      "degrees": 126.27029458229435
+    },
+    {
+      "name": "manual:20:shin.R:IK",
+      "ok": true,
+      "error": 2.2178334876641384e-05
+    },
+    {
+      "name": "manual:20:forearm.R:IK",
+      "ok": true,
+      "error": 4.805480091749757e-07
+    },
+    {
+      "name": "manual:20:knee.R",
+      "ok": true,
+      "degrees": 103.38858029667219
+    },
+    {
+      "name": "manual:20:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:21:shin.L:IK",
+      "ok": true,
+      "error": 1.8723332758576153e-05
+    },
+    {
+      "name": "manual:21:forearm.L:IK",
+      "ok": true,
+      "error": 5.59934801699398e-07
+    },
+    {
+      "name": "manual:21:knee.L",
+      "ok": true,
+      "degrees": 126.31407609487412
+    },
+    {
+      "name": "manual:21:shin.R:IK",
+      "ok": true,
+      "error": 2.166942928017502e-05
+    },
+    {
+      "name": "manual:21:forearm.R:IK",
+      "ok": true,
+      "error": 4.5393545066499166e-07
+    },
+    {
+      "name": "manual:21:knee.R",
+      "ok": true,
+      "degrees": 103.49636751196415
+    },
+    {
+      "name": "manual:21:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:22:shin.L:IK",
+      "ok": true,
+      "error": 1.865576731876643e-05
+    },
+    {
+      "name": "manual:22:forearm.L:IK",
+      "ok": true,
+      "error": 2.7476383618393204e-07
+    },
+    {
+      "name": "manual:22:knee.L",
+      "ok": true,
+      "degrees": 126.36859466482917
+    },
+    {
+      "name": "manual:22:shin.R:IK",
+      "ok": true,
+      "error": 2.0936216323653463e-05
+    },
+    {
+      "name": "manual:22:forearm.R:IK",
+      "ok": true,
+      "error": 5.280984981855556e-07
+    },
+    {
+      "name": "manual:22:knee.R",
+      "ok": true,
+      "degrees": 103.63019140837221
+    },
+    {
+      "name": "manual:22:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:23:shin.L:IK",
+      "ok": true,
+      "error": 1.8565292086646776e-05
+    },
+    {
+      "name": "manual:23:forearm.L:IK",
+      "ok": true,
+      "error": 5.763494850937639e-07
+    },
+    {
+      "name": "manual:23:knee.L",
+      "ok": true,
+      "degrees": 126.43482017902161
+    },
+    {
+      "name": "manual:23:shin.R:IK",
+      "ok": true,
+      "error": 2.0117191243218473e-05
+    },
+    {
+      "name": "manual:23:forearm.R:IK",
+      "ok": true,
+      "error": 3.11145380404906e-07
+    },
+    {
+      "name": "manual:23:knee.R",
+      "ok": true,
+      "degrees": 103.79215568416072
+    },
+    {
+      "name": "manual:23:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:24:shin.L:IK",
+      "ok": true,
+      "error": 1.8283647364228634e-05
+    },
+    {
+      "name": "manual:24:forearm.L:IK",
+      "ok": true,
+      "error": 3.4240261593687705e-07
+    },
+    {
+      "name": "manual:24:knee.L",
+      "ok": true,
+      "degrees": 126.51374984507028
+    },
+    {
+      "name": "manual:24:shin.R:IK",
+      "ok": true,
+      "error": 1.9162760041828103e-05
+    },
+    {
+      "name": "manual:24:forearm.R:IK",
+      "ok": true,
+      "error": 2.6656007498500226e-07
+    },
+    {
+      "name": "manual:24:knee.R",
+      "ok": true,
+      "degrees": 103.98438452816157
+    },
+    {
+      "name": "manual:24:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:25:shin.L:IK",
+      "ok": true,
+      "error": 1.8094753135638476e-05
+    },
+    {
+      "name": "manual:25:forearm.L:IK",
+      "ok": true,
+      "error": 6.06387554090494e-07
+    },
+    {
+      "name": "manual:25:knee.L",
+      "ok": true,
+      "degrees": 126.6065174743774
+    },
+    {
+      "name": "manual:25:shin.R:IK",
+      "ok": true,
+      "error": 1.7924189267875766e-05
+    },
+    {
+      "name": "manual:25:forearm.R:IK",
+      "ok": true,
+      "error": 3.6010283153040923e-07
+    },
+    {
+      "name": "manual:25:knee.R",
+      "ok": true,
+      "degrees": 104.20911141223333
+    },
+    {
+      "name": "manual:25:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:26:shin.L:IK",
+      "ok": true,
+      "error": 1.7802990453010687e-05
+    },
+    {
+      "name": "manual:26:forearm.L:IK",
+      "ok": true,
+      "error": 4.626564591008432e-07
+    },
+    {
+      "name": "manual:26:knee.L",
+      "ok": true,
+      "degrees": 126.71424321796684
+    },
+    {
+      "name": "manual:26:shin.R:IK",
+      "ok": true,
+      "error": 1.6717748153595282e-05
+    },
+    {
+      "name": "manual:26:forearm.R:IK",
+      "ok": true,
+      "error": 1.812804499357408e-07
+    },
+    {
+      "name": "manual:26:knee.R",
+      "ok": true,
+      "degrees": 104.46862444974796
+    },
+    {
+      "name": "manual:26:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:27:shin.L:IK",
+      "ok": true,
+      "error": 1.746640008196964e-05
+    },
+    {
+      "name": "manual:27:forearm.L:IK",
+      "ok": true,
+      "error": 4.27743795347432e-07
+    },
+    {
+      "name": "manual:27:knee.L",
+      "ok": true,
+      "degrees": 126.8382248117809
+    },
+    {
+      "name": "manual:27:shin.R:IK",
+      "ok": true,
+      "error": 1.5142072872205035e-05
+    },
+    {
+      "name": "manual:27:forearm.R:IK",
+      "ok": true,
+      "error": 3.6863436927953305e-07
+    },
+    {
+      "name": "manual:27:knee.R",
+      "ok": true,
+      "degrees": 104.76532103710414
+    },
+    {
+      "name": "manual:27:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:28:shin.L:IK",
+      "ok": true,
+      "error": 1.7186164001068935e-05
+    },
+    {
+      "name": "manual:28:forearm.L:IK",
+      "ok": true,
+      "error": 2.086162567138672e-07
+    },
+    {
+      "name": "manual:28:knee.L",
+      "ok": true,
+      "degrees": 126.9797873125186
+    },
+    {
+      "name": "manual:28:shin.R:IK",
+      "ok": true,
+      "error": 1.3352271941807748e-05
+    },
+    {
+      "name": "manual:28:forearm.R:IK",
+      "ok": true,
+      "error": 3.0538293021796936e-07
+    },
+    {
+      "name": "manual:28:knee.R",
+      "ok": true,
+      "degrees": 105.10168736315975
+    },
+    {
+      "name": "manual:28:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:29:shin.L:IK",
+      "ok": true,
+      "error": 1.6623661229097782e-05
+    },
+    {
+      "name": "manual:29:forearm.L:IK",
+      "ok": true,
+      "error": 3.6378370570342845e-07
+    },
+    {
+      "name": "manual:29:knee.L",
+      "ok": true,
+      "degrees": 127.14044702217564
+    },
+    {
+      "name": "manual:29:shin.R:IK",
+      "ok": true,
+      "error": 5.31989652926119e-05
+    },
+    {
+      "name": "manual:29:forearm.R:IK",
+      "ok": true,
+      "error": 3.500980175873855e-07
+    },
+    {
+      "name": "manual:29:knee.R",
+      "ok": true,
+      "degrees": 105.49073493828368
+    },
+    {
+      "name": "manual:29:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:30:shin.L:IK",
+      "ok": true,
+      "error": 1.6208463676829464e-05
+    },
+    {
+      "name": "manual:30:forearm.L:IK",
+      "ok": true,
+      "error": 3.674277068954096e-07
+    },
+    {
+      "name": "manual:30:knee.L",
+      "ok": true,
+      "degrees": 127.32181586539615
+    },
+    {
+      "name": "manual:30:shin.R:IK",
+      "ok": true,
+      "error": 4.663988233148625e-05
+    },
+    {
+      "name": "manual:30:forearm.R:IK",
+      "ok": true,
+      "error": 2.4755668231600746e-07
+    },
+    {
+      "name": "manual:30:knee.R",
+      "ok": true,
+      "degrees": 105.91347583658329
+    },
+    {
+      "name": "manual:30:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:31:shin.L:IK",
+      "ok": true,
+      "error": 1.5781717393054866e-05
+    },
+    {
+      "name": "manual:31:forearm.L:IK",
+      "ok": true,
+      "error": 3.1680303253932744e-07
+    },
+    {
+      "name": "manual:31:knee.L",
+      "ok": true,
+      "degrees": 127.52565603098601
+    },
+    {
+      "name": "manual:31:shin.R:IK",
+      "ok": true,
+      "error": 4.520591134791815e-05
+    },
+    {
+      "name": "manual:31:forearm.R:IK",
+      "ok": true,
+      "error": 2.682209014892578e-07
+    },
+    {
+      "name": "manual:31:knee.R",
+      "ok": true,
+      "degrees": 106.38553070069038
+    },
+    {
+      "name": "manual:31:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:32:shin.L:IK",
+      "ok": true,
+      "error": 1.5080070836909397e-05
+    },
+    {
+      "name": "manual:32:forearm.L:IK",
+      "ok": true,
+      "error": 3.125693941623424e-07
+    },
+    {
+      "name": "manual:32:knee.L",
+      "ok": true,
+      "degrees": 127.75315597186079
+    },
+    {
+      "name": "manual:32:shin.R:IK",
+      "ok": true,
+      "error": 4.352813596077272e-05
+    },
+    {
+      "name": "manual:32:forearm.R:IK",
+      "ok": true,
+      "error": 2.7476383618393204e-07
+    },
+    {
+      "name": "manual:32:knee.R",
+      "ok": true,
+      "degrees": 106.90696783249666
+    },
+    {
+      "name": "manual:32:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:33:shin.L:IK",
+      "ok": true,
+      "error": 1.4436118531815352e-05
+    },
+    {
+      "name": "manual:33:forearm.L:IK",
+      "ok": true,
+      "error": 2.6151431761360534e-07
+    },
+    {
+      "name": "manual:33:knee.L",
+      "ok": true,
+      "degrees": 128.00256715959299
+    },
+    {
+      "name": "manual:33:shin.R:IK",
+      "ok": true,
+      "error": 4.169650849251725e-05
+    },
+    {
+      "name": "manual:33:forearm.R:IK",
+      "ok": true,
+      "error": 2.827296549232345e-07
+    },
+    {
+      "name": "manual:33:knee.R",
+      "ok": true,
+      "degrees": 107.47237089199031
+    },
+    {
+      "name": "manual:33:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:34:shin.L:IK",
+      "ok": true,
+      "error": 1.368178376453597e-05
+    },
+    {
+      "name": "manual:34:forearm.L:IK",
+      "ok": true,
+      "error": 3.1680303253932744e-07
+    },
+    {
+      "name": "manual:34:knee.L",
+      "ok": true,
+      "degrees": 128.27111653737956
+    },
+    {
+      "name": "manual:34:shin.R:IK",
+      "ok": true,
+      "error": 3.970390841711609e-05
+    },
+    {
+      "name": "manual:34:forearm.R:IK",
+      "ok": true,
+      "error": 2.2302015940987714e-07
+    },
+    {
+      "name": "manual:34:knee.R",
+      "ok": true,
+      "degrees": 108.07435644467856
+    },
+    {
+      "name": "manual:34:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:35:shin.L:IK",
+      "ok": true,
+      "error": 1.2810685660824394e-05
+    },
+    {
+      "name": "manual:35:forearm.L:IK",
+      "ok": true,
+      "error": 1.1151007970493857e-07
+    },
+    {
+      "name": "manual:35:knee.L",
+      "ok": true,
+      "degrees": 128.55585346349903
+    },
+    {
+      "name": "manual:35:shin.R:IK",
+      "ok": true,
+      "error": 3.742485890919924e-05
+    },
+    {
+      "name": "manual:35:forearm.R:IK",
+      "ok": true,
+      "error": 1.7881393432617188e-07
+    },
+    {
+      "name": "manual:35:knee.R",
+      "ok": true,
+      "degrees": 108.70532249001516
+    },
+    {
+      "name": "manual:35:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:36:shin.L:IK",
+      "ok": true,
+      "error": 1.1830811158652392e-05
+    },
+    {
+      "name": "manual:36:forearm.L:IK",
+      "ok": true,
+      "error": 4.777675730550706e-07
+    },
+    {
+      "name": "manual:36:knee.L",
+      "ok": true,
+      "degrees": 128.8535814094199
+    },
+    {
+      "name": "manual:36:shin.R:IK",
+      "ok": true,
+      "error": 3.5203305022005044e-05
+    },
+    {
+      "name": "manual:36:forearm.R:IK",
+      "ok": true,
+      "error": 2.1073424255447017e-07
+    },
+    {
+      "name": "manual:36:knee.R",
+      "ok": true,
+      "degrees": 109.35749627272466
+    },
+    {
+      "name": "manual:36:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:37:shin.L:IK",
+      "ok": true,
+      "error": 1.1033826898891722e-05
+    },
+    {
+      "name": "manual:37:forearm.L:IK",
+      "ok": true,
+      "error": 5.040030039932657e-07
+    },
+    {
+      "name": "manual:37:knee.L",
+      "ok": true,
+      "degrees": 129.16072135601704
+    },
+    {
+      "name": "manual:37:shin.R:IK",
+      "ok": true,
+      "error": 3.267226646081404e-05
+    },
+    {
+      "name": "manual:37:forearm.R:IK",
+      "ok": true,
+      "error": 2.5463115409962923e-07
+    },
+    {
+      "name": "manual:37:knee.R",
+      "ok": true,
+      "degrees": 110.02262692428968
+    },
+    {
+      "name": "manual:37:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:38:shin.L:IK",
+      "ok": true,
+      "error": 1.0088130149294485e-05
+    },
+    {
+      "name": "manual:38:forearm.L:IK",
+      "ok": true,
+      "error": 4.5976783694450593e-07
+    },
+    {
+      "name": "manual:38:knee.L",
+      "ok": true,
+      "degrees": 129.47335277470685
+    },
+    {
+      "name": "manual:38:shin.R:IK",
+      "ok": true,
+      "error": 3.002987357109098e-05
+    },
+    {
+      "name": "manual:38:forearm.R:IK",
+      "ok": true,
+      "error": 3.332000937312528e-07
+    },
+    {
+      "name": "manual:38:knee.R",
+      "ok": true,
+      "degrees": 110.69220402900437
+    },
+    {
+      "name": "manual:38:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:39:shin.L:IK",
+      "ok": true,
+      "error": 9.06471145879937e-06
+    },
+    {
+      "name": "manual:39:forearm.L:IK",
+      "ok": true,
+      "error": 3.1680303253932744e-07
+    },
+    {
+      "name": "manual:39:knee.L",
+      "ok": true,
+      "degrees": 129.7872272878256
+    },
+    {
+      "name": "manual:39:shin.R:IK",
+      "ok": true,
+      "error": 2.7155443773980315e-05
+    },
+    {
+      "name": "manual:39:forearm.R:IK",
+      "ok": true,
+      "error": 3.0538293021796936e-07
+    },
+    {
+      "name": "manual:39:knee.R",
+      "ok": true,
+      "degrees": 111.35730052962353
+    },
+    {
+      "name": "manual:39:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:40:shin.L:IK",
+      "ok": true,
+      "error": 8.100179257205881e-06
+    },
+    {
+      "name": "manual:40:forearm.L:IK",
+      "ok": true,
+      "error": 5.306152646173494e-07
+    },
+    {
+      "name": "manual:40:knee.L",
+      "ok": true,
+      "degrees": 130.0977276874944
+    },
+    {
+      "name": "manual:40:shin.R:IK",
+      "ok": true,
+      "error": 2.4530371032456794e-05
+    },
+    {
+      "name": "manual:40:forearm.R:IK",
+      "ok": true,
+      "error": 3.332000937312528e-07
+    },
+    {
+      "name": "manual:40:knee.R",
+      "ok": true,
+      "degrees": 112.00862053868677
+    },
+    {
+      "name": "manual:40:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:41:shin.L:IK",
+      "ok": true,
+      "error": 3.6222917637513095e-05
+    },
+    {
+      "name": "manual:41:forearm.L:IK",
+      "ok": true,
+      "error": 4.86061168619993e-07
+    },
+    {
+      "name": "manual:41:knee.L",
+      "ok": true,
+      "degrees": 130.41053669110264
+    },
+    {
+      "name": "manual:41:shin.R:IK",
+      "ok": true,
+      "error": 2.194629442805207e-05
+    },
+    {
+      "name": "manual:41:forearm.R:IK",
+      "ok": true,
+      "error": 3.538829710196828e-07
+    },
+    {
+      "name": "manual:41:knee.R",
+      "ok": true,
+      "degrees": 112.63650616870771
+    },
+    {
+      "name": "manual:41:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:42:shin.L:IK",
+      "ok": true,
+      "error": 3.0717380330872174e-05
+    },
+    {
+      "name": "manual:42:forearm.L:IK",
+      "ok": true,
+      "error": 6.143906154658885e-07
+    },
+    {
+      "name": "manual:42:knee.L",
+      "ok": true,
+      "degrees": 130.69750025889155
+    },
+    {
+      "name": "manual:42:shin.R:IK",
+      "ok": true,
+      "error": 1.9288486917306695e-05
+    },
+    {
+      "name": "manual:42:forearm.R:IK",
+      "ok": true,
+      "error": 3.332000937312528e-07
+    },
+    {
+      "name": "manual:42:knee.R",
+      "ok": true,
+      "degrees": 113.23078726801218
+    },
+    {
+      "name": "manual:42:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:43:shin.L:IK",
+      "ok": true,
+      "error": 2.532738493275577e-05
+    },
+    {
+      "name": "manual:43:forearm.L:IK",
+      "ok": true,
+      "error": 5.438413498072225e-07
+    },
+    {
+      "name": "manual:43:knee.L",
+      "ok": true,
+      "degrees": 130.96524367435606
+    },
+    {
+      "name": "manual:43:shin.R:IK",
+      "ok": true,
+      "error": 1.6816037982906245e-05
+    },
+    {
+      "name": "manual:43:forearm.R:IK",
+      "ok": true,
+      "error": 1.812804499357408e-07
+    },
+    {
+      "name": "manual:43:knee.R",
+      "ok": true,
+      "degrees": 113.78105462830509
+    },
+    {
+      "name": "manual:43:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:44:shin.L:IK",
+      "ok": true,
+      "error": 2.0747245048493775e-05
+    },
+    {
+      "name": "manual:44:forearm.L:IK",
+      "ok": true,
+      "error": 3.82817762454305e-07
+    },
+    {
+      "name": "manual:44:knee.L",
+      "ok": true,
+      "degrees": 131.20807055972836
+    },
+    {
+      "name": "manual:44:shin.R:IK",
+      "ok": true,
+      "error": 1.460709840485666e-05
+    },
+    {
+      "name": "manual:44:forearm.R:IK",
+      "ok": true,
+      "error": 4.0535540904806387e-07
+    },
+    {
+      "name": "manual:44:knee.R",
+      "ok": true,
+      "degrees": 114.27665315448121
+    },
+    {
+      "name": "manual:44:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:45:shin.L:IK",
+      "ok": true,
+      "error": 1.9121611371950114e-05
+    },
+    {
+      "name": "manual:45:forearm.L:IK",
+      "ok": true,
+      "error": 6.034510353599962e-07
+    },
+    {
+      "name": "manual:45:knee.L",
+      "ok": true,
+      "degrees": 131.4208855938876
+    },
+    {
+      "name": "manual:45:shin.R:IK",
+      "ok": true,
+      "error": 1.2662243640525645e-05
+    },
+    {
+      "name": "manual:45:forearm.R:IK",
+      "ok": true,
+      "error": 3.6983709472390583e-07
+    },
+    {
+      "name": "manual:45:knee.R",
+      "ok": true,
+      "degrees": 114.70656575140931
+    },
+    {
+      "name": "manual:45:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:46:shin.L:IK",
+      "ok": true,
+      "error": 1.8684558831234132e-05
+    },
+    {
+      "name": "manual:46:forearm.L:IK",
+      "ok": true,
+      "error": 6.230039882769249e-07
+    },
+    {
+      "name": "manual:46:knee.L",
+      "ok": true,
+      "degrees": 131.5969951914472
+    },
+    {
+      "name": "manual:46:shin.R:IK",
+      "ok": true,
+      "error": 4.921253263670592e-05
+    },
+    {
+      "name": "manual:46:forearm.R:IK",
+      "ok": true,
+      "error": 4.097141946812725e-07
+    },
+    {
+      "name": "manual:46:knee.R",
+      "ok": true,
+      "degrees": 115.0705465322793
+    },
+    {
+      "name": "manual:46:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:47:shin.L:IK",
+      "ok": true,
+      "error": 1.8494845912008893e-05
+    },
+    {
+      "name": "manual:47:forearm.L:IK",
+      "ok": true,
+      "error": 7.263456348749364e-07
+    },
+    {
+      "name": "manual:47:knee.L",
+      "ok": true,
+      "degrees": 131.7298970123173
+    },
+    {
+      "name": "manual:47:shin.R:IK",
+      "ok": true,
+      "error": 4.243274085981939e-05
+    },
+    {
+      "name": "manual:47:forearm.R:IK",
+      "ok": true,
+      "error": 1.519626234052415e-07
+    },
+    {
+      "name": "manual:47:knee.R",
+      "ok": true,
+      "degrees": 115.33462896634867
+    },
+    {
+      "name": "manual:47:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:48:shin.L:IK",
+      "ok": true,
+      "error": 1.837817666750386e-05
+    },
+    {
+      "name": "manual:48:forearm.L:IK",
+      "ok": true,
+      "error": 4.986882367933247e-07
+    },
+    {
+      "name": "manual:48:knee.L",
+      "ok": true,
+      "degrees": 131.81368977305505
+    },
+    {
+      "name": "manual:48:shin.R:IK",
+      "ok": true,
+      "error": 3.8232976478804095e-05
+    },
+    {
+      "name": "manual:48:forearm.R:IK",
+      "ok": true,
+      "error": 3.47551816394645e-07
+    },
+    {
+      "name": "manual:48:knee.R",
+      "ok": true,
+      "degrees": 115.50068452545003
+    },
+    {
+      "name": "manual:48:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:49:shin.L:IK",
+      "ok": true,
+      "error": 1.827290852814508e-05
+    },
+    {
+      "name": "manual:49:forearm.L:IK",
+      "ok": true,
+      "error": 2.7637536810325694e-07
+    },
+    {
+      "name": "manual:49:knee.L",
+      "ok": true,
+      "degrees": 131.8427863789193
+    },
+    {
+      "name": "manual:49:shin.R:IK",
+      "ok": true,
+      "error": 3.659683021592156e-05
+    },
+    {
+      "name": "manual:49:forearm.R:IK",
+      "ok": true,
+      "error": 3.6863436927953305e-07
+    },
+    {
+      "name": "manual:49:knee.R",
+      "ok": true,
+      "degrees": 115.55826302015323
+    },
+    {
+      "name": "manual:49:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:50:shin.L:IK",
+      "ok": true,
+      "error": 1.8319952030198926e-05
+    },
+    {
+      "name": "manual:50:forearm.L:IK",
+      "ok": true,
+      "error": 2.2302015940987714e-07
+    },
+    {
+      "name": "manual:50:knee.L",
+      "ok": true,
+      "degrees": 131.83225422721912
+    },
+    {
+      "name": "manual:50:shin.R:IK",
+      "ok": true,
+      "error": 3.700779207535511e-05
+    },
+    {
+      "name": "manual:50:forearm.R:IK",
+      "ok": true,
+      "error": 1.2644054553268208e-07
+    },
+    {
+      "name": "manual:50:knee.R",
+      "ok": true,
+      "degrees": 115.53743094318469
+    },
+    {
+      "name": "manual:50:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:51:shin.L:IK",
+      "ok": true,
+      "error": 1.8474881570450764e-05
+    },
+    {
+      "name": "manual:51:forearm.L:IK",
+      "ok": true,
+      "error": 2.086162567138672e-07
+    },
+    {
+      "name": "manual:51:knee.L",
+      "ok": true,
+      "degrees": 131.80093097968546
+    },
+    {
+      "name": "manual:51:shin.R:IK",
+      "ok": true,
+      "error": 3.891941694428722e-05
+    },
+    {
+      "name": "manual:51:forearm.R:IK",
+      "ok": true,
+      "error": 1.7881393432617188e-07
+    },
+    {
+      "name": "manual:51:knee.R",
+      "ok": true,
+      "degrees": 115.47541282552098
+    },
+    {
+      "name": "manual:51:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:52:shin.L:IK",
+      "ok": true,
+      "error": 1.8508299471134404e-05
+    },
+    {
+      "name": "manual:52:forearm.L:IK",
+      "ok": true,
+      "error": 4.2146848510894035e-08
+    },
+    {
+      "name": "manual:52:knee.L",
+      "ok": true,
+      "degrees": 131.74922644766846
+    },
+    {
+      "name": "manual:52:shin.R:IK",
+      "ok": true,
+      "error": 4.141618191191687e-05
+    },
+    {
+      "name": "manual:52:forearm.R:IK",
+      "ok": true,
+      "error": 2.950279395762582e-07
+    },
+    {
+      "name": "manual:52:knee.R",
+      "ok": true,
+      "degrees": 115.3729326672141
+    },
+    {
+      "name": "manual:52:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:53:shin.L:IK",
+      "ok": true,
+      "error": 1.8581001143217564e-05
+    },
+    {
+      "name": "manual:53:forearm.L:IK",
+      "ok": true,
+      "error": 2.5288109106536417e-07
+    },
+    {
+      "name": "manual:53:knee.L",
+      "ok": true,
+      "degrees": 131.67763240478837
+    },
+    {
+      "name": "manual:53:shin.R:IK",
+      "ok": true,
+      "error": 4.5095791103038344e-05
+    },
+    {
+      "name": "manual:53:forearm.R:IK",
+      "ok": true,
+      "error": 1.9314112360500873e-07
+    },
+    {
+      "name": "manual:53:knee.R",
+      "ok": true,
+      "degrees": 115.23086473247784
+    },
+    {
+      "name": "manual:53:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:54:shin.L:IK",
+      "ok": true,
+      "error": 1.8758308584087434e-05
+    },
+    {
+      "name": "manual:54:forearm.L:IK",
+      "ok": true,
+      "error": 1.6858739404357614e-07
+    },
+    {
+      "name": "manual:54:knee.L",
+      "ok": true,
+      "degrees": 131.58673624731387
+    },
+    {
+      "name": "manual:54:shin.R:IK",
+      "ok": true,
+      "error": 4.9652636799283225e-05
+    },
+    {
+      "name": "manual:54:forearm.R:IK",
+      "ok": true,
+      "error": 4.3187668163148874e-07
+    },
+    {
+      "name": "manual:54:knee.R",
+      "ok": true,
+      "degrees": 115.05012426666096
+    },
+    {
+      "name": "manual:54:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:55:shin.L:IK",
+      "ok": true,
+      "error": 1.8920085991324116e-05
+    },
+    {
+      "name": "manual:55:forearm.L:IK",
+      "ok": true,
+      "error": 3.2236140449023154e-07
+    },
+    {
+      "name": "manual:55:knee.L",
+      "ok": true,
+      "degrees": 131.47720733378353
+    },
+    {
+      "name": "manual:55:shin.R:IK",
+      "ok": true,
+      "error": 1.214327616407115e-05
+    },
+    {
+      "name": "manual:55:forearm.R:IK",
+      "ok": true,
+      "error": 3.1680303253932744e-07
+    },
+    {
+      "name": "manual:55:knee.R",
+      "ok": true,
+      "degrees": 114.81968734444307
+    },
+    {
+      "name": "manual:55:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:56:shin.L:IK",
+      "ok": true,
+      "error": 1.924720758991882e-05
+    },
+    {
+      "name": "manual:56:forearm.L:IK",
+      "ok": true,
+      "error": 3.384893146634265e-07
+    },
+    {
+      "name": "manual:56:knee.L",
+      "ok": true,
+      "degrees": 131.34968770197938
+    },
+    {
+      "name": "manual:56:shin.R:IK",
+      "ok": true,
+      "error": 1.345068979325952e-05
+    },
+    {
+      "name": "manual:56:forearm.R:IK",
+      "ok": true,
+      "error": 2.3276357876976293e-07
+    },
+    {
+      "name": "manual:56:knee.R",
+      "ok": true,
+      "degrees": 114.56327521281162
+    },
+    {
+      "name": "manual:56:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:57:shin.L:IK",
+      "ok": true,
+      "error": 2.0693181172515643e-05
+    },
+    {
+      "name": "manual:57:forearm.L:IK",
+      "ok": true,
+      "error": 2.950279395762582e-07
+    },
+    {
+      "name": "manual:57:knee.L",
+      "ok": true,
+      "degrees": 131.20537946519536
+    },
+    {
+      "name": "manual:57:shin.R:IK",
+      "ok": true,
+      "error": 1.4616185862141203e-05
+    },
+    {
+      "name": "manual:57:forearm.R:IK",
+      "ok": true,
+      "error": 2.7314279645418166e-07
+    },
+    {
+      "name": "manual:57:knee.R",
+      "ok": true,
+      "degrees": 114.27115485219934
+    },
+    {
+      "name": "manual:57:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:58:shin.L:IK",
+      "ok": true,
+      "error": 2.382489365491679e-05
+    },
+    {
+      "name": "manual:58:forearm.L:IK",
+      "ok": true,
+      "error": 2.7957056521316944e-07
+    },
+    {
+      "name": "manual:58:knee.L",
+      "ok": true,
+      "degrees": 131.04514322726686
+    },
+    {
+      "name": "manual:58:shin.R:IK",
+      "ok": true,
+      "error": 1.6130601629922245e-05
+    },
+    {
+      "name": "manual:58:forearm.R:IK",
+      "ok": true,
+      "error": 1.737759081973225e-07
+    },
+    {
+      "name": "manual:58:knee.R",
+      "ok": true,
+      "degrees": 113.94446690419764
+    },
+    {
+      "name": "manual:58:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:59:shin.L:IK",
+      "ok": true,
+      "error": 2.7290622428735528e-05
+    },
+    {
+      "name": "manual:59:forearm.L:IK",
+      "ok": true,
+      "error": 3.7814907850174666e-07
+    },
+    {
+      "name": "manual:59:knee.L",
+      "ok": true,
+      "degrees": 130.86934781840907
+    },
+    {
+      "name": "manual:59:shin.R:IK",
+      "ok": true,
+      "error": 1.769580494693571e-05
+    },
+    {
+      "name": "manual:59:forearm.R:IK",
+      "ok": true,
+      "error": 2.457562461863554e-07
+    },
+    {
+      "name": "manual:59:knee.R",
+      "ok": true,
+      "degrees": 113.58442714247876
+    },
+    {
+      "name": "manual:59:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:60:shin.L:IK",
+      "ok": true,
+      "error": 3.1097742539829324e-05
+    },
+    {
+      "name": "manual:60:forearm.L:IK",
+      "ok": true,
+      "error": 3.5762786865234375e-07
+    },
+    {
+      "name": "manual:60:knee.L",
+      "ok": true,
+      "degrees": 130.67882652170073
+    },
+    {
+      "name": "manual:60:shin.R:IK",
+      "ok": true,
+      "error": 1.948661717294494e-05
+    },
+    {
+      "name": "manual:60:forearm.R:IK",
+      "ok": true,
+      "error": 1.999200562387517e-07
+    },
+    {
+      "name": "manual:60:knee.R",
+      "ok": true,
+      "degrees": 113.19228549166081
+    },
+    {
+      "name": "manual:60:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:61:shin.L:IK",
+      "ok": true,
+      "error": 3.492243462069985e-05
+    },
+    {
+      "name": "manual:61:forearm.L:IK",
+      "ok": true,
+      "error": 2.3276357876976293e-07
+    },
+    {
+      "name": "manual:61:knee.L",
+      "ok": true,
+      "degrees": 130.47442628059895
+    },
+    {
+      "name": "manual:61:shin.R:IK",
+      "ok": true,
+      "error": 2.1208812833575453e-05
+    },
+    {
+      "name": "manual:61:forearm.R:IK",
+      "ok": true,
+      "error": 2.5636927089222153e-07
+    },
+    {
+      "name": "manual:61:knee.R",
+      "ok": true,
+      "degrees": 112.7692508952269
+    },
+    {
+      "name": "manual:61:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:62:shin.L:IK",
+      "ok": true,
+      "error": 3.9169971887797485e-05
+    },
+    {
+      "name": "manual:62:forearm.L:IK",
+      "ok": true,
+      "error": 2.3466372114455137e-07
+    },
+    {
+      "name": "manual:62:knee.L",
+      "ok": true,
+      "degrees": 130.25707600083078
+    },
+    {
+      "name": "manual:62:shin.R:IK",
+      "ok": true,
+      "error": 2.33483127431703e-05
+    },
+    {
+      "name": "manual:62:forearm.R:IK",
+      "ok": true,
+      "error": 1.3328003749250113e-07
+    },
+    {
+      "name": "manual:62:knee.R",
+      "ok": true,
+      "degrees": 112.31666207025435
+    },
+    {
+      "name": "manual:62:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:63:shin.L:IK",
+      "ok": true,
+      "error": 8.424102993505672e-06
+    },
+    {
+      "name": "manual:63:forearm.L:IK",
+      "ok": true,
+      "error": 2.4027400458748785e-07
+    },
+    {
+      "name": "manual:63:knee.L",
+      "ok": true,
+      "degrees": 130.0150004362672
+    },
+    {
+      "name": "manual:63:shin.R:IK",
+      "ok": true,
+      "error": 2.5411635725903216e-05
+    },
+    {
+      "name": "manual:63:forearm.R:IK",
+      "ok": true,
+      "error": 1.2644054553268208e-07
+    },
+    {
+      "name": "manual:63:knee.R",
+      "ok": true,
+      "degrees": 111.83571429984791
+    },
+    {
+      "name": "manual:63:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:64:shin.L:IK",
+      "ok": true,
+      "error": 9.163038926638489e-06
+    },
+    {
+      "name": "manual:64:forearm.L:IK",
+      "ok": true,
+      "error": 2.457562461863554e-07
+    },
+    {
+      "name": "manual:64:knee.L",
+      "ok": true,
+      "degrees": 129.77379913591736
+    },
+    {
+      "name": "manual:64:shin.R:IK",
+      "ok": true,
+      "error": 2.7412531891472006e-05
+    },
+    {
+      "name": "manual:64:forearm.R:IK",
+      "ok": true,
+      "error": 4.2146848510894035e-08
+    },
+    {
+      "name": "manual:64:knee.R",
+      "ok": true,
+      "degrees": 111.32895524456798
+    },
+    {
+      "name": "manual:64:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:65:shin.L:IK",
+      "ok": true,
+      "error": 9.937591550229284e-06
+    },
+    {
+      "name": "manual:65:forearm.L:IK",
+      "ok": true,
+      "error": 2.6320698458933376e-07
+    },
+    {
+      "name": "manual:65:knee.L",
+      "ok": true,
+      "degrees": 129.52564470299245
+    },
+    {
+      "name": "manual:65:shin.R:IK",
+      "ok": true,
+      "error": 2.949076460095232e-05
+    },
+    {
+      "name": "manual:65:forearm.R:IK",
+      "ok": true,
+      "error": 2.2302015940987714e-07
+    },
+    {
+      "name": "manual:65:knee.R",
+      "ok": true,
+      "degrees": 110.8034609803947
+    },
+    {
+      "name": "manual:65:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:66:shin.L:IK",
+      "ok": true,
+      "error": 1.077057126811936e-05
+    },
+    {
+      "name": "manual:66:forearm.L:IK",
+      "ok": true,
+      "error": 3.7814907850174666e-07
+    },
+    {
+      "name": "manual:66:knee.L",
+      "ok": true,
+      "degrees": 129.27459426985948
+    },
+    {
+      "name": "manual:66:shin.R:IK",
+      "ok": true,
+      "error": 3.160055354705682e-05
+    },
+    {
+      "name": "manual:66:forearm.R:IK",
+      "ok": true,
+      "error": 2.1073424255447017e-07
+    },
+    {
+      "name": "manual:66:knee.R",
+      "ok": true,
+      "degrees": 110.2673116211162
+    },
+    {
+      "name": "manual:66:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:67:shin.L:IK",
+      "ok": true,
+      "error": 1.1439999551712165e-05
+    },
+    {
+      "name": "manual:67:forearm.L:IK",
+      "ok": true,
+      "error": 2.5981062314156735e-07
+    },
+    {
+      "name": "manual:67:knee.L",
+      "ok": true,
+      "degrees": 129.02439078018358
+    },
+    {
+      "name": "manual:67:shin.R:IK",
+      "ok": true,
+      "error": 3.370369924191043e-05
+    },
+    {
+      "name": "manual:67:forearm.R:IK",
+      "ok": true,
+      "error": 1.9082797281243946e-07
+    },
+    {
+      "name": "manual:67:knee.R",
+      "ok": true,
+      "degrees": 109.7282730918188
+    },
+    {
+      "name": "manual:67:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:68:shin.L:IK",
+      "ok": true,
+      "error": 1.2113555740403318e-05
+    },
+    {
+      "name": "manual:68:forearm.L:IK",
+      "ok": true,
+      "error": 2.3466372114455137e-07
+    },
+    {
+      "name": "manual:68:knee.L",
+      "ok": true,
+      "degrees": 128.7785722719548
+    },
+    {
+      "name": "manual:68:shin.R:IK",
+      "ok": true,
+      "error": 3.5696303141939006e-05
+    },
+    {
+      "name": "manual:68:forearm.R:IK",
+      "ok": true,
+      "error": 1.999200562387517e-07
+    },
+    {
+      "name": "manual:68:knee.R",
+      "ok": true,
+      "degrees": 109.19389275153534
+    },
+    {
+      "name": "manual:68:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:69:shin.L:IK",
+      "ok": true,
+      "error": 1.2868395113366756e-05
+    },
+    {
+      "name": "manual:69:forearm.L:IK",
+      "ok": true,
+      "error": 1.7881393432617188e-07
+    },
+    {
+      "name": "manual:69:knee.L",
+      "ok": true,
+      "degrees": 128.54047187748816
+    },
+    {
+      "name": "manual:69:shin.R:IK",
+      "ok": true,
+      "error": 3.759991729658698e-05
+    },
+    {
+      "name": "manual:69:forearm.R:IK",
+      "ok": true,
+      "error": 1.519626234052415e-07
+    },
+    {
+      "name": "manual:69:knee.R",
+      "ok": true,
+      "degrees": 108.67142426116439
+    },
+    {
+      "name": "manual:69:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:70:shin.L:IK",
+      "ok": true,
+      "error": 1.338779774044286e-05
+    },
+    {
+      "name": "manual:70:forearm.L:IK",
+      "ok": true,
+      "error": 1.3328003749250113e-07
+    },
+    {
+      "name": "manual:70:knee.L",
+      "ok": true,
+      "degrees": 128.31312220077513
+    },
+    {
+      "name": "manual:70:shin.R:IK",
+      "ok": true,
+      "error": 3.938251738556549e-05
+    },
+    {
+      "name": "manual:70:forearm.R:IK",
+      "ok": true,
+      "error": 2.457562461863554e-07
+    },
+    {
+      "name": "manual:70:knee.R",
+      "ok": true,
+      "degrees": 108.1679163759294
+    },
+    {
+      "name": "manual:70:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:71:shin.L:IK",
+      "ok": true,
+      "error": 1.4076984308412613e-05
+    },
+    {
+      "name": "manual:71:forearm.L:IK",
+      "ok": true,
+      "error": 3.500980175873855e-07
+    },
+    {
+      "name": "manual:71:knee.L",
+      "ok": true,
+      "degrees": 128.0993372797537
+    },
+    {
+      "name": "manual:71:shin.R:IK",
+      "ok": true,
+      "error": 4.098148766193265e-05
+    },
+    {
+      "name": "manual:71:forearm.R:IK",
+      "ok": true,
+      "error": 2.2500259981366246e-07
+    },
+    {
+      "name": "manual:71:knee.R",
+      "ok": true,
+      "degrees": 107.69013781329784
+    },
+    {
+      "name": "manual:71:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:72:shin.L:IK",
+      "ok": true,
+      "error": 1.468466152850514e-05
+    },
+    {
+      "name": "manual:72:forearm.L:IK",
+      "ok": true,
+      "error": 2.8115454709698567e-07
+    },
+    {
+      "name": "manual:72:knee.L",
+      "ok": true,
+      "degrees": 127.9018218693353
+    },
+    {
+      "name": "manual:72:shin.R:IK",
+      "ok": true,
+      "error": 4.2471616285806655e-05
+    },
+    {
+      "name": "manual:72:forearm.R:IK",
+      "ok": true,
+      "error": 1.7881393432617188e-07
+    },
+    {
+      "name": "manual:72:knee.R",
+      "ok": true,
+      "degrees": 107.2447411775213
+    },
+    {
+      "name": "manual:72:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:73:shin.L:IK",
+      "ok": true,
+      "error": 1.5226232619430387e-05
+    },
+    {
+      "name": "manual:73:forearm.L:IK",
+      "ok": true,
+      "error": 1.4901161193847656e-07
+    },
+    {
+      "name": "manual:73:knee.L",
+      "ok": true,
+      "degrees": 127.72299385648601
+    },
+    {
+      "name": "manual:73:shin.R:IK",
+      "ok": true,
+      "error": 4.381577938571414e-05
+    },
+    {
+      "name": "manual:73:forearm.R:IK",
+      "ok": true,
+      "error": 2.7476383618393204e-07
+    },
+    {
+      "name": "manual:73:knee.R",
+      "ok": true,
+      "degrees": 106.8381468464196
+    },
+    {
+      "name": "manual:73:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:74:shin.L:IK",
+      "ok": true,
+      "error": 1.55194020011511e-05
+    },
+    {
+      "name": "manual:74:forearm.L:IK",
+      "ok": true,
+      "error": 1.9082797281243946e-07
+    },
+    {
+      "name": "manual:74:knee.L",
+      "ok": true,
+      "degrees": 127.56525746779374
+    },
+    {
+      "name": "manual:74:shin.R:IK",
+      "ok": true,
+      "error": 4.4894347435041173e-05
+    },
+    {
+      "name": "manual:74:forearm.R:IK",
+      "ok": true,
+      "error": 2.4755668231600746e-07
+    },
+    {
+      "name": "manual:74:knee.R",
+      "ok": true,
+      "degrees": 106.4767000657317
+    },
+    {
+      "name": "manual:74:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:75:shin.L:IK",
+      "ok": true,
+      "error": 1.5942698322038406e-05
+    },
+    {
+      "name": "manual:75:forearm.L:IK",
+      "ok": true,
+      "error": 3.03925246810483e-07
+    },
+    {
+      "name": "manual:75:knee.L",
+      "ok": true,
+      "degrees": 127.43093496757628
+    },
+    {
+      "name": "manual:75:shin.R:IK",
+      "ok": true,
+      "error": 4.585594792123667e-05
+    },
+    {
+      "name": "manual:75:forearm.R:IK",
+      "ok": true,
+      "error": 1.7881393432617188e-07
+    },
+    {
+      "name": "manual:75:knee.R",
+      "ok": true,
+      "degrees": 106.16673242081819
+    },
+    {
+      "name": "manual:75:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:76:shin.L:IK",
+      "ok": true,
+      "error": 1.6268526565653277e-05
+    },
+    {
+      "name": "manual:76:forearm.L:IK",
+      "ok": true,
+      "error": 1.999200562387517e-07
+    },
+    {
+      "name": "manual:76:knee.L",
+      "ok": true,
+      "degrees": 127.32223933712469
+    },
+    {
+      "name": "manual:76:shin.R:IK",
+      "ok": true,
+      "error": 4.6643217174487256e-05
+    },
+    {
+      "name": "manual:76:forearm.R:IK",
+      "ok": true,
+      "error": 3.0538293021796936e-07
+    },
+    {
+      "name": "manual:76:knee.R",
+      "ok": true,
+      "degrees": 105.91446621401293
+    },
+    {
+      "name": "manual:76:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:77:shin.L:IK",
+      "ok": true,
+      "error": 1.6617836494691907e-05
+    },
+    {
+      "name": "manual:77:forearm.L:IK",
+      "ok": true,
+      "error": 1.999200562387517e-07
+    },
+    {
+      "name": "manual:77:knee.L",
+      "ok": true,
+      "degrees": 127.24154748227016
+    },
+    {
+      "name": "manual:77:shin.R:IK",
+      "ok": true,
+      "error": 4.724769809778076e-05
+    },
+    {
+      "name": "manual:77:forearm.R:IK",
+      "ok": true,
+      "error": 3.1680303253932744e-07
+    },
+    {
+      "name": "manual:77:knee.R",
+      "ok": true,
+      "degrees": 105.72626035143324
+    },
+    {
+      "name": "manual:77:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:78:shin.L:IK",
+      "ok": true,
+      "error": 1.6522129073349287e-05
+    },
+    {
+      "name": "manual:78:forearm.L:IK",
+      "ok": true,
+      "error": 1.7881393432617188e-07
+    },
+    {
+      "name": "manual:78:knee.L",
+      "ok": true,
+      "degrees": 127.19118166733048
+    },
+    {
+      "name": "manual:78:shin.R:IK",
+      "ok": true,
+      "error": 4.975545920218252e-05
+    },
+    {
+      "name": "manual:78:forearm.R:IK",
+      "ok": true,
+      "error": 1.0745380149674383e-07
+    },
+    {
+      "name": "manual:78:knee.R",
+      "ok": true,
+      "degrees": 105.60901332414079
+    },
+    {
+      "name": "manual:78:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:79:shin.L:IK",
+      "ok": true,
+      "error": 1.6681828326854e-05
+    },
+    {
+      "name": "manual:79:forearm.L:IK",
+      "ok": true,
+      "error": 3.384893146634265e-07
+    },
+    {
+      "name": "manual:79:knee.L",
+      "ok": true,
+      "degrees": 127.17380566608198
+    },
+    {
+      "name": "manual:79:shin.R:IK",
+      "ok": true,
+      "error": 5.1022559464525e-05
+    },
+    {
+      "name": "manual:79:forearm.R:IK",
+      "ok": true,
+      "error": 1.519626234052415e-07
+    },
+    {
+      "name": "manual:79:knee.R",
+      "ok": true,
+      "degrees": 105.56851030236263
+    },
+    {
+      "name": "manual:79:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:80:shin.L:IK",
+      "ok": true,
+      "error": 1.656916827448166e-05
+    },
+    {
+      "name": "manual:80:forearm.L:IK",
+      "ok": true,
+      "error": 3.2098083538618706e-07
+    },
+    {
+      "name": "manual:80:knee.L",
+      "ok": true,
+      "degrees": 127.1871928368552
+    },
+    {
+      "name": "manual:80:shin.R:IK",
+      "ok": true,
+      "error": 5.005646055850159e-05
+    },
+    {
+      "name": "manual:80:forearm.R:IK",
+      "ok": true,
+      "error": 6.664001874625056e-08
+    },
+    {
+      "name": "manual:80:knee.R",
+      "ok": true,
+      "degrees": 105.59971743668041
+    },
+    {
+      "name": "manual:80:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:81:shin.L:IK",
+      "ok": true,
+      "error": 1.652088085820635e-05
+    },
+    {
+      "name": "manual:81:forearm.L:IK",
+      "ok": true,
+      "error": 3.125693941623424e-07
+    },
+    {
+      "name": "manual:81:knee.L",
+      "ok": true,
+      "degrees": 127.22541457545059
+    },
+    {
+      "name": "manual:81:shin.R:IK",
+      "ok": true,
+      "error": 4.74815745324925e-05
+    },
+    {
+      "name": "manual:81:forearm.R:IK",
+      "ok": true,
+      "error": 1.7120130796843852e-07
+    },
+    {
+      "name": "manual:81:knee.R",
+      "ok": true,
+      "degrees": 105.68859868834978
+    },
+    {
+      "name": "manual:81:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:82:shin.L:IK",
+      "ok": true,
+      "error": 1.62277972700721e-05
+    },
+    {
+      "name": "manual:82:forearm.L:IK",
+      "ok": true,
+      "error": 2.457562461863554e-07
+    },
+    {
+      "name": "manual:82:knee.L",
+      "ok": true,
+      "degrees": 127.28557488166007
+    },
+    {
+      "name": "manual:82:shin.R:IK",
+      "ok": true,
+      "error": 4.684203900531495e-05
+    },
+    {
+      "name": "manual:82:forearm.R:IK",
+      "ok": true,
+      "error": 2.827296549232345e-07
+    },
+    {
+      "name": "manual:82:knee.R",
+      "ok": true,
+      "degrees": 105.82902737768525
+    },
+    {
+      "name": "manual:82:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:83:shin.L:IK",
+      "ok": true,
+      "error": 1.6048384575263907e-05
+    },
+    {
+      "name": "manual:83:forearm.L:IK",
+      "ok": true,
+      "error": 3.488272401904948e-07
+    },
+    {
+      "name": "manual:83:knee.L",
+      "ok": true,
+      "degrees": 127.36487337792391
+    },
+    {
+      "name": "manual:83:shin.R:IK",
+      "ok": true,
+      "error": 4.6261799078457886e-05
+    },
+    {
+      "name": "manual:83:forearm.R:IK",
+      "ok": true,
+      "error": 1.3657139822709083e-07
+    },
+    {
+      "name": "manual:83:knee.R",
+      "ok": true,
+      "degrees": 106.01358591924816
+    },
+    {
+      "name": "manual:83:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:84:shin.L:IK",
+      "ok": true,
+      "error": 1.5862011372371928e-05
+    },
+    {
+      "name": "manual:84:forearm.L:IK",
+      "ok": true,
+      "error": 2.4027400458748785e-07
+    },
+    {
+      "name": "manual:84:knee.L",
+      "ok": true,
+      "degrees": 127.46056432819579
+    },
+    {
+      "name": "manual:84:shin.R:IK",
+      "ok": true,
+      "error": 4.55893836657889e-05
+    },
+    {
+      "name": "manual:84:forearm.R:IK",
+      "ok": true,
+      "error": 1.812804499357408e-07
+    },
+    {
+      "name": "manual:84:knee.R",
+      "ok": true,
+      "degrees": 106.23530068989595
+    },
+    {
+      "name": "manual:84:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:85:shin.L:IK",
+      "ok": true,
+      "error": 1.5627027560055517e-05
+    },
+    {
+      "name": "manual:85:forearm.L:IK",
+      "ok": true,
+      "error": 2.4755668231600746e-07
+    },
+    {
+      "name": "manual:85:knee.L",
+      "ok": true,
+      "degrees": 127.56986101529434
+    },
+    {
+      "name": "manual:85:shin.R:IK",
+      "ok": true,
+      "error": 4.492485597180661e-05
+    },
+    {
+      "name": "manual:85:forearm.R:IK",
+      "ok": true,
+      "error": 2.827296549232345e-07
+    },
+    {
+      "name": "manual:85:knee.R",
+      "ok": true,
+      "degrees": 106.48725953818855
+    },
+    {
+      "name": "manual:85:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:86:shin.L:IK",
+      "ok": true,
+      "error": 1.5301600765189215e-05
+    },
+    {
+      "name": "manual:86:forearm.L:IK",
+      "ok": true,
+      "error": 2.1490760299348766e-07
+    },
+    {
+      "name": "manual:86:knee.L",
+      "ok": true,
+      "degrees": 127.68986743901146
+    },
+    {
+      "name": "manual:86:shin.R:IK",
+      "ok": true,
+      "error": 4.416330376162923e-05
+    },
+    {
+      "name": "manual:86:forearm.R:IK",
+      "ok": true,
+      "error": 1.9082797281243946e-07
+    },
+    {
+      "name": "manual:86:knee.R",
+      "ok": true,
+      "degrees": 106.76241370890251
+    },
+    {
+      "name": "manual:86:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:87:shin.L:IK",
+      "ok": true,
+      "error": 1.4804556746183932e-05
+    },
+    {
+      "name": "manual:87:forearm.L:IK",
+      "ok": true,
+      "error": 2.3276357876976293e-07
+    },
+    {
+      "name": "manual:87:knee.L",
+      "ok": true,
+      "degrees": 127.81756465573402
+    },
+    {
+      "name": "manual:87:shin.R:IK",
+      "ok": true,
+      "error": 4.299797905999127e-05
+    },
+    {
+      "name": "manual:87:forearm.R:IK",
+      "ok": true,
+      "error": 1.0745380149674383e-07
+    },
+    {
+      "name": "manual:87:knee.R",
+      "ok": true,
+      "degrees": 107.05358467322016
+    },
+    {
+      "name": "manual:87:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:88:shin.L:IK",
+      "ok": true,
+      "error": 1.4502198674760906e-05
+    },
+    {
+      "name": "manual:88:forearm.L:IK",
+      "ok": true,
+      "error": 2.9950963321688443e-07
+    },
+    {
+      "name": "manual:88:knee.L",
+      "ok": true,
+      "degrees": 127.94998836336222
+    },
+    {
+      "name": "manual:88:shin.R:IK",
+      "ok": true,
+      "error": 4.210364692323361e-05
+    },
+    {
+      "name": "manual:88:forearm.R:IK",
+      "ok": true,
+      "error": 2.1696418193818683e-07
+    },
+    {
+      "name": "manual:88:knee.R",
+      "ok": true,
+      "degrees": 107.35366903440466
+    },
+    {
+      "name": "manual:88:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:89:shin.L:IK",
+      "ok": true,
+      "error": 1.4225499889342272e-05
+    },
+    {
+      "name": "manual:89:forearm.L:IK",
+      "ok": true,
+      "error": 3.2782554626464844e-07
+    },
+    {
+      "name": "manual:89:knee.L",
+      "ok": true,
+      "degrees": 128.0838054295811
+    },
+    {
+      "name": "manual:89:shin.R:IK",
+      "ok": true,
+      "error": 4.1127464044832516e-05
+    },
+    {
+      "name": "manual:89:forearm.R:IK",
+      "ok": true,
+      "error": 2.874031889734553e-07
+    },
+    {
+      "name": "manual:89:knee.R",
+      "ok": true,
+      "degrees": 107.65519456550405
+    },
+    {
+      "name": "manual:89:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:90:shin.L:IK",
+      "ok": true,
+      "error": 1.3779900679944472e-05
+    },
+    {
+      "name": "manual:90:forearm.L:IK",
+      "ok": true,
+      "error": 2.2302015940987714e-07
+    },
+    {
+      "name": "manual:90:knee.L",
+      "ok": true,
+      "degrees": 128.21569638245407
+    },
+    {
+      "name": "manual:90:shin.R:IK",
+      "ok": true,
+      "error": 4.0204097834726645e-05
+    },
+    {
+      "name": "manual:90:forearm.R:IK",
+      "ok": true,
+      "error": 1.519626234052415e-07
+    },
+    {
+      "name": "manual:90:knee.R",
+      "ok": true,
+      "degrees": 107.95068903956631
+    },
+    {
+      "name": "manual:90:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:91:shin.L:IK",
+      "ok": true,
+      "error": 1.338632154101082e-05
+    },
+    {
+      "name": "manual:91:forearm.L:IK",
+      "ok": true,
+      "error": 2.9950963321688443e-07
+    },
+    {
+      "name": "manual:91:knee.L",
+      "ok": true,
+      "degrees": 128.34215050474768
+    },
+    {
+      "name": "manual:91:shin.R:IK",
+      "ok": true,
+      "error": 3.9062890303153886e-05
+    },
+    {
+      "name": "manual:91:forearm.R:IK",
+      "ok": true,
+      "error": 2.5636927089222153e-07
+    },
+    {
+      "name": "manual:91:knee.R",
+      "ok": true,
+      "degrees": 108.23247532396435
+    },
+    {
+      "name": "manual:91:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:92:shin.L:IK",
+      "ok": true,
+      "error": 1.3021059356342206e-05
+    },
+    {
+      "name": "manual:92:forearm.L:IK",
+      "ok": true,
+      "error": 2.6151431761360534e-07
+    },
+    {
+      "name": "manual:92:knee.L",
+      "ok": true,
+      "degrees": 128.45957511695855
+    },
+    {
+      "name": "manual:92:shin.R:IK",
+      "ok": true,
+      "error": 3.828010863173424e-05
+    },
+    {
+      "name": "manual:92:forearm.R:IK",
+      "ok": true,
+      "error": 2.1696418193818683e-07
+    },
+    {
+      "name": "manual:92:knee.R",
+      "ok": true,
+      "degrees": 108.49278749361189
+    },
+    {
+      "name": "manual:92:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:93:shin.L:IK",
+      "ok": true,
+      "error": 1.275450832434542e-05
+    },
+    {
+      "name": "manual:93:forearm.L:IK",
+      "ok": true,
+      "error": 5.031211082975308e-07
+    },
+    {
+      "name": "manual:93:knee.L",
+      "ok": true,
+      "degrees": 128.56418629428646
+    },
+    {
+      "name": "manual:93:shin.R:IK",
+      "ok": true,
+      "error": 3.7437280712932345e-05
+    },
+    {
+      "name": "manual:93:forearm.R:IK",
+      "ok": true,
+      "error": 2.6656007498500226e-07
+    },
+    {
+      "name": "manual:93:knee.R",
+      "ok": true,
+      "degrees": 108.72367520831499
+    },
+    {
+      "name": "manual:93:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:94:shin.L:IK",
+      "ok": true,
+      "error": 1.2475395965020627e-05
+    },
+    {
+      "name": "manual:94:forearm.L:IK",
+      "ok": true,
+      "error": 3.384893146634265e-07
+    },
+    {
+      "name": "manual:94:knee.L",
+      "ok": true,
+      "degrees": 128.65220011193122
+    },
+    {
+      "name": "manual:94:shin.R:IK",
+      "ok": true,
+      "error": 3.66138238616835e-05
+    },
+    {
+      "name": "manual:94:forearm.R:IK",
+      "ok": true,
+      "error": 4.2146848510894035e-08
+    },
+    {
+      "name": "manual:94:knee.R",
+      "ok": true,
+      "degrees": 108.9171881278798
+    },
+    {
+      "name": "manual:94:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:95:shin.L:IK",
+      "ok": true,
+      "error": 1.2269604273400732e-05
+    },
+    {
+      "name": "manual:95:forearm.L:IK",
+      "ok": true,
+      "error": 1.4901161193847656e-07
+    },
+    {
+      "name": "manual:95:knee.L",
+      "ok": true,
+      "degrees": 128.71977800357934
+    },
+    {
+      "name": "manual:95:shin.R:IK",
+      "ok": true,
+      "error": 3.621282940311691e-05
+    },
+    {
+      "name": "manual:95:forearm.R:IK",
+      "ok": true,
+      "error": 1.7881393432617188e-07
+    },
+    {
+      "name": "manual:95:knee.R",
+      "ok": true,
+      "degrees": 109.06529394984234
+    },
+    {
+      "name": "manual:95:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:96:shin.L:IK",
+      "ok": true,
+      "error": 1.2090308997167034e-05
+    },
+    {
+      "name": "manual:96:forearm.L:IK",
+      "ok": true,
+      "error": 3.125693941623424e-07
+    },
+    {
+      "name": "manual:96:knee.L",
+      "ok": true,
+      "degrees": 128.7630404217822
+    },
+    {
+      "name": "manual:96:shin.R:IK",
+      "ok": true,
+      "error": 3.5698682358372445e-05
+    },
+    {
+      "name": "manual:96:forearm.R:IK",
+      "ok": true,
+      "error": 2.9950963321688443e-07
+    },
+    {
+      "name": "manual:96:knee.R",
+      "ok": true,
+      "degrees": 109.15993988117121
+    },
+    {
+      "name": "manual:96:finite",
+      "ok": true
+    },
+    {
+      "name": "manual:97:shin.L:IK",
+      "ok": true,
+      "error": 1.2149747469687815e-05
+    },
+    {
+      "name": "manual:97:forearm.L:IK",
+      "ok": true,
+      "error": 1.97686242482388e-07
+    },
+    {
+      "name": "manual:97:knee.L",
+      "ok": true,
+      "degrees": 128.77829906438802
+    },
+    {
+      "name": "manual:97:shin.R:IK",
+      "ok": true,
+      "error": 3.571610645199126e-05
+    },
+    {
+      "name": "manual:97:forearm.R:IK",
+      "ok": true,
+      "error": 3.332000937312528e-07
+    },
+    {
+      "name": "manual:97:knee.R",
+      "ok": true,
+      "degrees": 109.19325754394254
+    },
+    {
+      "name": "manual:97:finite",
+      "ok": true
+    },
+    {
       "name": "melon:1:shin.L:IK",
       "ok": true,
       "error": 5.7683020992283144e-05
@@ -22823,6 +26123,3304 @@
     },
     {
       "name": "method:41:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:1:shin.L:IK",
+      "ok": true,
+      "error": 4.4276465459373736e-05
+    },
+    {
+      "name": "nose_manual:1:forearm.L:IK",
+      "ok": true,
+      "error": 2.5463115409962923e-07
+    },
+    {
+      "name": "nose_manual:1:knee.L",
+      "ok": true,
+      "degrees": 98.4064559009573
+    },
+    {
+      "name": "nose_manual:1:shin.R:IK",
+      "ok": true,
+      "error": 9.538384478861567e-06
+    },
+    {
+      "name": "nose_manual:1:forearm.R:IK",
+      "ok": true,
+      "error": 1.884864366154897e-07
+    },
+    {
+      "name": "nose_manual:1:knee.R",
+      "ok": true,
+      "degrees": 114.88268900934727
+    },
+    {
+      "name": "nose_manual:1:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:2:shin.L:IK",
+      "ok": true,
+      "error": 4.467607691196429e-05
+    },
+    {
+      "name": "nose_manual:2:forearm.L:IK",
+      "ok": true,
+      "error": 3.6863436927953305e-07
+    },
+    {
+      "name": "nose_manual:2:knee.L",
+      "ok": true,
+      "degrees": 98.32660415937067
+    },
+    {
+      "name": "nose_manual:2:shin.R:IK",
+      "ok": true,
+      "error": 9.776581339130457e-06
+    },
+    {
+      "name": "nose_manual:2:forearm.R:IK",
+      "ok": true,
+      "error": 2.682209014892578e-07
+    },
+    {
+      "name": "nose_manual:2:knee.R",
+      "ok": true,
+      "degrees": 114.85344213932127
+    },
+    {
+      "name": "nose_manual:2:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:3:shin.L:IK",
+      "ok": true,
+      "error": 4.5547758133099765e-05
+    },
+    {
+      "name": "nose_manual:3:forearm.L:IK",
+      "ok": true,
+      "error": 3.2098083538618706e-07
+    },
+    {
+      "name": "nose_manual:3:knee.L",
+      "ok": true,
+      "degrees": 98.10357799240225
+    },
+    {
+      "name": "nose_manual:3:shin.R:IK",
+      "ok": true,
+      "error": 9.96400882840334e-06
+    },
+    {
+      "name": "nose_manual:3:forearm.R:IK",
+      "ok": true,
+      "error": 2.6151431761360534e-07
+    },
+    {
+      "name": "nose_manual:3:knee.R",
+      "ok": true,
+      "degrees": 114.77208092592808
+    },
+    {
+      "name": "nose_manual:3:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:4:shin.L:IK",
+      "ok": true,
+      "error": 4.7054840006990155e-05
+    },
+    {
+      "name": "nose_manual:4:forearm.L:IK",
+      "ok": true,
+      "error": 2.7957056521316944e-07
+    },
+    {
+      "name": "nose_manual:4:knee.L",
+      "ok": true,
+      "degrees": 97.7625944584677
+    },
+    {
+      "name": "nose_manual:4:shin.R:IK",
+      "ok": true,
+      "error": 1.0560508762093385e-05
+    },
+    {
+      "name": "nose_manual:4:forearm.R:IK",
+      "ok": true,
+      "error": 1.6858739404357614e-07
+    },
+    {
+      "name": "nose_manual:4:knee.R",
+      "ok": true,
+      "degrees": 114.64867306800429
+    },
+    {
+      "name": "nose_manual:4:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:5:shin.L:IK",
+      "ok": true,
+      "error": 4.8906791493769596e-05
+    },
+    {
+      "name": "nose_manual:5:forearm.L:IK",
+      "ok": true,
+      "error": 2.5636927089222153e-07
+    },
+    {
+      "name": "nose_manual:5:knee.L",
+      "ok": true,
+      "degrees": 97.32913016317119
+    },
+    {
+      "name": "nose_manual:5:shin.R:IK",
+      "ok": true,
+      "error": 1.1142213127196443e-05
+    },
+    {
+      "name": "nose_manual:5:forearm.R:IK",
+      "ok": true,
+      "error": 2.4027400458748785e-07
+    },
+    {
+      "name": "nose_manual:5:knee.R",
+      "ok": true,
+      "degrees": 114.4934706794941
+    },
+    {
+      "name": "nose_manual:5:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:6:shin.L:IK",
+      "ok": true,
+      "error": 5.09897726649865e-05
+    },
+    {
+      "name": "nose_manual:6:forearm.L:IK",
+      "ok": true,
+      "error": 1.228781230931777e-07
+    },
+    {
+      "name": "nose_manual:6:knee.L",
+      "ok": true,
+      "degrees": 96.82840899511754
+    },
+    {
+      "name": "nose_manual:6:shin.R:IK",
+      "ok": true,
+      "error": 1.194392906105e-05
+    },
+    {
+      "name": "nose_manual:6:forearm.R:IK",
+      "ok": true,
+      "error": 4.0094924113374084e-07
+    },
+    {
+      "name": "nose_manual:6:knee.R",
+      "ok": true,
+      "degrees": 114.31655511961242
+    },
+    {
+      "name": "nose_manual:6:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:7:shin.L:IK",
+      "ok": true,
+      "error": 5.32269832435022e-05
+    },
+    {
+      "name": "nose_manual:7:forearm.L:IK",
+      "ok": true,
+      "error": 1.884864366154897e-07
+    },
+    {
+      "name": "nose_manual:7:knee.L",
+      "ok": true,
+      "degrees": 96.28529284288564
+    },
+    {
+      "name": "nose_manual:7:shin.R:IK",
+      "ok": true,
+      "error": 1.278714129629973e-05
+    },
+    {
+      "name": "nose_manual:7:forearm.R:IK",
+      "ok": true,
+      "error": 1.999200562387517e-07
+    },
+    {
+      "name": "nose_manual:7:knee.R",
+      "ok": true,
+      "degrees": 114.12764574754821
+    },
+    {
+      "name": "nose_manual:7:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:8:shin.L:IK",
+      "ok": true,
+      "error": 5.532773861174365e-05
+    },
+    {
+      "name": "nose_manual:8:forearm.L:IK",
+      "ok": true,
+      "error": 6.664001874625056e-08
+    },
+    {
+      "name": "nose_manual:8:knee.L",
+      "ok": true,
+      "degrees": 95.72383080254308
+    },
+    {
+      "name": "nose_manual:8:shin.R:IK",
+      "ok": true,
+      "error": 1.3600320107176677e-05
+    },
+    {
+      "name": "nose_manual:8:forearm.R:IK",
+      "ok": true,
+      "error": 2.2302015940987714e-07
+    },
+    {
+      "name": "nose_manual:8:knee.R",
+      "ok": true,
+      "degrees": 113.93566962054666
+    },
+    {
+      "name": "nose_manual:8:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:9:shin.L:IK",
+      "ok": true,
+      "error": 5.741934071774814e-05
+    },
+    {
+      "name": "nose_manual:9:forearm.L:IK",
+      "ok": true,
+      "error": 3.2098083538618706e-07
+    },
+    {
+      "name": "nose_manual:9:knee.L",
+      "ok": true,
+      "degrees": 95.16737529086214
+    },
+    {
+      "name": "nose_manual:9:shin.R:IK",
+      "ok": true,
+      "error": 1.4306767748158837e-05
+    },
+    {
+      "name": "nose_manual:9:forearm.R:IK",
+      "ok": true,
+      "error": 2.3276357876976293e-07
+    },
+    {
+      "name": "nose_manual:9:knee.R",
+      "ok": true,
+      "degrees": 113.74885028636847
+    },
+    {
+      "name": "nose_manual:9:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:10:shin.L:IK",
+      "ok": true,
+      "error": 5.936069784745459e-05
+    },
+    {
+      "name": "nose_manual:10:forearm.L:IK",
+      "ok": true,
+      "error": 1.228781230931777e-07
+    },
+    {
+      "name": "nose_manual:10:knee.L",
+      "ok": true,
+      "degrees": 94.63843178115802
+    },
+    {
+      "name": "nose_manual:10:shin.R:IK",
+      "ok": true,
+      "error": 1.482977007733272e-05
+    },
+    {
+      "name": "nose_manual:10:forearm.R:IK",
+      "ok": true,
+      "error": 3.2782554626464844e-07
+    },
+    {
+      "name": "nose_manual:10:knee.R",
+      "ok": true,
+      "degrees": 113.5745097078039
+    },
+    {
+      "name": "nose_manual:10:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:11:shin.L:IK",
+      "ok": true,
+      "error": 6.117720863113957e-05
+    },
+    {
+      "name": "nose_manual:11:forearm.L:IK",
+      "ok": true,
+      "error": 8.429369702178807e-08
+    },
+    {
+      "name": "nose_manual:11:knee.L",
+      "ok": true,
+      "degrees": 94.15873393536968
+    },
+    {
+      "name": "nose_manual:11:shin.R:IK",
+      "ok": true,
+      "error": 1.5644658101625727e-05
+    },
+    {
+      "name": "nose_manual:11:forearm.R:IK",
+      "ok": true,
+      "error": 1.999200562387517e-07
+    },
+    {
+      "name": "nose_manual:11:knee.R",
+      "ok": true,
+      "degrees": 113.41919803626698
+    },
+    {
+      "name": "nose_manual:11:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:12:shin.L:IK",
+      "ok": true,
+      "error": 1.3416309118308495e-05
+    },
+    {
+      "name": "nose_manual:12:forearm.L:IK",
+      "ok": true,
+      "error": 3.7814907850174666e-07
+    },
+    {
+      "name": "nose_manual:12:knee.L",
+      "ok": true,
+      "degrees": 93.73869096179223
+    },
+    {
+      "name": "nose_manual:12:shin.R:IK",
+      "ok": true,
+      "error": 1.6158143383012013e-05
+    },
+    {
+      "name": "nose_manual:12:forearm.R:IK",
+      "ok": true,
+      "error": 2.9950963321688443e-07
+    },
+    {
+      "name": "nose_manual:12:knee.R",
+      "ok": true,
+      "degrees": 113.28885070614645
+    },
+    {
+      "name": "nose_manual:12:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:13:shin.L:IK",
+      "ok": true,
+      "error": 1.5340852195721294e-05
+    },
+    {
+      "name": "nose_manual:13:forearm.L:IK",
+      "ok": true,
+      "error": 2.2500259981366246e-07
+    },
+    {
+      "name": "nose_manual:13:knee.L",
+      "ok": true,
+      "degrees": 93.42085493895486
+    },
+    {
+      "name": "nose_manual:13:shin.R:IK",
+      "ok": true,
+      "error": 1.6614420527362557e-05
+    },
+    {
+      "name": "nose_manual:13:forearm.R:IK",
+      "ok": true,
+      "error": 4.3901562281418546e-07
+    },
+    {
+      "name": "nose_manual:13:knee.R",
+      "ok": true,
+      "degrees": 113.18895918953501
+    },
+    {
+      "name": "nose_manual:13:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:14:shin.L:IK",
+      "ok": true,
+      "error": 1.6351048998852417e-05
+    },
+    {
+      "name": "nose_manual:14:forearm.L:IK",
+      "ok": true,
+      "error": 1.228781230931777e-07
+    },
+    {
+      "name": "nose_manual:14:knee.L",
+      "ok": true,
+      "degrees": 93.21473349018221
+    },
+    {
+      "name": "nose_manual:14:shin.R:IK",
+      "ok": true,
+      "error": 1.6860063026858175e-05
+    },
+    {
+      "name": "nose_manual:14:forearm.R:IK",
+      "ok": true,
+      "error": 5.960464477539063e-08
+    },
+    {
+      "name": "nose_manual:14:knee.R",
+      "ok": true,
+      "degrees": 113.12481005285025
+    },
+    {
+      "name": "nose_manual:14:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:15:shin.L:IK",
+      "ok": true,
+      "error": 1.682765378617036e-05
+    },
+    {
+      "name": "nose_manual:15:forearm.L:IK",
+      "ok": true,
+      "error": 3.6010283153040923e-07
+    },
+    {
+      "name": "nose_manual:15:knee.L",
+      "ok": true,
+      "degrees": 93.14131578679375
+    },
+    {
+      "name": "nose_manual:15:shin.R:IK",
+      "ok": true,
+      "error": 1.6946656346930554e-05
+    },
+    {
+      "name": "nose_manual:15:forearm.R:IK",
+      "ok": true,
+      "error": 4.2146848510894035e-08
+    },
+    {
+      "name": "nose_manual:15:knee.R",
+      "ok": true,
+      "degrees": 113.10209284367079
+    },
+    {
+      "name": "nose_manual:15:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:16:shin.L:IK",
+      "ok": true,
+      "error": 1.669092362038605e-05
+    },
+    {
+      "name": "nose_manual:16:forearm.L:IK",
+      "ok": true,
+      "error": 3.332000937312528e-07
+    },
+    {
+      "name": "nose_manual:16:knee.L",
+      "ok": true,
+      "degrees": 93.14785910801862
+    },
+    {
+      "name": "nose_manual:16:shin.R:IK",
+      "ok": true,
+      "error": 1.696739156749673e-05
+    },
+    {
+      "name": "nose_manual:16:forearm.R:IK",
+      "ok": true,
+      "error": 2.086162567138672e-07
+    },
+    {
+      "name": "nose_manual:16:knee.R",
+      "ok": true,
+      "degrees": 113.10412140985429
+    },
+    {
+      "name": "nose_manual:16:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:17:shin.L:IK",
+      "ok": true,
+      "error": 1.663759857322387e-05
+    },
+    {
+      "name": "nose_manual:17:forearm.L:IK",
+      "ok": true,
+      "error": 1.3328003749250113e-07
+    },
+    {
+      "name": "nose_manual:17:knee.L",
+      "ok": true,
+      "degrees": 93.16864337366297
+    },
+    {
+      "name": "nose_manual:17:shin.R:IK",
+      "ok": true,
+      "error": 1.683828577529057e-05
+    },
+    {
+      "name": "nose_manual:17:forearm.R:IK",
+      "ok": true,
+      "error": 2.5288109106536417e-07
+    },
+    {
+      "name": "nose_manual:17:knee.R",
+      "ok": true,
+      "degrees": 113.11053495748493
+    },
+    {
+      "name": "nose_manual:17:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:18:shin.L:IK",
+      "ok": true,
+      "error": 1.6335886869242208e-05
+    },
+    {
+      "name": "nose_manual:18:forearm.L:IK",
+      "ok": true,
+      "error": 3.332000937312528e-07
+    },
+    {
+      "name": "nose_manual:18:knee.L",
+      "ok": true,
+      "degrees": 93.20532831969511
+    },
+    {
+      "name": "nose_manual:18:shin.R:IK",
+      "ok": true,
+      "error": 1.6839920870133985e-05
+    },
+    {
+      "name": "nose_manual:18:forearm.R:IK",
+      "ok": true,
+      "error": 2.6320698458933376e-07
+    },
+    {
+      "name": "nose_manual:18:knee.R",
+      "ok": true,
+      "degrees": 113.12190039226383
+    },
+    {
+      "name": "nose_manual:18:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:19:shin.L:IK",
+      "ok": true,
+      "error": 1.612702910623324e-05
+    },
+    {
+      "name": "nose_manual:19:forearm.L:IK",
+      "ok": true,
+      "error": 3.2098083538618706e-07
+    },
+    {
+      "name": "nose_manual:19:knee.L",
+      "ok": true,
+      "degrees": 93.25964198397506
+    },
+    {
+      "name": "nose_manual:19:shin.R:IK",
+      "ok": true,
+      "error": 1.6934669815457098e-05
+    },
+    {
+      "name": "nose_manual:19:forearm.R:IK",
+      "ok": true,
+      "error": 3.43697148402655e-07
+    },
+    {
+      "name": "nose_manual:19:knee.R",
+      "ok": true,
+      "degrees": 113.13875046894626
+    },
+    {
+      "name": "nose_manual:19:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:20:shin.L:IK",
+      "ok": true,
+      "error": 1.55733104279328e-05
+    },
+    {
+      "name": "nose_manual:20:forearm.L:IK",
+      "ok": true,
+      "error": 4.3187668163148874e-07
+    },
+    {
+      "name": "nose_manual:20:knee.L",
+      "ok": true,
+      "degrees": 93.33327142322779
+    },
+    {
+      "name": "nose_manual:20:shin.R:IK",
+      "ok": true,
+      "error": 1.668172184197272e-05
+    },
+    {
+      "name": "nose_manual:20:forearm.R:IK",
+      "ok": true,
+      "error": 3.816559456248789e-07
+    },
+    {
+      "name": "nose_manual:20:knee.R",
+      "ok": true,
+      "degrees": 113.16162477247663
+    },
+    {
+      "name": "nose_manual:20:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:21:shin.L:IK",
+      "ok": true,
+      "error": 1.518415895781774e-05
+    },
+    {
+      "name": "nose_manual:21:forearm.L:IK",
+      "ok": true,
+      "error": 2.7314279645418166e-07
+    },
+    {
+      "name": "nose_manual:21:knee.L",
+      "ok": true,
+      "degrees": 93.42797882625919
+    },
+    {
+      "name": "nose_manual:21:shin.R:IK",
+      "ok": true,
+      "error": 1.6614714545325866e-05
+    },
+    {
+      "name": "nose_manual:21:forearm.R:IK",
+      "ok": true,
+      "error": 2.827296549232345e-07
+    },
+    {
+      "name": "nose_manual:21:knee.R",
+      "ok": true,
+      "degrees": 113.19116534063693
+    },
+    {
+      "name": "nose_manual:21:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:22:shin.L:IK",
+      "ok": true,
+      "error": 1.4600826586536218e-05
+    },
+    {
+      "name": "nose_manual:22:forearm.L:IK",
+      "ok": true,
+      "error": 3.182017282256875e-07
+    },
+    {
+      "name": "nose_manual:22:knee.L",
+      "ok": true,
+      "degrees": 93.54558102338846
+    },
+    {
+      "name": "nose_manual:22:shin.R:IK",
+      "ok": true,
+      "error": 1.65392753466646e-05
+    },
+    {
+      "name": "nose_manual:22:forearm.R:IK",
+      "ok": true,
+      "error": 2.8115454709698567e-07
+    },
+    {
+      "name": "nose_manual:22:knee.R",
+      "ok": true,
+      "degrees": 113.22801421120916
+    },
+    {
+      "name": "nose_manual:22:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:23:shin.L:IK",
+      "ok": true,
+      "error": 1.373965444470013e-05
+    },
+    {
+      "name": "nose_manual:23:forearm.L:IK",
+      "ok": true,
+      "error": 4.06449487715538e-07
+    },
+    {
+      "name": "nose_manual:23:knee.L",
+      "ok": true,
+      "degrees": 93.68781288266482
+    },
+    {
+      "name": "nose_manual:23:shin.R:IK",
+      "ok": true,
+      "error": 1.618642021305703e-05
+    },
+    {
+      "name": "nose_manual:23:forearm.R:IK",
+      "ok": true,
+      "error": 4.359703909852443e-07
+    },
+    {
+      "name": "nose_manual:23:knee.R",
+      "ok": true,
+      "degrees": 113.27277244084024
+    },
+    {
+      "name": "nose_manual:23:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:24:shin.L:IK",
+      "ok": true,
+      "error": 1.2804815008104031e-05
+    },
+    {
+      "name": "nose_manual:24:forearm.L:IK",
+      "ok": true,
+      "error": 6.828569911354541e-07
+    },
+    {
+      "name": "nose_manual:24:knee.L",
+      "ok": true,
+      "degrees": 93.85660051743416
+    },
+    {
+      "name": "nose_manual:24:shin.R:IK",
+      "ok": true,
+      "error": 1.6004242539182732e-05
+    },
+    {
+      "name": "nose_manual:24:forearm.R:IK",
+      "ok": true,
+      "error": 3.919883500923486e-07
+    },
+    {
+      "name": "nose_manual:24:knee.R",
+      "ok": true,
+      "degrees": 113.32622550128477
+    },
+    {
+      "name": "nose_manual:24:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:25:shin.L:IK",
+      "ok": true,
+      "error": 6.149662286044566e-05
+    },
+    {
+      "name": "nose_manual:25:forearm.L:IK",
+      "ok": true,
+      "error": 4.349505758084781e-07
+    },
+    {
+      "name": "nose_manual:25:knee.L",
+      "ok": true,
+      "degrees": 94.06484615503868
+    },
+    {
+      "name": "nose_manual:25:shin.R:IK",
+      "ok": true,
+      "error": 1.570800802482027e-05
+    },
+    {
+      "name": "nose_manual:25:forearm.R:IK",
+      "ok": true,
+      "error": 2.9950963321688443e-07
+    },
+    {
+      "name": "nose_manual:25:knee.R",
+      "ok": true,
+      "degrees": 113.38911788316224
+    },
+    {
+      "name": "nose_manual:25:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:26:shin.L:IK",
+      "ok": true,
+      "error": 6.081167351991168e-05
+    },
+    {
+      "name": "nose_manual:26:forearm.L:IK",
+      "ok": true,
+      "error": 1.7881393432617188e-07
+    },
+    {
+      "name": "nose_manual:26:knee.L",
+      "ok": true,
+      "degrees": 94.29269443556115
+    },
+    {
+      "name": "nose_manual:26:shin.R:IK",
+      "ok": true,
+      "error": 1.5472113254810288e-05
+    },
+    {
+      "name": "nose_manual:26:forearm.R:IK",
+      "ok": true,
+      "error": 3.0574626518313874e-07
+    },
+    {
+      "name": "nose_manual:26:knee.R",
+      "ok": true,
+      "degrees": 113.46230336011892
+    },
+    {
+      "name": "nose_manual:26:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:27:shin.L:IK",
+      "ok": true,
+      "error": 5.985607819259394e-05
+    },
+    {
+      "name": "nose_manual:27:forearm.L:IK",
+      "ok": true,
+      "error": 3.6010283153040923e-07
+    },
+    {
+      "name": "nose_manual:27:knee.L",
+      "ok": true,
+      "degrees": 94.55300660520867
+    },
+    {
+      "name": "nose_manual:27:shin.R:IK",
+      "ok": true,
+      "error": 1.5121294274830444e-05
+    },
+    {
+      "name": "nose_manual:27:forearm.R:IK",
+      "ok": true,
+      "error": 3.877166459339168e-07
+    },
+    {
+      "name": "nose_manual:27:knee.R",
+      "ok": true,
+      "degrees": 113.54664936617941
+    },
+    {
+      "name": "nose_manual:27:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:28:shin.L:IK",
+      "ok": true,
+      "error": 5.8685449546564706e-05
+    },
+    {
+      "name": "nose_manual:28:forearm.L:IK",
+      "ok": true,
+      "error": 2.9200193199910854e-07
+    },
+    {
+      "name": "nose_manual:28:knee.L",
+      "ok": true,
+      "degrees": 94.84794100375899
+    },
+    {
+      "name": "nose_manual:28:shin.R:IK",
+      "ok": true,
+      "error": 1.4757085706461625e-05
+    },
+    {
+      "name": "nose_manual:28:forearm.R:IK",
+      "ok": true,
+      "error": 1.1151007970493857e-07
+    },
+    {
+      "name": "nose_manual:28:knee.R",
+      "ok": true,
+      "degrees": 113.64318042971921
+    },
+    {
+      "name": "nose_manual:28:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:29:shin.L:IK",
+      "ok": true,
+      "error": 5.752245056713702e-05
+    },
+    {
+      "name": "nose_manual:29:forearm.L:IK",
+      "ok": true,
+      "error": 2.5636927089222153e-07
+    },
+    {
+      "name": "nose_manual:29:knee.L",
+      "ok": true,
+      "degrees": 95.17967646155734
+    },
+    {
+      "name": "nose_manual:29:shin.R:IK",
+      "ok": true,
+      "error": 1.4271921151220992e-05
+    },
+    {
+      "name": "nose_manual:29:forearm.R:IK",
+      "ok": true,
+      "error": 1.8431718463976653e-07
+    },
+    {
+      "name": "nose_manual:29:knee.R",
+      "ok": true,
+      "degrees": 113.75294839987048
+    },
+    {
+      "name": "nose_manual:29:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:30:shin.L:IK",
+      "ok": true,
+      "error": 5.608208161541701e-05
+    },
+    {
+      "name": "nose_manual:30:forearm.L:IK",
+      "ok": true,
+      "error": 1.737759081973225e-07
+    },
+    {
+      "name": "nose_manual:30:knee.L",
+      "ok": true,
+      "degrees": 95.55058988443488
+    },
+    {
+      "name": "nose_manual:30:shin.R:IK",
+      "ok": true,
+      "error": 1.3773292495735926e-05
+    },
+    {
+      "name": "nose_manual:30:forearm.R:IK",
+      "ok": true,
+      "error": 2.0701354726329154e-07
+    },
+    {
+      "name": "nose_manual:30:knee.R",
+      "ok": true,
+      "degrees": 113.87714172954882
+    },
+    {
+      "name": "nose_manual:30:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:31:shin.L:IK",
+      "ok": true,
+      "error": 5.4318777585861e-05
+    },
+    {
+      "name": "nose_manual:31:forearm.L:IK",
+      "ok": true,
+      "error": 2.1073424255447017e-07
+    },
+    {
+      "name": "nose_manual:31:knee.L",
+      "ok": true,
+      "degrees": 95.96302402727693
+    },
+    {
+      "name": "nose_manual:31:shin.R:IK",
+      "ok": true,
+      "error": 1.3120444930430655e-05
+    },
+    {
+      "name": "nose_manual:31:forearm.R:IK",
+      "ok": true,
+      "error": 1.0323827311807139e-07
+    },
+    {
+      "name": "nose_manual:31:knee.R",
+      "ok": true,
+      "degrees": 114.01702400375068
+    },
+    {
+      "name": "nose_manual:31:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:32:shin.L:IK",
+      "ok": true,
+      "error": 5.267534979268864e-05
+    },
+    {
+      "name": "nose_manual:32:forearm.L:IK",
+      "ok": true,
+      "error": 2.6656007498500226e-07
+    },
+    {
+      "name": "nose_manual:32:knee.L",
+      "ok": true,
+      "degrees": 96.41812636186405
+    },
+    {
+      "name": "nose_manual:32:shin.R:IK",
+      "ok": true,
+      "error": 1.2427425498048913e-05
+    },
+    {
+      "name": "nose_manual:32:forearm.R:IK",
+      "ok": true,
+      "error": 1.3328003749250113e-07
+    },
+    {
+      "name": "nose_manual:32:knee.R",
+      "ok": true,
+      "degrees": 114.17355144895987
+    },
+    {
+      "name": "nose_manual:32:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:33:shin.L:IK",
+      "ok": true,
+      "error": 5.0527453629968386e-05
+    },
+    {
+      "name": "nose_manual:33:forearm.L:IK",
+      "ok": true,
+      "error": 2.682209014892578e-07
+    },
+    {
+      "name": "nose_manual:33:knee.L",
+      "ok": true,
+      "degrees": 96.9109176802913
+    },
+    {
+      "name": "nose_manual:33:shin.R:IK",
+      "ok": true,
+      "error": 1.1745064626357117e-05
+    },
+    {
+      "name": "nose_manual:33:forearm.R:IK",
+      "ok": true,
+      "error": 3.332000937312528e-07
+    },
+    {
+      "name": "nose_manual:33:knee.R",
+      "ok": true,
+      "degrees": 114.34551512169328
+    },
+    {
+      "name": "nose_manual:33:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:34:shin.L:IK",
+      "ok": true,
+      "error": 4.8487620638655207e-05
+    },
+    {
+      "name": "nose_manual:34:forearm.L:IK",
+      "ok": true,
+      "error": 2.8115454709698567e-07
+    },
+    {
+      "name": "nose_manual:34:knee.L",
+      "ok": true,
+      "degrees": 97.43484100095547
+    },
+    {
+      "name": "nose_manual:34:shin.R:IK",
+      "ok": true,
+      "error": 1.106462142315093e-05
+    },
+    {
+      "name": "nose_manual:34:forearm.R:IK",
+      "ok": true,
+      "error": 3.268079787412481e-07
+    },
+    {
+      "name": "nose_manual:34:knee.R",
+      "ok": true,
+      "degrees": 114.53113917276671
+    },
+    {
+      "name": "nose_manual:34:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:35:shin.L:IK",
+      "ok": true,
+      "error": 4.609634174443848e-05
+    },
+    {
+      "name": "nose_manual:35:forearm.L:IK",
+      "ok": true,
+      "error": 3.1680303253932744e-07
+    },
+    {
+      "name": "nose_manual:35:knee.L",
+      "ok": true,
+      "degrees": 97.98312760638908
+    },
+    {
+      "name": "nose_manual:35:shin.R:IK",
+      "ok": true,
+      "error": 1.0159936908374652e-05
+    },
+    {
+      "name": "nose_manual:35:forearm.R:IK",
+      "ok": true,
+      "error": 1.999200562387517e-07
+    },
+    {
+      "name": "nose_manual:35:knee.R",
+      "ok": true,
+      "degrees": 114.72836771524
+    },
+    {
+      "name": "nose_manual:35:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:36:shin.L:IK",
+      "ok": true,
+      "error": 4.3820948120409485e-05
+    },
+    {
+      "name": "nose_manual:36:forearm.L:IK",
+      "ok": true,
+      "error": 1.4600096599955427e-07
+    },
+    {
+      "name": "nose_manual:36:knee.L",
+      "ok": true,
+      "degrees": 98.54883802439538
+    },
+    {
+      "name": "nose_manual:36:shin.R:IK",
+      "ok": true,
+      "error": 4.9995270074256346e-05
+    },
+    {
+      "name": "nose_manual:36:forearm.R:IK",
+      "ok": true,
+      "error": 3.488272401904948e-07
+    },
+    {
+      "name": "nose_manual:36:knee.R",
+      "ok": true,
+      "degrees": 114.94641467430348
+    },
+    {
+      "name": "nose_manual:36:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:37:shin.L:IK",
+      "ok": true,
+      "error": 4.11733968498816e-05
+    },
+    {
+      "name": "nose_manual:37:forearm.L:IK",
+      "ok": true,
+      "error": 3.11145380404906e-07
+    },
+    {
+      "name": "nose_manual:37:knee.L",
+      "ok": true,
+      "degrees": 99.12471859407583
+    },
+    {
+      "name": "nose_manual:37:shin.R:IK",
+      "ok": true,
+      "error": 4.475415110183207e-05
+    },
+    {
+      "name": "nose_manual:37:forearm.R:IK",
+      "ok": true,
+      "error": 1.6049041769309353e-07
+    },
+    {
+      "name": "nose_manual:37:knee.R",
+      "ok": true,
+      "degrees": 115.1587379348425
+    },
+    {
+      "name": "nose_manual:37:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:38:shin.L:IK",
+      "ok": true,
+      "error": 3.8540314455470405e-05
+    },
+    {
+      "name": "nose_manual:38:forearm.L:IK",
+      "ok": true,
+      "error": 1.4600096599955427e-07
+    },
+    {
+      "name": "nose_manual:38:knee.L",
+      "ok": true,
+      "degrees": 99.70333806961347
+    },
+    {
+      "name": "nose_manual:38:shin.R:IK",
+      "ok": true,
+      "error": 3.9279743553180853e-05
+    },
+    {
+      "name": "nose_manual:38:forearm.R:IK",
+      "ok": true,
+      "error": 2.8115454709698567e-07
+    },
+    {
+      "name": "nose_manual:38:knee.R",
+      "ok": true,
+      "degrees": 115.37518662964021
+    },
+    {
+      "name": "nose_manual:38:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:39:shin.L:IK",
+      "ok": true,
+      "error": 3.580164846826004e-05
+    },
+    {
+      "name": "nose_manual:39:forearm.L:IK",
+      "ok": true,
+      "error": 1.4901161193847656e-07
+    },
+    {
+      "name": "nose_manual:39:knee.L",
+      "ok": true,
+      "degrees": 100.27695101648948
+    },
+    {
+      "name": "nose_manual:39:shin.R:IK",
+      "ok": true,
+      "error": 3.376709984442008e-05
+    },
+    {
+      "name": "nose_manual:39:forearm.R:IK",
+      "ok": true,
+      "error": 1.6323404237781945e-07
+    },
+    {
+      "name": "nose_manual:39:knee.R",
+      "ok": true,
+      "degrees": 115.59281011697516
+    },
+    {
+      "name": "nose_manual:39:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:40:shin.L:IK",
+      "ok": true,
+      "error": 3.3345392883564745e-05
+    },
+    {
+      "name": "nose_manual:40:forearm.L:IK",
+      "ok": true,
+      "error": 3.182017282256875e-07
+    },
+    {
+      "name": "nose_manual:40:knee.L",
+      "ok": true,
+      "degrees": 100.83755928318578
+    },
+    {
+      "name": "nose_manual:40:shin.R:IK",
+      "ok": true,
+      "error": 3.34521344740218e-05
+    },
+    {
+      "name": "nose_manual:40:forearm.R:IK",
+      "ok": true,
+      "error": 3.1680303253932744e-07
+    },
+    {
+      "name": "nose_manual:40:knee.R",
+      "ok": true,
+      "degrees": 115.80964130236637
+    },
+    {
+      "name": "nose_manual:40:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:41:shin.L:IK",
+      "ok": true,
+      "error": 3.07172899728529e-05
+    },
+    {
+      "name": "nose_manual:41:forearm.L:IK",
+      "ok": true,
+      "error": 2.682209014892578e-07
+    },
+    {
+      "name": "nose_manual:41:knee.L",
+      "ok": true,
+      "degrees": 101.37681637853663
+    },
+    {
+      "name": "nose_manual:41:shin.R:IK",
+      "ok": true,
+      "error": 3.28077956042687e-05
+    },
+    {
+      "name": "nose_manual:41:forearm.R:IK",
+      "ok": true,
+      "error": 3.650024149988857e-07
+    },
+    {
+      "name": "nose_manual:41:knee.R",
+      "ok": true,
+      "degrees": 116.02077610998981
+    },
+    {
+      "name": "nose_manual:41:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:42:shin.L:IK",
+      "ok": true,
+      "error": 2.8303734867199505e-05
+    },
+    {
+      "name": "nose_manual:42:forearm.L:IK",
+      "ok": true,
+      "error": 3.885747435809761e-07
+    },
+    {
+      "name": "nose_manual:42:knee.L",
+      "ok": true,
+      "degrees": 101.88619822645784
+    },
+    {
+      "name": "nose_manual:42:shin.R:IK",
+      "ok": true,
+      "error": 3.241788629046902e-05
+    },
+    {
+      "name": "nose_manual:42:forearm.R:IK",
+      "ok": true,
+      "error": 2.2500259981366246e-07
+    },
+    {
+      "name": "nose_manual:42:knee.R",
+      "ok": true,
+      "degrees": 116.22244427542361
+    },
+    {
+      "name": "nose_manual:42:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:43:shin.L:IK",
+      "ok": true,
+      "error": 2.6072961625803082e-05
+    },
+    {
+      "name": "nose_manual:43:forearm.L:IK",
+      "ok": true,
+      "error": 4.5491270787935696e-07
+    },
+    {
+      "name": "nose_manual:43:knee.L",
+      "ok": true,
+      "degrees": 102.35699633575764
+    },
+    {
+      "name": "nose_manual:43:shin.R:IK",
+      "ok": true,
+      "error": 3.1953760433787856e-05
+    },
+    {
+      "name": "nose_manual:43:forearm.R:IK",
+      "ok": true,
+      "error": 2.4027400458748785e-07
+    },
+    {
+      "name": "nose_manual:43:knee.R",
+      "ok": true,
+      "degrees": 116.41075259084086
+    },
+    {
+      "name": "nose_manual:43:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:44:shin.L:IK",
+      "ok": true,
+      "error": 2.4019636505759352e-05
+    },
+    {
+      "name": "nose_manual:44:forearm.L:IK",
+      "ok": true,
+      "error": 3.03925246810483e-07
+    },
+    {
+      "name": "nose_manual:44:knee.L",
+      "ok": true,
+      "degrees": 102.78018802654246
+    },
+    {
+      "name": "nose_manual:44:shin.R:IK",
+      "ok": true,
+      "error": 3.1610182042223435e-05
+    },
+    {
+      "name": "nose_manual:44:forearm.R:IK",
+      "ok": true,
+      "error": 3.332000937312528e-07
+    },
+    {
+      "name": "nose_manual:44:knee.R",
+      "ok": true,
+      "degrees": 116.58156196160454
+    },
+    {
+      "name": "nose_manual:44:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:45:shin.L:IK",
+      "ok": true,
+      "error": 2.2134981544574103e-05
+    },
+    {
+      "name": "nose_manual:45:forearm.L:IK",
+      "ok": true,
+      "error": 4.86061168619993e-07
+    },
+    {
+      "name": "nose_manual:45:knee.L",
+      "ok": true,
+      "degrees": 103.14668914721618
+    },
+    {
+      "name": "nose_manual:45:shin.R:IK",
+      "ok": true,
+      "error": 3.112745217557912e-05
+    },
+    {
+      "name": "nose_manual:45:forearm.R:IK",
+      "ok": true,
+      "error": 3.6983709472390583e-07
+    },
+    {
+      "name": "nose_manual:45:knee.R",
+      "ok": true,
+      "degrees": 116.73058302891587
+    },
+    {
+      "name": "nose_manual:45:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:46:shin.L:IK",
+      "ok": true,
+      "error": 2.0568547310817578e-05
+    },
+    {
+      "name": "nose_manual:46:forearm.L:IK",
+      "ok": true,
+      "error": 2.8115454709698567e-07
+    },
+    {
+      "name": "nose_manual:46:knee.L",
+      "ok": true,
+      "degrees": 103.4474087159935
+    },
+    {
+      "name": "nose_manual:46:shin.R:IK",
+      "ok": true,
+      "error": 3.069438106004948e-05
+    },
+    {
+      "name": "nose_manual:46:forearm.R:IK",
+      "ok": true,
+      "error": 4.0535540904806387e-07
+    },
+    {
+      "name": "nose_manual:46:knee.R",
+      "ok": true,
+      "degrees": 116.85364937738117
+    },
+    {
+      "name": "nose_manual:46:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:47:shin.L:IK",
+      "ok": true,
+      "error": 1.952721416413112e-05
+    },
+    {
+      "name": "nose_manual:47:forearm.L:IK",
+      "ok": true,
+      "error": 1.6858739404357614e-07
+    },
+    {
+      "name": "nose_manual:47:knee.L",
+      "ok": true,
+      "degrees": 103.67321476995413
+    },
+    {
+      "name": "nose_manual:47:shin.R:IK",
+      "ok": true,
+      "error": 3.057194295054441e-05
+    },
+    {
+      "name": "nose_manual:47:forearm.R:IK",
+      "ok": true,
+      "error": 1.519626234052415e-07
+    },
+    {
+      "name": "nose_manual:47:knee.R",
+      "ok": true,
+      "degrees": 116.946526289715
+    },
+    {
+      "name": "nose_manual:47:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:48:shin.L:IK",
+      "ok": true,
+      "error": 1.875120939948653e-05
+    },
+    {
+      "name": "nose_manual:48:forearm.L:IK",
+      "ok": true,
+      "error": 3.488272401904948e-07
+    },
+    {
+      "name": "nose_manual:48:knee.L",
+      "ok": true,
+      "degrees": 103.81507779901528
+    },
+    {
+      "name": "nose_manual:48:shin.R:IK",
+      "ok": true,
+      "error": 3.0502138275156736e-05
+    },
+    {
+      "name": "nose_manual:48:forearm.R:IK",
+      "ok": true,
+      "error": 2.5636927089222153e-07
+    },
+    {
+      "name": "nose_manual:48:knee.R",
+      "ok": true,
+      "degrees": 117.00506101090201
+    },
+    {
+      "name": "nose_manual:48:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:49:shin.L:IK",
+      "ok": true,
+      "error": 1.85162922654728e-05
+    },
+    {
+      "name": "nose_manual:49:forearm.L:IK",
+      "ok": true,
+      "error": 2.457562461863554e-07
+    },
+    {
+      "name": "nose_manual:49:knee.L",
+      "ok": true,
+      "degrees": 103.86424833085022
+    },
+    {
+      "name": "nose_manual:49:shin.R:IK",
+      "ok": true,
+      "error": 3.0372149014698784e-05
+    },
+    {
+      "name": "nose_manual:49:forearm.R:IK",
+      "ok": true,
+      "error": 2.6151431761360534e-07
+    },
+    {
+      "name": "nose_manual:49:knee.R",
+      "ok": true,
+      "degrees": 117.02537399349363
+    },
+    {
+      "name": "nose_manual:49:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:50:shin.L:IK",
+      "ok": true,
+      "error": 1.8632941307537163e-05
+    },
+    {
+      "name": "nose_manual:50:forearm.L:IK",
+      "ok": true,
+      "error": 2.5636927089222153e-07
+    },
+    {
+      "name": "nose_manual:50:knee.L",
+      "ok": true,
+      "degrees": 103.84644885787316
+    },
+    {
+      "name": "nose_manual:50:shin.R:IK",
+      "ok": true,
+      "error": 3.034659434058214e-05
+    },
+    {
+      "name": "nose_manual:50:forearm.R:IK",
+      "ok": true,
+      "error": 1.97686242482388e-07
+    },
+    {
+      "name": "nose_manual:50:knee.R",
+      "ok": true,
+      "degrees": 117.01801104956836
+    },
+    {
+      "name": "nose_manual:50:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:51:shin.L:IK",
+      "ok": true,
+      "error": 1.889803308238719e-05
+    },
+    {
+      "name": "nose_manual:51:forearm.L:IK",
+      "ok": true,
+      "error": 4.2146848510894035e-08
+    },
+    {
+      "name": "nose_manual:51:knee.L",
+      "ok": true,
+      "degrees": 103.7934807408597
+    },
+    {
+      "name": "nose_manual:51:shin.R:IK",
+      "ok": true,
+      "error": 3.0481540857160103e-05
+    },
+    {
+      "name": "nose_manual:51:forearm.R:IK",
+      "ok": true,
+      "error": 2.6151431761360534e-07
+    },
+    {
+      "name": "nose_manual:51:knee.R",
+      "ok": true,
+      "degrees": 116.99614078384597
+    },
+    {
+      "name": "nose_manual:51:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:52:shin.L:IK",
+      "ok": true,
+      "error": 1.9308432256513907e-05
+    },
+    {
+      "name": "nose_manual:52:forearm.L:IK",
+      "ok": true,
+      "error": 2.827296549232345e-07
+    },
+    {
+      "name": "nose_manual:52:knee.L",
+      "ok": true,
+      "degrees": 103.70590405532181
+    },
+    {
+      "name": "nose_manual:52:shin.R:IK",
+      "ok": true,
+      "error": 3.0406669255987326e-05
+    },
+    {
+      "name": "nose_manual:52:forearm.R:IK",
+      "ok": true,
+      "error": 1.3328003749250113e-07
+    },
+    {
+      "name": "nose_manual:52:knee.R",
+      "ok": true,
+      "degrees": 116.95998176237993
+    },
+    {
+      "name": "nose_manual:52:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:53:shin.L:IK",
+      "ok": true,
+      "error": 1.9873144114506798e-05
+    },
+    {
+      "name": "nose_manual:53:forearm.L:IK",
+      "ok": true,
+      "error": 3.6863436927953305e-07
+    },
+    {
+      "name": "nose_manual:53:knee.L",
+      "ok": true,
+      "degrees": 103.58449061263566
+    },
+    {
+      "name": "nose_manual:53:shin.R:IK",
+      "ok": true,
+      "error": 3.059271902014151e-05
+    },
+    {
+      "name": "nose_manual:53:forearm.R:IK",
+      "ok": true,
+      "error": 1.6323404237781945e-07
+    },
+    {
+      "name": "nose_manual:53:knee.R",
+      "ok": true,
+      "degrees": 116.9099711172771
+    },
+    {
+      "name": "nose_manual:53:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:54:shin.L:IK",
+      "ok": true,
+      "error": 2.0622453407065592e-05
+    },
+    {
+      "name": "nose_manual:54:forearm.L:IK",
+      "ok": true,
+      "error": 2.1073424255447017e-07
+    },
+    {
+      "name": "nose_manual:54:knee.L",
+      "ok": true,
+      "degrees": 103.42994392228577
+    },
+    {
+      "name": "nose_manual:54:shin.R:IK",
+      "ok": true,
+      "error": 3.075126392175856e-05
+    },
+    {
+      "name": "nose_manual:54:forearm.R:IK",
+      "ok": true,
+      "error": 1.999200562387517e-07
+    },
+    {
+      "name": "nose_manual:54:knee.R",
+      "ok": true,
+      "degrees": 116.84649133913099
+    },
+    {
+      "name": "nose_manual:54:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:55:shin.L:IK",
+      "ok": true,
+      "error": 2.158589946046183e-05
+    },
+    {
+      "name": "nose_manual:55:forearm.L:IK",
+      "ok": true,
+      "error": 3.2098083538618706e-07
+    },
+    {
+      "name": "nose_manual:55:knee.L",
+      "ok": true,
+      "degrees": 103.24302213527004
+    },
+    {
+      "name": "nose_manual:55:shin.R:IK",
+      "ok": true,
+      "error": 3.0958301912547314e-05
+    },
+    {
+      "name": "nose_manual:55:forearm.R:IK",
+      "ok": true,
+      "error": 2.7637536810325694e-07
+    },
+    {
+      "name": "nose_manual:55:knee.R",
+      "ok": true,
+      "degrees": 116.7699385789135
+    },
+    {
+      "name": "nose_manual:55:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:56:shin.L:IK",
+      "ok": true,
+      "error": 2.263141052304425e-05
+    },
+    {
+      "name": "nose_manual:56:forearm.L:IK",
+      "ok": true,
+      "error": 1.737759081973225e-07
+    },
+    {
+      "name": "nose_manual:56:knee.L",
+      "ok": true,
+      "degrees": 103.02459951580221
+    },
+    {
+      "name": "nose_manual:56:shin.R:IK",
+      "ok": true,
+      "error": 3.1292892634411704e-05
+    },
+    {
+      "name": "nose_manual:56:forearm.R:IK",
+      "ok": true,
+      "error": 1.7120130796843852e-07
+    },
+    {
+      "name": "nose_manual:56:knee.R",
+      "ok": true,
+      "degrees": 116.6808319310015
+    },
+    {
+      "name": "nose_manual:56:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:57:shin.L:IK",
+      "ok": true,
+      "error": 2.3888843402681156e-05
+    },
+    {
+      "name": "nose_manual:57:forearm.L:IK",
+      "ok": true,
+      "error": 2.457562461863554e-07
+    },
+    {
+      "name": "nose_manual:57:knee.L",
+      "ok": true,
+      "degrees": 102.77547519601515
+    },
+    {
+      "name": "nose_manual:57:shin.R:IK",
+      "ok": true,
+      "error": 3.142342584709375e-05
+    },
+    {
+      "name": "nose_manual:57:forearm.R:IK",
+      "ok": true,
+      "error": 2.457562461863554e-07
+    },
+    {
+      "name": "nose_manual:57:knee.R",
+      "ok": true,
+      "degrees": 116.57963584825859
+    },
+    {
+      "name": "nose_manual:57:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:58:shin.L:IK",
+      "ok": true,
+      "error": 2.5314494195885178e-05
+    },
+    {
+      "name": "nose_manual:58:forearm.L:IK",
+      "ok": true,
+      "error": 2.1490760299348766e-07
+    },
+    {
+      "name": "nose_manual:58:knee.L",
+      "ok": true,
+      "degrees": 102.4966054023927
+    },
+    {
+      "name": "nose_manual:58:shin.R:IK",
+      "ok": true,
+      "error": 3.176638196842501e-05
+    },
+    {
+      "name": "nose_manual:58:forearm.R:IK",
+      "ok": true,
+      "error": 2.1073424255447017e-07
+    },
+    {
+      "name": "nose_manual:58:knee.R",
+      "ok": true,
+      "degrees": 116.46693772695339
+    },
+    {
+      "name": "nose_manual:58:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:59:shin.L:IK",
+      "ok": true,
+      "error": 2.675516667256573e-05
+    },
+    {
+      "name": "nose_manual:59:forearm.L:IK",
+      "ok": true,
+      "error": 2.6151431761360534e-07
+    },
+    {
+      "name": "nose_manual:59:knee.L",
+      "ok": true,
+      "degrees": 102.18886439914861
+    },
+    {
+      "name": "nose_manual:59:shin.R:IK",
+      "ok": true,
+      "error": 3.202237351688143e-05
+    },
+    {
+      "name": "nose_manual:59:forearm.R:IK",
+      "ok": true,
+      "error": 2.2696772533249583e-07
+    },
+    {
+      "name": "nose_manual:59:knee.R",
+      "ok": true,
+      "degrees": 116.34329764259782
+    },
+    {
+      "name": "nose_manual:59:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:60:shin.L:IK",
+      "ok": true,
+      "error": 2.8330556199535107e-05
+    },
+    {
+      "name": "nose_manual:60:forearm.L:IK",
+      "ok": true,
+      "error": 2.980232238769531e-07
+    },
+    {
+      "name": "nose_manual:60:knee.L",
+      "ok": true,
+      "degrees": 101.85324939390169
+    },
+    {
+      "name": "nose_manual:60:shin.R:IK",
+      "ok": true,
+      "error": 3.2366543271718134e-05
+    },
+    {
+      "name": "nose_manual:60:forearm.R:IK",
+      "ok": true,
+      "error": 4.86061168619993e-07
+    },
+    {
+      "name": "nose_manual:60:knee.R",
+      "ok": true,
+      "degrees": 116.20934397259552
+    },
+    {
+      "name": "nose_manual:60:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:61:shin.L:IK",
+      "ok": true,
+      "error": 3.017687864322651e-05
+    },
+    {
+      "name": "nose_manual:61:forearm.L:IK",
+      "ok": true,
+      "error": 2.3276357876976293e-07
+    },
+    {
+      "name": "nose_manual:61:knee.L",
+      "ok": true,
+      "degrees": 101.49071661313576
+    },
+    {
+      "name": "nose_manual:61:shin.R:IK",
+      "ok": true,
+      "error": 3.272167765835522e-05
+    },
+    {
+      "name": "nose_manual:61:forearm.R:IK",
+      "ok": true,
+      "error": 2.4027400458748785e-07
+    },
+    {
+      "name": "nose_manual:61:knee.R",
+      "ok": true,
+      "degrees": 116.06569143397182
+    },
+    {
+      "name": "nose_manual:61:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:62:shin.L:IK",
+      "ok": true,
+      "error": 3.191562972327334e-05
+    },
+    {
+      "name": "nose_manual:62:forearm.L:IK",
+      "ok": true,
+      "error": 4.3392836387637365e-07
+    },
+    {
+      "name": "nose_manual:62:knee.L",
+      "ok": true,
+      "degrees": 101.1022222833346
+    },
+    {
+      "name": "nose_manual:62:shin.R:IK",
+      "ok": true,
+      "error": 3.3157772453449554e-05
+    },
+    {
+      "name": "nose_manual:62:forearm.R:IK",
+      "ok": true,
+      "error": 3.2098083538618706e-07
+    },
+    {
+      "name": "nose_manual:62:knee.R",
+      "ok": true,
+      "degrees": 115.91294108337365
+    },
+    {
+      "name": "nose_manual:62:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:63:shin.L:IK",
+      "ok": true,
+      "error": 3.403390312287245e-05
+    },
+    {
+      "name": "nose_manual:63:forearm.L:IK",
+      "ok": true,
+      "error": 2.682209014892578e-07
+    },
+    {
+      "name": "nose_manual:63:knee.L",
+      "ok": true,
+      "degrees": 100.68882508381958
+    },
+    {
+      "name": "nose_manual:63:shin.R:IK",
+      "ok": true,
+      "error": 3.357739196944074e-05
+    },
+    {
+      "name": "nose_manual:63:forearm.R:IK",
+      "ok": true,
+      "error": 2.457562461863554e-07
+    },
+    {
+      "name": "nose_manual:63:knee.R",
+      "ok": true,
+      "degrees": 115.75184424160973
+    },
+    {
+      "name": "nose_manual:63:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:64:shin.L:IK",
+      "ok": true,
+      "error": 3.605538184022561e-05
+    },
+    {
+      "name": "nose_manual:64:forearm.L:IK",
+      "ok": true,
+      "error": 3.998401124775034e-07
+    },
+    {
+      "name": "nose_manual:64:knee.L",
+      "ok": true,
+      "degrees": 100.25253992039585
+    },
+    {
+      "name": "nose_manual:64:shin.R:IK",
+      "ok": true,
+      "error": 3.396492116136921e-05
+    },
+    {
+      "name": "nose_manual:64:forearm.R:IK",
+      "ok": true,
+      "error": 3.449868232843347e-07
+    },
+    {
+      "name": "nose_manual:64:knee.R",
+      "ok": true,
+      "degrees": 115.58345275781224
+    },
+    {
+      "name": "nose_manual:64:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:65:shin.L:IK",
+      "ok": true,
+      "error": 3.804234934338942e-05
+    },
+    {
+      "name": "nose_manual:65:forearm.L:IK",
+      "ok": true,
+      "error": 2.5288109106536417e-07
+    },
+    {
+      "name": "nose_manual:65:knee.L",
+      "ok": true,
+      "degrees": 99.79936369915467
+    },
+    {
+      "name": "nose_manual:65:shin.R:IK",
+      "ok": true,
+      "error": 3.8163139318741175e-05
+    },
+    {
+      "name": "nose_manual:65:forearm.R:IK",
+      "ok": true,
+      "error": 2.086162567138672e-07
+    },
+    {
+      "name": "nose_manual:65:knee.R",
+      "ok": true,
+      "degrees": 115.41140029261962
+    },
+    {
+      "name": "nose_manual:65:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:66:shin.L:IK",
+      "ok": true,
+      "error": 4.021957012040621e-05
+    },
+    {
+      "name": "nose_manual:66:forearm.L:IK",
+      "ok": true,
+      "error": 2.827296549232345e-07
+    },
+    {
+      "name": "nose_manual:66:knee.L",
+      "ok": true,
+      "degrees": 99.33630419418449
+    },
+    {
+      "name": "nose_manual:66:shin.R:IK",
+      "ok": true,
+      "error": 4.2733436174691186e-05
+    },
+    {
+      "name": "nose_manual:66:forearm.R:IK",
+      "ok": true,
+      "error": 1.3657139822709083e-07
+    },
+    {
+      "name": "nose_manual:66:knee.R",
+      "ok": true,
+      "degrees": 115.23754465748611
+    },
+    {
+      "name": "nose_manual:66:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:67:shin.L:IK",
+      "ok": true,
+      "error": 4.230398460155958e-05
+    },
+    {
+      "name": "nose_manual:67:forearm.L:IK",
+      "ok": true,
+      "error": 4.235705853567092e-07
+    },
+    {
+      "name": "nose_manual:67:knee.L",
+      "ok": true,
+      "degrees": 98.87000034935855
+    },
+    {
+      "name": "nose_manual:67:shin.R:IK",
+      "ok": true,
+      "error": 4.6993263588969765e-05
+    },
+    {
+      "name": "nose_manual:67:forearm.R:IK",
+      "ok": true,
+      "error": 1.4901161193847656e-07
+    },
+    {
+      "name": "nose_manual:67:knee.R",
+      "ok": true,
+      "degrees": 115.06444034316131
+    },
+    {
+      "name": "nose_manual:67:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:68:shin.L:IK",
+      "ok": true,
+      "error": 4.4296280138770604e-05
+    },
+    {
+      "name": "nose_manual:68:forearm.L:IK",
+      "ok": true,
+      "error": 4.1295309247228556e-07
+    },
+    {
+      "name": "nose_manual:68:knee.L",
+      "ok": true,
+      "degrees": 98.4070023160909
+    },
+    {
+      "name": "nose_manual:68:shin.R:IK",
+      "ok": true,
+      "error": 9.61788866704996e-06
+    },
+    {
+      "name": "nose_manual:68:forearm.R:IK",
+      "ok": true,
+      "error": 2.0212918469683135e-07
+    },
+    {
+      "name": "nose_manual:68:knee.R",
+      "ok": true,
+      "degrees": 114.88288025464404
+    },
+    {
+      "name": "nose_manual:68:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:69:shin.L:IK",
+      "ok": true,
+      "error": 4.629973746580531e-05
+    },
+    {
+      "name": "nose_manual:69:forearm.L:IK",
+      "ok": true,
+      "error": 3.6010283153040923e-07
+    },
+    {
+      "name": "nose_manual:69:knee.L",
+      "ok": true,
+      "degrees": 97.95369632125549
+    },
+    {
+      "name": "nose_manual:69:shin.R:IK",
+      "ok": true,
+      "error": 1.0205152471118576e-05
+    },
+    {
+      "name": "nose_manual:69:forearm.R:IK",
+      "ok": true,
+      "error": 3.0538293021796936e-07
+    },
+    {
+      "name": "nose_manual:69:knee.R",
+      "ok": true,
+      "degrees": 114.71769895975645
+    },
+    {
+      "name": "nose_manual:69:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:70:shin.L:IK",
+      "ok": true,
+      "error": 4.816628119379416e-05
+    },
+    {
+      "name": "nose_manual:70:forearm.L:IK",
+      "ok": true,
+      "error": 4.400260168383539e-07
+    },
+    {
+      "name": "nose_manual:70:knee.L",
+      "ok": true,
+      "degrees": 97.51620221434865
+    },
+    {
+      "name": "nose_manual:70:shin.R:IK",
+      "ok": true,
+      "error": 1.0973407740044302e-05
+    },
+    {
+      "name": "nose_manual:70:forearm.R:IK",
+      "ok": true,
+      "error": 3.2782554626464844e-07
+    },
+    {
+      "name": "nose_manual:70:knee.R",
+      "ok": true,
+      "degrees": 114.56022211825263
+    },
+    {
+      "name": "nose_manual:70:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:71:shin.L:IK",
+      "ok": true,
+      "error": 4.978380500940874e-05
+    },
+    {
+      "name": "nose_manual:71:forearm.L:IK",
+      "ok": true,
+      "error": 2.1073424255447017e-07
+    },
+    {
+      "name": "nose_manual:71:knee.L",
+      "ok": true,
+      "degrees": 97.10055105240754
+    },
+    {
+      "name": "nose_manual:71:shin.R:IK",
+      "ok": true,
+      "error": 1.1628788290833352e-05
+    },
+    {
+      "name": "nose_manual:71:forearm.R:IK",
+      "ok": true,
+      "error": 2.1696418193818683e-07
+    },
+    {
+      "name": "nose_manual:71:knee.R",
+      "ok": true,
+      "degrees": 114.41238950385687
+    },
+    {
+      "name": "nose_manual:71:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:72:shin.L:IK",
+      "ok": true,
+      "error": 5.138973897816814e-05
+    },
+    {
+      "name": "nose_manual:72:forearm.L:IK",
+      "ok": true,
+      "error": 2.1696418193818683e-07
+    },
+    {
+      "name": "nose_manual:72:knee.L",
+      "ok": true,
+      "degrees": 96.71260313773998
+    },
+    {
+      "name": "nose_manual:72:shin.R:IK",
+      "ok": true,
+      "error": 1.2180730889848356e-05
+    },
+    {
+      "name": "nose_manual:72:forearm.R:IK",
+      "ok": true,
+      "error": 2.827296549232345e-07
+    },
+    {
+      "name": "nose_manual:72:knee.R",
+      "ok": true,
+      "degrees": 114.27602477707757
+    },
+    {
+      "name": "nose_manual:72:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:73:shin.L:IK",
+      "ok": true,
+      "error": 5.284567142301572e-05
+    },
+    {
+      "name": "nose_manual:73:forearm.L:IK",
+      "ok": true,
+      "error": 3.182017282256875e-07
+    },
+    {
+      "name": "nose_manual:73:knee.L",
+      "ok": true,
+      "degrees": 96.35806167830296
+    },
+    {
+      "name": "nose_manual:73:shin.R:IK",
+      "ok": true,
+      "error": 1.254674233048763e-05
+    },
+    {
+      "name": "nose_manual:73:forearm.R:IK",
+      "ok": true,
+      "error": 1.228781230931777e-07
+    },
+    {
+      "name": "nose_manual:73:knee.R",
+      "ok": true,
+      "degrees": 114.15276718331552
+    },
+    {
+      "name": "nose_manual:73:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:74:shin.L:IK",
+      "ok": true,
+      "error": 5.405075751311171e-05
+    },
+    {
+      "name": "nose_manual:74:forearm.L:IK",
+      "ok": true,
+      "error": 2.827296549232345e-07
+    },
+    {
+      "name": "nose_manual:74:knee.L",
+      "ok": true,
+      "degrees": 96.04265037262094
+    },
+    {
+      "name": "nose_manual:74:shin.R:IK",
+      "ok": true,
+      "error": 1.3015292124931595e-05
+    },
+    {
+      "name": "nose_manual:74:forearm.R:IK",
+      "ok": true,
+      "error": 2.7957056521316944e-07
+    },
+    {
+      "name": "nose_manual:74:knee.R",
+      "ok": true,
+      "degrees": 114.04424913778236
+    },
+    {
+      "name": "nose_manual:74:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:75:shin.L:IK",
+      "ok": true,
+      "error": 5.505283764129506e-05
+    },
+    {
+      "name": "nose_manual:75:forearm.L:IK",
+      "ok": true,
+      "error": 1.519626234052415e-07
+    },
+    {
+      "name": "nose_manual:75:knee.L",
+      "ok": true,
+      "degrees": 95.77192899467832
+    },
+    {
+      "name": "nose_manual:75:shin.R:IK",
+      "ok": true,
+      "error": 1.3567357927246246e-05
+    },
+    {
+      "name": "nose_manual:75:forearm.R:IK",
+      "ok": true,
+      "error": 2.1900144899933143e-07
+    },
+    {
+      "name": "nose_manual:75:knee.R",
+      "ok": true,
+      "degrees": 113.95200060285217
+    },
+    {
+      "name": "nose_manual:75:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:76:shin.L:IK",
+      "ok": true,
+      "error": 5.605452420234742e-05
+    },
+    {
+      "name": "nose_manual:76:forearm.L:IK",
+      "ok": true,
+      "error": 4.480271452180418e-07
+    },
+    {
+      "name": "nose_manual:76:knee.L",
+      "ok": true,
+      "degrees": 95.55144365808113
+    },
+    {
+      "name": "nose_manual:76:shin.R:IK",
+      "ok": true,
+      "error": 1.3747659817701657e-05
+    },
+    {
+      "name": "nose_manual:76:forearm.R:IK",
+      "ok": true,
+      "error": 2.2302015940987714e-07
+    },
+    {
+      "name": "nose_manual:76:knee.R",
+      "ok": true,
+      "degrees": 113.87743542768314
+    },
+    {
+      "name": "nose_manual:76:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:77:shin.L:IK",
+      "ok": true,
+      "error": 5.669670955977402e-05
+    },
+    {
+      "name": "nose_manual:77:forearm.L:IK",
+      "ok": true,
+      "error": 1.6858739404357614e-07
+    },
+    {
+      "name": "nose_manual:77:knee.L",
+      "ok": true,
+      "degrees": 95.38686341984051
+    },
+    {
+      "name": "nose_manual:77:shin.R:IK",
+      "ok": true,
+      "error": 1.3977702232309693e-05
+    },
+    {
+      "name": "nose_manual:77:forearm.R:IK",
+      "ok": true,
+      "error": 2.4027400458748785e-07
+    },
+    {
+      "name": "nose_manual:77:knee.R",
+      "ok": true,
+      "degrees": 113.82213138597353
+    },
+    {
+      "name": "nose_manual:77:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:78:shin.L:IK",
+      "ok": true,
+      "error": 5.691738786584009e-05
+    },
+    {
+      "name": "nose_manual:78:forearm.L:IK",
+      "ok": true,
+      "error": 3.2098083538618706e-07
+    },
+    {
+      "name": "nose_manual:78:knee.L",
+      "ok": true,
+      "degrees": 95.28381635583253
+    },
+    {
+      "name": "nose_manual:78:shin.R:IK",
+      "ok": true,
+      "error": 1.4057664173910203e-05
+    },
+    {
+      "name": "nose_manual:78:forearm.R:IK",
+      "ok": true,
+      "error": 2.682209014892578e-07
+    },
+    {
+      "name": "nose_manual:78:knee.R",
+      "ok": true,
+      "degrees": 113.78765942123249
+    },
+    {
+      "name": "nose_manual:78:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:79:shin.L:IK",
+      "ok": true,
+      "error": 5.715470281235942e-05
+    },
+    {
+      "name": "nose_manual:79:forearm.L:IK",
+      "ok": true,
+      "error": 2.5636927089222153e-07
+    },
+    {
+      "name": "nose_manual:79:knee.L",
+      "ok": true,
+      "degrees": 95.24814227779754
+    },
+    {
+      "name": "nose_manual:79:shin.R:IK",
+      "ok": true,
+      "error": 1.4254804707902489e-05
+    },
+    {
+      "name": "nose_manual:79:forearm.R:IK",
+      "ok": true,
+      "error": 2.2500259981366246e-07
+    },
+    {
+      "name": "nose_manual:79:knee.R",
+      "ok": true,
+      "degrees": 113.77575440150915
+    },
+    {
+      "name": "nose_manual:79:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:80:shin.L:IK",
+      "ok": true,
+      "error": 5.7074637610210625e-05
+    },
+    {
+      "name": "nose_manual:80:forearm.L:IK",
+      "ok": true,
+      "error": 2.9950963321688443e-07
+    },
+    {
+      "name": "nose_manual:80:knee.L",
+      "ok": true,
+      "degrees": 95.27562695901767
+    },
+    {
+      "name": "nose_manual:80:shin.R:IK",
+      "ok": true,
+      "error": 1.406249669598726e-05
+    },
+    {
+      "name": "nose_manual:80:forearm.R:IK",
+      "ok": true,
+      "error": 1.9082797281243946e-07
+    },
+    {
+      "name": "nose_manual:80:knee.R",
+      "ok": true,
+      "degrees": 113.78492734556448
+    },
+    {
+      "name": "nose_manual:80:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:81:shin.L:IK",
+      "ok": true,
+      "error": 5.680447147824775e-05
+    },
+    {
+      "name": "nose_manual:81:forearm.L:IK",
+      "ok": true,
+      "error": 3.43697148402655e-07
+    },
+    {
+      "name": "nose_manual:81:knee.L",
+      "ok": true,
+      "degrees": 95.35388726652768
+    },
+    {
+      "name": "nose_manual:81:shin.R:IK",
+      "ok": true,
+      "error": 1.4130198468124507e-05
+    },
+    {
+      "name": "nose_manual:81:forearm.R:IK",
+      "ok": true,
+      "error": 8.429369702178807e-08
+    },
+    {
+      "name": "nose_manual:81:knee.R",
+      "ok": true,
+      "degrees": 113.81110063046397
+    },
+    {
+      "name": "nose_manual:81:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:82:shin.L:IK",
+      "ok": true,
+      "error": 5.638649998041105e-05
+    },
+    {
+      "name": "nose_manual:82:forearm.L:IK",
+      "ok": true,
+      "error": 2.457562461863554e-07
+    },
+    {
+      "name": "nose_manual:82:knee.L",
+      "ok": true,
+      "degrees": 95.47674870931787
+    },
+    {
+      "name": "nose_manual:82:shin.R:IK",
+      "ok": true,
+      "error": 1.3893101454873798e-05
+    },
+    {
+      "name": "nose_manual:82:forearm.R:IK",
+      "ok": true,
+      "error": 1.3978528260658472e-07
+    },
+    {
+      "name": "nose_manual:82:knee.R",
+      "ok": true,
+      "degrees": 113.85230033153749
+    },
+    {
+      "name": "nose_manual:82:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:83:shin.L:IK",
+      "ok": true,
+      "error": 5.5678953993012304e-05
+    },
+    {
+      "name": "nose_manual:83:forearm.L:IK",
+      "ok": true,
+      "error": 4.2146848510894033e-07
+    },
+    {
+      "name": "nose_manual:83:knee.L",
+      "ok": true,
+      "degrees": 95.63807094732441
+    },
+    {
+      "name": "nose_manual:83:shin.R:IK",
+      "ok": true,
+      "error": 1.3621234502962717e-05
+    },
+    {
+      "name": "nose_manual:83:forearm.R:IK",
+      "ok": true,
+      "error": 2.3276357876976293e-07
+    },
+    {
+      "name": "nose_manual:83:knee.R",
+      "ok": true,
+      "degrees": 113.90664814676327
+    },
+    {
+      "name": "nose_manual:83:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:84:shin.L:IK",
+      "ok": true,
+      "error": 5.492330505973966e-05
+    },
+    {
+      "name": "nose_manual:84:forearm.L:IK",
+      "ok": true,
+      "error": 2.6987150723151616e-07
+    },
+    {
+      "name": "nose_manual:84:knee.L",
+      "ok": true,
+      "degrees": 95.83184341407767
+    },
+    {
+      "name": "nose_manual:84:shin.R:IK",
+      "ok": true,
+      "error": 1.3393350690292385e-05
+    },
+    {
+      "name": "nose_manual:84:forearm.R:IK",
+      "ok": true,
+      "error": 3.6378370570342845e-07
+    },
+    {
+      "name": "nose_manual:84:knee.R",
+      "ok": true,
+      "degrees": 113.97234090620046
+    },
+    {
+      "name": "nose_manual:84:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:85:shin.L:IK",
+      "ok": true,
+      "error": 5.399755023031219e-05
+    },
+    {
+      "name": "nose_manual:85:forearm.L:IK",
+      "ok": true,
+      "error": 3.998401124775034e-07
+    },
+    {
+      "name": "nose_manual:85:knee.L",
+      "ok": true,
+      "degrees": 96.05185746762211
+    },
+    {
+      "name": "nose_manual:85:shin.R:IK",
+      "ok": true,
+      "error": 1.3082617018627358e-05
+    },
+    {
+      "name": "nose_manual:85:forearm.R:IK",
+      "ok": true,
+      "error": 8.940696716308594e-08
+    },
+    {
+      "name": "nose_manual:85:knee.R",
+      "ok": true,
+      "degrees": 114.04741151536807
+    },
+    {
+      "name": "nose_manual:85:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:86:shin.L:IK",
+      "ok": true,
+      "error": 5.300679003830002e-05
+    },
+    {
+      "name": "nose_manual:86:forearm.L:IK",
+      "ok": true,
+      "error": 1.737759081973225e-07
+    },
+    {
+      "name": "nose_manual:86:knee.L",
+      "ok": true,
+      "degrees": 96.29200691883976
+    },
+    {
+      "name": "nose_manual:86:shin.R:IK",
+      "ok": true,
+      "error": 1.2684450996614599e-05
+    },
+    {
+      "name": "nose_manual:86:forearm.R:IK",
+      "ok": true,
+      "error": 1.7120130796843852e-07
+    },
+    {
+      "name": "nose_manual:86:knee.R",
+      "ok": true,
+      "degrees": 114.12996801186601
+    },
+    {
+      "name": "nose_manual:86:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:87:shin.L:IK",
+      "ok": true,
+      "error": 5.196995467927051e-05
+    },
+    {
+      "name": "nose_manual:87:forearm.L:IK",
+      "ok": true,
+      "error": 2.1490760299348766e-07
+    },
+    {
+      "name": "nose_manual:87:knee.L",
+      "ok": true,
+      "degrees": 96.54598750312668
+    },
+    {
+      "name": "nose_manual:87:shin.R:IK",
+      "ok": true,
+      "error": 1.2283700625372649e-05
+    },
+    {
+      "name": "nose_manual:87:forearm.R:IK",
+      "ok": true,
+      "error": 1.4600096599955427e-07
+    },
+    {
+      "name": "nose_manual:87:knee.R",
+      "ok": true,
+      "degrees": 114.21792718799743
+    },
+    {
+      "name": "nose_manual:87:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:88:shin.L:IK",
+      "ok": true,
+      "error": 5.108330181395635e-05
+    },
+    {
+      "name": "nose_manual:88:forearm.L:IK",
+      "ok": true,
+      "error": 1.3657139822709083e-07
+    },
+    {
+      "name": "nose_manual:88:knee.L",
+      "ok": true,
+      "degrees": 96.80753593701398
+    },
+    {
+      "name": "nose_manual:88:shin.R:IK",
+      "ok": true,
+      "error": 1.1956350406883343e-05
+    },
+    {
+      "name": "nose_manual:88:forearm.R:IK",
+      "ok": true,
+      "error": 2.4755668231600746e-07
+    },
+    {
+      "name": "nose_manual:88:knee.R",
+      "ok": true,
+      "degrees": 114.3092468172005
+    },
+    {
+      "name": "nose_manual:88:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:89:shin.L:IK",
+      "ok": true,
+      "error": 4.999662687673481e-05
+    },
+    {
+      "name": "nose_manual:89:forearm.L:IK",
+      "ok": true,
+      "error": 1.4901161193847656e-07
+    },
+    {
+      "name": "nose_manual:89:knee.L",
+      "ok": true,
+      "degrees": 97.0701293898443
+    },
+    {
+      "name": "nose_manual:89:shin.R:IK",
+      "ok": true,
+      "error": 1.1609792954158653e-05
+    },
+    {
+      "name": "nose_manual:89:forearm.R:IK",
+      "ok": true,
+      "error": 3.538829710196828e-07
+    },
+    {
+      "name": "nose_manual:89:knee.R",
+      "ok": true,
+      "degrees": 114.40163878610328
+    },
+    {
+      "name": "nose_manual:89:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:90:shin.L:IK",
+      "ok": true,
+      "error": 4.876485994484527e-05
+    },
+    {
+      "name": "nose_manual:90:forearm.L:IK",
+      "ok": true,
+      "error": 2.7476383618393204e-07
+    },
+    {
+      "name": "nose_manual:90:knee.L",
+      "ok": true,
+      "degrees": 97.3272791819061
+    },
+    {
+      "name": "nose_manual:90:shin.R:IK",
+      "ok": true,
+      "error": 1.12606252165192e-05
+    },
+    {
+      "name": "nose_manual:90:forearm.R:IK",
+      "ok": true,
+      "error": 8.429369702178807e-08
+    },
+    {
+      "name": "nose_manual:90:knee.R",
+      "ok": true,
+      "degrees": 114.49279449076626
+    },
+    {
+      "name": "nose_manual:90:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:91:shin.L:IK",
+      "ok": true,
+      "error": 4.7915908960825015e-05
+    },
+    {
+      "name": "nose_manual:91:forearm.L:IK",
+      "ok": true,
+      "error": 3.47551816394645e-07
+    },
+    {
+      "name": "nose_manual:91:knee.L",
+      "ok": true,
+      "degrees": 97.57232587875865
+    },
+    {
+      "name": "nose_manual:91:shin.R:IK",
+      "ok": true,
+      "error": 1.0832447274890701e-05
+    },
+    {
+      "name": "nose_manual:91:forearm.R:IK",
+      "ok": true,
+      "error": 1.7120130796843852e-07
+    },
+    {
+      "name": "nose_manual:91:knee.R",
+      "ok": true,
+      "degrees": 114.58030287441247
+    },
+    {
+      "name": "nose_manual:91:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:92:shin.L:IK",
+      "ok": true,
+      "error": 4.692006310496515e-05
+    },
+    {
+      "name": "nose_manual:92:forearm.L:IK",
+      "ok": true,
+      "error": 1.6049041769309353e-07
+    },
+    {
+      "name": "nose_manual:92:knee.L",
+      "ok": true,
+      "degrees": 97.79852125350196
+    },
+    {
+      "name": "nose_manual:92:shin.R:IK",
+      "ok": true,
+      "error": 1.0529217860240805e-05
+    },
+    {
+      "name": "nose_manual:92:forearm.R:IK",
+      "ok": true,
+      "error": 1.7120130796843852e-07
+    },
+    {
+      "name": "nose_manual:92:knee.R",
+      "ok": true,
+      "degrees": 114.6616094462923
+    },
+    {
+      "name": "nose_manual:92:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:93:shin.L:IK",
+      "ok": true,
+      "error": 4.5993039312609664e-05
+    },
+    {
+      "name": "nose_manual:93:forearm.L:IK",
+      "ok": true,
+      "error": 1.228781230931777e-07
+    },
+    {
+      "name": "nose_manual:93:knee.L",
+      "ok": true,
+      "degrees": 97.9990419471552
+    },
+    {
+      "name": "nose_manual:93:shin.R:IK",
+      "ok": true,
+      "error": 1.0179107441637593e-05
+    },
+    {
+      "name": "nose_manual:93:forearm.R:IK",
+      "ok": true,
+      "error": 2.9351883535969567e-07
+    },
+    {
+      "name": "nose_manual:93:knee.R",
+      "ok": true,
+      "degrees": 114.73413239489949
+    },
+    {
+      "name": "nose_manual:93:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:94:shin.L:IK",
+      "ok": true,
+      "error": 4.5370688455879485e-05
+    },
+    {
+      "name": "nose_manual:94:forearm.L:IK",
+      "ok": true,
+      "error": 1.7881393432617188e-07
+    },
+    {
+      "name": "nose_manual:94:knee.L",
+      "ok": true,
+      "degrees": 98.16701678941332
+    },
+    {
+      "name": "nose_manual:94:shin.R:IK",
+      "ok": true,
+      "error": 9.900888144428663e-06
+    },
+    {
+      "name": "nose_manual:94:forearm.R:IK",
+      "ok": true,
+      "error": 2.3276357876976293e-07
+    },
+    {
+      "name": "nose_manual:94:knee.R",
+      "ok": true,
+      "degrees": 114.79518062570106
+    },
+    {
+      "name": "nose_manual:94:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:95:shin.L:IK",
+      "ok": true,
+      "error": 4.481416401810528e-05
+    },
+    {
+      "name": "nose_manual:95:forearm.L:IK",
+      "ok": true,
+      "error": 1.4901161193847656e-07
+    },
+    {
+      "name": "nose_manual:95:knee.L",
+      "ok": true,
+      "degrees": 98.29548581751209
+    },
+    {
+      "name": "nose_manual:95:shin.R:IK",
+      "ok": true,
+      "error": 9.803344732705107e-06
+    },
+    {
+      "name": "nose_manual:95:forearm.R:IK",
+      "ok": true,
+      "error": 1.999200562387517e-07
+    },
+    {
+      "name": "nose_manual:95:knee.R",
+      "ok": true,
+      "degrees": 114.84206304416404
+    },
+    {
+      "name": "nose_manual:95:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:96:shin.L:IK",
+      "ok": true,
+      "error": 4.440091977170861e-05
+    },
+    {
+      "name": "nose_manual:96:forearm.L:IK",
+      "ok": true,
+      "error": 2.4755668231600746e-07
+    },
+    {
+      "name": "nose_manual:96:knee.L",
+      "ok": true,
+      "degrees": 98.37756420076813
+    },
+    {
+      "name": "nose_manual:96:shin.R:IK",
+      "ok": true,
+      "error": 9.537488193020635e-06
+    },
+    {
+      "name": "nose_manual:96:forearm.R:IK",
+      "ok": true,
+      "error": 6.664001874625056e-08
+    },
+    {
+      "name": "nose_manual:96:knee.R",
+      "ok": true,
+      "degrees": 114.87208855575541
+    },
+    {
+      "name": "nose_manual:96:finite",
+      "ok": true
+    },
+    {
+      "name": "nose_manual:97:shin.L:IK",
+      "ok": true,
+      "error": 4.4276465459373736e-05
+    },
+    {
+      "name": "nose_manual:97:forearm.L:IK",
+      "ok": true,
+      "error": 2.5463115409962923e-07
+    },
+    {
+      "name": "nose_manual:97:knee.L",
+      "ok": true,
+      "degrees": 98.4064559009573
+    },
+    {
+      "name": "nose_manual:97:shin.R:IK",
+      "ok": true,
+      "error": 9.538384478861567e-06
+    },
+    {
+      "name": "nose_manual:97:forearm.R:IK",
+      "ok": true,
+      "error": 1.884864366154897e-07
+    },
+    {
+      "name": "nose_manual:97:knee.R",
+      "ok": true,
+      "degrees": 114.88268900934727
+    },
+    {
+      "name": "nose_manual:97:finite",
       "ok": true
     },
     {

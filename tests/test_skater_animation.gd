@@ -5,7 +5,7 @@ const DT := 1.0 / 60.0
 
 
 func cases() -> Array:
-	return ["distinct_footwork", "charge_holds_and_cancels", "successful_ollie_and_landing", "hang_ollie_clock_follows_launch", "kickflip_follows_flat_flight", "charged_ramp_ollie_flips", "kickflip_roll_and_catch", "rear_flip_timing", "airborne_flip_rotations", "kickflip_front_leg_tracks_nose", "short_ollies_clear_the_floor", "ride_off_and_fall_recovery", "planted_feet_and_board", "benihana_kick", "pop_slides_with_rear_foot_planted", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
+	return ["distinct_footwork", "charge_holds_and_cancels", "successful_ollie_and_landing", "hang_ollie_clock_follows_launch", "kickflip_follows_flat_flight", "charged_ramp_ollie_flips", "kickflip_roll_and_catch", "rear_flip_timing", "airborne_flip_rotations", "kickflip_front_leg_tracks_nose", "short_ollies_clear_the_floor", "ride_off_and_fall_recovery", "two_wheel_balance", "planted_feet_and_board", "benihana_kick", "pop_slides_with_rear_foot_planted", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
 
 
 func run() -> bool:
@@ -476,6 +476,36 @@ func ride_off_and_fall_recovery() -> bool:
 	ok = _check(c.pose_name == c.GRIND, "A full rail charge must keep the balance pose") and ok
 	c.tick(DT, true, false, 0, true, false, 350)
 	ok = _check(c.pose_name == c.OLLIE, "A charged rail ollie starts with a plain pop") and ok
+	f.node.free()
+	return ok
+
+
+func two_wheel_balance() -> bool:
+	var f := _fixture()
+	var controller: SkaterAnimationController = f.controller
+	var skeleton: Skeleton3D = f.skeleton
+	var hips := _bone(skeleton, "pelvis")
+	var front := _bone(skeleton, "hand.L")
+	var back := _bone(skeleton, "hand.R")
+	var run := TrickRun.new()
+	run.stance = TrickRun.Stance.MANUAL
+	var ok := true
+	for nose in [false, true]:
+		for switched in [false, true]:
+			run.nose_manual = nose
+			var load_front: bool = nose != switched
+			controller.reset()
+			var balanced := true
+			for t in 110:
+				controller.tick(DT, false, false, 1.0, false, false, 0.0, run, false, true, switched)
+				if t < 12:
+					continue
+				var spread := skeleton.get_bone_global_pose(front).origin - skeleton.get_bone_global_pose(back).origin
+				var offset := skeleton.get_bone_global_pose(hips).origin.x
+				balanced = balanced and absf(spread.z) > 0.64 and offset * (1.0 if load_front else -1.0) > 0.06
+			var expected := controller.NOSE_MANUAL if load_front else controller.MANUAL
+			ok = _check(balanced and controller.pose_name == expected,
+				"Balance over the loaded truck with both hands visible from behind") and ok
 	f.node.free()
 	return ok
 

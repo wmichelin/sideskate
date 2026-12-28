@@ -1366,7 +1366,7 @@ def pose_grab(name, breath):
         offset("CTRL_knee." + side, knee - bone_specs["CTRL_knee." + side][0])
 
 
-for name in ("street_idle", *GRABS, "ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "kickflip", "heelflip", "scoop_flip", "scoop_heel", "fs_shove", "impossible", "bs_shove", "airborne", "landing", "heavy_landing", "grind", "fall", "crouch_preview", "rig_check"):
+for name in ("street_idle", *GRABS, "ride_idle", "ollie_charge", "ollie_charge_hold", "ollie_pop", "kickflip", "heelflip", "scoop_flip", "scoop_heel", "fs_shove", "impossible", "bs_shove", "airborne", "landing", "heavy_landing", "grind", "manual", "nose_manual", "fall", "crouch_preview", "rig_check"):
     rig.animation_data.action = None
     action = bpy.data.actions.new(name)
     rig.animation_data.action = action
@@ -1485,12 +1485,37 @@ for name in ("street_idle", *GRABS, "ride_idle", "ollie_charge", "ollie_charge_h
                 bpy.context.view_layer.update()
                 relax_wrist(side, .27)
             insert_pose(frame)
-    elif name == "grind":
-        for frame, sway in ((1, -.012), (16, .012), (31, -.012)):
-            pose_ride(.14, sway)
-            for side, s in (("L", 1), ("R", -1)):
-                target = Vector((s * .57, -.045 + sway, 1.125))
-                offset("CTRL_hand." + side, target - bone_specs["CTRL_hand." + side][0])
+    elif name in ("manual", "nose_manual"):
+        # The game tilts the whole rig about the loaded truck. Sit over
+        # that axle and counter-rotate the spine to keep the gaze level.
+        # Hands trim the balance a few beats behind the knees.
+        axle = -1 if name == "manual" else 1
+        for frame, load, reach, open_arm in (
+                (1, .00, .00, .00), (8, .022, -.035, .03), (16, .010, .066, .07),
+                (25, -.021, .026, -.02), (32, -.009, -.053, -.05),
+                (40, .013, -.022, -.01), (49, .00, .00, .00)):
+            depth = (.154 if axle < 0 else .206) + load
+            pose_ride(depth, shift=axle * (.099 + load), twist=.095)
+            orient_world("spine", Quaternion((0, 1, 0), -axle * (.19 + 1.2 * load))
+                         @ Quaternion((1, 0, 0), .24))
+            orient_world("chest", Quaternion((0, 0, 1), .23 + open_arm)
+                         @ Quaternion((0, 1, 0), -axle * .145))
+            orient_world("head", Quaternion((0, 0, 1), 1.07 - open_arm)
+                         @ Quaternion((1, 0, 0), -.22))
+            bpy.context.view_layer.update()
+            for side, sign in (("L", 1), ("R", -1)):
+                rotate_world("CTRL_foot." + side, (0, 0, 1), planted_yaw(depth, sign > 0))
+                knee = Vector((sign * .355 + axle * .072, -.61, .46))
+                offset("CTRL_knee." + side, knee - bone_specs["CTRL_knee." + side][0])
+                shoulder = rig.pose.bones["upper_arm." + side].head.copy()
+                lift = (.146 if sign == axle else -.161) + sign * reach
+                extension = Vector((sign * (.202 - open_arm), sign * .31 - .052, lift))
+                wrist = "CTRL_hand." + side
+                offset(wrist, shoulder + extension.normalized() * .426 - bone_specs[wrist][0])
+                pole = "CTRL_elbow." + side
+                offset(pole, shoulder + Vector((sign * .21, .11, -.42)) - bone_specs[pole][0])
+                bpy.context.view_layer.update()
+                relax_wrist(side, .40)
             insert_pose(frame)
     elif name == "fall":
         for frame in (1, 31):
@@ -1560,7 +1585,7 @@ for action in bpy.data.actions:
             for end, control in (("shin", "foot"), ("forearm", "hand")):
                 error = (rig.pose.bones[end + "." + side].tail - rig.pose.bones["CTRL_" + control + "." + side].head).length
                 check(f"{action.name}:{frame}:{end}.{side}:IK", error < .035, error=error)
-            if action.name in (*GRABS, "kickflip", "heelflip", "scoop_flip", "scoop_heel",
+            if action.name in (*GRABS, "manual", "nose_manual", "kickflip", "heelflip", "scoop_flip", "scoop_heel",
                                            "ollie_charge", "ollie_pop", "airborne", "landing", "heavy_landing"):
                 hip, knee, ankle = (rig.pose.bones[bone + "." + side].head
                                     for bone in ("thigh", "shin", "foot"))
@@ -1743,7 +1768,7 @@ Move CTRL_elbow/knee to steer the bend. Rotate (R) hand/foot controls.
 Move pelvis to crouch; root moves the entire character.
 Finger bones have two joints each. No facial animation rig is included.
 Object custom properties arm_ik and leg_ik: 1 = IK; 0 = FK.
-Home: street_idle. Gameplay clips: ride_idle, ollie_charge, ollie_charge_hold, ollie_pop, kickflip, heelflip, scoop_flip, scoop_heel, fs_shove, impossible, bs_shove, airborne, landing, heavy_landing, grind, melon, nosegrab, indy, shifty_mute, tailgrab, one_foot_tail, benihana, method, crossbone, fall.
+Home: street_idle. Gameplay clips: ride_idle, ollie_charge, ollie_charge_hold, ollie_pop, kickflip, heelflip, scoop_flip, scoop_heel, fs_shove, impossible, bs_shove, airborne, landing, heavy_landing, grind, manual, nose_manual, melon, nosegrab, indy, shifty_mute, tailgrab, one_foot_tail, benihana, method, crossbone, fall.
 Authoring previews: crouch_preview and rig_check.
 Height: approximately 1.68 m; feet at origin; Blender -Y forward / +Z up.
 GLB contains the mesh, materials, deform skeleton and baked preview clips.

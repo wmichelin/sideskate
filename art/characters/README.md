@@ -34,7 +34,8 @@ deform skeleton, fingers and controls. Left and right bones have different color
 
 The home screen uses `street_idle`. The gameplay actions are `ride_idle`, `ollie_charge`, `ollie_charge_hold`,
 `ollie_pop`, `kickflip`, `heelflip`, `scoop_flip`, `scoop_heel`, `fs_shove`, `bs_shove`, `impossible`, `airborne`, `landing`,
-`heavy_landing`, `grind` and `fall`. The heel flick crosses the opposite edge
+`heavy_landing`, `grind`, `manual`, `nose_manual` and `fall`. The manual clips load opposite feet
+and open the arms across the direction of travel while the deck tilts about one truck. The heel flick crosses the opposite edge
 and the scoop clips tuck the rear foot higher. All four flicks meet the same
 rear-foot catch. Hard drops use a deeper knee bend with planted shoes. `crouch_preview` and `rig_check` remain authoring
 previews. Gameplay clips use a sideways stance with knees bending forward inside
