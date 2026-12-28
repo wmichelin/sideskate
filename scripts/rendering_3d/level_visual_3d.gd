@@ -38,6 +38,7 @@ var _mesh_root: Node3D
 ## Only compiled triangles belong in Meshes. The quay and intermediate posts are decorative.
 var _scenery := Node3D.new()
 var _fence := MeshInstance3D.new()
+var _near_fence: MeshInstance3D
 var _lava_time := 0.0
 var mesh_count: int = 0
 var last_aabb: AABB = AABB()
@@ -99,6 +100,16 @@ func rebuild() -> void:
 	fence.size = Vector2(WorldSpace.logic_to_meters(source_model.width), 0.88)
 	fence.subdivide_width = maxi(0, ceili(source_model.grid_w / float(CompiledParkMeshBuilder.SLAB_CELLS)) - 1)
 	_fence.position = WorldSpace.logical_to_world(source_model.width * 0.5, source_model.depth + 1.0, 41.0)
+	if GameSession.can_change_view and _fence.visible:
+		if _near_fence == null:
+			_near_fence = MeshInstance3D.new()
+			_near_fence.name = "NearFence"
+			_near_fence.mesh = fence
+			_near_fence.material_override = _fence.material_override
+			_near_fence.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(_near_fence)
+		_near_fence.position = WorldSpace.logical_to_world(source_model.width * 0.5, -1.0, 41.0)
+		_near_fence.hide()
 	_build_quay()
 	set_meta("sim_model_hash", source_model.model_hash)
 	var first_post := {}
@@ -207,9 +218,17 @@ func _update_pipe_visibility(state: SimState, _popped: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	if _near_fence != null:
+		var camera := get_viewport().get_camera_3d()
+		if camera != null:
+			# Open the fence nearest the lens during an outside turn.
+			_near_fence.visible = GameSession.rear_view and camera.global_position.z > 0.0
+			_fence.visible = not GameSession.rear_view or camera.global_position.z < _fence.position.z
 	if _materials.has("lava"):
 		_lava_time += delta
 		_materials["lava"].set_shader_parameter("lava_time", _lava_time)
 	if _rider != null:
 		for material: ShaderMaterial in _materials.values():
 			material.set_shader_parameter("rider", _rider.global_position)
+			if GameSession.can_change_view:
+				material.set_shader_parameter("rear_view", GameSession.rear_view)

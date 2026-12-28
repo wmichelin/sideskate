@@ -15,6 +15,7 @@ const CONTROLS_SCENE := preload("res://scenes/controls_panel.tscn")
 
 @onready var _select: Button = %LevelSelectButton
 var _audio := AudioControls.new()
+var _view: Button
 var _picker: ParkPicker
 var _prior_selection := ""
 var _controls_panel: Control = null
@@ -44,6 +45,18 @@ func _ready() -> void:
 		_quit.text = "Back to Daily Spot"
 	elif GameSession.feel_index >= 0:
 		_add_feel_choices()
+	elif GameSession.can_change_view:
+		# Share the Controls row so the goals stay on screen on narrow phones.
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 12)
+		_pause_box.add_child(row)
+		_pause_box.move_child(row, _controls.get_index())
+		_controls.reparent(row)
+		_view = Button.new()
+		_view.name = "SwitchView"
+		_view.pressed.connect(_switch_view)
+		row.add_child(_view)
 	_root.add_child(_sheet)
 	_sheet.add_theme_constant_override("separation", 16)
 	_sheet.hide()
@@ -62,6 +75,12 @@ func _ready() -> void:
 	_quit.pressed.connect(_on_quit)
 	_select.pressed.connect(_open_picker)
 	hide()
+
+
+func _switch_view() -> void:
+	GameSession.switch_park_view()
+	get_node("../Player").cancel_controls()
+	close_pause()
 
 
 func _add_feel_choices() -> void:
@@ -251,6 +270,10 @@ func _layout() -> void:
 	var height := UiChrome.touch_size(get_viewport(), 48)
 	for button in [_resume, _controls, _missions, _select, _quit]:
 		UiChrome.apply_menu_button(button, 26, Vector2(500, height))
+	if _view != null:
+		_view.text = "Use Side View" if GameSession.rear_view else "Use Rear View"
+		for button in [_controls, _view]:
+			UiChrome.apply_menu_button(button, 23, Vector2(244, height))
 	_goals.reset_size()
 	_pause_box.reset_size()
 	var extra := _goals.size.y + 26.0 if _goals.visible else 0.0

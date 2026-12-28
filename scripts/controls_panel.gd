@@ -83,6 +83,12 @@ func _refresh_controls() -> void:
 	var rolling_left: bool = player != null and player.tricks_left()
 	var entries := ControlsCatalog.page(_page, _touch, mirrored, rolling_left)
 	$Center/Title.text = "CONTROLS"
+	if _page == ControlsCatalog.Topic.PARKS and GameSession.rear_view:
+		$Center/Title.text += "    /    REAR VIEW"
+		entries[0] = ["Left thumb ↑ / ↓" if _touch else "W / S · ↑ / ↓ · Left stick", "Up to roll. Hold down to brake and reverse."]
+		entries[1] = ["Left thumb ← →" if _touch else "A / D · ← → · Left stick", "Steer on the ground. Spin in the air."]
+		if not _touch:
+			entries[3] = ["Pause", "Switch between side and rear views."]
 	if _page in [ControlsCatalog.Topic.FLIPS, ControlsCatalog.Topic.RAILS]:
 		$Center/Title.text += "    /    RIDING LEFT" if rolling_left else "    /    RIDING RIGHT"
 	for button in [_back, _next]:

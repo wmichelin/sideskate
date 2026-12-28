@@ -24,6 +24,7 @@ var _framing := 0.0
 var _last_descent := 0.0
 var _impact := 0.0
 var _impact_age := 1.0
+var _rear: RearCamera
 var _cam: Camera3D
 var _target: Node3D
 var _player: Node
@@ -86,6 +87,18 @@ func _process(delta: float) -> void:
 		var sim: PlayerSim = _player.get_sim()
 		if sim != null:
 			var motion: Vector3 = _player.motion_world(MotionVectors.Kind.MOMENTUM)
+			if not use_manual_origin and GameSession.rear_view:
+				if _rear == null:
+					_rear = RearCamera.new()
+					_cam.h_offset = 0.0
+					_cam.v_offset = 0.0
+					_framing = 0.0
+				_rear.follow(self, _cam, _focus_point(), motion, _player.travel_sign, sim, delta)
+				return
+			if _rear != null:
+				# A past landing in rear view must not kick the side camera.
+				_impact_age = 1.0
+				_rear = null
 			if not use_manual_origin and not sim.state.falling:
 				lead = clampf(-motion.x * 0.095, -MAX_LEAD, MAX_LEAD)
 				# Looking past the coping puts the camera behind the pipe.
@@ -124,6 +137,10 @@ func _process(delta: float) -> void:
 		up = Vector3.FORWARD.rotated(Vector3.UP, yaw)
 	if to_focus.length_squared() > 0.0001:
 		_cam.look_at(look_at_pt, up)
+
+
+func panorama_travel(side_travel: float) -> float:
+	return _rear.sky_travel if _rear != null else side_travel
 
 
 func _focus_point() -> Vector3:

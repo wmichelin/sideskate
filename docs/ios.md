@@ -99,7 +99,13 @@ For the [skating playtest](gameplay.md#skating-playtest), append
 `--skate-preview` to either the local `tools/ios.py` command or
 `tools/testflight.py deploy`. The app opens in High Pop and offers all four
 settings in Pause. Playtest saves use a separate filename prefix on iOS.
-Omit the flag for the regular game.
+For the [rear camera playtest](gameplay.md#rear-camera-playtest), use
+`--rear-preview` instead. The app opens in School Yard Free Skate. Verify
+that holding up rolls forward through an ollie, left and right steer,
+and holding down reverses once. Use Pause to change views during the same
+run. Check the score and timer, then relaunch and verify the preference.
+The view choice uses its own file. Existing skater and park records stay
+available. Omit both flags to build the regular game with the side view.
 
 Deploy verifies HEAD and origin/main, builds a clean Git archive and keeps
 its logs in `build/ios/archives/testflight-<build>-<short-sha>/`. It checks

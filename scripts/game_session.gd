@@ -20,6 +20,15 @@ const NYC_LEVEL := "res://levels/new_york.ssk"
 
 const PARKS := [ALLEY_LEVEL, YARD_LEVEL, MALL_LEVEL, PARK_LEVEL, MEXICO_LEVEL, NYC_LEVEL]
 var feel_index := SkateFeel.HIGH_POP if OS.has_feature("skate_preview") else -1
+# Only dedicated camera playtests opt in. Normal releases never consult this preference.
+const VIEW_PATH := "user://park_view.cfg"
+var rear_preview := OS.has_feature("rear_preview") or (OS.is_debug_build() and "--rear-preview" in OS.get_cmdline_user_args())
+var rear_selected := true
+var preview_start := false
+var can_change_view: bool:
+	get: return rear_preview and daily_day < 0 and pending_level_path in PARKS
+var rear_view: bool:
+	get: return can_change_view and rear_selected
 var selected_park := ALLEY_LEVEL
 var quick_course := BridgeTrial.COURSE
 var quick_line_goal := false
@@ -66,6 +75,10 @@ func _ready() -> void:
 	KeyboardFlips.register_actions()
 	Input.joy_connection_changed.connect(_joy_connection_changed)
 	var testing := "--report" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless"
+	if rear_preview:
+		if not testing and FileAccess.file_exists(VIEW_PATH):
+			rear_selected = FileAccess.get_file_as_string(VIEW_PATH) != "side"
+		preview_start = rear_selected
 	audio.setup("" if testing else _save_prefix + "audio.cfg")
 	add_child(audio)
 	add_child(stats)
@@ -82,6 +95,16 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		# Best-effort at boot (usually blocked without a gesture).
 		call_deferred("_try_web_fullscreen", false)
+
+
+func switch_park_view() -> void:
+	if not can_change_view:
+		return
+	rear_selected = not rear_selected
+	if OS.has_feature("rear_preview"):
+		var file := FileAccess.open(VIEW_PATH, FileAccess.WRITE)
+		if file != null:
+			file.store_string("rear" if rear_selected else "side")
 
 
 func _start_music() -> void:

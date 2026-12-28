@@ -64,6 +64,7 @@ var bridge: BridgeHud
 var _wait_for_ollie_release := false
 var keyboard_flips := KeyboardFlips.new()
 var _steering := SteeringInput.new()
+var travel_sign := 1.0
 @onready var _touch := get_node_or_null("../TouchControls") as TouchControls
 var _pose_prev
 var _pose_curr
@@ -133,6 +134,7 @@ func _boot_sim() -> void:
 	_animation_pop_pending = false
 	keyboard_flips.selected = TrickRun.NONE
 	_steering.reset()
+	travel_sign = -1.0 if _level.model.spawn_facing == "l" else 1.0
 	_sim = PlayerSim.new()
 	_sync_tuning_to_sim()
 	if not _sim.setup_from_model(_level.model):
@@ -261,7 +263,9 @@ func _physics_process(_delta: float) -> void:
 		Input.get_axis("move_down", "move_up")
 	)
 	var airborne := _sim.state.is_airborne()
-	_steering.sample(_sim, movement, Input.is_action_pressed("transfer"))
+	if GameSession.can_change_view:
+		travel_sign = SteeringInput.travel_sign(_sim, travel_sign)
+	_steering.sample(_sim, movement, Input.is_action_pressed("transfer"), travel_sign if GameSession.rear_view else 0.0)
 	_last_wish = _steering.wish
 	var action_edge := not airborne and Input.is_action_just_pressed("transfer")
 	var ollie_down := Input.is_action_pressed("ollie")

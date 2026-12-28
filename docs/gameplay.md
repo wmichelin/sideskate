@@ -17,6 +17,23 @@ distance, pitch, yaw and field of view control the view. World dimensions remain
 The 3D park contains floors, decks, elliptical pipe ribbons, ramps, rails and walls.
 Legacy projection helpers support debug/calibration queries.
 
+## Rear camera playtest
+
+Run `godot --path . -- --rear-preview` in a debug build or use the
+[`--rear-preview` iOS export](ios.md#testflight). The first run opens
+School Yard in Free Skate. **Pause → Use Side View** or **Use Rear View**
+switches in place without restarting or resetting the score. A preview
+export remembers this choice. Selecting Side View restores the usual
+Home screen at launch. The switch is available in Skate Parks, including
+Trick Match. Tutorial, Quick Lines and Daily Spot keep the side view.
+
+In rear view, push up to roll, steer left or right to change lanes and
+hold down to brake and reverse. Release to coast. Up follows the new
+direction of travel after a reversal. In the air, steer left or right to
+spin. Holding up alone carries a straight ollie. Right-thumb tricks are
+unchanged. The fixed-tick steering sample uses travel along the park,
+independently of camera easing, board spins and render rate.
+
 ## Skating playtest
 
 Add the custom feature `skate_preview` to a Godot export preset to start

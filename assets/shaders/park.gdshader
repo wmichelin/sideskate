@@ -5,6 +5,7 @@ uniform sampler2D paving : filter_linear_mipmap, repeat_enable;
 uniform vec3 tint : source_color;
 uniform int surface = 0; // concrete, transition, timber, wall, lava, steel
 uniform vec3 rider;
+uniform bool rear_view = false;
 instance uniform bool supporting_rider = false;
 uniform int place = -1;
 uniform float mid_lane;
@@ -137,7 +138,16 @@ void fragment() {
 	float along = dot(rel, ray);
 	vec3 screen_offset = rel - along * ray;
 	float radius = length(vec2(screen_offset.x, 1.5 * max(abs(screen_offset.y - 0.235) - 0.12, 0.0)));
-	if (!supporting_rider && world.y > rider.y + 0.035 && world.z < rider.z - 0.08 && radius < 0.31) {
+	bool in_front = !supporting_rider && world.z < rider.z - 0.08;
+	if (rear_view) {
+		// Project the sight line in the current view through the whole turn.
+		// Dissolve only geometry between the board and the lens.
+		vec3 right = normalize(cross(ray, vec3(0.0, 1.0, 0.0)));
+		vec2 projected = vec2(dot(rel, right), dot(rel, cross(right, ray)));
+		radius = length(vec2(projected.x, max(abs(projected.y - 0.18) - 0.18, 0.0)));
+		in_front = !supporting_rider && dot(rel.xz, normalize(ray.xz)) > 0.12 && along < length(eye - rider);
+	}
+	if (in_front && world.y > rider.y + 0.035 && radius < 0.31) {
 		float coverage = smoothstep(0.22, 0.31, radius);
 		if (coverage < hash(floor(FRAGCOORD.xy * 0.5))) { discard; }
 	}

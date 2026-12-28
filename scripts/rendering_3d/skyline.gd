@@ -71,5 +71,6 @@ func _process(delta: float) -> void:
 	_drift += delta * 0.009
 	_sky.set_shader_parameter("cloud_drift", _drift)
 	var pos := camera.global_position
-	_sky.set_shader_parameter("travel", 0.0 if level.model != null and level.model.wrap_x > 0.0 else -pos.x)
+	var travel := 0.0 if level.model != null and level.model.wrap_x > 0.0 else -pos.x
+	_sky.set_shader_parameter("travel", camera.panorama_travel(travel))
 	_sky.set_shader_parameter("horizon", clampf(0.244 + pos.y * 0.018, 0.24, 0.40))
