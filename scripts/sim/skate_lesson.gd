@@ -55,7 +55,8 @@ static func path_for(id: int) -> String:
 		BRAKE, CARVE: return ROOT + "plaza.ssk"
 		OLLIE, FLIP, GRAB, SPIN, SWITCH_FLIP, FLIP_GRAB, MANUAL, NOSE, PIVOT, LINK:
 			return ROOT + "hurdle.ssk"
-		SLAPPY, CHANGE, EXIT: return ROOT + "ledge.ssk"
+		SLAPPY, EXIT: return ROOT + "ledge.ssk"
+		CHANGE: return ROOT + "box.ssk"
 		FIFTY, SLIDE: return ROOT + "bar.ssk"
 		CHAIN: return ROOT + "double.ssk"
 		WALL: return ROOT + "wall.ssk"

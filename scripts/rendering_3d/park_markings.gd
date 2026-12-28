@@ -27,6 +27,10 @@ func _rebuild() -> void:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	paint.set_material(material)
+	if GameSession.practising:
+		LessonMarkings.new().build(paint, model, GameSession.lesson_id)
+		mesh = paint.commit()
+		return
 	var targets: Array = []
 	var crossing_z := model.spawn_z
 	if level.level_path == GameSession.AIR_OUT_LEVEL:

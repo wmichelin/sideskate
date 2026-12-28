@@ -7,12 +7,26 @@ var f := PlayerRuntimeFixture.new()
 
 
 func cases() -> Array:
-	return ["resume_spot", "retry_touch", "again_after_landing", "retry_mid_turn"]
+	return ["stencils", "resume_spot", "retry_touch", "again_after_landing", "retry_mid_turn"]
 
 
 func run() -> bool:
 	for test in cases():
 		if not call(test):
+			return false
+	return true
+
+
+func stencils() -> bool:
+	for id in L.NAMES.size():
+		var model := IdlCompiler.compile_text(FileAccess.get_file_as_string(L.path_for(id)))
+		if model == null:
+			return false
+		var paint := SurfaceTool.new()
+		paint.begin(Mesh.PRIMITIVE_TRIANGLES)
+		LessonMarkings.new().build(paint, model, id)
+		var mesh := paint.commit()
+		if mesh == null or mesh.get_surface_count() != 1 or not mesh.get_aabb().size.is_finite():
 			return false
 	return true
 

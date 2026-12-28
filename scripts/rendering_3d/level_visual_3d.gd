@@ -98,14 +98,14 @@ func rebuild() -> void:
 	_pipe_meshes.clear()
 	_ridden_pipe = ""
 	var style := DailySpots.style_for(source_model.name)
-	_place = style.get("venue", source_model.name)
+	_place = ParkGoals.TURNTABLE if source_model.plaza != null else style.get("venue", source_model.name)
 	_pigments = style.get("paint", PIGMENTS.get(_place, {}))
 	_fence.visible = source_model.plaza == null and source_model.wrap_x == 0.0 and _place not in [ParkGoals.MALL, ParkGoals.MEXICO, ParkGoals.PARK]
 	var fence := _fence.mesh as QuadMesh
 	fence.size = Vector2(WorldSpace.logic_to_meters(source_model.width), 0.88)
 	fence.subdivide_width = maxi(0, ceili(source_model.grid_w / float(CompiledParkMeshBuilder.SLAB_CELLS)) - 1)
 	_fence.position = WorldSpace.logical_to_world(source_model.width * 0.5, source_model.depth + 1.0, 41.0)
-	if GameSession.can_change_view and _fence.visible:
+	if (GameSession.can_change_view or GameSession.practising) and _fence.visible:
 		if _near_fence == null:
 			_near_fence = MeshInstance3D.new()
 			_near_fence.name = "NearFence"
@@ -255,5 +255,5 @@ func _process(delta: float) -> void:
 	if _rider != null:
 		for material: ShaderMaterial in _materials.values():
 			material.set_shader_parameter("rider", _rider.global_position)
-			if GameSession.can_change_view:
+			if GameSession.can_change_view or GameSession.practising:
 				material.set_shader_parameter("rear_view", GameSession.rear_view)
