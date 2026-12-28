@@ -9,7 +9,7 @@ func cases() -> Array:
 	return ["mode_scope", "one_push", "carry_line", "carry_jump", "turn_circle", "takeoff_steer",
 			"steering_response", "course_correction", "brake_cone", "revert_keeps_steering",
 			"brake_and_turn", "stop_and_restart", "fence", "board_directions",
-			"nose_manual", "ollie_and_spin", "chase_turn", "chase_jump", "carve_pose",
+			"nose_manual", "ollie_and_spin", "chase_turn", "chase_reverse", "chase_jump", "carve_pose",
 			"switch_wallride", "pause_and_switch", "air_out_return"]
 
 
@@ -445,6 +445,31 @@ func _switch() -> bool:
 
 func chase_turn() -> bool:
 	return _play(_orbit)
+
+
+func chase_reverse() -> bool:
+	return _play(_reverse_view)
+
+
+func _reverse_view() -> bool:
+	Input.action_press("move_up")
+	for i in 23:
+		_frame()
+	Input.action_release("move_up")
+	Input.action_press("move_down")
+	var prior := Vector2.RIGHT
+	var last_step := 0.0
+	var arc := 0.0
+	for i in 112:
+		var front := -_frame().global_basis.z
+		var heading := Vector2(-front.x, front.z).normalized()
+		var step := prior.angle_to(heading)
+		if absf(step - last_step) > deg_to_rad(1.0) or absf(step) > deg_to_rad(5.2):
+			return false
+		arc += absf(step)
+		last_step = step
+		prior = heading
+	return absf(arc - PI) < 0.02 and prior.dot(Vector2.LEFT) > 0.999
 
 
 func chase_jump() -> bool:

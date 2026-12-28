@@ -3,11 +3,13 @@ extends RefCounted
 ## Follow the same rolling frame as the controls. The board's trick rotation
 ## is independent, and no eased render value feeds back into the simulation.
 
-const MAX_ORBIT := 6.3 # radians per second, including a deliberate reversal
+const MAX_ORBIT := 5.3 # radians per second, including a deliberate reversal
+const ORBIT_ACCEL := 54.0 # radians per second squared
 const LIP_ANGLE := deg_to_rad(64.0)
 const RETURN_ANGLE := deg_to_rad(84.0)
 
 var _heading := 0.0
+var _orbit_speed := 0.0
 var _pace := 0.0
 var _steep := 0.0
 var _flank := 0.0
@@ -38,7 +40,13 @@ func follow(rig: Node3D, camera: Camera3D, focus: Vector3, motion: Vector3, dire
 	if absf(arc) >= PI - 0.001:
 		# Pick the outside orbit on a full stop and reverse.
 		arc = PI * (1.0 if direction.x * (focus.z - middle) >= 0.0 else -1.0)
-	_heading += clampf(arc * (1.0 - exp(-17.0 * delta)), -MAX_ORBIT * delta, MAX_ORBIT * delta)
+	# Stay close to an ordinary carve. When a rail, wall or reversal changes
+	# heading in one tick, ease into the orbit and out of it at the same rate.
+	var dt := minf(delta, 1.0 / 24.0)
+	if dt > 0.0:
+		var rate := arc * (1.0 - exp(-15.0 * dt)) / dt
+		_orbit_speed = move_toward(_orbit_speed, clampf(rate, -MAX_ORBIT, MAX_ORBIT), ORBIT_ACCEL * dt)
+		_heading += _orbit_speed * dt
 	var forward := Vector3(-cos(_heading), 0.0, sin(_heading))
 	sky_travel = -_heading * 23.0 - cos(_heading) * (focus.z - middle)
 	_pace = lerpf(_pace, pace, 1.0 - exp(-5.0 * delta))
