@@ -1,0 +1,15 @@
+{
+  "name": "slashfm-play-stats",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "cf build && node --test --test-concurrency=1 test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.2.3",
+    "cf": "1.4.0",
+    "miniflare": "5.20261217.1",
+    "vite": "8.4.6"
+  }
+}

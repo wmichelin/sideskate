@@ -11,6 +11,23 @@ permissions:
   contents: read
 
 jobs:
+  services:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            tools/gameanalytics/package-lock.json
+            tools/daily-ranks/package-lock.json
+      - run: npm ci --prefix tools/gameanalytics
+      - run: npm test --prefix tools/gameanalytics
+      - run: npm ci --prefix tools/daily-ranks
+      - run: npm test --prefix tools/daily-ranks
+
   native:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
