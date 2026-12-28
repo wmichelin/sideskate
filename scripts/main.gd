@@ -21,7 +21,14 @@ func _ready() -> void:
 		layer.add_child(bridge)
 		$Player.bridge = bridge
 		return
-	if GameSession.daily_day >= 0:
+	if GameSession.practising:
+		for old in [$TrickHud, $LineGuide]:
+			old.hide()
+			old.process_mode = Node.PROCESS_MODE_DISABLED
+		var lesson_hud := LessonHud.new()
+		lesson_hud.name = "LessonHud"
+		add_child(lesson_hud)
+	elif GameSession.daily_day >= 0:
 		var daily_hud := DailySpotHud.new()
 		daily_hud.name = "DailySpotHud"
 		add_child(daily_hud)

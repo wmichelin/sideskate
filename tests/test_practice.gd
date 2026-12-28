@@ -7,7 +7,7 @@ var f := PlayerRuntimeFixture.new()
 
 
 func cases() -> Array:
-	return ["picker", "stencils", "resume_spot", "retry_touch", "again_after_landing", "retry_mid_turn"]
+	return ["guide", "picker", "stencils", "resume_spot", "retry_touch", "again_after_landing", "retry_mid_turn"]
 
 
 func run() -> bool:
@@ -15,6 +15,37 @@ func run() -> bool:
 		if not call(test):
 			return false
 	return true
+
+
+func guide() -> bool:
+	return _play(L.MANUAL, _guide)
+
+
+func _guide() -> bool:
+	var hud := f.main.get_node("LessonHud") as LessonHud
+	var t := f.main.get_node("TouchControls") as TouchControls
+	hud._process(STEP)
+	if not hud.blocks_touch(hud.spots.get_global_rect().get_center()) or not hud.blocks_touch(hud.retry.position):
+		return false
+	if hud.blocks_touch(Vector2(850, 410)) or hud.next.visible or f.main.get_node("TrickHud").visible:
+		return false
+	for device: LessonCoach.Device in LessonCoach.Device.values():
+		for i in L.NAMES.size():
+			var coach := LessonCoach.new(i, device)
+			var text := "   ›   ".join(coach.recipe)
+			var rows := hud._wrap(text, 495, 23)
+			if text.is_empty() or rows.size() > 2:
+				return false
+			for row in rows:
+				if hud._text_width(row, 23) > 495:
+					print("Instruction overflow ", i, " ", device, " ", row)
+					return false
+	if t._pointer(2, hud.retry.get_global_rect().get_center(), true, false):
+		return false
+	var original := f.sim
+	hud.retry.pressed.emit()
+	_step(1)
+	return f.player.get_sim() != original and f.player.lesson.elapsed == 0
 
 
 func picker() -> bool:

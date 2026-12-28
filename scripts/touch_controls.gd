@@ -171,6 +171,9 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 	var bounds := get_viewport().get_visible_rect()
 	if not bounds.has_point(pos) or _root.pause.get_global_rect().has_point(pos):
 		return false
+	var lesson := get_node_or_null("../LessonHud") as LessonHud
+	if lesson != null and lesson.blocks_touch(pos):
+		return false
 	var retry := get_node_or_null("../DailySpotHud/Retry") as Button
 	if retry != null and retry.is_visible_in_tree() and retry.get_global_rect().has_point(pos):
 		return false
