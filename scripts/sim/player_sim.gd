@@ -16,6 +16,10 @@ var accel: float = SimTolerances.DEFAULT_ACCEL
 ## leave the rider unable to climb against projected gravity on transitions.
 var slope_accel := 0.0
 const DEFAULT_MIN_FLIP_CHARGE := 0.20
+# A short rear-view flick needs enough airtime to clear the shoes and
+# catch the board. A plain ollie still uses its exact held charge.
+const REAR_MIN_FLIP_CHARGE := 0.64
+const REAR_FLIP_DURATION := 0.78
 var min_flip_charge := DEFAULT_MIN_FLIP_CHARGE
 var flip_duration := TrickRun.SWIPE_DURATION
 var max_speed: float = SimTolerances.DEFAULT_MAX_SPEED
@@ -486,7 +490,8 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		if start_turn != TrickRun.Turn.NONE:
 			state.begin_revert(turn_just * SimTolerances.SPIN_RATE)
 	tricks.observe(state, pop_from_support, contact_yaw, flip_just, flip_direction, plan, swipe_kind, query,
-			previous_surface_id, rail_distance, landing_stance, nose_manual_input(), start_turn, flip_duration)
+			previous_surface_id, rail_distance, landing_stance, nose_manual_input(), start_turn,
+			maxf(flip_duration, REAR_FLIP_DURATION) if carving else flip_duration)
 	if state.is_airborne() and not state.falling and state.alive:
 		tricks.hold_grab(grab_held)
 	if school != null:
@@ -624,6 +629,8 @@ func _try_ollie_jump() -> void:
 	# for the catch, without boosting ordinary ollies or airborne releases.
 	if swipe_kind != TrickRun.NONE and state.has_support():
 		frac = maxf(frac, min_flip_charge)
+		if carving:
+			frac = maxf(frac, REAR_MIN_FLIP_CHARGE)
 	var peak := ollie_charge_peak_height
 	ollie_charge = 0.0
 	ollie_charge_peak_height = 0.0

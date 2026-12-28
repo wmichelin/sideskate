@@ -5,7 +5,7 @@ const DT := 1.0 / 60.0
 
 
 func cases() -> Array:
-	return ["distinct_footwork", "charge_holds_and_cancels", "successful_ollie_and_landing", "hang_ollie_clock_follows_launch", "kickflip_follows_flat_flight", "charged_ramp_ollie_flips", "kickflip_roll_and_catch", "airborne_flip_rotations", "kickflip_front_leg_tracks_nose", "short_ollies_clear_the_floor", "ride_off_and_fall_recovery", "planted_feet_and_board", "benihana_kick", "pop_slides_with_rear_foot_planted", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
+	return ["distinct_footwork", "charge_holds_and_cancels", "successful_ollie_and_landing", "hang_ollie_clock_follows_launch", "kickflip_follows_flat_flight", "charged_ramp_ollie_flips", "kickflip_roll_and_catch", "rear_flip_timing", "airborne_flip_rotations", "kickflip_front_leg_tracks_nose", "short_ollies_clear_the_floor", "ride_off_and_fall_recovery", "planted_feet_and_board", "benihana_kick", "pop_slides_with_rear_foot_planted", "knees_and_pop_sequence", "ollie_upper_body_balance", "elbows_flex_forward", "board_follows_baked_pose", "descent_prepares_and_landing_compresses", "held_crouch_stays_alive_and_planted"]
 
 
 func run() -> bool:
@@ -255,6 +255,54 @@ func kickflip_roll_and_catch() -> bool:
 			"The board must roll once toward its toe edge about its longitudinal axis")
 	ok = _check(cleared_inversion, "Both feet must lift clear while the deck is upside down") and ok
 	ok = _check(rear_first and caught, "The rear sole must catch first, with both soles seated before landing") and ok
+	f.node.free()
+	return ok
+
+
+func rear_flip_timing() -> bool:
+	var f := _fixture()
+	var controller: SkaterAnimationController = f.controller
+	var skeleton: Skeleton3D = f.skeleton
+	var marker := _bone(skeleton, "board_pose")
+	var ok := true
+	for kind in [TrickRun.Kind.KICKFLIP, TrickRun.Kind.HEELFLIP]:
+		for charge in [0, 16]:
+			controller.reset()
+			var sim := PlayerSim.new()
+			sim.setup_from_path("res://tests/levels/runtime/flat.ssk")
+			var arc := 0
+			var roll := 0.0
+			var peak := 0.0
+			var turning := 0
+			var caught := false
+			for tick in 80:
+				sim.set_input(Vector2.ZERO, false, false, tick < charge, tick == charge,
+						false, false, false, false, NAN, kind if tick == charge else TrickRun.NONE)
+				sim.carving = true
+				sim.tick()
+				controller.tick(DT, sim.state.is_airborne(), false, sim.ollie_charge, sim.ollie_just_popped,
+						false, sim.state.velocity.z, sim.tricks, false, true)
+				sim.ollie_just_popped = false
+				if tick < charge:
+					continue
+				if not sim.state.is_airborne():
+					break
+				arc += 1
+				var deck := controller.board_rotation(Skateboard.marker_rotation(skeleton, marker))
+				var normal := Quaternion(deck.x.normalized(), Vector3.RIGHT) * deck.y
+				var step := angle_difference(roll, atan2(normal.z, normal.y))
+				roll += step
+				peak = maxf(peak, absf(step))
+				if absf(step) > deg_to_rad(1.0):
+					turning += 1
+				if not caught and sim.tricks.progress >= TrickRun.CATCH:
+					caught = true
+					ok = _check(normal.y >= 0.98, "The board must level before the first possible grab") and ok
+			var spin := TAU if kind == TrickRun.Kind.HEELFLIP else -TAU
+			ok = _check(caught and absf(roll - spin) < 0.08 and sim.tricks.landed == kind,
+					"Rear flips must complete one signed roll and bank the trick") and ok
+			ok = _check(arc >= (44 if charge else 35) and turning >= (22 if charge else 17)
+					and peak < deg_to_rad(32.0), "Keep the roll readable on a quick flick and a full pop") and ok
 	f.node.free()
 	return ok
 

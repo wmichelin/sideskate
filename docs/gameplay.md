@@ -34,8 +34,7 @@ let go. Pull back to brake and hold fully down to reverse once.
 
 An ollie carries the launch direction and speed. Hold left or right
 through takeoff or steer in the air to spin. Lift to stop spinning.
-For swipes and the right stick the nose always
-points up. In regular stance, flick left for a Kickflip, right for a
+For swipes and the right stick the nose always points up. In regular stance, flick left for a Kickflip, right for a
 Heelflip or down for a Pop shuv-it. Goofy and switch each mirror
 left and right. Hold up on the right through landing for a nose manual.
 Keyboard numbers keep their named moves.

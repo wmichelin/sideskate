@@ -71,7 +71,7 @@ func reset() -> void:
 
 func tick(delta: float, airborne: bool, falling: bool, charge: float,
 		popped: bool, grinding: bool, vertical_velocity: float,
-		tricks: TrickRun = null, preparing_manual := false) -> void:
+		tricks: TrickRun = null, preparing_manual := false, rear := false) -> void:
 	if _player == null:
 		return
 	# Swap the painted ends exactly once at the catch, even when a grab
@@ -130,6 +130,12 @@ func tick(delta: float, airborne: bool, falling: bool, charge: float,
 			# A follow-up flick seeks back into the clip, even for the same trick.
 			_trick = tricks.active
 			_flip_progress = tricks.progress
+			if rear and _flip_progress < TrickRun.CATCH:
+				# Pop promptly, then spend more of the arc on the rotation.
+				# Feet and board share the clock. Meet the actual catch at
+				# normal playback speed before a grab or the landing.
+				var left := 1.0 - _flip_progress / TrickRun.CATCH
+				_flip_progress += 0.75 * _flip_progress * left * left
 			_sample_progress(_flip_progress)
 		AIR:
 			# A popped descent opens the tuck over its own arc. Ride-offs use fall speed.

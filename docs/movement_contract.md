@@ -266,6 +266,12 @@ of the sign of X. Mirror around that axis for goofy or switch as usual.
 The manual axis measures forward input in this frame. Nose manuals and
 ground turns use total rolling speed, including motion across the park.
 
+A rear flip from support gets at least 64% charge. Its animation can use
+up to 780 ms of the available flight. The first part of the clip pops
+quickly to leave more time for the rotation. The board and both feet
+meet the simulation clock again at the catch. Plain ollies still use
+the actual charge and grabs wait for the same catch marker.
+
 ## Input
 
 | Input | Condition |

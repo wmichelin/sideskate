@@ -647,7 +647,8 @@ func _physics_process(delta: float) -> void:
 				_stance.restore()
 			_skater_animator.tick(delta, sim.state.is_airborne(), falling, sim.ollie_charge,
 				popped, sim.state.is_grinding() or sim.state.is_wallriding(), sim.state.velocity.z, sim.tricks,
-				sim.tricks.grab != TrickRun.NONE and sim.manual_landing_distance() <= -sim.state.velocity.z * 0.10)
+				sim.tricks.grab != TrickRun.NONE and sim.manual_landing_distance() <= -sim.state.velocity.z * 0.10,
+				sim.carving)
 			if _head_bone >= 0 and not _skater_on_fall and _player.switch_look > 0.0:
 				# Reflect the sampled neck-relative turn before the goofy
 				# stance pass. Keep the clip's nod and the rest of the rig.
