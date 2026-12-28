@@ -5,6 +5,7 @@ extends RefCounted
 
 var id: String = ""
 var kind: int = 0 ## SimKinds.SurfaceKind
+var plaza: PlazaBowl
 var height: float = 0.0
 var base_height: float = 0.0
 var poly: PackedVector2Array = PackedVector2Array() ## (x, z) vertices
@@ -20,6 +21,8 @@ var wallride_ends: Array = []
 
 
 func contains_xz(x: float, z: float) -> bool:
+	if plaza != null:
+		return Vector2(x, z).distance_to(plaza.center) <= plaza.radius
 	if x < x_min - 0.001 or x > x_max + 0.001:
 		return false
 	if z < z_min - 0.001 or z > z_max + 0.001:
@@ -58,21 +61,22 @@ func wallride_top(x: float, depth: float, side: float) -> float:
 	return NAN
 
 
-func height_at(_x: float, _z: float) -> float:
-	return height
+func height_at(x: float, z: float) -> float:
+	return plaza.height_at(x, z) if plaza != null else height
 
 
 func project(x: float, z: float, h: float) -> Dictionary:
 	var on := contains_xz(x, z)
+	var s := plaza.sample(Vector2(x, z)) if plaza != null else Vector3(0, 0, height)
 	return {
 		"ok": on,
-		"point": Vector3(x, z, height) if on else Vector3(x, z, h),
-		"normal": Vector3(0, 0, 1), ## logical: up is +height → use (0,1,0) in xz-h? We use Vector3(x,z,h)
-		"tangent_x": Vector3(1, 0, 0),
-		"tangent_z": Vector3(0, 1, 0),
+		"point": Vector3(x, z, s.z) if on else Vector3(x, z, h),
+		"normal": Vector3(-s.x, -s.y, 1).normalized(),
+		"tangent_x": Vector3(1, 0, s.x).normalized(),
+		"tangent_z": Vector3(0, 1, s.y).normalized(),
 		"u": clampf((x - x_min) / maxf(x_max - x_min, 0.001), 0.0, 1.0),
 		"v": clampf((z - z_min) / maxf(z_max - z_min, 0.001), 0.0, 1.0),
-		"separation": h - height,
+		"separation": h - s.z,
 		"surface_id": id,
 	}
 

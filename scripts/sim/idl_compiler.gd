@@ -43,6 +43,8 @@ static func compile_spec(spec: LevelSpec) -> ParkModel:
 	model.spawn_facing = spec.spawn_facing
 	model.playable_mask = spec.playable_mask.duplicate()
 
+	if spec.layout == "round":
+		model.plaza = PlazaBowl.new(spec.width, spec.cell_w, spec.hips)
 	_compile_floors(spec, model)
 	_compile_decks(spec, model)
 	_compile_pipes(spec, model)
@@ -93,6 +95,9 @@ static func _compile_floors(spec: LevelSpec, model: ParkModel) -> void:
 		var patch := SupportPatch.new()
 		patch.id = "floor_%d_L%d" % [i, int(floor.get("layer", 0))]
 		patch.kind = SimKinds.SurfaceKind.FLOOR
+		if model.plaza != null:
+			patch.plaza = model.plaza
+			model.plaza.surface_id = patch.id
 		patch.height = float(floor.get("height", 0.0))
 		patch.base_height = patch.height
 		patch.poly = floor.get("poly", PackedVector2Array())
@@ -749,6 +754,9 @@ static func _hash_model(model: ParkModel) -> String:
 		"name", "cell_w", "cell_h", "grid_w", "grid_h", "width", "depth", "spawn_x", "spawn_z",
 		"spawn_height", "spawn_facing", "playable_mask",
 	])
+	if model.plaza != null:
+		data["plaza"] = [model.plaza.hips, model.plaza.bank_width, PlazaBowl.TABLE,
+				PlazaBowl.RIM_RISE, PlazaBowl.HIP_RISE, PlazaBowl.RUNOUT]
 	if model.wrap_x > 0.0:
 		data["wrap_x"] = model.wrap_x
 	if not model.practice_rail_id.is_empty():

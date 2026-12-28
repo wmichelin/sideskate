@@ -218,7 +218,7 @@ pipe remains an explicit transfer target.
 ## Velocity rules
 
 On successful landing and while rolling, facing follows signed momentum after
-contact resolution. Use world X on flats and rails. On slopes use along speed
+contact resolution. Use world X on flats and signed travel along the rail on grinds. On slopes use along speed
 times the outward sign, including the source pipe sign on a vertical wall.
 This faces downhill on either air-out return even when airborne X was locked.
 At or below `FACING_SPEED_EPS`, retain the completed turn or existing facing.
@@ -259,7 +259,18 @@ with the held charge. It ends on a stop, not on a turn through zero X.
 On a grind, the sign comes from the approach along the rail. The entry speed
 is the full planar magnitude, excluding vertical drop. A held charge builds
 towards cruise along the rail. Crossing a low curb more than 60° off its
-axis does not pull a rear-view rider sideways onto it.
+axis does not pull a rear-view rider sideways onto it. The line from its
+first endpoint to its second defines positive progress. Entry, clearance,
+score distance, direction at release and the exit nudge all use that line.
+Steering on release deflects travel across the bar while keeping its speed.
+
+A round layout is a single floor. Its analytical height and gradient define
+the bank, hip shoulders and tabletops. Ground travel follows this height.
+An ollie adds 65% of uphill speed to its vertical impulse, capped at 180,
+and clears the initial incline. Air contacts use decreasing height relative
+to the same profile. Approaching the rim on the ground or in flight eases
+outward motion onto the circle at constant planar speed. Steering back into
+the park leaves this arc immediately. There is no coping on this floor.
 
 A jump carries both planar components even after the thumb lifts. A
 sideways hold through takeoff or a fresh airborne press spins the skater

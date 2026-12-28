@@ -18,6 +18,7 @@ var spawn_height: float = 0.0
 var spawn_facing: String = "r"
 var compile_errors: PackedStringArray = PackedStringArray()
 
+var plaza: PlazaBowl
 var patches: Dictionary = {} ## id -> SupportPatch
 var pipes: Dictionary = {} ## id -> PipeSurface
 var ramps: Dictionary = {} ## id -> RampSurface

@@ -156,6 +156,14 @@ static func parse_text(
 	var err := _build_layered_geometry(spec, layers, cx, cz)
 	if err != "":
 		return _fail(label, err)
+	if not spec.layout.is_empty():
+		if spec.layout != "round" or not spec.challenge.is_empty() or layers.size() != 1 \
+				or spec.grid_w != spec.grid_h or spec.grid_w < 42 or cx != cz or spec.spawn_height != 0.0:
+			return _fail(label, "layout round requires one square floor at height 0, at least 42 cells across")
+		var plaza := PlazaBowl.new(spec.width, cx, spec.hips)
+		var placement := plaza.validate(spec)
+		if placement != "":
+			return _fail(label, placement)
 	if spec.challenge in ["endless_spines", "endless_rails"]:
 		# Six identical bays, with joins on clear flat or the continuous rear wall.
 		var cells := spec.grid_w / 6
@@ -225,11 +233,11 @@ static func _is_map_row(stripped: String) -> bool:
 		return false
 	# Header keys
 	var key := stripped.split(" ")[0]
-	if key in ["ssk", "name", "width", "depth", "pipe_radius", "deck_height", "step_height", "perspective_inset", "far_geometry_scale", "reference_depth", "reference_width", "spawn_facing", "layer", "height"]:
+	if key in ["ssk", "name", "width", "depth", "pipe_radius", "deck_height", "step_height", "perspective_inset", "far_geometry_scale", "reference_depth", "reference_width", "spawn_facing", "layer", "height", "layout"]:
 		return false
 	# Must contain at least one map glyph (not only spaces)
 	for glyph in stripped:
-		if glyph in ["(", ")", "<", ">", "=", ".", "#", "@", "x", "X", "-", "c", "R", "C", "w", " "]:
+		if glyph in ["(", ")", "<", ">", "=", ".", "#", "@", "x", "X", "-", "c", "R", "C", "o", "O", "w", " "]:
 			continue
 		return false
 	for glyph2 in stripped:
@@ -247,6 +255,8 @@ static func _parse_header_kv(spec: LevelSpec, stripped: String) -> void:
 	match key:
 		"challenge":
 			spec.challenge = val.strip_edges()
+		"layout":
+			spec.layout = val.strip_edges()
 		"name":
 			spec.name = val.strip_edges()
 		"width", "depth", "perspective_inset", "far_geometry_scale", "reference_depth", "reference_width":
@@ -391,8 +401,15 @@ static func _append_layer_geometry(
 	for r in range(H):
 		for c in range(W):
 			var glyph: String = grid[r][c]
+			if spec.layout == "round" and not glyph in "=@oO-cRC":
+				return "only floor, hips, rails and curbs are allowed on a round layout"
 			match glyph:
-				"=":
+				"=", "o", "O":
+					if glyph != "=":
+						if spec.layout != "round":
+							return "a hip requires layout round"
+						var radius := (8.5 if glyph == "O" else 5.5) * cw
+						spec.hips.append(Vector3((c + 0.5) * cw, (H - r - 0.5) * ch, radius))
 					floor_cells.append(Vector2i(c, r))
 					story_mask[r * W + c] = 1
 				"x", "X":

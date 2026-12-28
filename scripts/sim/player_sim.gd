@@ -1145,7 +1145,7 @@ func _restore_to_checkpoint() -> void:
 		if not patch.contains_xz(px, pz):
 			px = clampf((patch.x_min + patch.x_max) * 0.5, 0.05, maxf(model.width - 0.05, 0.05))
 			pz = clampf((patch.z_min + patch.z_max) * 0.5, 0.05, maxf(model.depth - 0.05, 0.05))
-		state.position = Vector3(px, pz, patch.height)
+		state.position = Vector3(px, pz, patch.height_at(px, pz))
 	else:
 		state = ground.spawn_state()
 		state.alive = true

@@ -135,12 +135,14 @@ func _step_patch(
 	if _rescue_deck_top(state):
 		return
 	_drive(state, wish, 1.0, 0.0, delta, max_speed, max_speed_z, accel, brake, friction, ollie, ollie_accel)
+	if patch.plaza != null:
+		state.tangent_velocity = patch.plaza.guide(state.position, state.tangent_velocity, delta)
 	var next := state.position + Vector3(
 		state.tangent_velocity.x * delta,
 		state.tangent_velocity.y * delta,
 		0.0
 	)
-	next.z = patch.height
+	next.z = patch.height_at(next.x, next.y)
 	# World/space: axis-slide. Deck/pipe/wall: remount onto ride surface — never pin.
 	var steer := state.tangent_velocity.y / maxf(max_speed_z, 1.0) if carving else wish.y
 	var contained := _contain_ground_xz(state, next, steer)
@@ -650,6 +652,13 @@ func launch_height_impulse(
 	var world := Vector3(along, depth, height_impulse)
 	var nudge := Vector3.ZERO
 	if model.patches.has(state.surface_id):
+		if model.plaza != null:
+			# Pump off the face in any direction. A traverse has no
+			# extra lift and a descent never weakens the player's pop.
+			var p := state.position
+			var profile := model.plaza.sample(Vector2(p.x, p.y))
+			var climb := maxf(0.0, profile.x * along + profile.y * depth)
+			height_impulse = maxf(climb, height_impulse + minf(180.0, climb * 0.65))
 		world = Vector3(along, depth, height_impulse)
 		nudge = Vector3(0.0, 0.0, SimTolerances.CONTACT_EPS)
 	elif model.pipes.has(state.surface_id) or model.ramps.has(state.surface_id):
@@ -1274,7 +1283,9 @@ func _drive(state: SimState, wish: Vector2, outward: float, gravity: float, delt
 		var roll := Vector2(state.tangent_velocity.x * outward, state.tangent_velocity.y)
 		roll = CarveControl.roll(roll, wish, delta, max_speed, accel, brake, drag, ollie_accel if ollie else 0.0)
 		roll.x += gravity * outward * delta
-		roll = CarveControl.along_fence(roll.limit_length(max_speed), state.position.y, model.depth, state.facing)
+		roll = roll.limit_length(max_speed)
+		if model.plaza == null:
+			roll = CarveControl.along_fence(roll, state.position.y, model.depth, state.facing)
 		state.tangent_velocity = Vector2(roll.x * outward, roll.y)
 		return
 	# Preserve the side-view component writes, including their rounding for recorded runs.

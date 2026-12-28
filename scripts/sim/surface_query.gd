@@ -21,12 +21,13 @@ func supports_below(x: float, z: float, feet_y: float) -> Array:
 		var patch: SupportPatch = model.patches[pid]
 		if not patch.contains_xz(x, z):
 			continue
-		if patch.height > feet_y + SimTolerances.CONTACT_EPS:
+		var height := patch.height_at(x, z)
+		if height > feet_y + SimTolerances.CONTACT_EPS:
 			continue
 		out.append({
 			"surface_id": patch.id,
 			"kind": patch.kind,
-			"height": patch.height,
+			"height": height,
 			"lethal": patch.lethal,
 			"patch": patch,
 		})
@@ -1100,6 +1101,23 @@ func collect_air_contacts(
 
 
 func _append_support_top_crossings(from: Vector3, to: Vector3, out: Array) -> void:
+	# A round layout has one continuous floor. Solve in height relative
+	# to the bank, then feed that crossing to the usual contact pipeline.
+	if model.plaza != null:
+		var fraction := model.plaza.crossing(from, to)
+		if fraction >= 0.0:
+			var floor_patch: SupportPatch = model.patches[model.plaza.surface_id]
+			var hit := from.lerp(to, fraction)
+			var proj := floor_patch.project(hit.x, hit.y, hit.z)
+			if proj.ok:
+				out.append(annotate_contact_ownership({
+					"t": fraction, "kind": "support_top", "surface_id": floor_patch.id,
+					"feature_id": floor_patch.id, "support_kind": floor_patch.kind,
+					"height": proj.point.z, "normal": proj.normal, "lethal": false,
+					"projection": proj.point, "point": proj.point, "patch": floor_patch,
+					"proj": proj, "reason": "bank crossing",
+				}, proj.point))
+		return
 	# Sample along the segment; emit a support_top when height crosses a pad/slope.
 	var motion := to - from
 	var steps := maxi(2, int(ceil(motion.length() / maxf(SimTolerances.CAPSULE_RADIUS * 0.5, 1.0))))

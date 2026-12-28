@@ -7,6 +7,9 @@ func expected_errors() -> Dictionary:
 		"Malformed level 'bad_uneven':": 1,
 		"Malformed level 'bend':": 1,
 		"Malformed level 'single':": 1,
+		"Malformed level 'overlap':": 1,
+		"Malformed level 'corner':": 1,
+		"Malformed level 'crossing':": 1,
 		"Malformed level 'old':": 1,
 		"Malformed level 'lr_conflict':": 1,
 		"Malformed level 'bad_space':": 1,
@@ -17,6 +20,7 @@ func run() -> bool:
 	const HEADER := "ssk 2\nname Crossings\n---\nlayer 0\nheight 0\n"
 	var ok := LevelLoader.parse_text(HEADER + "@RR=\n==R=\n", "bend") == null
 	ok = LevelLoader.parse_text(HEADER + "@==C\n", "single") == null and ok
+	ok = _bad_plaza() and ok
 	ok = _smoke_fixture("res://tests/levels/test_halfpipe.ssk") and ok
 	ok = _smoke_fixture("res://tests/levels/test_twin_bay.ssk") and ok
 	ok = _smoke_fixture("res://tests/levels/test_stagger_spine.ssk") and ok
@@ -455,6 +459,27 @@ func _z_band_deck_heights() -> bool:
 		push_error("equal-rise spine want 1 deck patch, got %s" % deck_n)
 		return false
 	return true
+
+
+func _bad_plaza() -> bool:
+	var row := "=".repeat(55) + "\n"
+	var prefix := "ssk 2\nlayout round\n---\nlayer 0\nheight 0\n" + row.repeat(27)
+	var suffix := row.repeat(27)
+	var overlap := row
+	overlap[12] = "@"
+	overlap[27] = "O"
+	overlap[35] = "o"
+	var crossing := row
+	crossing[12] = "@"
+	crossing[27] = "-"
+	var corner := row
+	corner[0] = "@"
+	var ok := LevelLoader.parse_text(prefix + overlap + suffix, "overlap") == null
+	ok = LevelLoader.parse_text(prefix + corner + suffix, "corner") == null and ok
+	var above := row
+	above[27] = "O"
+	ok = LevelLoader.parse_text(prefix + crossing + above + row.repeat(26), "crossing") == null and ok
+	return ok
 
 
 func _z_band_lr_conflict_fails() -> bool:

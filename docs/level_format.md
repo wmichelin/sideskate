@@ -61,6 +61,7 @@ Legacy projection parameters remain in presentation/debug helpers; they are not
 | `pipe_radius` | no | Legacy height override for pipe/ramp rise; footprint still from glyph run × `cell_w` |
 | `deck_height` | no | Override **rise** for all `#` decks (added to layer height) |
 | `step_height` | no | Per-glyph-cell height rise for pipes/ramps (default = **40**, under `cell_w` so ramps are flatter than 45°). Debug TUNING `step height` / `RampLevel.step_height` forces this at load. |
+| `layout round` | no | Single square floor at height 0, equal cell sizes, at least 42 cells per side. The outside nine cells form a circular bank. Use floor, spawn, hips, rails and curbs only. |
 | `challenge endless_line` | no | Continuous flat, curb and wall rows. A central spawn and at least 160 columns leave room for the camera on both sides. The period is one quarter of the width. |
 | `challenge endless_spines` or `challenge endless_rails` | no | Six identical bays of at least 40 cells each. Joins must be clear flat or continuous rear wall. The period covers two bays so adjacent rails have distinct IDs even across the join. |
 | `challenge rail_line` | no | Optional rightward practice line with one or more parallel rails of equal X span and base height. The lane nearest spawn sets the takeoff line. Any lane counts. Charge and pop, grind, leave the rail, and keep rolling beyond its far end for 15 grounded physics ticks. |
@@ -107,6 +108,7 @@ height 120
 | `@` | Spawn + floor | `layer.height` |
 | `w` | Freestanding wall | Solid deck four steps tall with a landable top. Run along X with open floor alongside for wallrides. No adjoining ramp required. |
 | `c` | Slappy curb (along-X run over floor) | 10 high, 13 wide. Roll onto either end, steer in from the side or land on top at speed for an automatic grind. |
+| `o` / `O` | Small / large hip in a round layout | One center glyph creates a smooth bank with a flat top, radius 5.5 or 8.5 cells. Keep hips, rails and spawn clear of one another and inside the flat. |
 | `R` / `C` | Straight grind bar / slappy curb in any of eight directions | Use at least two matching cells in a row, column or diagonal. Matching runs must not touch, even at corners. Ends extend half a step past the endpoint centers. Height and catch match the corresponding horizontal obstacles. |
 | `-` | Grind rail (along-X run) | top = `layer.height + RAIL_OFFSET`; thickness tunable |
 | `(` | Left-facing pipe (lip on **right** edge of run) | `base + rise·(1−cosθ)` |

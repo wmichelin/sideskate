@@ -180,6 +180,10 @@ func step(
 func _step_free(state: SimState, wish: Vector2, delta: float) -> void:
 	state.note_air_height(state.position.z)
 	_integrate_air_wish(state, wish, delta)
+	if model.plaza != null:
+		var roll := model.plaza.guide(state.position, Vector2(state.velocity.x, state.velocity.y), delta)
+		state.velocity.x = roll.x
+		state.velocity.y = roll.y
 	if state.is_hanging() and not transfer_pending:
 		_update_hang_apex_facing(state, delta, wish)
 	var from := state.position
@@ -499,6 +503,9 @@ func _disposition_for_contact(
 		return SimKinds.ContactDisposition.REJECT
 	# Support-top crossing (floor / pipe / ramp / deck already handled above).
 	if kind == "support_top":
+		if model.plaza != null and contact.get("surface_id") == model.plaza.surface_id:
+			# The relative sweep already verified travel into the bank.
+			return SimKinds.ContactDisposition.MOUNT
 		var sk := int(contact.get("support_kind", -1))
 		if sk == SimKinds.SurfaceKind.DECK:
 			if _deck_mount_gates_ok(state, contact, from_height):

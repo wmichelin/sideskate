@@ -138,6 +138,9 @@ static func _patch_parts(model: ParkModel, patch: SupportPatch) -> Array:
 	var top := _part(model, patch.id, material, "lava" if lava else "top", "deck" if deck else ("lava" if lava else "flat"))
 	top.meta["height"] = patch.height
 	top.meta["base_height"] = patch.base_height
+	if patch.plaza != null:
+		_append_bowl(top, patch.plaza)
+		return [top]
 	var query := SurfaceQuery.new(model)
 	# In low-angle views a four-cell triangle can span most of the screen.
 	# Simulator GLES drops those triangles near the lens, exposing the quay.
@@ -194,6 +197,26 @@ static func _patch_parts(model: ParkModel, patch: SupportPatch) -> Array:
 					walls.append_tri(wa, wd, wc)
 		parts.append(walls)
 	return parts
+
+
+## Use a shared ring of vertices at every band. This keeps the circular
+## perimeter closed and follows the very same profile as ground contact.
+static func _append_bowl(top: MeshPart, bowl: PlazaBowl) -> void:
+	const SEGMENTS := 160
+	var bands := ceili(bowl.radius / 30.0)
+	var inner := PackedVector3Array()
+	for j in range(bands + 1):
+		var outer := PackedVector3Array()
+		for i in SEGMENTS:
+			var p := bowl.center + Vector2.from_angle(TAU * i / SEGMENTS) * (bowl.radius * j / bands)
+			outer.append(_world(Vector3(p.x, p.y, bowl.sample(p).z)))
+		if j > 0:
+			for i in SEGMENTS:
+				var k := (i + 1) % SEGMENTS
+				top.append_tri(inner[i], outer[i], outer[k])
+				if j > 1:
+					top.append_tri(inner[i], outer[k], inner[k])
+		inner = outer
 
 
 static func _patch_loops(patch: SupportPatch) -> Array:
