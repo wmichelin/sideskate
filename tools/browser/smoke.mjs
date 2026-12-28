@@ -520,8 +520,9 @@ async function phoneTutorial() {
     && difference(adjusted, pausedSettings, musicTrack) < 0.05);
   await tap(860, 145);
   await tap(992, 620);
-  const disabled = await snapshot(page, 'phone-stats-disabled');
   const afterDisable = playEvents.length;
+  await tap(860, 145);
+  const disabled = await snapshot(page, 'phone-stats-disabled');
   check('phone:stats_off_in_pause', playEvents.filter(e => e === 'user').length === 1
     && difference(statsOff, disabled, [0.08, 0.08, 0.92, 0.76]) < 0.02);
   await tap(264, 620);

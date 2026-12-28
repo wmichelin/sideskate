@@ -61,6 +61,19 @@
   </div>
   <script src="$GODOT_URL"></script>
   <script>
+    // Synchronous across tabs in this browser profile. If the host denies
+    // storage the game keeps working with play stats off.
+    window.slashFMPlayStats = Object.freeze({
+      read(key) {
+        try { return localStorage.getItem(key); } catch { return null; }
+      },
+      write(key, value) {
+        try { localStorage.setItem(key, value); return true; } catch { return false; }
+      },
+      remove(key) {
+        try { localStorage.removeItem(key); return true; } catch { return false; }
+      },
+    });
     const config = $GODOT_CONFIG;
     const overlay = document.getElementById('status');
     const bar = document.getElementById('status-progress');

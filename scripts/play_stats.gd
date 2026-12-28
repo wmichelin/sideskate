@@ -23,6 +23,7 @@ var message := ""
 var erase_failed := false
 
 var _path := ""
+var _store: PlayStatsStore
 var _platform := ""
 var _major := 0
 var _build := ""
@@ -32,10 +33,10 @@ var _shared_at := 0
 var _active: Dictionary = {}
 var _queue: Array[Dictionary] = []
 var _pending := 0
+var _deferred_start := false
 var _http: HTTPRequest
 var _next_send := 0
 var _retry_ms := 0
-var _last_clock: Dictionary = {}
 var _checkpoint_at := 0
 
 
@@ -60,24 +61,37 @@ func _configure(path: String, platform: String, major: int) -> void:
 	_platform = platform
 	_major = major
 	_build = REVISION.left(10) if REVISION.is_valid_hex_number(false) else "0000000"
-	if not FileAccess.file_exists(_path):
-		return
-	var file := FileAccess.open(_path, FileAccess.READ)
-	var json := JSON.new()
-	if file == null or file.get_length() > 1024 or json.parse(file.get_as_text()) != OK:
-		return
-	file.close()
-	var data: Variant = json.data
-	if not data is Dictionary or not data.get("share") is bool or not data.share \
-			or not _integer(data.get("notice"), NOTICE_VERSION, NOTICE_VERSION) \
-			or not _integer(data.get("shared_at"), 1, 9999999999) \
-			or not _valid_id(data.get("player")) or not _integer(data.get("number"), 1, 2147483646):
+	_store = PlayStatsStore.new(_path)
+	var data := _consent()
+	if data.is_empty():
 		return
 	_shared_at = int(data.shared_at)
 	_player = data.player
 	_number = int(data.number)
-	_recover_end(data.get("clock"))
+	_recover_end(_store.read(PlayStatsStore.CLOCK))
 	_begin()
+
+
+func _consent() -> Dictionary:
+	var data := _store.read(PlayStatsStore.CONSENT)
+	if not data.get("share") is bool or not data.share \
+			or not _integer(data.get("notice"), NOTICE_VERSION, NOTICE_VERSION) \
+			or not _integer(data.get("shared_at"), 1, 9999999999) \
+			or not _valid_id(data.get("player")) or not _integer(data.get("number"), 1, 2147483646):
+		return {}
+	return data
+
+
+# Verify immediately before delivery and on resume. A stale tab must neither
+# transmit an old queue nor write the prior consent back after an opt-out.
+func _still_sharing() -> bool:
+	var data := _consent()
+	if enabled and data.get("player") == _player:
+		_number = maxi(_number, int(data.number))
+		return true
+	_stop()
+	changed.emit()
+	return false
 
 
 static func _integer(value: Variant, low: int, high: int) -> bool:
@@ -138,13 +152,10 @@ func turn_off() -> void:
 	if not supported:
 		return
 	_stop()
-	# Don't restore consent from a backup, even if an old write was interrupted.
-	for suffix in ["", ".tmp"]:
-		var path: String = _path + suffix
-		if FileAccess.file_exists(path) and DirAccess.remove_absolute(path) != OK:
-			if ProfileFile.replace_text(path, "{}") != OK:
-				erase_failed = true
-				message = "Off for now. Couldn’t clear the saved setting. Try again."
+	var cleared := _store.remove(PlayStatsStore.CONSENT)
+	if not _store.remove(PlayStatsStore.CLOCK) or not cleared:
+		erase_failed = true
+		message = "Off for now. Couldn’t clear the saved setting. Try again."
 	changed.emit()
 
 
@@ -155,8 +166,8 @@ func _stop() -> void:
 	_active = {}
 	_queue.clear()
 	_pending = 0
+	_deferred_start = false
 	_player = ""
-	_last_clock = {}
 	_number = 0
 	_shared_at = 0
 	erase_failed = false
@@ -168,20 +179,33 @@ func _stop() -> void:
 
 func _save() -> bool:
 	var data := {"share": true, "notice": NOTICE_VERSION, "shared_at": _shared_at,
-			"player": _player, "number": _number, "clock": _last_clock}
-	return ProfileFile.replace_text(_path, JSON.stringify(data)) == OK
+			"player": _player, "number": _number}
+	return _store.write(PlayStatsStore.CONSENT, data)
 
 
-func _begin() -> void:
-	if not enabled or not _active.is_empty() or _pending >= MAX_EVENTS:
+func _begin(enrolling := false) -> void:
+	if not enabled or not _active.is_empty():
+		return
+	if not enrolling and not _still_sharing():
+		return
+	# Reserve room for both lifecycle events. A long outage can fill the
+	# queue, in which case the first successful delivery resumes collection.
+	_deferred_start = _pending > MAX_EVENTS - 2
+	if _deferred_start:
 		return
 	var id := _new_id()
 	_number += 1
 	if id.is_empty() or _number > 2147483647 or not _save():
-		_stop()
-		message = "Couldn’t save play stats. Sharing is off for this session."
+		_number -= 1
+		if enrolling:
+			_stop()
+			message = "Couldn’t save the setting. Play stats are off."
+		else:
+			# Keep the existing ID and opt-out controls available.
+			message = "Stats paused. Couldn’t save this session. Try again next launch."
 		changed.emit()
 		return
+	message = ""
 	_active = {"session": id, "number": _number, "build": _build, "os": _major,
 			"start": Time.get_ticks_msec(), "events": [], "started": false}
 	set_process(true)
@@ -193,19 +217,24 @@ func _seconds() -> int:
 	return clampi(int((Time.get_ticks_msec() - _active.start) / 1000.0), 0, MAX_AGE)
 
 
-func _remember() -> void:
-	if _active.is_empty() or not _active.started:
-		return
-	_last_clock = {"id": _active.session, "when": int(Time.get_unix_time_from_system()),
-			"duration": _seconds(), "number": _number, "build": _build, "os": _major}
+func _remember(group: Dictionary) -> void:
 	_checkpoint_at = Time.get_ticks_msec() + 60000
-	_save()
+	if not group.started or group.number < _number:
+		return
+	var clock := {"id": group.session, "owner": _player, "number": group.number,
+			"build": _build, "os": _major, "when": int(Time.get_unix_time_from_system())}
+	if group.has("ended"):
+		clock.duration = group.ended
+		clock.when = group.when
+	else:
+		clock.duration = _seconds()
+	_store.write(PlayStatsStore.CLOCK, clock)
 
 
 # Mobile suspension and closing a Web tab can cut a request short. Recover
 # only the last acknowledged session, using its last known foreground time.
 func _recover_end(clock: Variant) -> void:
-	if not clock is Dictionary or not _valid_id(clock.get("id")) or clock.id == _player \
+	if not clock is Dictionary or clock.get("owner") != _player or not _valid_id(clock.get("id")) or clock.id == _player \
 			or not _integer(clock.get("number"), 1, _number) or not _integer(clock.get("duration"), 0, MAX_AGE) \
 			or not _integer(clock.get("when"), 0, 9999999999) or not _integer(clock.get("os"), 1, 99) \
 			or not clock.get("build") is String or clock.build.length() not in [7, 10] \
@@ -214,17 +243,21 @@ func _recover_end(clock: Variant) -> void:
 	var age := int(Time.get_unix_time_from_system()) - int(clock.when)
 	if age < 0 or age > MAX_AGE or (_platform == "webgl" and clock.os != 2):
 		return
-	_last_clock = clock
 	_queue.append({"session": clock.id, "number": int(clock.number), "build": clock.build, "os": int(clock.os),
 			"events": [["session_end", Time.get_ticks_msec() - age * 1000, int(clock.duration)]]})
 	_pending = 1
 
 
 func _end() -> void:
+	_deferred_start = false
 	if _active.is_empty():
 		return
-	_remember()
-	record("session_end", _seconds())
+	if not _still_sharing():
+		return
+	_active.ended = _seconds()
+	_active.when = int(Time.get_unix_time_from_system())
+	_remember(_active)
+	record("session_end", _active.ended)
 	_active = {}
 	session_closed.emit()
 	_next_send = 0
@@ -232,16 +265,15 @@ func _end() -> void:
 
 
 func _notification(what: int) -> void:
-	if not enabled:
-		return
 	if what == NOTIFICATION_APPLICATION_PAUSED or (_platform == "webgl" and what == NOTIFICATION_APPLICATION_FOCUS_OUT):
+		cancel_check()
 		_end()
-	elif what == NOTIFICATION_APPLICATION_RESUMED or (_platform == "webgl" and what == NOTIFICATION_APPLICATION_FOCUS_IN):
+	elif enabled and (what == NOTIFICATION_APPLICATION_RESUMED or (_platform == "webgl" and what == NOTIFICATION_APPLICATION_FOCUS_IN)):
 		_begin()
 
 
 func record(event: String, value := -1) -> void:
-	if _active.is_empty() or _pending >= MAX_EVENTS:
+	if _active.is_empty() or _pending >= MAX_EVENTS - int(event != "session_end"):
 		return
 	var item := [event, Time.get_ticks_msec()]
 	if value >= 0:
@@ -256,12 +288,16 @@ func record(event: String, value := -1) -> void:
 # from the existing physics ticks and explicit menu actions.
 func _process(_delta: float) -> void:
 	if not _active.is_empty() and _active.started and Time.get_ticks_msec() >= _checkpoint_at:
-		_remember()
+		if not _still_sharing():
+			return
+		_remember(_active)
 	_flush()
 
 
 func _flush() -> void:
 	if _http != null or _queue.is_empty() or Time.get_ticks_msec() < _next_send:
+		return
+	if not _still_sharing():
 		return
 	var group := _queue.front() as Dictionary
 	var items: Array = group.events.slice(0, BATCH_SIZE)
@@ -308,12 +344,12 @@ func _finished(result: int, code: int, _headers: PackedStringArray, body: Packed
 		if success and code == 200 and _affirmative(body, "ready"):
 			_shared_at = int(Time.get_unix_time_from_system())
 			_player = _new_id()
-			_begin()
+			_begin(true)
 		if not enabled and message.is_empty():
 			message = "Couldn’t connect. Play stats are still off."
 		changed.emit()
 		return
-	if _queue.is_empty():
+	if _queue.is_empty() or not _still_sharing():
 		return
 	if not success or code == 429 or code >= 500:
 		_retry_ms = clampi(_retry_ms * 2, 5000, 60000)
@@ -322,12 +358,13 @@ func _finished(result: int, code: int, _headers: PackedStringArray, body: Packed
 	_retry_ms = 0
 	var group := _queue.front() as Dictionary
 	if code == 200 and _affirmative(body, "accepted"):
-		if group.events[0][0] == "user" and group.session == _active.get("session"):
-			_active.started = true
-			_remember()
-		if group.events[count - 1][0] == "session_end" and _last_clock.get("id") == group.session:
-			_last_clock = {}
-			_save()
+		if group.events[0][0] == "user":
+			group.started = true
+			_remember(group)
+		if group.events[count - 1][0] == "session_end":
+			var clock := _store.read(PlayStatsStore.CLOCK)
+			if clock.get("id") == group.session:
+				_store.remove(PlayStatsStore.CLOCK)
 	elif group.events[0][0] == "user":
 		# A rejected start can't own later events. Wait until the next session.
 		if group.session == _active.get("session"):
@@ -339,3 +376,5 @@ func _finished(result: int, code: int, _headers: PackedStringArray, body: Packed
 	if group.events.is_empty():
 		_queue.pop_front()
 	_next_send = Time.get_ticks_msec() + (2000 if _queue.is_empty() else 0)
+	if _deferred_start:
+		_begin()

@@ -90,7 +90,12 @@ func _sync() -> void:
 func _toggle() -> void:
 	if GameSession.stats.enabled or GameSession.stats.erase_failed:
 		GameSession.stats.turn_off()
-		_back.grab_focus()
+		if GameSession.stats.erase_failed:
+			_back.grab_focus()
+		else:
+			# A second tap at this spot must never opt a player back in.
+			_switch.disabled = true
+			closed.emit()
 	else:
 		GameSession.stats.request_sharing()
 
