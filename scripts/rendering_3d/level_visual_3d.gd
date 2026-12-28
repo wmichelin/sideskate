@@ -6,6 +6,7 @@ extends Node3D
 
 
 const PARK := preload("res://assets/shaders/park.gdshader")
+const TURNTABLE := preload("res://assets/shaders/turntable.gdshader")
 # Material key → pigment and shader surface type.
 const FINISHES := {
 	"floor": ["#8795b2", 0],
@@ -21,7 +22,7 @@ const FINISHES := {
 	"rail_post": ["#394361", 5],
 }
 # The shader uses these indices for surface paint in world space.
-const PLACES := [ParkGoals.YARD, ParkGoals.MALL, ParkGoals.PARK, ParkGoals.MEXICO, ParkGoals.NYC, ParkGoals.ALLEY, ParkGoals.TURNTABLE]
+const PLACES := [ParkGoals.YARD, ParkGoals.MALL, ParkGoals.PARK, ParkGoals.MEXICO, ParkGoals.NYC, ParkGoals.ALLEY]
 const PIGMENTS := {
 	ParkGoals.TURNTABLE: {"rail": "#75faff", "rail_post": "#1b2246", "curb": "#ffc247"},
 	ParkGoals.YARD: {"floor": "#3176a0", "pipe_ride": "#5373bd", "deck": "#ef9c5d", "ramp_ride": "#ef7669"},
@@ -189,9 +190,11 @@ func _material_for(key: String) -> ShaderMaterial:
 		key = "deck"
 	if not _materials.has(key):
 		var mat := ShaderMaterial.new()
-		mat.shader = PARK
-		mat.set_shader_parameter("place", PLACES.find(_place))
-		if source_model.plaza != null and key == "floor":
+		var turntable := _place == ParkGoals.TURNTABLE and source_model.plaza != null
+		mat.shader = TURNTABLE if turntable else PARK
+		if not turntable:
+			mat.set_shader_parameter("place", PLACES.find(_place))
+		elif key == "floor":
 			var bowl := source_model.plaza
 			var circles := PackedVector3Array()
 			for hip in bowl.hips:

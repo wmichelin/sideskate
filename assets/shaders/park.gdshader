@@ -1,43 +1,17 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
 
-uniform sampler2D paving : filter_linear_mipmap, repeat_enable;
-uniform vec3 tint : source_color;
-uniform int surface = 0; // concrete, transition, timber, wall, lava, steel
-uniform vec3 rider;
-uniform bool rear_view = false;
-instance uniform bool supporting_rider = false;
+#include "res://assets/shaders/park_surface.gdshaderinc"
+
 uniform int place = -1;
-uniform float mid_lane;
 const int COURT = 0;
 const int MALL = 1;
 const int BOWLS = 2;
 const int PLAZA = 3;
 const int STREET = 4;
 const int ALLEY = 5;
-const int TURNTABLE = 6;
 uniform float lava_time;
 uniform float period = 0.0;
-varying vec3 world;
-varying vec3 normal_world;
-
-void vertex() {
-	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	normal_world = MODEL_NORMAL_MATRIX * NORMAL;
-}
-
-float hash(vec2 p) {
-	vec3 v = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
-	v += dot(v, v.yzx + 33.33);
-	return fract((v.x + v.y) * v.z);
-}
-
-float stripe(float distance_to_line, float width) {
-	float aa = clamp(fwidth(distance_to_line), 0.0001, 0.025);
-	return 1.0 - smoothstep(width, width + aa, distance_to_line);
-}
-
-#include "res://assets/shaders/turntable.gdshaderinc"
 
 // A 24-unit repeat in paint space. Sample the concrete with continuous UVs
 // so mip selection is identical on both sides of the simulation seam.
@@ -82,7 +56,7 @@ vec3 school_finish(vec3 pos, vec3 rel) {
 		joint = min(joint, abs(mod(pos.z + 0.75, 1.5) - 0.75));
 		vec2 mark = mod(uv, vec2(8.0, 6.0)) - vec2(4.0, 3.0);
 		col *= 1.0 - 0.17 * stripe(abs(abs(length(mark) - 1.65) - 0.024), 0.009);
-		col *= 1.0 - 0.53 * exp(-dot(rel.xz, rel.xz * vec2(20.0, 65.0))) * exp(-abs(rel.y) * 1.8);
+		col *= board_shadow(rel);
 	}
 	col *= 1.0 - 0.45 * stripe(joint, 0.003);
 	return col * clamp(0.32 + grit * 1.25 + wash * 0.5, 0.59, 1.45);
@@ -90,7 +64,6 @@ vec3 school_finish(vec3 pos, vec3 rel) {
 
 // Paint the playable floor in metres, following the length of each run.
 vec3 floor_paint(vec3 base, vec2 at, float wear) {
-	if (place == TURNTABLE) { return turntable_paint(at, world.y, wear); }
 	float x = -at.x;
 	float z = abs(at.y - mid_lane);
 	vec3 cream = vec3(1.0, 0.92, 0.73);
@@ -134,30 +107,10 @@ vec3 floor_paint(vec3 base, vec2 at, float wear) {
 }
 
 void fragment() {
-	// Screen-door fade only between camera and rider. Keep depth writes
-	// and opaque sorting, including through stacked platforms.
-	vec3 eye = CAMERA_POSITION_WORLD;
-	vec3 ray = normalize(eye - rider);
 	vec3 rel = world - rider;
-	float along = dot(rel, ray);
-	vec3 screen_offset = rel - along * ray;
-	float radius = length(vec2(screen_offset.x, 1.5 * max(abs(screen_offset.y - 0.235) - 0.12, 0.0)));
-	bool in_front = !supporting_rider && world.z < rider.z - 0.08;
-	if (rear_view) {
-		// Project the sight line in the current view through the whole turn.
-		// Dissolve only geometry between the board and the lens.
-		vec3 right = normalize(cross(ray, vec3(0.0, 1.0, 0.0)));
-		vec2 projected = vec2(dot(rel, right), dot(rel, cross(right, ray)));
-		radius = length(vec2(projected.x, max(abs(projected.y - 0.18) - 0.18, 0.0)));
-		in_front = !supporting_rider && dot(rel.xz, normalize(ray.xz)) > 0.12 && along < length(eye - rider);
-	}
-	if (in_front && world.y > rider.y + 0.035 && radius < 0.31) {
-		float coverage = smoothstep(0.22, 0.31, radius);
-		if (coverage < hash(floor(FRAGCOORD.xy * 0.5))) { discard; }
-	}
+	if (obscures_rider(CAMERA_POSITION_WORLD, rel, FRAGCOORD.xy)) { discard; }
 	vec3 col = tint;
 	vec2 p = vec2(world.x + world.y * sign(normal_world.x), world.z);
-	if (place == TURNTABLE && surface == 0) { p = world.xz; }
 	float grain = hash(floor(p * 132.0)) - 0.5;
 	if (period > 0.0) {
 		col = school_finish(world, rel);
@@ -178,14 +131,8 @@ void fragment() {
 			float seam = min(edge.x, edge.y);
 			if (surface == 0 && place >= 0) {
 				col = floor_paint(col, p, clamp(0.59 + grit * 0.8, 0.0, 1.0));
-				if (place == TURNTABLE) {
-					col *= mix(1.0, abrasion, 0.57);
-					col += grain * 0.023;
-				}
 			}
-			col *= 0.92 + hash(floor(p / slab + 0.5)) * 0.16;
-			col *= 1.0 - (0.58 - 0.26*grit)*stripe(seam, 0.002);
-			col *= 1.0 + 0.19*stripe(abs(seam-0.008), 0.003);
+			col = concrete_seams(col, p, slab, seam, grit);
 			if (surface == 0) {
 				if (place < 0) {
 					vec2 mark = mod(p, vec2(10.9, 5.9)) - vec2(5.45, 2.95);
@@ -194,7 +141,7 @@ void fragment() {
 					float paint = stripe(abs(abs(abs(mark.y)-2.29)-0.013), 0.006);
 					col = mix(col, vec3(0.81, 0.77, 0.66), paint*smoothstep(0.47, 0.76, grit)*0.4);
 				}
-				col *= 1.0 - 0.53 * exp(-dot(rel.xz, rel.xz * vec2(20.0, 65.0))) * exp(-abs(rel.y) * 1.8);
+				col *= board_shadow(rel);
 			} else {
 				col *= 1.0 - 0.51 * stripe(length(edge-vec2(0.035)), 0.006);
 				col *= 1.0 + 0.073 * sin(p.x*250.0 + sin(p.y*7.0));
@@ -212,9 +159,7 @@ void fragment() {
 				col = mix(col, vec3(0.96, 0.11, 0.42), band * smoothstep(0.37, 0.66, grit));
 			}
 		} else {
-			float chip = texture(paving, face * 3.5).g;
-			col = mix(col, vec3(0.13, 0.105, 0.09), smoothstep(0.58, 0.7, chip));
-			col += vec3(0.14) * max(0.0, normal_world.y);
+			col = chipped_steel(col, face);
 		}
 	} else {
 		float wave = sin(world.x * 5.0 + lava_time + sin(world.z * 7.0)) + sin(world.z * 9.0 - lava_time);
