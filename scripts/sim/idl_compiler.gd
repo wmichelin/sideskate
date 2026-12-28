@@ -44,7 +44,7 @@ static func compile_spec(spec: LevelSpec) -> ParkModel:
 	model.playable_mask = spec.playable_mask.duplicate()
 
 	if spec.layout == "round":
-		model.plaza = PlazaBowl.new(spec.width, spec.cell_w, spec.hips)
+		model.plaza = PlazaBowl.from_spec(spec)
 	_compile_floors(spec, model)
 	_compile_decks(spec, model)
 	_compile_pipes(spec, model)
@@ -760,6 +760,8 @@ static func _hash_model(model: ParkModel) -> String:
 		data["plaza"] = [model.plaza.hips, model.plaza.bank_width, PlazaBowl.TABLE,
 				PlazaBowl.RIM_RISE, PlazaBowl.HIP_RISE, PlazaBowl.RUNOUT,
 				model.plaza.box_width, PlazaBowl.BOX_TOP]
+		if not model.plaza.rim_walls.is_empty():
+			data["rim_walls"] = [model.plaza.rim_walls, model.plaza.wall_radius(), PlazaBowl.WALL_HEIGHT]
 	if model.wrap_x > 0.0:
 		data["wrap_x"] = model.wrap_x
 	if not model.practice_rail_id.is_empty():

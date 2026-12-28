@@ -277,6 +277,13 @@ to the same profile. Approaching the rim on the ground or in flight eases
 outward motion onto the circle at constant planar speed. Steering back into
 the park leaves this arc immediately. There is no coping on this floor.
 
+On an authored rim wall, an outward turn or an angled airborne approach
+with at least 160 units/s along the face catches the outside track. A
+neutral lap stays on the bank. The wall rotates both the contact point
+and rolling vector about the center at fixed speed. Wall rides last up to
+0.78 s and score once. Leaving the end, finishing the arc or releasing
+Ollie carries speed along the tangent with a bias toward the park.
+
 A jump carries both planar components even after the thumb lifts. A
 sideways hold through takeoff or a fresh airborne press spins the skater
 independently of the trajectory. Centering stops spin. The same

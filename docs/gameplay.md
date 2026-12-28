@@ -40,7 +40,10 @@ let go. Pull back to brake and hold fully down to reverse once.
 Hold Ollie to accelerate along the current heading. Lift on the opening
 gold curb and press again before landing to carry speed through a grind
 or manual. Follow the outside bank for a lap, cut across the raised record
-or steer through a manual into a diagonal curb. Pause and choose Level Select
+or steer through a manual into a diagonal curb. To wallride, lean toward
+the mint stripe on the outer bank. On the opening line, hold Ollie past
+the third grind, then steer right as the speakers come up. Center, flick
+off the wall and hold again before landing. Pause and choose Level Select
 to replay Turntable in Free Skate or start a 60-second Trick Match.
 
 An ollie carries the launch direction and speed. Hold left or right

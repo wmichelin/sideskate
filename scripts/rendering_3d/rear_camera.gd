@@ -34,7 +34,11 @@ func follow(rig: Node3D, camera: Camera3D, focus: Vector3, motion: Vector3, dire
 		# show the next way back into the park instead of empty deck.
 		var radial := Vector2(-focus.x - middle, focus.z - middle)
 		bank = smoothstep(middle - WorldSpace.logic_to_meters(plaza.bank_width), middle, radial.length())
-		target += radial.normalized().cross(direction) * bank * deg_to_rad(14.0)
+		# Swing the boom to the inside of a wall before it could cross
+		# the face. Keep the rider in profile against the painted track.
+		var wall := 1.0 - smoothstep(0.0, 0.23, plaza.wall_gap(radial.angle()))
+		var offset := lerpf(14.0, -26.0, wall * smoothstep(0.2, 0.95, bank))
+		target += radial.normalized().cross(direction) * bank * deg_to_rad(offset)
 	var speed := Vector2(motion.x, motion.z).length() if state.is_airborne() else motion.length()
 	var pace := _pace if state.is_hanging() else smoothstep(0.0, 7.0, speed)
 	if not _initialized:

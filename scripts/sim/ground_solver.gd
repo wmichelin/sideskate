@@ -143,6 +143,8 @@ func _step_patch(
 		0.0
 	)
 	next.z = patch.height_at(next.x, next.y)
+	if patch.plaza != null and WallrideSolver.try_rim(patch.plaza, state, next, wish):
+		return
 	# World/space: axis-slide. Deck/pipe/wall: remount onto ride surface — never pin.
 	var steer := state.tangent_velocity.y / maxf(max_speed_z, 1.0) if carving else wish.y
 	var contained := _contain_ground_xz(state, next, steer)

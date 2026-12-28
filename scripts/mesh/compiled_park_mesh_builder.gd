@@ -140,7 +140,12 @@ static func _patch_parts(model: ParkModel, patch: SupportPatch) -> Array:
 	top.meta["base_height"] = patch.base_height
 	if patch.plaza != null:
 		_append_bowl(top, patch.plaza)
-		return [top]
+		var bowl_parts := [top]
+		for arc in patch.plaza.rim_walls:
+			var wall := _part(model, patch.id, "rim_wall", "ride", "wall")
+			_append_rim_wall(wall, patch.plaza, arc)
+			bowl_parts.append(wall)
+		return bowl_parts
 	var query := SurfaceQuery.new(model)
 	# In low-angle views a four-cell triangle can span most of the screen.
 	# Simulator GLES drops those triangles near the lens, exposing the quay.
@@ -219,6 +224,25 @@ static func _append_bowl(top: MeshPart, bowl: PlazaBowl) -> void:
 				if j > 1:
 					top.append_tri(inner[i], outer[k], inner[k])
 		inner = outer
+
+
+static func _append_rim_wall(part: MeshPart, bowl: PlazaBowl, arc: Vector2) -> void:
+	var radius := bowl.wall_radius()
+	var count := ceili(radius * arc.y * 2.0 / 24.0)
+	var bottom := bowl.wall_base()
+	var height := WorldSpace.logic_to_meters(PlazaBowl.WALL_HEIGHT)
+	var a: Vector3
+	for i in range(count + 1):
+		var point := bowl.center + Vector2.from_angle(arc.x - arc.y + 2.0 * arc.y * i / count) * radius
+		var b := _world(Vector3(point.x, point.y, bottom))
+		if i > 0:
+			# Short quads even on the vertical face for the mobile renderer.
+			for j in 6:
+				var lo := Vector3.UP * (height * j / 6.0)
+				var hi := Vector3.UP * (height * (j + 1) / 6.0)
+				part.append_tri(a + lo, a + hi, b + hi)
+				part.append_tri(a + lo, b + hi, b + lo)
+		a = b
 
 
 static func _patch_loops(patch: SupportPatch) -> Array:

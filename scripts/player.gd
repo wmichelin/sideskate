@@ -502,7 +502,7 @@ func _sync_from_sim() -> void:
 		if not support_anchor.is_empty():
 			support_h = float(support_anchor.height)
 	elif st.is_wallriding():
-		support_h = _sim.model.patches[st.surface_id].base_height
+		support_h = _sim.model.plaza.wall_base() if _sim.model.plaza != null else _sim.model.patches[st.surface_id].base_height
 	elif st.is_airborne() and _sim.model.plaza != null:
 		support_h = _sim.model.plaza.height_at(p.x, p.y)
 	elif st.is_airborne():
@@ -651,7 +651,15 @@ func _capture_pose_snapshots() -> void:
 	next.yaw_rebase = yaw_rebase
 	if _sim != null and _sim.model != null and _sim.model.plaza != null and not falling:
 		var s := _sim.state
-		if s.is_grounded():
+		if s.is_wallriding():
+			# Rotate about the changing tangent, including across the X axis.
+			var radial := Vector2(s.position.x, s.position.y) - _sim.model.plaza.center
+			var normal := radial.normalized()
+			var t := s.wall_time / WallrideSolver.DURATION
+			var weight := smoothstep(0.0, 0.20, t) * (1.0 - smoothstep(0.72, 1.0, t))
+			var lean := deg_to_rad(lerpf(33.0, 74.0, weight))
+			next.bank_up = Vector3(normal.x * sin(lean), cos(lean), -normal.y * sin(lean))
+		elif s.is_grounded():
 			var bank := _sim.model.plaza.sample(Vector2(s.position.x, s.position.y))
 			# World X is mirrored and world Y is height.
 			next.bank_up = Vector3(bank.x, 1.0, -bank.y).normalized()

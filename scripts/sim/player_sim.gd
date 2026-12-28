@@ -228,7 +228,7 @@ func _begin_fall() -> void:
 		trick_match.cancel_line()
 	state.clear_hang()
 	if state.is_wallriding():
-		WallrideSolver.leave(state)
+		WallrideSolver.leave(model, state)
 	if state.is_grinding():
 		# Start a forced fall clear of the rail top, with the signed roll speed.
 		state.position.z += 1.0
@@ -441,7 +441,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 			elif rail_line != null and rail_line.phase == RailLine.Phase.POPPED and state.velocity.x > 0.0:
 				rail_line.note_unheld_mount(grind.mount_candidate(state))
 		if state.is_airborne():
-			if state.wall_push > 0.0:
+			if state.wall_push > 0.0 and model.plaza == null:
 				wish.y = -state.wall_side * 0.60
 			elif not carving and state.ollie_in_flight and not falling and not stick_held and last_wish.length_squared() < 0.15 * 0.15:
 				# Centering brakes depth once. A later spin cannot recreate it.
@@ -650,7 +650,7 @@ func _try_ollie_jump() -> void:
 	if not ollie_available:
 		return
 	if state.is_wallriding():
-		WallrideSolver.leave(state, _up_speed_for_height(frac * ollie_height_flat))
+		WallrideSolver.leave(model, state, _up_speed_for_height(frac * ollie_height_flat))
 		ollie_available = false
 		ollie_just_popped = true
 		return

@@ -10,6 +10,7 @@ const TABLE := 0.32
 const BOX_CELLS := 2.8
 const BOX_TOP := 0.25
 const RUNOUT := 236.0
+const WALL_HEIGHT := 182.0
 
 var surface_id: String
 var center: Vector2
@@ -17,6 +18,7 @@ var radius: float
 var bank_width: float
 var box_width: float
 var boxes: Array[RailSurface] = []
+var rim_walls: Array[Vector2] = []
 var hips: Array[Vector3] # center X, center Z, radius
 
 
@@ -28,7 +30,19 @@ func _init(size: float, pitch: float, features: Array[Vector3]) -> void:
 	hips = features.duplicate()
 
 
+static func from_spec(spec: LevelSpec) -> PlazaBowl:
+	var bowl := PlazaBowl.new(spec.width, spec.cell_w, spec.hips)
+	bowl.rim_walls = spec.rim_walls.duplicate()
+	return bowl
+
+
 func validate(spec: LevelSpec) -> String:
+	for i in rim_walls.size():
+		var arc := rim_walls[i]
+		for j in i:
+			var other := rim_walls[j]
+			if absf(angle_difference(arc.x, other.x)) < arc.y + other.y:
+				return "overlapping rim arcs"
 	if not _flat(Vector2(spec.spawn_x, spec.spawn_z), 0.0):
 		return "place the spawn on the flat of the bowl"
 	for i in hips.size():
@@ -108,6 +122,25 @@ static func _shoulder(offset: Vector2, width: float, top: float, lift: float) ->
 
 func height_at(x: float, z: float) -> float:
 	return sample(Vector2(x, z)).z
+
+
+## The guide already leaves a wheel track just inside the rim. Put the
+## wall outside that track so turning into it never teleports the rider.
+func wall_radius() -> float:
+	return radius - CarveControl.EDGE_MARGIN + WallrideSolver.CLEARANCE
+
+
+func wall_base() -> float:
+	var u := 1.0 - CarveControl.EDGE_MARGIN / bank_width
+	return bank_width * RIM_RISE * u * u
+
+
+## Signed angular distance past the closest end, negative on the face.
+func wall_gap(angle: float) -> float:
+	var gap := PI
+	for arc in rim_walls:
+		gap = minf(gap, absf(angle_difference(arc.x, angle)) - arc.y)
+	return gap
 
 
 ## A path tangent to the lip can keep its speed all the way around the

@@ -6,8 +6,12 @@ const FLICKS := {
 }
 
 
+var _model: ParkModel
+
+
 func cases() -> Array:
-	return ["opening_line", "across_boxes", "diagonal_link", "hold_and_carve"]
+	return ["opening_line", "across_boxes", "diagonal_link", "hold_and_carve",
+		"rim_geometry", "wallrides", "wall_pop", "wall_ends", "wall_catch", "wall_line"]
 
 
 func run() -> bool:
@@ -18,8 +22,10 @@ func run() -> bool:
 
 
 func _park() -> PlayerSim:
+	if _model == null:
+		_model = IdlCompiler.compile_path(GameSession.TURNTABLE_LEVEL)
 	var sim := PlayerSim.new()
-	if not sim.setup_from_text(FileAccess.get_file_as_string(GameSession.TURNTABLE_LEVEL)):
+	if not sim.setup_from_model(_model):
 		return null
 	if sim.model.plaza == null or sim.goals == null or sim.model.name != ParkGoals.TURNTABLE:
 		return null
@@ -27,7 +33,7 @@ func _park() -> PlayerSim:
 
 
 func _tick(sim: PlayerSim, input: SteeringInput, heading: Vector2, axis: Vector2, hold: bool,
-		release: bool, flick := TrickRun.NONE) -> Vector2:
+		release := false, flick := TrickRun.NONE) -> Vector2:
 	input.sample(sim, axis, false, heading, hold)
 	sim.set_input(input.wish, input.transfer, false, hold, release, input.spin < 0, input.spin > 0,
 			false, false, 0.0, flick, Vector2.ZERO, TrickRun.NONE, input.turn, 0.0, input.stick_held, true)
@@ -141,3 +147,145 @@ func hold_and_carve() -> bool:
 			if sim.tricks.stance != TrickRun.Stance.MANUAL or sim.state.tangent_velocity.length() < 679.0:
 				return false
 	return high and heading.x < -0.9
+
+
+func rim_geometry() -> bool:
+	var sim := _park()
+	if sim == null or sim.model.plaza.rim_walls.size() != 4:
+		return false
+	var bowl := sim.model.plaza
+	var count := 0
+	for part in CompiledParkMeshBuilder.build_parts(sim.model):
+		if part.material_key != "rim_wall":
+			continue
+		count += 1
+		for v in part.faces:
+			var p := WorldSpace.world_to_logical(v)
+			var radial := Vector2(p.x, p.z) - bowl.center
+			if absf(radial.length() - bowl.wall_radius()) > 0.01 or bowl.wall_gap(radial.angle()) > 0.0001:
+				return false
+			if p.height < bowl.wall_base() - 0.01 or p.height > bowl.wall_base() + PlazaBowl.WALL_HEIGHT + 0.01:
+				return false
+	return count == bowl.rim_walls.size()
+
+
+func _at_wall(angle: float, sense: float, speed := 640.0) -> PlayerSim:
+	var sim := _park()
+	var bowl := sim.model.plaza
+	var n := Vector2.from_angle(angle)
+	var pos := bowl.center + n * (bowl.wall_radius() - WallrideSolver.CLEARANCE)
+	sim.state.position = Vector3(pos.x, pos.y, bowl.wall_base())
+	sim.state.tangent_velocity = Vector2(-n.y, n.x) * (sense * speed)
+	return sim
+
+
+func wallrides() -> bool:
+	for arc in _park().model.plaza.rim_walls:
+		for sense: float in [1.0, -1.0]:
+			var angle := arc.x - sense * 0.12
+			var sim := _at_wall(angle, sense)
+			var bowl := sim.model.plaza
+			var input := SteeringInput.new()
+			var heading := sim.state.tangent_velocity.normalized()
+			var peak := 0.0
+			for tick in 80:
+				var steer := Vector2.RIGHT * sense if tick < 8 else Vector2.ZERO
+				heading = _tick(sim, input, heading, steer, true)
+				var state := sim.state
+				if state.falling or not state.alive:
+					return false
+				if tick == 20:
+					var copy := _park()
+					if not copy.restore_snapshot(sim.gameplay_snapshot()) or copy.gameplay_hash() != sim.gameplay_hash():
+						return false
+					sim = copy
+				if tick in [4, 20, 43] and not state.is_wallriding():
+					return false
+				if state.is_wallriding():
+					var radial := Vector2(state.position.x, state.position.y) - bowl.center
+					var distance := bowl.wall_radius() - radial.length()
+					if absf(distance - WallrideSolver.CLEARANCE) > 0.01 or absf(heading.dot(radial.normalized())) > 0.001:
+						return false
+					if state.tangent_velocity.length() < 639.9 or signf(radial.cross(heading)) != sense:
+						return false
+					peak = maxf(peak, state.position.z - bowl.wall_base())
+			if peak < 130.0 or not sim.state.is_grounded() or sim.tricks.parts != ["Wallride", "Manual"]:
+				return false
+	return true
+
+
+func wall_pop() -> bool:
+	for sense: float in [1.0, -1.0]:
+		var sim := _at_wall(PI, sense)
+		var input := SteeringInput.new()
+		var heading := sim.state.tangent_velocity.normalized()
+		for tick in 24:
+			heading = _tick(sim, input, heading, Vector2.RIGHT * sense, true)
+		if not sim.state.is_wallriding():
+			return false
+		var speed := sim.state.tangent_velocity.length()
+		_tick(sim, input, heading, Vector2.ZERO, false, true)
+		var v := sim.state.velocity
+		var away := Vector2(v.x, v.y)
+		if not sim.state.is_airborne() or v.z <= 0 or absf(away.length() - speed) > 0.01 or away.x < 140:
+			return false
+	return true
+
+
+func wall_ends() -> bool:
+	for sense: float in [1.0, -1.0]:
+		for start: float in [0.23, 0.29, 0.36]:
+			var sim := _at_wall(start * sense, sense)
+			var input := SteeringInput.new()
+			var heading := sim.state.tangent_velocity.normalized()
+			for tick in 20:
+				heading = _tick(sim, input, heading, Vector2.RIGHT * sense, true)
+			if start < 0.24:
+				if not sim.state.is_airborne() or sim.tricks.parts != ["Wallride"]:
+					return false
+			elif not sim.state.is_grounded() or sim.tricks.parts.has("Wallride"):
+				return false
+	return true
+
+
+func wall_catch() -> bool:
+	for sense: float in [-1.0, 1.0]:
+		for test in ["angled", "parallel", "above", "slow", "locked"]:
+			var sim := _at_wall(0.0, sense)
+			var bowl := sim.model.plaza
+			var state := sim.state
+			state.mode = SimState.Mode.AIRBORNE
+			state.surface_id = ""
+			state.position.x -= 3.0
+			state.position.z += 48.0
+			state.velocity = Vector3(120.0, sense * 580.0, -80.0)
+			state.tangent_velocity = Vector2.ZERO
+			match test:
+				"parallel": state.velocity.x = 0.0
+				"above": state.position.z += PlazaBowl.WALL_HEIGHT
+				"slow": state.velocity.y *= 0.1
+				"locked":
+					state.wall_side = sense
+					state.wall_push = WallrideSolver.PUSH_TIME
+					state.wall_exit_id = bowl.surface_id
+			var input := SteeringInput.new()
+			for i in 3:
+				_tick(sim, input, Vector2.DOWN * sense, Vector2.ZERO, false)
+			if state.is_wallriding() != (test == "angled"):
+				return false
+	return true
+
+
+func wall_line() -> bool:
+	# One right turn after the opening curb. Flick off, then catch a manual.
+	var sim := _park()
+	var input := SteeringInput.new()
+	var heading := Vector2.RIGHT
+	for tick in 480:
+		var steer := Vector2.RIGHT * 0.8 if tick >= 360 and tick < 380 else Vector2.ZERO
+		var flick := TrickRun.Kind.HEELFLIP if tick == 390 else TrickRun.NONE
+		heading = _tick(sim, input, heading, steer, tick < 390 or tick >= 399, tick == 390, flick)
+		if sim.state.falling or sim.tricks.score != 0:
+			return false
+	return sim.tricks.parts.slice(-4) == ["Manual", "Wallride", "Heelflip", "Manual"] \
+			and sim.tricks.combo().total >= 18000

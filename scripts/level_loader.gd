@@ -87,6 +87,16 @@ static func parse_text(
 					return _fail(label, "missing 'ssk 2' version line")
 				header_done = true
 				continue
+			if stripped.get_slice(" ", 0) == "rim":
+				var fields := stripped.split(" ", false)
+				if fields.size() != 4 or fields[1] != "wall" or not fields[2].is_valid_float() or not fields[3].is_valid_float():
+					return _fail(label, "expected rim wall <center degrees> <arc degrees>")
+				var angle := deg_to_rad(float(fields[2]))
+				var width := deg_to_rad(float(fields[3]))
+				if not is_finite(angle) or not is_finite(width) or width < deg_to_rad(10.0) or width > PI:
+					return _fail(label, "rim arc must span 10 to 180 degrees")
+				spec.rim_walls.append(Vector2(wrapf(angle, -PI, PI), width * 0.5))
+				continue
 			_parse_header_kv(spec, stripped)
 			continue
 
@@ -156,11 +166,13 @@ static func parse_text(
 	var err := _build_layered_geometry(spec, layers, cx, cz)
 	if err != "":
 		return _fail(label, err)
+	if not spec.rim_walls.is_empty() and spec.layout != "round":
+		return _fail(label, "rim requires layout round")
 	if not spec.layout.is_empty():
 		if spec.layout != "round" or not spec.challenge.is_empty() or layers.size() != 1 \
 				or spec.grid_w != spec.grid_h or spec.grid_w < 42 or cx != cz or spec.spawn_height != 0.0:
 			return _fail(label, "layout round requires one square floor at height 0, at least 42 cells across")
-		var plaza := PlazaBowl.new(spec.width, cx, spec.hips)
+		var plaza := PlazaBowl.from_spec(spec)
 		var placement := plaza.validate(spec)
 		if placement != "":
 			return _fail(label, placement)

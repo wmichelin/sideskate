@@ -408,7 +408,7 @@ func apply_pose(pose: LogicalPose) -> void:
 func _tick_grind_pose(state: SimState) -> void:
 	_previous_grind_pose = _grind_pose
 	var target := Transform3D.IDENTITY
-	if state.is_wallriding():
+	if state.is_wallriding() and _player.get_sim().model.plaza == null:
 		# Bank around the bottom of the wheels. The wall normal is independent of stance.
 		var t := state.wall_time / WallrideSolver.DURATION
 		var roll := -state.wall_side * deg_to_rad(48.0) * (1.0 - smoothstep(0.76, 1.0, t))

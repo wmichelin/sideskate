@@ -7,6 +7,8 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 // Each entry is the centre and footprint of one compiled bank.
 uniform vec3 platters[5];
 uniform float bank_width;
+uniform float wall_base;
+uniform float wall_height;
 
 const vec3 INK = vec3(0.197, 0.213, 0.369);
 const vec3 FOAM = vec3(1.0, 0.92, 0.72);
@@ -79,18 +81,39 @@ vec3 turntable_paint(vec2 at, float elevation, float wear) {
 	return mix(col, FOAM, paint * wear);
 }
 
+// Broken equalizer bars frame a continuous mint band on the rideable wall.
+vec3 wall_paint(vec2 p, float h, float wear) {
+	float a = atan(p.y, p.x) / (2.0 * PI);
+	float slot = fract(a * 144.0);
+	float wave = sin(a * 28.0 * PI);
+	float signal = 0.18 + 0.40 * wave * wave;
+	float bar = step(abs(slot - 0.5), 0.39) * step(h, signal);
+	vec3 col = mix(INK * 0.63, LAGOON * 0.74, bar);
+	col = mix(col, vec3(0.42, 1.0, 0.87), step(abs(h - 0.66), 0.064));
+	float slash = step(0.45, fract(2.0 * slot + h * 4.25));
+	col = mix(col, LAGOON, slash * step(abs(h - 0.83), 0.052));
+	col = mix(col, FOAM, step(abs(h - 0.72), 0.017) + step(abs(h - 0.09), 0.017));
+	col = mix(col, vec3(0.42, 1.0, 0.87), step(0.93, h));
+	return col * mix(1.0, wear, 0.25);
+}
+
 void fragment() {
 	vec3 rel = world - rider;
-	// The bank rises beside the trucks on every turn. Keep the continuous
-	// riding surface intact and only fade rails and posts in the way.
-	if (surface != 0 && obscures_rider(CAMERA_POSITION_WORLD, rel, FRAGCOORD.xy)) { discard; }
+	// The rider is always inside the rim. Only the backs of its walls
+	// can occlude the board, including in side view.
+	if (surface == 5 && obscures_rider(CAMERA_POSITION_WORLD, rel, FRAGCOORD.xy)) { discard; }
 	vec2 p = world.xz;
 	vec2 face = surface == 0 ? p : vec2(world.x + world.z, world.y);
 	float grit = texture(paving, face * 0.38).r;
 	float wash = texture(paving, face.yx * 0.16).g;
 	float abrasion = clamp(grit * 2.2 + wash - 0.64, 0.37, 1.58);
 	vec3 col;
-	if (surface == 0) {
+	if (surface == 6) {
+		vec2 radial = world.xz - vec2(-mid_lane, mid_lane);
+		if (dot(CAMERA_POSITION_WORLD.xz - world.xz, radial) > 0.0) { discard; }
+		col = wall_paint(radial, (world.y - wall_base) / wall_height, abrasion);
+		EMISSION = col * (OUTPUT_IS_SRGB ? 0.48 : 0.34);
+	} else if (surface == 0) {
 		col = turntable_paint(p, world.y, clamp(0.59 + grit * 0.8, 0.0, 1.0));
 		col *= mix(1.0, abrasion, 0.57);
 		col += (hash(floor(p * 132.0)) - 0.5) * 0.023;

@@ -21,6 +21,8 @@ var spawn_layer: int = 0
 var spawn_facing: String = "r"
 var challenge: String = ""
 var layout := ""
+## Center angle and half width in radians around a round floor.
+var rim_walls: Array[Vector2] = []
 var hips: Array[Vector3] = []
 
 ## Each: { "poly": PackedVector2Array (x,z), "height": float, "layer": int }

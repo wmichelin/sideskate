@@ -64,6 +64,7 @@ Legacy projection parameters remain in presentation/debug helpers; they are not
 | `layout round` | no | Single square floor at height 0, equal cell sizes, at least 42 cells per side. The outside nine cells form a circular bank. Use floor, spawn, hips, rails and curbs only. Each raised bar (`-` or `R`) sits on a rounded funbox extending 2.8 cells to either side and past both ends. Leave the full footprint clear. |
 | `challenge endless_line` | no | Continuous flat, curb and wall rows. A central spawn and at least 160 columns leave room for the camera on both sides. The period is one quarter of the width. |
 | `challenge endless_spines` or `challenge endless_rails` | no | Six identical bays of at least 40 cells each. Joins must be clear flat or continuous rear wall. The period covers two bays so adjacent rails have distinct IDs even across the join. |
+| `rim wall <center> <width>` | no | Repeat on a round floor to add curved wallrides. Angles are degrees measured from +X toward +Z, with a full width of 10–180°. Arcs may cross ±180° and must not overlap. |
 | `challenge rail_line` | no | Optional rightward practice line with one or more parallel rails of equal X span and base height. The lane nearest spawn sets the takeoff line. Any lane counts. Charge and pop, grind, leave the rail, and keep rolling beyond its far end for 15 grounded physics ticks. |
 | `spawn_facing` | no | Spawn horizontal facing: `l` or `r` (default `r`) |
 

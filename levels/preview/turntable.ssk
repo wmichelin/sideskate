@@ -1,6 +1,10 @@
 ssk 2
 name Turntable
 layout round
+rim wall 0 34
+rim wall 90 34
+rim wall 180 34
+rim wall -90 34
 ---
 layer 0
 height 0

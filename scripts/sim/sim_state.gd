@@ -99,7 +99,8 @@ var spin_settle_speed: float = 0.0
 var spin_pending_rebase: bool = false
 ## Signed roll speed at spin contact, before any subsequent ground steering.
 var spin_land_momentum_x: float = 0.0
-## Signed depth toward the contacted face. Remains latched through push-off.
+## Signed depth toward a flat wall, or angular direction along a circular
+## wall. Remains latched through push-off.
 var wall_side := 0.0
 var wall_time := 0.0
 var wall_entry := 0.0
