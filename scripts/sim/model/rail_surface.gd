@@ -44,6 +44,11 @@ func set_end_depth(end_z: float) -> void:
 	axis = Vector2(x_max - x_min, depth_span).normalized()
 
 
+## Both sit one curb height above the surface under the wheels.
+func ride_on() -> bool:
+	return curb or banked
+
+
 func span() -> float:
 	return x_max - x_min if depth_span == 0.0 else Vector2(x_max - x_min, depth_span).length()
 

@@ -130,8 +130,8 @@ A transition occurs only via:
 | Airborne / grounded | Airborne+plan | **Fly-out** unlock (`FLY_OUT`) or **transfer** X-lerp (`TRANSFER`) on transfer input + candidate |
 | Flat or free air | Wallriding | Steer toward an exposed deck side with at least 160 units/s along X and 36 units of face ahead. Minimum deck rise is 60. A flush quarterpipe or ramp endcap shares the deck owner when its base, top and exposed edge match. Preserve signed speed, time and one award across the seam. If the face drops below the natural arc, release to free air with the arc’s vertical velocity and the same signed X speed. |
 | Wallriding | Free air | After 0.78 s, the end of the face or an early Ollie/flip, push away for 0.15 s. A continuous hold cannot mount the same face again. |
-| Grounded (flat) | Grinding | Roll into a curb at its base at 30 units/s or faster in any direction. All approaches auto-lock without a button. |
-| Airborne (free) | Grinding | Descend at 30 units/s or more along the rail, or in any planar direction for a curb. Truck reach is 10 units on bars and 14 on curbs. The launch curb can catch the next landing. Auto-catch excludes falls, hangs, maneuvers and remount cooldown. |
+| Grounded (flat) | Grinding | Roll into a curb or low bar at its base at 30 units/s or faster in any direction. All approaches auto-lock without a button. |
+| Airborne (free) | Grinding | Descend at 30 units/s or more along the rail, or in any planar direction for a ride-on edge. Truck reach is 10 units on raised bars and 14 on curbs and funbox bars. The launch curb can catch the next landing. Auto-catch excludes falls, hangs, maneuvers and remount cooldown. |
 | Airborne (free) | Grinding | Hold Ollie within `RAIL_SNAP_RADIUS`; alive, no fall/plan/hang, and remount cooldown expired |
 | Grinding | Airborne (free) | Charged ollie release or ride past either rail end; preserve signed `grind_along` as world `vx` |
 | Any | Death overlay | Grounded lava only |
@@ -258,7 +258,7 @@ with the held charge. It ends on a stop, not on a turn through zero X.
 
 On a grind, the sign comes from the approach along the rail. The entry speed
 is the full planar magnitude, excluding vertical drop. A held charge builds
-towards cruise along the rail. Low curbs take the full speed from any
+towards cruise along the rail. Curbs and low bars take the full speed from any
 angle, including a perpendicular hit. Within 2% of square in along-rail
 speed, follow the longer stretch (positive on a tie). The line from its
 first endpoint to its second defines positive progress. Entry, clearance,
@@ -268,9 +268,9 @@ Steering on release deflects travel across the bar while keeping its speed.
 A round layout is a single floor. Its analytical height and gradient define
 the outer bank, hip shoulders and tabletops, including the funboxes below
 raised bars. The flat top of each box sits one curb height below the bar.
-Roll across on the shoulders, or hold Ollie along the cap to grind.
-Approaches more than 60 degrees across the bar keep their heading even
-on a held landing. Ground travel follows the height of the floor.
+The shoulders carry ground travel up to the cap. Contact with the low bar
+catches a grind from either side, with or without Ollie, including during
+a landing pivot. An Ollie that clears the bar keeps its direction.
 An ollie adds 65% of uphill speed to its vertical impulse, capped at 180,
 and clears the initial incline. Air contacts use decreasing height relative
 to the same profile. Approaching the rim on the ground or in flight eases

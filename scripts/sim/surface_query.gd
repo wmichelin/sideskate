@@ -607,7 +607,7 @@ func _rail_blocker_at(x: float, z: float, h: float) -> Dictionary:
 	var half_z := maxf(SimTolerances.RAIL_THICKNESS * 0.5, SimTolerances.CAPSULE_RADIUS * 0.35)
 	for id in model.all_rail_ids():
 		var rail: RailSurface = model.rails[id]
-		if rail.curb or rail.banked:
+		if rail.ride_on():
 			continue # Rolled onto from the supporting floor.
 		var point := Vector3(x, z, h)
 		if not rail.in_span(point, SimTolerances.CONTACT_EPS):
@@ -1038,7 +1038,7 @@ func collect_air_contacts(
 				continue
 			var t := inverse_lerp(from.z, to.z, rail.top_height)
 			var at := from.lerp(to, t)
-			var reach := RailSurface.CURB_CATCH if rail.curb else SimTolerances.RAIL_TRUCK_REACH
+			var reach := RailSurface.CURB_CATCH if rail.ride_on() else SimTolerances.RAIL_TRUCK_REACH
 			if rail.in_span(at) and absf(rail.offset(at)) <= reach:
 				out.append({"kind": "rail_top", "surface_id": id, "owner_id": id, "point": at, "t": t})
 	# 3) Hang anchor lip crossing (real remount edge only — not synthetic gaps).

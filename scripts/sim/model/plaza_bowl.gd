@@ -121,8 +121,8 @@ func sample(p: Vector2) -> Vector3:
 		if offset.length_squared() >= hip.z * hip.z:
 			continue
 		return _shoulder(offset, hip.z, TABLE, hip.z * HIP_RISE)
-	# A narrow funbox carries each bar. Carving across it rides the
-	# shoulders, and following its length puts the trucks on the cap.
+	# A narrow funbox carries each low bar. The shoulder blends into
+	# the pavement and the flat top puts the trucks within reach.
 	for rail in boxes:
 		var a := Vector2(rail.x_min, rail.z)
 		var d := clampf((p - a).dot(rail.axis), 0.0, rail.span())

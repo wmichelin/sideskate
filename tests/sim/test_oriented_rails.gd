@@ -6,7 +6,7 @@ const AXES := [Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(1, 0)]
 
 
 func cases() -> Array:
-	return ["compile_and_draw", "coast_both_ways", "pop_off", "curbs", "curb_angles", "curb_landings", "curb_reach"]
+	return ["compile_and_draw", "coast_both_ways", "pop_off", "curbs", "curb_angles", "curb_landings", "curb_reach", "curb_during_pivot"]
 
 
 func run() -> bool:
@@ -220,3 +220,21 @@ func curb_reach() -> bool:
 		if state.is_grinding() != (side > 0):
 			return false
 	return true
+
+
+func curb_during_pivot() -> bool:
+	# The board can still be settling from a spin when the trucks
+	# reach the edge. Lock to it instead of passing through.
+	var sim := PlayerSim.new()
+	if not sim.setup_from_text(_fixture(Vector2i.RIGHT, true)):
+		return false
+	var rail: RailSurface = sim.model.rails.values()[0]
+	var state := sim.state
+	state.position = Vector3(rail.x_min + 50, rail.z - 17, rail.base_height)
+	state.tangent_velocity = Vector2(0, 550.0)
+	state.spin_yaw = PI * 0.4
+	state.begin_spin_land_settle(0.0, 0.0)
+	if not state.spin_settling:
+		return false
+	_tick(sim)
+	return state.is_grinding() and not state.spin_settling and state.grind_along > 540.0

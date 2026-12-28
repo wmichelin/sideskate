@@ -10,7 +10,7 @@ var _model: ParkModel
 
 
 func cases() -> Array:
-	return ["opening_line", "across_boxes", "diagonal_link", "hold_and_carve",
+	return ["opening_line", "across_boxes", "square_line", "diagonal_link", "hold_and_carve",
 		"rim_geometry", "wallrides", "wall_pop", "wall_ends", "wall_catch", "wall_line",
 		"quarter_geometry", "quarter_carve", "quarter_edges", "quarter_pop", "quarter_snapshot"]
 
@@ -75,32 +75,61 @@ func across_boxes() -> bool:
 		var center := Vector2(p.x, p.y)
 		if bowl.sample(center) != Vector3(0, 0, rail.top_height - RailSurface.CURB_HEIGHT):
 			return false
-		var across := rail.axis.orthogonal()
 		for side: float in [-1.0, 1.0]:
-			var dir := across * side
+			var dir := rail.axis.orthogonal() * side
 			var slope := bowl.sample(center - dir * bowl.box_width * 0.6)
 			if slope.z <= 0.0 or slope.z >= rail.base_height or Vector2(slope.x, slope.y).dot(dir) <= 0:
 				return false
-			# Roll across on the pavement and also land directly over the cap.
-			for jump in [true, false]:
-				var run := _park()
-				var input := SteeringInput.new()
-				var start := center - dir * 155.0
-				run.state.position = Vector3(start.x, start.y, bowl.height_at(start.x, start.y))
-				run.state.tangent_velocity = dir * run.max_speed
-				if jump:
-					run.state.surface_id = ""
-					run.state.mode = SimState.Mode.AIRBORNE
-					run.state.position.z = 110.0
-					run.state.velocity = Vector3(dir.x * run.max_speed, dir.y * run.max_speed, -80)
-					run.state.tangent_velocity = Vector2.ZERO
-				for tick in 28:
-					var heading := _tick(run, input, dir, Vector2.ZERO, true, false)
-					if heading.dot(dir) < 0.999 or run.state.is_grinding() or run.state.falling:
-						return false
-				if not run.state.is_grounded() or run.state.tangent_velocity.dot(dir) < 679:
-					return false
+			for fraction: float in [0.25, 0.75]:
+				for held in [true, false]:
+					for landing in [false, true]:
+						if not _square_approach(rail, fraction, dir, held, landing):
+							print("Missed low bar ", rail.id, " ", fraction, " ", dir, " held=", held, " landing=", landing)
+							return false
 	return true
+
+
+func _square_approach(rail: RailSurface, fraction: float, dir: Vector2, held: bool, landing: bool) -> bool:
+	var sim := _park()
+	var input := SteeringInput.new()
+	var p := rail.at(fraction * rail.span())
+	var start := Vector2(p.x, p.y) - dir * (9.0 if landing else 155.0)
+	var s := sim.state
+	s.position = Vector3(start.x, start.y, sim.model.plaza.height_at(start.x, start.y))
+	if landing:
+		s.surface_id = ""
+		s.mode = SimState.Mode.AIRBORNE
+		s.position.z = rail.top_height + 4.0
+		s.velocity = Vector3(dir.x * sim.max_speed, dir.y * sim.max_speed, -680)
+	else:
+		s.tangent_velocity = dir * sim.max_speed
+	var sign_along := 1.0 if fraction < 0.5 else -1.0
+	for tick in 21:
+		var heading := _tick(sim, input, dir, Vector2.ZERO, held)
+		if s.is_grinding():
+			return s.surface_id == rail.id and s.grind_along * sign_along > 630.0 \
+					and heading.dot(rail.axis) * sign_along > 0.999
+		if s.falling or landing:
+			return false
+	return false
+
+
+func square_line() -> bool:
+	# From spawn carry the first curb into a manual, then steer left.
+	# The horizontal edge turns us directly into the next vertical curb.
+	var run := _park()
+	var input := SteeringInput.new()
+	var heading := Vector2.RIGHT
+	for tick in 310:
+		var prev := heading
+		var riding := run.state.is_grinding()
+		var axis := Vector2.LEFT if tick >= 85 and tick < 132 else Vector2.ZERO
+		heading = _tick(run, input, heading, axis, true)
+		if not riding and run.state.is_grinding():
+			var rail: RailSurface = run.model.rails[run.state.surface_id]
+			if rail.curb and absf(prev.dot(rail.axis)) < 0.01:
+				return heading.dot(prev) < 0.01 and absf(run.state.grind_along) > 675.0
+	return false
 
 
 func diagonal_link() -> bool:
