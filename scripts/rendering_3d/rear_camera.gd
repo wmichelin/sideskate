@@ -26,8 +26,8 @@ func follow(rig: Node3D, camera: Camera3D, focus: Vector3, motion: Vector3, dire
 	var steep := 1.0 if state.is_hanging() else 0.0
 	if state.is_grounded() and sim.model.pipes.has(state.surface_id):
 		steep = smoothstep(0.0, 0.90, state.u)
-	var target := _course(sim, direction, middle - focus.z)
 	var plaza := sim.model.plaza
+	var target := direction.angle() if plaza != null else _course(sim, direction, middle - focus.z)
 	var bank := 0.0
 	if plaza != null:
 		# Open the inside of the curve. While the trucks follow the rim,
@@ -37,10 +37,34 @@ func follow(rig: Node3D, camera: Camera3D, focus: Vector3, motion: Vector3, dire
 		# Swing the boom to the inside of a wall before it could cross
 		# the face. Keep the rider in profile against the painted track.
 		var wall := 1.0 - smoothstep(0.0, 0.23, plaza.wall_gap(radial.angle()))
+		var near_quarter := plaza.quarter_at(radial.angle()) != Vector2.ZERO
+		var side := radial.normalized().cross(direction)
 		var offset := lerpf(14.0, -26.0, wall * smoothstep(0.2, 0.95, bank))
-		target += radial.normalized().cross(direction) * bank * deg_to_rad(offset)
+		if near_quarter:
+			offset = -21.0
+		target += side * bank * deg_to_rad(offset)
+		var distance := WorldSpace.meters_to_logic(radial.length())
+		var quarter := state.quarter_speed > 0.0 or (state.is_grounded() and plaza.on_quarter(state.position))
+		if quarter or (_flank != 0.0 and distance > plaza.radius - 230.0 and near_quarter):
+			# Watch the apex from inside the bowl. Hold the same shoulder
+			# through a straight approach and a change of direction.
+			if _flank == 0.0:
+				_flank = -1.0 if side < -0.03 else 1.0
+			var theta := plaza.quarter_angle(distance)
+			var climb := smoothstep(PlazaBowl.TOE, PlazaBowl.LIP, theta)
+			steep = 1.0 if state.quarter_speed > 0.0 else climb
+			var outward := radial.normalized().dot(direction)
+			var yaw := lerpf(LIP_ANGLE, RETURN_ANGLE, 0.5 - 0.5 * outward)
+			# Stay in front of the face while the board rolls back down.
+			# Wait for space behind the rider before completing the turn.
+			var returning := smoothstep(0.0, 0.35, -outward)
+			var room := smoothstep(plaza.radius - 230.0, plaza.radius - 70.0, distance)
+			var track := maxf(steep, returning * room)
+			target = lerp_angle(target, radial.angle() + _flank * yaw, track)
+		else:
+			_flank = 0.0
 	var speed := Vector2(motion.x, motion.z).length() if state.is_airborne() else motion.length()
-	var pace := _pace if state.is_hanging() else smoothstep(0.0, 7.0, speed)
+	var pace := _pace if state.is_hanging() or state.quarter_speed > 0.0 else smoothstep(0.0, 7.0, speed)
 	if not _initialized:
 		_heading = target
 		_launch_height = focus.y

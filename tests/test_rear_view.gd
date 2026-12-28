@@ -10,7 +10,7 @@ func cases() -> Array:
 			"steering_response", "course_correction", "brake_cone", "revert_keeps_steering",
 			"brake_and_turn", "stop_and_restart", "ollie_restart", "fence", "board_directions",
 			"nose_manual", "ollie_and_spin", "chase_turn", "chase_reverse", "chase_jump", "carve_pose",
-			"switch_wallride", "pause_and_switch", "turntable_side_view", "raised_view", "air_out_return"]
+			"switch_wallride", "pause_and_switch", "turntable_side_view", "raised_view", "rim_line", "air_out_return"]
 
 
 func run() -> bool:
@@ -506,6 +506,59 @@ func _near_bank() -> bool:
 		var at_lip := feet.lerp(eye, feet.z / (feet.z - eye.z))
 		return at_lip.y > WorldSpace.logic_to_meters(bowl.bank_width * PlazaBowl.RIM_RISE)
 	return false
+
+
+func rim_line() -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	var size := tree.root.size
+	tree.root.size = Vector2i(1280, 720)
+	var previous: Variant = PlatformCaps.mobile_os_override
+	PlatformCaps.mobile_os_override = true
+	var ok := _play(_rim_line, GameSession.TURNTABLE_LEVEL)
+	PlatformCaps.mobile_os_override = previous
+	tree.root.size = size
+	return ok
+
+
+func _rim_line() -> bool:
+	# Two taps of right steering on the opening lap, then a flick just
+	# after the lip. Exercise actual touch ownership and the chase camera.
+	var touch := _fixture.main.get_node("TouchControls") as TouchControls
+	var rider := _fixture.main.get_node("World3D/PlayerVisual") as LogicalPosePresenter3D
+	var screen := touch.get_viewport().get_visible_rect().size
+	var right := screen * Vector2(0.79, 0.72)
+	var left := screen * Vector2(0.21, 0.72)
+	var sim := _fixture.sim
+	var wall := false
+	var released := false
+	var flip := false
+	var returned := false
+	touch._pointer(2, right, true, false)
+	for tick in 655:
+		match tick:
+			360, 520:
+				touch._pointer(1, left, true, false)
+				touch._drag(1, left + Vector2.RIGHT * 140.0)
+			380, 545:
+				touch._pointer(1, left, false, false)
+		if sim.quarter_release() and not released and sim.state.velocity.z < 410.0:
+			var target := right + Vector2.LEFT * 96.0
+			touch._drag(2, target)
+			touch._pointer(2, target, false, false)
+			released = true
+		Input.flush_buffered_events()
+		var camera := _frame()
+		touch._physics_process(STEP)
+		wall = wall or sim.state.is_wallriding()
+		flip = flip or sim.tricks.active == TrickRun.Kind.KICKFLIP
+		returned = returned or (flip and sim.state.is_grounded() and sim.model.plaza.on_quarter(sim.state.position))
+		if sim.state.falling or not sim.state.alive:
+			return false
+		if sim.state.quarter_speed > 0.0 or sim.model.plaza.on_quarter(sim.state.position) or sim.state.is_wallriding():
+			var deck := camera.unproject_position(rider._board.global_position) / screen
+			if deck.y < 0.12 or deck.y > 0.94 or absf(deck.x - 0.5) > 0.2:
+				return false
+	return wall and released and flip and returned and sim.tricks.best_combo > 18000
 
 
 func raised_view() -> bool:

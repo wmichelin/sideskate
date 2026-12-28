@@ -267,6 +267,7 @@ func _physics_process(_delta: float) -> void:
 		Input.get_axis("move_down", "move_up")
 	)
 	var airborne := _sim.state.is_airborne()
+	var grab_input := airborne and not _sim.quarter_release()
 	var ollie_down := Input.is_action_pressed("ollie")
 	_steering.sample(_sim, movement, Input.is_action_pressed("transfer"),
 			travel_direction if GameSession.rear_view else Vector2.ZERO, ollie_down)
@@ -278,14 +279,14 @@ func _physics_process(_delta: float) -> void:
 	if _sim.state.falling or swipe != TrickRun.NONE or GameSession.using_gamepad:
 		keyboard_flips.selected = TrickRun.NONE
 	else:
-		swipe = keyboard_flips.sample(airborne, ollie_down, ollie_released)
+		swipe = keyboard_flips.sample(grab_input, ollie_down, ollie_released)
 	var rot_l := Input.is_action_pressed("rotate_left") or _steering.spin < 0
 	var rot_r := Input.is_action_pressed("rotate_right") or _steering.spin > 0
 	var axis := Input.get_vector("flip_left", "flip_right", "flip_up", "flip_down", 0.0)
 	var raw_sector := TrickRun.sector(axis)
 	var sector := trick_sector(raw_sector)
 	var balancing := _sim.tricks.stance != TrickRun.Stance.RIDE
-	var key_grab := keyboard_flips.air_grab(airborne, balancing)
+	var key_grab := keyboard_flips.air_grab(grab_input, balancing)
 	var grab := _touch.consume_grab() if _touch != null else TrickRun.NONE
 	var tweak := axis if (airborne and (ollie_down or not _stick_launched)) or (ollie_down and is_grinding()) else Vector2.ZERO
 	if _touch != null and _touch.grind_tweak != Vector2.ZERO and ollie_down:
@@ -306,7 +307,7 @@ func _physics_process(_delta: float) -> void:
 	if sector == TrickRun.NONE:
 		_stick_launched = false
 	_stick_age = 0 if fresh else _stick_age + 1
-	if airborne:
+	if grab_input:
 		swipe = TrickRun.NONE
 		if sector != TrickRun.NONE and not _stick_launched:
 			grab = TrickRun.AIR_GRABS[sector]
@@ -659,6 +660,16 @@ func _capture_pose_snapshots() -> void:
 			var weight := smoothstep(0.0, 0.20, t) * (1.0 - smoothstep(0.72, 1.0, t))
 			var lean := deg_to_rad(lerpf(33.0, 74.0, weight))
 			next.bank_up = Vector3(normal.x * sin(lean), cos(lean), -normal.y * sin(lean))
+		elif s.quarter_speed > 0.0:
+			# Come upright over the coping, then set the wheels to the
+			# local incline before re-entry, including off-axis launches.
+			var bowl := _sim.model.plaza
+			var radial := Vector2(s.position.x, s.position.y) - bowl.center
+			var normal := radial.normalized()
+			var theta := bowl.quarter_angle(radial.length())
+			var rise := maxf(0.0, s.position.z - bowl.height_at(s.position.x, s.position.y))
+			var tilt := theta * (1.0 - smoothstep(0.0, 82.0, rise))
+			next.bank_up = Vector3(normal.x * sin(tilt), cos(tilt), -normal.y * sin(tilt))
 		elif s.is_grounded():
 			var bank := _sim.model.plaza.sample(Vector2(s.position.x, s.position.y))
 			# World X is mirrored and world Y is height.

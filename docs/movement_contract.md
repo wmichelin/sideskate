@@ -275,7 +275,22 @@ An ollie adds 65% of uphill speed to its vertical impulse, capped at 180,
 and clears the initial incline. Air contacts use decreasing height relative
 to the same profile. Approaching the rim on the ground or in flight eases
 outward motion onto the circle at constant planar speed. Steering back into
-the park leaves this arc immediately. There is no coping on this floor.
+the park leaves this arc immediately. Neutral laps follow the inside
+track past all of the rim features.
+
+A curved quarter extends the outer bank in a marked sector. Approach its
+face or steer outward to leave the normal perimeter guide. The cross section
+starts tangent to the bank and ends at 86°. Integrate radial speed along
+that arc and carry tangential speed around the center. A slow approach
+can roll back down. A fast climb reaches the lip and launches automatically.
+An Ollie on the face or in the last 100 units of a climb can launch earlier.
+
+In flight over the quarter, height follows gravity. The board travels around
+the curve at its takeoff radius. At the ends of the arc, redirect remaining
+lateral speed down the face. The return speed is part of the replay state.
+A charge carried through the lip can still produce a flip on the rise.
+Re-entry with Ollie held gives a revert into manual. Ordinary straight
+pipe air-outs and their X locks are unchanged.
 
 On an authored rim wall, an outward turn or an angled airborne approach
 with at least 160 units/s along the face catches the outside track. A

@@ -5,6 +5,10 @@ rim wall 0 34
 rim wall 90 34
 rim wall 180 34
 rim wall -90 34
+rim quarter 45 36
+rim quarter 135 36
+rim quarter -135 36
+rim quarter -45 36
 ---
 layer 0
 height 0

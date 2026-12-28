@@ -145,6 +145,11 @@ static func _patch_parts(model: ParkModel, patch: SupportPatch) -> Array:
 			var wall := _part(model, patch.id, "rim_wall", "ride", "wall")
 			_append_rim_wall(wall, patch.plaza, arc)
 			bowl_parts.append(wall)
+		for arc in patch.plaza.rim_quarters:
+			var face := _part(model, patch.id, "rim_quarter", "ride", "pipe")
+			var sides := _part(model, patch.id, "rim_edge", "wall", "pipe")
+			_append_quarter(face, sides, patch.plaza, arc)
+			bowl_parts.append_array([face, sides])
 		return bowl_parts
 	var query := SurfaceQuery.new(model)
 	# In low-angle views a four-cell triangle can span most of the screen.
@@ -243,6 +248,41 @@ static func _append_rim_wall(part: MeshPart, bowl: PlazaBowl, arc: Vector2) -> v
 				part.append_tri(a + lo, a + hi, b + hi)
 				part.append_tri(a + lo, b + hi, b + lo)
 		a = b
+
+
+## Sweep the same circular cross section used by the rolling contact.
+## The outside deck and cut ends are trim. Only the front is rideable.
+static func _append_quarter(face: MeshPart, sides: MeshPart, bowl: PlazaBowl, arc: Vector2) -> void:
+	const STEPS := 24
+	var lip := bowl.quarter_point(PlazaBowl.LIP)
+	var count := ceili(lip.x * arc.y * 2.0 / 24.0)
+	var previous := PackedVector3Array()
+	var base := bowl.quarter_point(PlazaBowl.TOE).y
+	for i in range(count + 1):
+		var normal := Vector2.from_angle(arc.x - arc.y + 2.0 * arc.y * i / count)
+		var ring := PackedVector3Array()
+		for j in range(STEPS + 1):
+			var phi := lerpf(PlazaBowl.TOE, PlazaBowl.LIP, float(j) / STEPS)
+			var point := bowl.quarter_point(phi)
+			var at := bowl.center + normal * point.x
+			ring.append(_world(Vector3(at.x, at.y, point.y)))
+			if i > 0 and j > 0:
+				face.append_tri(previous[j - 1], previous[j], ring[j])
+				face.append_tri(previous[j - 1], ring[j], ring[j - 1])
+		var back := bowl.center + normal * (lip.x + 43.0)
+		ring.append(_world(Vector3(back.x, back.y, lip.y)))
+		ring.append(_world(Vector3(back.x, back.y, base)))
+		if i > 0:
+			for j in range(STEPS, STEPS + 2):
+				sides.append_tri(previous[j], previous[j + 1], ring[j + 1])
+				sides.append_tri(previous[j], ring[j + 1], ring[j])
+		if i == 0 or i == count:
+			for j in range(STEPS + 1):
+				if i == 0:
+					sides.append_tri(ring[j], ring[j + 1], ring[-1])
+				else:
+					sides.append_tri(ring[j], ring[-1], ring[j + 1])
+		previous = ring
 
 
 static func _patch_loops(patch: SupportPatch) -> Array:

@@ -97,6 +97,23 @@ vec3 wall_paint(vec2 p, float h, float wear) {
 	return col * mix(1.0, wear, 0.25);
 }
 
+// Warm vertical panels, rising arrows and a gold lip distinguish a
+// launch from the horizontal stripe on the wallride.
+vec3 quarter_paint(vec2 p, float h, float wear) {
+	float a = atan(p.y, p.x) / (2.0 * PI);
+	float seam = abs(fract(a * 80.0) - 0.5);
+	vec3 col = mix(CORAL * 0.76, vec3(1.0, 0.48, 0.18), h);
+	col *= 1.0 - 0.34 * stripe(seam, 0.004);
+	float v = abs(fract(a * 40.0 + 0.5) - 0.5);
+	float mark = h + 0.66 * v;
+	float arrows = (stripe(abs(mark - 0.40), 0.036) + stripe(abs(mark - 0.57), 0.036)) * step(v, 0.25);
+	col = mix(col, FOAM, arrows * 0.83);
+	col = mix(col, INK, step(0.77, h));
+	col = mix(col, CITRUS, step(0.86, h));
+	col = mix(col, FOAM, stripe(abs(h - 0.97), 0.021));
+	return col * mix(1.0, wear, 0.35);
+}
+
 void fragment() {
 	vec3 rel = world - rider;
 	// The rider is always inside the rim. Only the backs of its walls
@@ -108,10 +125,19 @@ void fragment() {
 	float wash = texture(paving, face.yx * 0.16).g;
 	float abrasion = clamp(grit * 2.2 + wash - 0.64, 0.37, 1.58);
 	vec3 col;
-	if (surface == 6) {
+	if (surface >= 6) {
 		vec2 radial = world.xz - vec2(-mid_lane, mid_lane);
-		if (dot(CAMERA_POSITION_WORLD.xz - world.xz, radial) > 0.0) { discard; }
-		col = wall_paint(radial, (world.y - wall_base) / wall_height, abrasion);
+		// An eye above the lip can still see the slope at the toe.
+		vec3 facing = surface == 7 ? normal_world : vec3(-radial.x, 0.0, -radial.y);
+		if (dot(CAMERA_POSITION_WORLD - world, facing) < 0.0) { discard; }
+		float h = clamp((world.y - wall_base) / wall_height, 0.0, 1.0);
+		if (surface == 6) {
+			col = wall_paint(radial, h, abrasion);
+		} else if (surface == 7) {
+			col = quarter_paint(radial, h, abrasion);
+		} else {
+			col = mix(INK, CITRUS, step(0.92, h));
+		}
 		EMISSION = col * (OUTPUT_IS_SRGB ? 0.48 : 0.34);
 	} else if (surface == 0) {
 		col = turntable_paint(p, world.y, clamp(0.59 + grit * 0.8, 0.0, 1.0));

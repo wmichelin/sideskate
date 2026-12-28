@@ -224,6 +224,7 @@ func _begin_fall() -> void:
 	if state == null or not state.alive or state.falling:
 		return
 	tricks.cancel()
+	state.quarter_speed = 0.0
 	if trick_match != null:
 		trick_match.cancel_line()
 	state.clear_hang()
@@ -323,6 +324,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 		return
 	_inside_tick = true
 	var previous_grind := state.grind_kind if state.is_grinding() else -1
+	var quarter_air := state.quarter_speed > 0.0
 	var previous_surface_id := state.surface_id
 	var previous_position := state.position
 	var previous_x := state.position.x
@@ -478,7 +480,7 @@ func tick(delta: float = SimTolerances.FIXED_DT) -> void:
 	var landing_stance := TrickRun.Stance.RIDE
 	if held_landing:
 		var id := state.surface_id
-		if model.pipes.has(id) or model.ramps.has(id) or model.walls.has(id):
+		if quarter_air or model.pipes.has(id) or model.ramps.has(id) or model.walls.has(id):
 			state.begin_revert((int(rotate_left) - int(rotate_right)) * SimTolerances.SPIN_RATE)
 			landing_stance = TrickRun.Stance.REVERT
 		elif _is_checkpoint_surface(id):
@@ -634,6 +636,12 @@ func _update_ollie_charge(delta: float) -> void:
 	ollie_charge = minf(1.0, ollie_charge + (delta * 1000.0) / ollie_charge_ms)
 
 
+## A charge held up a curved quarter can still be flicked on the rise.
+## A new press in flight has no stored charge and stays a grab.
+func quarter_release() -> bool:
+	return state.quarter_speed > 0.0 and state.velocity.z > 0.0 and ollie_available and ollie_charge > 0.0
+
+
 func _try_ollie_jump() -> void:
 	if not ollie_just_released:
 		return
@@ -673,7 +681,7 @@ func _try_ollie_jump() -> void:
 	# earlier floor charging (hold through floor→pipe→air-out).
 	if state != null and state.is_airborne() and model != null:
 		var sid := state.air_launch_surface_id
-		if model.pipes.has(sid) or model.ramps.has(sid) or model.walls.has(sid):
+		if state.quarter_speed > 0.0 or model.pipes.has(sid) or model.ramps.has(sid) or model.walls.has(sid):
 			peak = ollie_height_pipe
 		elif model.patches.has(sid):
 			peak = ollie_height_flat
@@ -696,6 +704,8 @@ func _try_ollie_jump() -> void:
 func _ollie_peak_height_for_surface() -> float:
 	if state == null or model == null:
 		return ollie_height_flat
+	if model.plaza != null and model.plaza.on_quarter(state.position):
+		return ollie_height_pipe
 	var sid := state.surface_id
 	if sid.is_empty() and state.is_airborne():
 		sid = state.air_launch_surface_id
@@ -751,6 +761,8 @@ func _apply_height_impulse(height: float) -> void:
 func _ollie_launch_lip_height() -> float:
 	if state == null or model == null:
 		return NAN
+	if state.quarter_speed > 0.0:
+		return model.plaza.height_at(state.position.x, state.position.y)
 	var sid := state.air_launch_surface_id
 	var z := state.position.y
 	if model.pipes.has(sid):
@@ -1021,7 +1033,7 @@ const FINITE_STATE_FIELDS := [
 	"fall_support_point", "fall_support_normal", "fall_impact_point", "fall_impact_normal",
 	"spin_yaw", "facing_yaw", "spin_settle_from", "spin_settle_to",
 	"spin_settle_elapsed", "spin_settle_speed", "spin_land_momentum_x", "grind_along", "grind_balance",
-	"grind_remount_cooldown",
+	"grind_remount_cooldown", "quarter_speed",
 ] + SimState.WALL_FIELDS
 
 
@@ -1345,6 +1357,8 @@ static func snapshot_hash(snapshot: Dictionary) -> String:
 	for key in SimState.PRESENTATION_LATCHES:
 		identity.state.erase(key)
 	identity.state.erase("last_reject")
+	if identity.state.get("quarter_speed", 0.0) == 0.0:
+		identity.state.erase("quarter_speed")
 	if not identity.state.get("ollie_in_flight", false):
 		identity.state.erase("ollie_in_flight")
 	if identity.has("school"):
@@ -1412,6 +1426,13 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		return false
 	for field in SimState.WALL_FIELDS:
 		checked.state.get_or_add(field, 0.0)
+	var speed: Variant = checked.state.get_or_add("quarter_speed", 0.0)
+	if not speed is float or speed < 0.0 or not is_finite(speed):
+		return false
+	if speed > 0.0 and (model.plaza == null or checked.state.get("mode") != SimState.Mode.AIRBORNE \
+			or not checked.state.get("position") is Vector3 or not model.plaza.on_quarter(checked.state.position, PlazaBowl.POP_BAND) \
+			or not model.plaza.contains(Vector2(checked.state.position.x, checked.state.position.y))):
+		return false
 	checked.state.get_or_add("wall_exit_id", "")
 	checked.state.get_or_add("ollie_in_flight", false)
 	checked.state.get_or_add("spin_settle_speed", 0.0)

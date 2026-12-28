@@ -89,13 +89,14 @@ static func parse_text(
 				continue
 			if stripped.get_slice(" ", 0) == "rim":
 				var fields := stripped.split(" ", false)
-				if fields.size() != 4 or fields[1] != "wall" or not fields[2].is_valid_float() or not fields[3].is_valid_float():
-					return _fail(label, "expected rim wall <center degrees> <arc degrees>")
+				if fields.size() != 4 or fields[1] not in ["wall", "quarter"] or not fields[2].is_valid_float() or not fields[3].is_valid_float():
+					return _fail(label, "expected rim wall or rim quarter with center and arc in degrees")
 				var angle := deg_to_rad(float(fields[2]))
 				var width := deg_to_rad(float(fields[3]))
 				if not is_finite(angle) or not is_finite(width) or width < deg_to_rad(10.0) or width > PI:
 					return _fail(label, "rim arc must span 10 to 180 degrees")
-				spec.rim_walls.append(Vector2(wrapf(angle, -PI, PI), width * 0.5))
+				var arcs := spec.rim_walls if fields[1] == "wall" else spec.rim_quarters
+				arcs.append(Vector2(wrapf(angle, -PI, PI), width * 0.5))
 				continue
 			_parse_header_kv(spec, stripped)
 			continue
@@ -166,7 +167,7 @@ static func parse_text(
 	var err := _build_layered_geometry(spec, layers, cx, cz)
 	if err != "":
 		return _fail(label, err)
-	if not spec.rim_walls.is_empty() and spec.layout != "round":
+	if spec.layout != "round" and (not spec.rim_walls.is_empty() or not spec.rim_quarters.is_empty()):
 		return _fail(label, "rim requires layout round")
 	if not spec.layout.is_empty():
 		if spec.layout != "round" or not spec.challenge.is_empty() or layers.size() != 1 \

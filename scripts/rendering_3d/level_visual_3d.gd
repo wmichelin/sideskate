@@ -16,6 +16,8 @@ const FINISHES := {
 	"deck_wall": ["#384366", 3],
 	"pipe_wall": ["#2a3559", 3],
 	"rim_wall": ["#51e1cd", 6],
+	"rim_quarter": ["#ff624d", 7],
+	"rim_edge": ["#443266", 8],
 	"ramp_wall": ["#40436c", 3],
 	"lava": ["#fa301a", 4],
 	"curb": ["#ffb931", 5],
@@ -195,6 +197,11 @@ func _material_for(key: String) -> ShaderMaterial:
 		mat.shader = TURNTABLE if turntable else PARK
 		if not turntable:
 			mat.set_shader_parameter("place", PLACES.find(_place))
+		elif key in ["rim_quarter", "rim_edge"]:
+			var bowl := source_model.plaza
+			var base := bowl.quarter_point(PlazaBowl.TOE).y
+			mat.set_shader_parameter("wall_base", WorldSpace.logic_to_meters(base))
+			mat.set_shader_parameter("wall_height", WorldSpace.logic_to_meters(bowl.quarter_point(PlazaBowl.LIP).y - base))
 		elif key == "rim_wall":
 			mat.set_shader_parameter("wall_base", WorldSpace.logic_to_meters(source_model.plaza.wall_base()))
 			mat.set_shader_parameter("wall_height", WorldSpace.logic_to_meters(PlazaBowl.WALL_HEIGHT))

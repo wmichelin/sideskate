@@ -11,6 +11,12 @@ const BOX_CELLS := 2.8
 const BOX_TOP := 0.25
 const RUNOUT := 236.0
 const WALL_HEIGHT := 182.0
+# Start tangent to the bank. Stop just shy of vertical to keep the height
+# derivative finite at the lip while the wheels turn up through the face.
+const QUARTER_RADIUS := 220.0
+const POP_BAND := 100.0
+const TOE := atan(2.0 * RIM_RISE)
+const LIP := deg_to_rad(86.0)
 
 var surface_id: String
 var center: Vector2
@@ -19,6 +25,7 @@ var bank_width: float
 var box_width: float
 var boxes: Array[RailSurface] = []
 var rim_walls: Array[Vector2] = []
+var rim_quarters: Array[Vector2] = []
 var hips: Array[Vector3] # center X, center Z, radius
 
 
@@ -33,16 +40,24 @@ func _init(size: float, pitch: float, features: Array[Vector3]) -> void:
 static func from_spec(spec: LevelSpec) -> PlazaBowl:
 	var bowl := PlazaBowl.new(spec.width, spec.cell_w, spec.hips)
 	bowl.rim_walls = spec.rim_walls.duplicate()
+	bowl.rim_quarters = spec.rim_quarters.duplicate()
 	return bowl
 
 
 func validate(spec: LevelSpec) -> String:
-	for i in rim_walls.size():
-		var arc := rim_walls[i]
+	var arcs := rim_walls + rim_quarters
+	for i in arcs.size():
+		var arc := arcs[i]
 		for j in i:
-			var other := rim_walls[j]
+			var other := arcs[j]
 			if absf(angle_difference(arc.x, other.x)) < arc.y + other.y:
 				return "overlapping rim arcs"
+	# The outside of a curved quarter must fit inside the square map.
+	for arc in rim_quarters:
+		var axis := snappedf(arc.x, PI * 0.5)
+		var angle := maxf(0.0, absf(axis - arc.x) - arc.y)
+		if quarter_point(LIP).x * cos(angle) > radius - CarveControl.EDGE_MARGIN:
+			return "rim quarter extends outside the park"
 	if not _flat(Vector2(spec.spawn_x, spec.spawn_z), 0.0):
 		return "place the spawn on the flat of the bowl"
 	for i in hips.size():
@@ -93,6 +108,10 @@ func _flat(p: Vector2, margin: float) -> bool:
 func sample(p: Vector2) -> Vector3:
 	var radial := p - center
 	var distance := radial.length()
+	if distance > radius and not rim_quarters.is_empty() and quarter_at(radial.angle()) != Vector2.ZERO:
+		var theta := quarter_angle(distance)
+		var slope := radial / distance * tan(theta)
+		return Vector3(slope.x, slope.y, quarter_point(theta).y)
 	var u := (distance - (radius - bank_width)) / bank_width
 	if u > 0.0:
 		var slope := radial / distance * (2.0 * RIM_RISE * u)
@@ -122,6 +141,35 @@ static func _shoulder(offset: Vector2, width: float, top: float, lift: float) ->
 
 func height_at(x: float, z: float) -> float:
 	return sample(Vector2(x, z)).z
+
+
+## Polar cross section, (distance from the center, height).
+func quarter_point(theta: float) -> Vector2:
+	return Vector2(radius + QUARTER_RADIUS * (sin(theta) - sin(TOE)),
+			bank_width * RIM_RISE + QUARTER_RADIUS * (cos(TOE) - cos(theta)))
+
+
+func quarter_angle(distance: float) -> float:
+	return asin(clampf(sin(TOE) + (distance - radius) / QUARTER_RADIUS, sin(TOE), sin(LIP)))
+
+
+func quarter_at(angle: float) -> Vector2:
+	for arc in rim_quarters:
+		if absf(angle_difference(arc.x, angle)) <= arc.y + 0.000001:
+			return arc
+	return Vector2.ZERO
+
+
+func on_quarter(p: Vector3, lead := 0.0) -> bool:
+	var radial := Vector2(p.x, p.y) - center
+	return radial.length() >= radius - lead - 0.001 and quarter_at(radial.angle()) != Vector2.ZERO
+
+
+func contains(p: Vector2) -> bool:
+	var radial := p - center
+	var r := radial.length()
+	return r <= radius or (not rim_quarters.is_empty() and r <= quarter_point(LIP).x + 0.01 \
+			and quarter_at(radial.angle()) != Vector2.ZERO)
 
 
 ## The guide already leaves a wheel track just inside the rim. Put the

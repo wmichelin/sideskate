@@ -23,6 +23,7 @@ var challenge: String = ""
 var layout := ""
 ## Center angle and half width in radians around a round floor.
 var rim_walls: Array[Vector2] = []
+var rim_quarters: Array[Vector2] = []
 var hips: Array[Vector3] = []
 
 ## Each: { "poly": PackedVector2Array (x,z), "height": float, "layer": int }

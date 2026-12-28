@@ -12,6 +12,8 @@ func expected_errors() -> Dictionary:
 		"Malformed level 'rim_size':": 1,
 		"Malformed level 'rim_kind':": 1,
 		"Malformed level 'rim_layout':": 1,
+		"Malformed level 'rim_bounds':": 1,
+		"Malformed level 'rim_mixed':": 1,
 		"Malformed level 'corner':": 1,
 		"Malformed level 'crossing':": 1,
 		"Malformed level 'old':": 1,
@@ -482,7 +484,8 @@ func _bad_plaza() -> bool:
 	ok = LevelLoader.parse_text(prefix + corner + suffix, "corner") == null and ok
 	var floor_text := prefix + crossing + suffix
 	for test in [["rim_overlap", "rim wall 178 20\nrim wall -179 20"], ["rim_size", "rim wall 15 -1"],
-			["rim_kind", "rim ledge 0 15"]]:
+			["rim_kind", "rim ledge 0 15"], ["rim_bounds", "rim quarter 0 30"],
+			["rim_mixed", "rim wall 30 26\nrim quarter 45 28"]]:
 		var source := floor_text.replace("layout round", "layout round\n" + str(test[1]))
 		ok = LevelLoader.parse_text(source, test[0]) == null and ok
 	ok = LevelLoader.parse_text(floor_text.replace("layout round", "rim wall 15 30"), "rim_layout") == null and ok

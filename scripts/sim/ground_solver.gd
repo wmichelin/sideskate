@@ -3,6 +3,8 @@ extends RefCounted
 ## Constrained grounded integration on analytical surfaces.
 
 
+const RimQuarter := preload("res://scripts/sim/rim_quarter.gd")
+
 var model: ParkModel
 var query: SurfaceQuery
 var crash: CrashClassifier
@@ -136,7 +138,10 @@ func _step_patch(
 		return
 	_drive(state, wish, 1.0, 0.0, delta, max_speed, max_speed_z, accel, brake, friction, ollie, ollie_accel)
 	if patch.plaza != null:
-		state.tangent_velocity = patch.plaza.guide(state.position, state.tangent_velocity, delta)
+		if RimQuarter.ride(patch.plaza, state, delta, max_speed):
+			return
+		if not RimQuarter.approach(patch.plaza, state.position, state.tangent_velocity, wish):
+			state.tangent_velocity = patch.plaza.guide(state.position, state.tangent_velocity, delta)
 	var next := state.position + Vector3(
 		state.tangent_velocity.x * delta,
 		state.tangent_velocity.y * delta,
@@ -624,6 +629,9 @@ func launch_height_impulse(
 ) -> void:
 	if state == null or not state.alive or not state.is_grounded():
 		return
+	if model.plaza != null and RimQuarter.can_pop(model.plaza, state):
+		RimQuarter.launch(model.plaza, state, height_impulse)
+		return
 	var along := state.tangent_velocity.x
 	var depth := state.tangent_velocity.y
 	var lip := clampf(lip_frac, 0.0, 1.0)
@@ -940,7 +948,7 @@ func _ensure_surface_contact(state: SimState) -> void:
 		)
 	elif model.patches.has(state.surface_id):
 		var patch: SupportPatch = model.patches[state.surface_id]
-		state.position.z = patch.height
+		state.position.z = patch.height_at(state.position.x, state.position.y)
 	# Foreign solid still covering feet (deck under floor wrap, etc.).
 	var hit := query.blocker_at(state.position)
 	if hit.is_empty():

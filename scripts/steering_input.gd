@@ -36,6 +36,10 @@ static func travel_direction(sim: PlayerSim, previous: Vector2) -> Vector2:
 	var state := sim.state
 	if state.falling or not state.alive:
 		return previous
+	if state.quarter_speed > 0.0:
+		var radial := Vector2(state.position.x, state.position.y) - sim.model.plaza.center
+		var along := Vector2(state.velocity.x, state.velocity.y)
+		return (along + radial.normalized() * state.quarter_speed * (1.0 if state.velocity.z >= 0.0 else -1.0)).normalized()
 	if state.is_hanging():
 		var edge: TopologyEdge = sim.model.edges.get(state.hang_launch_edge_id)
 		if edge != null and sim.model.pipes.has(edge.from_surface_id):

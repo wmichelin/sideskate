@@ -43,7 +43,13 @@ or manual. Follow the outside bank for a lap, cut across the raised record
 or steer through a manual into a diagonal curb. To wallride, lean toward
 the mint stripe on the outer bank. On the opening line, hold Ollie past
 the third grind, then steer right as the speakers come up. Center, flick
-off the wall and hold again before landing. Pause and choose Level Select
+off the wall and hold again before landing.
+
+Orange arrows mark the curved quarter pipes between the walls. Aim at
+the arrows for height, or approach at an angle to carve along the lip.
+Hold Ollie all the way up, flick as the board clears the gold stripe
+and press again before touchdown for a revert into manual. A new drag
+in the air still grabs the board. Pause and choose Level Select
 to replay Turntable in Free Skate or start a 60-second Trick Match.
 
 An ollie carries the launch direction and speed. Hold left or right

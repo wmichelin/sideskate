@@ -103,7 +103,7 @@ func _physics_process(_delta: float) -> void:
 		if _exit_positions.size() > EXIT_SWIPE_TICKS:
 			_exit_positions.pop_front()
 		_aim_swipe(_trick_position)
-	var grabbing := airborne and not _exit_hold
+	var grabbing := airborne and not _exit_hold and not sim.quarter_release()
 	_root.set_primary(&"grab" if grabbing else &"ollie", held, sim.ollie_charge if held else 0.0)
 
 
@@ -158,7 +158,7 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 			else:
 				_release = Release.LIFT
 				_aim_swipe(pos)
-				if _airborne():
+				if _grab_input():
 					_flick_grab = aimed_grab()
 				else:
 					_swipe = aimed_trick()
@@ -233,8 +233,9 @@ static func _sector(offset: Vector2) -> int:
 	return posmod(roundi(Vector2.UP.angle_to(offset) / (TAU / 8.0)), 8)
 
 
-func _airborne() -> bool:
-	return _player != null and _player.get_sim() != null and _player.get_sim().state.is_airborne()
+func _grab_input() -> bool:
+	var sim: PlayerSim = _player.get_sim() if _player != null else null
+	return sim != null and sim.state.is_airborne() and not sim.quarter_release()
 
 
 func _aimed_sector() -> int:
@@ -258,7 +259,7 @@ func consume_grab() -> int:
 
 func aimed_trick() -> int:
 	var sector := _aimed_sector()
-	return TrickRun.TOUCH_FLIPS[sector] if sector >= 0 and not _airborne() else TrickRun.NONE
+	return TrickRun.TOUCH_FLIPS[sector] if sector >= 0 and not _grab_input() else TrickRun.NONE
 
 
 func consume_swipe() -> int:

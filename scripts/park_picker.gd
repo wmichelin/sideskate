@@ -7,7 +7,7 @@ const DISPLAY := preload("res://assets/street/Anton-Regular.ttf")
 const PINK := Color("#ff388a")
 const WIDTH := 714
 const PARKS := {
-	GameSession.TURNTABLE_LEVEL: [ParkGoals.TURNTABLE, "Circular banks   /   Angled rails", preload("res://assets/street/turntable.jpg")],
+	GameSession.TURNTABLE_LEVEL: [ParkGoals.TURNTABLE, "Curved walls   /   Quarter pipes", preload("res://assets/street/turntable.jpg")],
 	GameSession.ALLEY_LEVEL: [ParkGoals.ALLEY, "Endless curb   /   Wallrides", preload("res://assets/street/endless_alley.jpg")],
 	GameSession.YARD_LEVEL: [ParkGoals.YARD, "Court rails   /   Split banks", preload("res://assets/street/school_yard.jpg")],
 	GameSession.MALL_LEVEL: [ParkGoals.MALL, "Curb to rail   /   Twin banks", preload("res://assets/street/shopping_mall.jpg")],

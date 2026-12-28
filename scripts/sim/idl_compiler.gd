@@ -760,6 +760,8 @@ static func _hash_model(model: ParkModel) -> String:
 		data["plaza"] = [model.plaza.hips, model.plaza.bank_width, PlazaBowl.TABLE,
 				PlazaBowl.RIM_RISE, PlazaBowl.HIP_RISE, PlazaBowl.RUNOUT,
 				model.plaza.box_width, PlazaBowl.BOX_TOP]
+		if not model.plaza.rim_quarters.is_empty():
+			data["rim_quarters"] = [model.plaza.rim_quarters, PlazaBowl.QUARTER_RADIUS, PlazaBowl.TOE, PlazaBowl.LIP]
 		if not model.plaza.rim_walls.is_empty():
 			data["rim_walls"] = [model.plaza.rim_walls, model.plaza.wall_radius(), PlazaBowl.WALL_HEIGHT]
 	if model.wrap_x > 0.0:

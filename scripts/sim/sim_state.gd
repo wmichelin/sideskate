@@ -45,6 +45,8 @@ var air_peak_height: float = -INF
 var air_launch_surface_id: String = ""
 ## Ollies and flips carry launch depth velocity until centering or contact.
 var ollie_in_flight := false
+## Return speed down a curved quarter. Zero outside its airborne arc.
+var quarter_speed := 0.0
 ## Free air after fly-out / deck-out: presentation must stand upright (no carried
 ## pipe/ramp lean). Cleared on hang, land, or a lean-keeping launch (ollie).
 var free_air_upright: bool = false
@@ -215,6 +217,7 @@ func note_air_height(height: float) -> void:
 
 
 func clear_air_peak() -> void:
+	quarter_speed = 0.0
 	air_peak_height = -INF
 	air_launch_surface_id = ""
 	ollie_in_flight = false
@@ -395,6 +398,7 @@ const SNAPSHOT_FIELDS := [
 	"air_peak_height",
 	"air_launch_surface_id",
 	"ollie_in_flight",
+	"quarter_speed",
 	"free_air_upright",
 	"hang_apex_facing_done",
 	"hang_apex_timer",

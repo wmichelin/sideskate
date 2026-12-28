@@ -5,6 +5,8 @@ extends RefCounted
 
 signal rail_crashed(rail_id: String)
 
+const RimQuarter := preload("res://scripts/sim/rim_quarter.gd")
+
 var model: ParkModel
 var query: SurfaceQuery
 var planner: ManeuverPlanner
@@ -166,7 +168,9 @@ func step(
 	# Freeze launch id for this tick so mid-tick clears cannot lose reentry context.
 	_bout_launch_id = state.air_launch_surface_id
 	_step_air_spin(state, delta)
-	if state.has_maneuver():
+	if state.quarter_speed > 0.0:
+		RimQuarter.step_air(model.plaza, state, delta)
+	elif state.has_maneuver():
 		_step_maneuver(state, wish, delta)
 	else:
 		_step_free(state, wish, delta)

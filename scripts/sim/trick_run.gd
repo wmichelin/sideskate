@@ -240,7 +240,7 @@ func observe(state: SimState, popped: bool, contact_yaw: float, flip: bool, flip
 	if popped and (speed >= MIN_SNAP_SPEED or (swipe != NONE and speed > 0.0)):
 		launch_speed = speed
 		active = Kind.OLLIE
-	elif state.is_hanging() or (plan != null and plan.kind == ManeuverPlan.Kind.FLY_OUT):
+	elif state.is_hanging() or state.quarter_speed > 0.0 or (plan != null and plan.kind == ManeuverPlan.Kind.FLY_OUT):
 		# A natural pipe launch opens the flip window without awarding an ollie.
 		# Keep the same arc when an air-out continues into a fly-out.
 		launch_speed = maxf(launch_speed, speed)

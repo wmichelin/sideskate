@@ -22,7 +22,7 @@ var wallride_ends: Array = []
 
 func contains_xz(x: float, z: float) -> bool:
 	if plaza != null:
-		return Vector2(x, z).distance_to(plaza.center) <= plaza.radius
+		return plaza.contains(Vector2(x, z))
 	if x < x_min - 0.001 or x > x_max + 0.001:
 		return false
 	if z < z_min - 0.001 or z > z_max + 0.001:

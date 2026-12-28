@@ -11,7 +11,8 @@ var _model: ParkModel
 
 func cases() -> Array:
 	return ["opening_line", "across_boxes", "diagonal_link", "hold_and_carve",
-		"rim_geometry", "wallrides", "wall_pop", "wall_ends", "wall_catch", "wall_line"]
+		"rim_geometry", "wallrides", "wall_pop", "wall_ends", "wall_catch", "wall_line",
+		"quarter_geometry", "quarter_carve", "quarter_edges", "quarter_pop", "quarter_snapshot"]
 
 
 func run() -> bool:
@@ -289,3 +290,133 @@ func wall_line() -> bool:
 			return false
 	return sim.tricks.parts.slice(-4) == ["Manual", "Wallride", "Heelflip", "Manual"] \
 			and sim.tricks.combo().total >= 18000
+
+
+func quarter_geometry() -> bool:
+	var sim := _park()
+	var bowl := sim.model.plaza
+	var count := 0
+	for part in CompiledParkMeshBuilder.build_parts(sim.model):
+		if part.material_key != "rim_quarter":
+			continue
+		count += 1
+		for v in part.faces:
+			var p := WorldSpace.world_to_logical(v)
+			if not bowl.contains(Vector2(p.x, p.z)) or absf(p.height - bowl.height_at(p.x, p.z)) > 0.02:
+				return false
+	var n := Vector2.from_angle(bowl.rim_quarters[0].x)
+	var toe := bowl.sample(bowl.center + n * bowl.radius)
+	var lip := bowl.sample(bowl.center + n * bowl.quarter_point(PlazaBowl.LIP).x)
+	return count == 4 and absf(toe.x / n.x - 2.0 * PlazaBowl.RIM_RISE) < 0.001 \
+			and lip.x / n.x > 12.0 and lip.z - toe.z > 150.0
+
+
+func _approach(angle: float, tilt: float) -> PlayerSim:
+	var sim := _park()
+	var bowl := sim.model.plaza
+	var n := Vector2.from_angle(angle)
+	var pos := bowl.center + n * (bowl.radius - 345.0)
+	sim.state.position = Vector3(pos.x, pos.y, bowl.sample(pos).z)
+	sim.state.tangent_velocity = n.rotated(tilt) * sim.max_speed
+	return sim
+
+
+func quarter_carve() -> bool:
+	for arc in _park().model.plaza.rim_quarters:
+		for turn: float in [-0.38, 0.0, 0.38]:
+			var sim := _approach(arc.x, turn)
+			var bowl := sim.model.plaza
+			var input := SteeringInput.new()
+			var heading := sim.state.tangent_velocity.normalized()
+			var launch := Vector2.ZERO
+			var peak := 0.0
+			var returned := false
+			for tick in 185:
+				var before := sim.state.position
+				heading = _tick(sim, input, heading, Vector2.ZERO, true)
+				var s := sim.state
+				var p := Vector2(s.position.x, s.position.y)
+				if s.falling or not s.alive or not bowl.contains(p) or absf(s.position.z - before.z) > 16.0:
+					return false
+				if s.is_grounded() and absf(s.position.z - bowl.sample(p).z) > 0.02:
+					return false
+				if s.quarter_speed > 0.0:
+					if launch == Vector2.ZERO:
+						launch = p - bowl.center
+					peak = maxf(peak, s.position.z)
+				elif launch != Vector2.ZERO and not returned:
+					var radial := p - bowl.center
+					if not s.is_grounded() or heading.dot(radial.normalized()) >= -0.5:
+						return false
+					if turn != 0.0 and launch.angle_to(radial) * signf(turn) < 0.035:
+						return false
+					returned = true
+				if returned and p.distance_to(bowl.center) < bowl.radius - 340:
+					break
+			if not returned or peak < bowl.quarter_point(PlazaBowl.LIP).y + 70.0 \
+					or sim.state.tangent_velocity.length() < 670.0 or sim.tricks.parts != ["Revert", "Manual"]:
+				return false
+	return true
+
+
+func quarter_edges() -> bool:
+	for side: float in [-1, 1]:
+		for distance: float in [0.02, 0.12, 0.32]:
+			var sim := _approach(PI * 0.25 + side * distance, side * 0.63)
+			var bowl := sim.model.plaza
+			var input := SteeringInput.new()
+			var heading := sim.state.tangent_velocity.normalized()
+			for tick in 210:
+				heading = _tick(sim, input, heading, Vector2.ZERO, true)
+				var s := sim.state
+				var p := Vector2(s.position.x, s.position.y)
+				if s.falling or not s.alive or not bowl.contains(p) or s.position.z < bowl.sample(p).z - 0.02:
+					return false
+				if bowl.wall_gap((p - bowl.center).angle()) <= 0.0 and p.distance_to(bowl.center) >= bowl.wall_radius():
+					return false
+			if sim.state.is_grounded() and sim.state.tangent_velocity.length() < 500:
+				return false
+	return true
+
+
+func quarter_pop() -> bool:
+	# Flick on approach, partway up the face or just after a natural crest.
+	for tick_to_pop: int in [26, 39, 53]:
+		var sim := _approach(PI * 0.25, -0.10)
+		var input := SteeringInput.new()
+		var heading := sim.state.tangent_velocity.normalized()
+		for tick in 152:
+			var flick := tick == tick_to_pop
+			if flick and tick == 53 and not sim.quarter_release():
+				return false
+			heading = _tick(sim, input, heading, Vector2.ZERO, tick < tick_to_pop or tick >= tick_to_pop + 8,
+					flick, TrickRun.Kind.KICKFLIP if flick else TrickRun.NONE)
+			if flick and (sim.state.quarter_speed <= 0 or sim.quarter_release()):
+				return false
+			if sim.state.falling or not sim.state.alive:
+				return false
+		if sim.tricks.parts.slice(0, 3) != ["Kickflip", "Revert", "Manual"]:
+			return false
+	return true
+
+
+func quarter_snapshot() -> bool:
+	var sim := _approach(-PI * 0.75, 0.40)
+	var input := SteeringInput.new()
+	var heading := sim.state.tangent_velocity.normalized()
+	for i in 62:
+		heading = _tick(sim, input, heading, Vector2.ZERO, true)
+	if sim.state.quarter_speed == 0.0:
+		return false
+	var saved := sim.gameplay_snapshot()
+	var copy := _park()
+	if not copy.restore_snapshot(saved) or sim.gameplay_hash() != copy.gameplay_hash():
+		return false
+	for i in 84:
+		heading = _tick(sim, input, heading, Vector2.ZERO, true)
+		copy.restore_input(sim.input_snapshot())
+		copy.tick()
+	if sim.gameplay_hash() != copy.gameplay_hash() or copy.state.quarter_speed > 0.0:
+		return false
+	saved.state.position = Vector3.ZERO
+	return not copy.restore_snapshot(saved)
