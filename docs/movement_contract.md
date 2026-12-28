@@ -130,8 +130,8 @@ A transition occurs only via:
 | Airborne / grounded | Airborne+plan | **Fly-out** unlock (`FLY_OUT`) or **transfer** X-lerp (`TRANSFER`) on transfer input + candidate |
 | Flat or free air | Wallriding | Steer toward an exposed deck side with at least 160 units/s along X and 36 units of face ahead. Minimum deck rise is 60. A flush quarterpipe or ramp endcap shares the deck owner when its base, top and exposed edge match. Preserve signed speed, time and one award across the seam. If the face drops below the natural arc, release to free air with the arc’s vertical velocity and the same signed X speed. |
 | Wallriding | Free air | After 0.78 s, the end of the face or an early Ollie/flip, push away for 0.15 s. A continuous hold cannot mount the same face again. |
-| Grounded (flat) | Grinding | Cross into a curb footprint at its base with at least 30 units/s along X. Both directions and side entries auto-lock without a button. |
-| Airborne (free) | Grinding | Descend onto a rail at 30 units/s or more along X in either direction. Truck reach is 10 units on bars and 14 on curbs. The launch curb can catch the next landing. Auto-catch excludes falls, hangs, maneuvers and remount cooldown. |
+| Grounded (flat) | Grinding | Roll into a curb at its base at 30 units/s or faster in any direction. All approaches auto-lock without a button. |
+| Airborne (free) | Grinding | Descend at 30 units/s or more along the rail, or in any planar direction for a curb. Truck reach is 10 units on bars and 14 on curbs. The launch curb can catch the next landing. Auto-catch excludes falls, hangs, maneuvers and remount cooldown. |
 | Airborne (free) | Grinding | Hold Ollie within `RAIL_SNAP_RADIUS`; alive, no fall/plan/hang, and remount cooldown expired |
 | Grinding | Airborne (free) | Charged ollie release or ride past either rail end; preserve signed `grind_along` as world `vx` |
 | Any | Death overlay | Grounded lava only |
@@ -258,8 +258,9 @@ with the held charge. It ends on a stop, not on a turn through zero X.
 
 On a grind, the sign comes from the approach along the rail. The entry speed
 is the full planar magnitude, excluding vertical drop. A held charge builds
-towards cruise along the rail. Crossing a low curb more than 60° off its
-axis does not pull a rear-view rider sideways onto it. The line from its
+towards cruise along the rail. Low curbs take the full speed from any
+angle, including a perpendicular hit. Within 2% of square in along-rail
+speed, follow the longer stretch (positive on a tie). The line from its
 first endpoint to its second defines positive progress. Entry, clearance,
 score distance, direction at release and the exit nudge all use that line.
 Steering on release deflects travel across the bar while keeping its speed.

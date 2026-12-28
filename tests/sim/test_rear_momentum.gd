@@ -133,17 +133,16 @@ func rail_momentum() -> bool:
 
 
 func curb_momentum() -> bool:
-	var sim := PlayerSim.new()
-	if not sim.setup_from_text(RAILS):
-		return false
-	var rail: RailSurface = sim.model.rails.values()[1]
-	var state := sim.state
-	state.position = Vector3(rail.x_min + 60.0, rail.z, 0)
-	var previous := state.position - Vector3(5, 16, 0)
-	state.tangent_velocity = Vector2(40, 500)
-	sim.grind.try_slappy(state, previous, Vector2.ZERO, true)
-	if state.is_grinding():
-		return false
-	state.tangent_velocity = Vector2(-300, 400)
-	sim.grind.try_slappy(state, previous, Vector2.ZERO, true)
-	return state.is_grinding() and state.grind_along == -500.0
+	for roll: Vector2 in [Vector2(40, 500), Vector2(-300, 400)]:
+		var sim := PlayerSim.new()
+		if not sim.setup_from_text(RAILS):
+			return false
+		var rail: RailSurface = sim.model.rails.values()[1]
+		var state := sim.state
+		state.position = Vector3(rail.x_min + 60.0, rail.z, 0)
+		var previous := state.position - Vector3(5, 16, 0)
+		state.tangent_velocity = roll
+		sim.grind.try_slappy(state, previous, Vector2.ZERO, true)
+		if not state.is_grinding() or not is_equal_approx(state.grind_along, signf(roll.x) * roll.length()):
+			return false
+	return true

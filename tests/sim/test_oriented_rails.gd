@@ -6,7 +6,7 @@ const AXES := [Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(1, 0)]
 
 
 func cases() -> Array:
-	return ["compile_and_draw", "coast_both_ways", "pop_off", "curbs"]
+	return ["compile_and_draw", "coast_both_ways", "pop_off", "curbs", "curb_angles", "curb_landings", "curb_reach"]
 
 
 func run() -> bool:
@@ -154,4 +154,69 @@ func curbs() -> bool:
 			_tick(sim, true)
 			if not state.is_grinding() or direction * state.grind_along < 550:
 				return false
+	return true
+
+
+func curb_angles() -> bool:
+	for dir: Vector2i in AXES:
+		for side: int in [-1, 1]:
+			for fraction: float in [0.25, 0.75]:
+				for angle: int in [-75, -30, -5, 0, 5, 30, 75]:
+					var sim := PlayerSim.new()
+					if not sim.setup_from_text(_fixture(dir, true)):
+						return false
+					var rail: RailSurface = sim.model.rails.values()[0]
+					var across := Vector2(-rail.axis.y, rail.axis.x) * side
+					var theta := deg_to_rad(angle)
+					var roll := (across * cos(theta) + rail.axis * sin(theta)) * 500.0
+					var state := sim.state
+					state.position = rail.at(rail.span() * fraction) - Vector3(across.x, across.y, 0) * 15.0
+					state.position.z = rail.base_height
+					state.tangent_velocity = roll
+					_tick(sim)
+					var direction := signf(angle) if angle != 0 else signf(0.5 - fraction)
+					if not state.is_grinding() or direction * state.grind_along < 490.0:
+						return false
+					if absf(rail.offset(state.position)) > 0.01 or state.position.z != rail.top_height:
+						return false
+	return true
+
+
+func curb_landings() -> bool:
+	for dir: Vector2i in AXES:
+		for hold in [true, false]:
+			for side: int in [-1, 1]:
+				var sim := PlayerSim.new()
+				if not sim.setup_from_text(_fixture(dir, true)):
+					return false
+				var rail: RailSurface = sim.model.rails.values()[0]
+				var state := sim.state
+				state.mode = SimState.Mode.AIRBORNE
+				state.surface_id = ""
+				state.position = rail.at(rail.span() * 0.8) + Vector3(0, 0, 1)
+				state.velocity = Vector3(-rail.axis.y * side * 550, rail.axis.x * side * 550, -900)
+				_tick(sim, hold)
+				if not state.is_grinding() or not is_equal_approx(state.grind_along, -550.0):
+					return false
+				for i in 9:
+					_tick(sim, true)
+				_tick(sim, false, true)
+				if not state.is_airborne() or state.velocity.z <= 0 or state.grind_remount_cooldown <= 0:
+					return false
+	return true
+
+
+func curb_reach() -> bool:
+	# Starting inside truck reach must still catch when rolling into the curb.
+	for side in [1, -1]:
+		var sim := PlayerSim.new()
+		if not sim.setup_from_text(_fixture(Vector2i.RIGHT, true)):
+			return false
+		var rail: RailSurface = sim.model.rails.values()[0]
+		var state := sim.state
+		state.position = Vector3(rail.x_min + 50, rail.z - 12, rail.base_height)
+		state.tangent_velocity = Vector2(0, side * 120.0)
+		_tick(sim)
+		if state.is_grinding() != (side > 0):
+			return false
 	return true

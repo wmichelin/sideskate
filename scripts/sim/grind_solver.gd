@@ -5,6 +5,7 @@ extends RefCounted
 
 const Grind := SimState.Grind
 const AUTO_GRIND_MIN_SPEED := 30.0
+const SQUARE_HIT := 0.02 # Ignore about one degree of steering noise.
 # Clockwise from the nose in board space. Perpendicular landings alone slide.
 const TWEAKS := [Grind.NOSEGRIND, Grind.OVERCROOK, Grind.FIFTY_FIFTY, Grind.FEEBLE,
 	Grind.FIVE_O, Grind.SMITH, Grind.FIFTY_FIFTY, Grind.CROOK]
@@ -33,15 +34,17 @@ func try_slappy(state: SimState, previous: Vector3, tweak: Vector2, carving := f
 		var rail: RailSurface = model.rails[id]
 		if not (rail.curb or (rail.banked and hold)) or not rail.in_span(state.position):
 			continue
-		var speed := absf(state.tangent_velocity.dot(rail.axis))
-		# Crossing a curb sideways should never hijack a carve.
-		if speed < AUTO_GRIND_MIN_SPEED or ((carving or rail.banked) and speed < 0.5 * state.tangent_velocity.length()):
+		if not _can_follow(rail, state.tangent_velocity):
 			continue
 		if absf(state.position.z - rail.base_height) > SimTolerances.CONTACT_EPS:
 			continue
-		if absf(rail.offset(state.position)) > RailSurface.CURB_CATCH:
+		var distance := absf(rail.offset(state.position))
+		if distance > RailSurface.CURB_CATCH:
 			continue
-		if rail.curb and rail.in_span(previous) and absf(rail.offset(previous)) <= RailSurface.CURB_CATCH:
+		# A slow start inside truck reach can still roll into the curb.
+		# Don't pull a rider who already cleared it back onto the edge.
+		if rail.curb and distance > RailSurface.CURB_HALF_WIDTH and rail.in_span(previous) \
+				and distance >= absf(rail.offset(previous)):
 			continue
 		state.grind_kind = held_grind(tweak)
 		_enter_grind(state, rail, state.tangent_velocity, carving)
@@ -62,12 +65,14 @@ func try_mount(state: SimState, grind_held: bool, tweak := Vector2.ZERO, carving
 ## A new descent can land on the launch curb once the pop cooldown expires.
 static func can_land(state: SimState, rail: RailSurface) -> bool:
 	var roll := Vector2(state.velocity.x, state.velocity.y)
-	return absf(roll.dot(rail.axis)) >= AUTO_GRIND_MIN_SPEED and state.velocity.z <= 0 \
-			and _eligible(state) and _can_follow(rail, roll)
+	return state.velocity.z <= 0 and _eligible(state) and _can_follow(rail, roll) \
+			and (rail.curb or absf(roll.dot(rail.axis)) >= AUTO_GRIND_MIN_SPEED)
 
 
 ## Jumping across the box should keep the line across it.
 static func _can_follow(rail: RailSurface, roll: Vector2) -> bool:
+	if rail.curb:
+		return roll.length() >= AUTO_GRIND_MIN_SPEED
 	if not rail.banked:
 		return true
 	var along := absf(roll.dot(rail.axis))
@@ -137,7 +142,11 @@ func mount_candidate(state: SimState) -> String:
 static func _enter_grind(state: SimState, rail: RailSurface, roll: Vector2, carving: bool) -> void:
 	# Align planar momentum to the rail without counting the drop as speed.
 	var speed := roll.dot(rail.axis)
-	if carving:
+	if rail.curb and absf(speed) <= roll.length() * SQUARE_HIT:
+		# Square hit: take the longer run, independent of world X or camera.
+		var first_half := rail.along(state.position) <= rail.span() * 0.5 + SimTolerances.CONTACT_EPS
+		speed = roll.length() if first_half else -roll.length()
+	elif carving or rail.curb:
 		var direction := signf(speed) if speed != 0.0 else (-1.0 if state.facing == "l" else 1.0)
 		speed = direction * roll.length()
 	state.clear_hang()
