@@ -405,7 +405,11 @@ func _disposition_for_contact(
 	if kind == "rail_top" or kind == "rail":
 		# The solid bar sweep can reach the top just before the exact crossing.
 		var rail: RailSurface = model.rails[contact.surface_id]
-		if from.z >= rail.top_height and rail.in_span(at) and GrindSolver.can_land(state, rail):
+		# Let a rear-view truck land within the same small envelope as
+		# the bar solid. Side-view contests keep their exact gold windows.
+		var reach := SimTolerances.CONTACT_EPS if ground.carving else 0.0
+		if from.z >= rail.top_height - reach and rail.in_span(at, reach) \
+				and GrindSolver.can_land(state, rail):
 			return SimKinds.ContactDisposition.MOUNT
 		if kind == "rail":
 			return SimKinds.ContactDisposition.REJECT

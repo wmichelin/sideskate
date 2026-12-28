@@ -315,7 +315,10 @@ func apply_pose(pose: LogicalPose) -> void:
 		rotation = Vector3.ZERO
 	else:
 		_set_pose_meshes_visible(true)
-		rotation = Vector3(0.0, 0.0, tilt)
+		if pose.bank_up != Vector3.UP:
+			basis = Basis(Quaternion(Vector3.UP, pose.bank_up))
+		else:
+			rotation = Vector3(0.0, 0.0, tilt)
 
 	if is_inside_tree():
 		global_position = world_position

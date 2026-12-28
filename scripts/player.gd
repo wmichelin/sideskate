@@ -503,6 +503,8 @@ func _sync_from_sim() -> void:
 			support_h = float(support_anchor.height)
 	elif st.is_wallriding():
 		support_h = _sim.model.patches[st.surface_id].base_height
+	elif st.is_airborne() and _sim.model.plaza != null:
+		support_h = _sim.model.plaza.height_at(p.x, p.y)
 	elif st.is_airborne():
 		# Pin shadow / underfoot reference to the launch floor/deck (not feet in air).
 		var launch_id := st.air_launch_surface_id
@@ -647,6 +649,14 @@ func _capture_pose_snapshots() -> void:
 		next.manual_turn = spin_yaw
 	next.manual_pitch = signf(_manual_lift) * deg_to_rad(14.0) * smoothstep(0.0, 1.0, absf(_manual_lift))
 	next.yaw_rebase = yaw_rebase
+	if _sim != null and _sim.model != null and _sim.model.plaza != null and not falling:
+		var s := _sim.state
+		if s.is_grounded():
+			var bank := _sim.model.plaza.sample(Vector2(s.position.x, s.position.y))
+			# World X is mirrored and world Y is height.
+			next.bank_up = Vector3(bank.x, 1.0, -bank.y).normalized()
+		elif s.is_airborne() and _pose_snap_ready and not force_snap:
+			next.bank_up = _pose_curr.bank_up.lerp(Vector3.UP, 0.22).normalized()
 	if GameSession.rear_view and _sim != null:
 		var prior = _pose_curr if _pose_snap_ready and not force_snap else null
 		RearPose.apply(next, prior, _sim.state, travel_direction, _riding_switch, _board_yaw.pivot_offset)

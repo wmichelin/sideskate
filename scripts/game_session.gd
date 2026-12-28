@@ -12,6 +12,7 @@ const SPINE_LEVEL := "res://levels/tutorial/spines.ssk"
 const AIR_OUT_LEVEL := "res://levels/tutorial/air_out.ssk"
 
 const ALLEY_LEVEL := "res://levels/endless_alley.ssk"
+const TURNTABLE_LEVEL := "res://levels/preview/turntable.ssk"
 const YARD_LEVEL := "res://levels/school_yard.ssk"
 const MALL_LEVEL := "res://levels/shopping_mall.ssk"
 const PARK_LEVEL := "res://levels/skate_park.ssk"
@@ -26,7 +27,7 @@ var rear_preview := OS.has_feature("rear_preview") or (OS.is_debug_build() and "
 var rear_selected := true
 var preview_start := false
 var can_change_view: bool:
-	get: return rear_preview and daily_day < 0 and pending_level_path in PARKS
+	get: return rear_preview and daily_day < 0 and is_park(pending_level_path)
 var rear_view: bool:
 	get: return can_change_view and rear_selected
 var selected_park := ALLEY_LEVEL
@@ -95,6 +96,10 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		# Best-effort at boot (usually blocked without a gesture).
 		call_deferred("_try_web_fullscreen", false)
+
+
+func is_park(path: String) -> bool:
+	return path in PARKS or (rear_preview and path == TURNTABLE_LEVEL)
 
 
 func switch_park_view() -> void:
@@ -172,7 +177,7 @@ func play_level(path: String, timed := true) -> void:
 	if path in [RAIL_LEVEL, SPINE_LEVEL, RAILS_LEVEL]:
 		if path != pending_level_path:
 			training.pinned = 0
-	elif path in PARKS:
+	elif is_park(path):
 		selected_park = path
 	_try_web_fullscreen(true)
 	# A headless scene has no rendered frames to wait for.
@@ -189,7 +194,7 @@ func _load_scene(path: String, timed := false) -> void:
 		stats.play.reset()
 	else:
 		stats.play.leave()
-	timed_run = timed and path in PARKS
+	timed_run = timed and is_park(path)
 	pending_level_path = path
 	var err := tree.change_scene_to_file(GAMEPLAY_SCENE)
 	if err != OK:

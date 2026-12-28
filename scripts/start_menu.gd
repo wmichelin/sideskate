@@ -43,7 +43,7 @@ func _ready() -> void:
 	_layout()
 	if GameSession.preview_start:
 		GameSession.preview_start = false
-		GameSession.play_level.call_deferred(GameSession.YARD_LEVEL, false)
+		GameSession.play_level.call_deferred(GameSession.TURNTABLE_LEVEL, false)
 		return
 	if GameSession.daily_return_day >= 0:
 		_open_daily()

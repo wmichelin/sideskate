@@ -10,6 +10,7 @@ const PLACES := {
 }
 # Horizon, middle, zenith and distant towers.
 const PALETTES := {
+	ParkGoals.TURNTABLE: ["#ffd66e", "#ff846c", "#5936b5", "#cf6994"],
 	ParkGoals.HALFPIPE: ["#ffb18b", "#8eead2", "#226494", "#9575a2"],
 	ParkGoals.HARBOR: ["#fff0c3", "#6bd4df", "#3767bb", "#549cbc"],
 	ParkGoals.LAVA: ["#ffce73", "#f55443", "#4f265e", "#ac4154"],

@@ -55,7 +55,10 @@ func _rebuild() -> void:
 				pipe.height_at_theta(depths[i], PI * 0.5) + 0.6)
 			_strip(paint, a, b, Vector3(2.2, 0, 0), color)
 	var endless_rails: bool = model.wrap_x > 0 and not model.rails.is_empty() and not model.rails.values()[0].curb
-	if level.level_path in BridgeTrial.COURSES:
+	if model.plaza != null:
+		for rail: RailSurface in model.rails.values():
+			_plaza_approach(paint, model, rail)
+	elif level.level_path in BridgeTrial.COURSES:
 		var approach := BridgeTrial.new(model)
 		var z := model.spawn_z
 		for side in [-1.0, 1.0]:
@@ -84,10 +87,35 @@ func _rebuild() -> void:
 	elif not model.practice_rail_id.is_empty():
 		for rail: RailSurface in model.rails.values():
 			_practice_paint(paint, model, rail)
-	if model.pipes.is_empty() and model.practice_rail_id.is_empty() and not endless_rails:
+	if model.pipes.is_empty() and model.practice_rail_id.is_empty() and not endless_rails \
+			and (model.plaza == null or model.rails.is_empty()):
 		mesh = null
 	else:
 		mesh = paint.commit()
+
+
+func _plaza_approach(paint: SurfaceTool, model: ParkModel, rail: RailSurface) -> void:
+	var axis := Vector3(rail.axis.x, rail.axis.y, 0)
+	var side := Vector3(-rail.axis.y, rail.axis.x, 0)
+	for end: float in [-1.0, 1.0]:
+		var start := rail.at(0.0 if end < 0 else rail.span())
+		start.z = 0.7
+		var out := axis * end
+		for sign_side: float in [-1.0, 1.0]:
+			var edge := start + side * sign_side * (25.0 if rail.curb else 39.0)
+			_strip(paint, edge - out * 60, edge, side * 2.7, CHALK)
+			_strip(paint, edge, edge - side * sign_side * 11, out * 2.7, CHALK)
+		if rail.curb:
+			continue
+		# Both approaches use the same takeoff distance. Marks outside
+		# the flat would be hidden by the bank.
+		var gate := start + out * (6.8 * model.cell_w)
+		if model.plaza.height_at(gate.x, gate.y) > 0.0:
+			continue
+		for offset: float in [0.0, 28.0]:
+			var tip := gate + out * offset
+			for s: float in [-1.0, 1.0]:
+				_strip(paint, tip, tip + out * 18.0 + side * s * 36.0, out * 5.0, GOLD)
 
 
 func _rail_approach(paint: SurfaceTool, model: ParkModel, rail: RailSurface) -> void:

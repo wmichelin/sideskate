@@ -28,7 +28,7 @@ func mode_scope() -> bool:
 	GameSession.rear_preview = true
 	GameSession.rear_selected = true
 	var ok := true
-	for park in GameSession.PARKS:
+	for park in GameSession.PARKS + [GameSession.TURNTABLE_LEVEL]:
 		GameSession.pending_level_path = park
 		ok = ok and GameSession.rear_view
 	GameSession.daily_day = 1
@@ -38,6 +38,7 @@ func mode_scope() -> bool:
 		GameSession.pending_level_path = excluded
 		ok = ok and not GameSession.can_change_view
 	GameSession.rear_preview = false
+	ok = ok and not GameSession.is_park(GameSession.TURNTABLE_LEVEL)
 	GameSession.pending_level_path = GameSession.YARD_LEVEL
 	ok = ok and not GameSession.rear_view
 	GameSession.pending_level_path = path

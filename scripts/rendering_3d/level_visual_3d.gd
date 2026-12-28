@@ -21,8 +21,9 @@ const FINISHES := {
 	"rail_post": ["#394361", 5],
 }
 # The shader uses these indices for surface paint in world space.
-const PLACES := [ParkGoals.YARD, ParkGoals.MALL, ParkGoals.PARK, ParkGoals.MEXICO, ParkGoals.NYC, ParkGoals.ALLEY]
+const PLACES := [ParkGoals.YARD, ParkGoals.MALL, ParkGoals.PARK, ParkGoals.MEXICO, ParkGoals.NYC, ParkGoals.ALLEY, ParkGoals.TURNTABLE]
 const PIGMENTS := {
+	ParkGoals.TURNTABLE: {"rail": "#75faff", "rail_post": "#1b2246", "curb": "#ffc247"},
 	ParkGoals.YARD: {"floor": "#3176a0", "pipe_ride": "#5373bd", "deck": "#ef9c5d", "ramp_ride": "#ef7669"},
 	ParkGoals.MALL: {"floor": "#8588b6", "pipe_ride": "#ed5ba6", "ramp_ride": "#29abae", "deck_wall": "#9065af", "ramp_wall": "#62538d", "deck": "#d791ca", "rail": "#ff61d8"},
 	ParkGoals.PARK: {"floor": "#55c8c4", "pipe_ride": "#48bbbf", "deck": "#ffbe65"},
@@ -95,7 +96,7 @@ func rebuild() -> void:
 	var style := DailySpots.style_for(source_model.name)
 	_place = style.get("venue", source_model.name)
 	_pigments = style.get("paint", PIGMENTS.get(_place, {}))
-	_fence.visible = source_model.wrap_x == 0.0 and _place not in [ParkGoals.MALL, ParkGoals.MEXICO, ParkGoals.PARK]
+	_fence.visible = source_model.plaza == null and source_model.wrap_x == 0.0 and _place not in [ParkGoals.MALL, ParkGoals.MEXICO, ParkGoals.PARK]
 	var fence := _fence.mesh as QuadMesh
 	fence.size = Vector2(WorldSpace.logic_to_meters(source_model.width), 0.88)
 	fence.subdivide_width = maxi(0, ceili(source_model.grid_w / float(CompiledParkMeshBuilder.SLAB_CELLS)) - 1)
@@ -187,6 +188,13 @@ func _material_for(key: String) -> ShaderMaterial:
 		var mat := ShaderMaterial.new()
 		mat.shader = PARK
 		mat.set_shader_parameter("place", PLACES.find(_place))
+		if source_model.plaza != null and key == "floor":
+			var bowl := source_model.plaza
+			var circles := PackedVector3Array()
+			for hip in bowl.hips:
+				circles.append((hip - Vector3(bowl.center.x, bowl.center.y, 0)) / WorldSpace.LOGIC_PER_METER)
+			mat.set_shader_parameter("platters", circles)
+			mat.set_shader_parameter("bank_width", WorldSpace.logic_to_meters(bowl.bank_width))
 		mat.set_shader_parameter("mid_lane", WorldSpace.logic_to_meters(source_model.depth) * 0.5)
 		if source_model.wrap_x > 0.0:
 			mat.set_shader_parameter("period", WorldSpace.logic_to_meters(source_model.wrap_x))

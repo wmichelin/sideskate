@@ -13,8 +13,10 @@ const MALL := "Shopping Mall"
 const PARK := "Skate Park"
 const MEXICO := "Mexico"
 const NYC := "New York"
+const TURNTABLE := "Turntable"
 const MEDALS := ["Bronze", "Silver", "Gold"]
 const TASKS := {
+	TURNTABLE: ["Link a grind and a manual", "Grind a diagonal bar or curb", "Link grinds in different directions"],
 	ALLEY: ["Grind the curb", "Land a wallride", "Link the curb and wall in one combo"],
 	YARD: ["Land a heelflip", "Grind two different obstacles", "Flip out of a grind"],
 	MALL: ["Grind a curb", "Land a boardslide", "Link two obstacles in a combo"],
@@ -67,6 +69,15 @@ func observe(model: ParkModel, state: SimState, run: TrickRun, previous_x: float
 		_observe_gaps(state, run, previous_x, launched)
 	elif run.award > 0 or held_landing:
 		match model.name:
+			TURNTABLE:
+				_earn(0, not run.rails.is_empty() and ("Manual" in run.parts or "Nose Manual" in run.parts))
+				var first := Vector2.ZERO
+				for id in run.rails:
+					var rail: RailSurface = model.rails[id]
+					_earn(1, rail.axis.x != 0.0 and rail.axis.y != 0.0)
+					if first == Vector2.ZERO:
+						first = rail.axis
+					_earn(2, absf(first.cross(rail.axis)) > 0.1)
 			ALLEY:
 				_earn(0, not run.rails.is_empty())
 				_earn(1, "Wallride" in run.parts)

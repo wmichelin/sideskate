@@ -6,6 +6,8 @@ var logical_x: float = 0.0
 var logical_z: float = 0.0
 var feet_height: float = 0.0
 var support_height: float = 0.0
+## World up for a bank that can slope in two directions.
+var bank_up := Vector3.UP
 var surface_tilt: float = 0.0
 ## Contact plane lean for fall clearance (ramp/pipe normal); see PseudoDepthBody.
 var support_tilt: float = 0.0
@@ -65,6 +67,7 @@ func duplicate_pose() -> LogicalPose:
 	p.logical_z = logical_z
 	p.feet_height = feet_height
 	p.support_height = support_height
+	p.bank_up = bank_up
 	p.surface_tilt = surface_tilt
 	p.support_tilt = support_tilt
 	p.fall_pitch = fall_pitch
@@ -97,6 +100,7 @@ static func lerp_poses(a: LogicalPose, b: LogicalPose, t: float) -> LogicalPose:
 	out.logical_z = lerpf(a.logical_z, b.logical_z, u)
 	out.feet_height = lerpf(a.feet_height, b.feet_height, u)
 	out.support_height = lerpf(a.support_height, b.support_height, u)
+	out.bank_up = a.bank_up.lerp(b.bank_up, u).normalized()
 	out.surface_tilt = lerp_angle(a.surface_tilt, b.surface_tilt, u)
 	out.support_tilt = lerp_angle(a.support_tilt, b.support_tilt, u)
 	out.fall_pitch = lerp_angle(a.fall_pitch, b.fall_pitch, u)

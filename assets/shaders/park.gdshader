@@ -15,6 +15,7 @@ const int BOWLS = 2;
 const int PLAZA = 3;
 const int STREET = 4;
 const int ALLEY = 5;
+const int TURNTABLE = 6;
 uniform float lava_time;
 uniform float period = 0.0;
 varying vec3 world;
@@ -35,6 +36,8 @@ float stripe(float distance_to_line, float width) {
 	float aa = clamp(fwidth(distance_to_line), 0.0001, 0.025);
 	return 1.0 - smoothstep(width, width + aa, distance_to_line);
 }
+
+#include "res://assets/shaders/turntable.gdshaderinc"
 
 // A 24-unit repeat in paint space. Sample the concrete with continuous UVs
 // so mip selection is identical on both sides of the simulation seam.
@@ -87,6 +90,7 @@ vec3 school_finish(vec3 pos, vec3 rel) {
 
 // Paint the playable floor in metres, following the length of each run.
 vec3 floor_paint(vec3 base, vec2 at, float wear) {
+	if (place == TURNTABLE) { return turntable_paint(at, wear); }
 	float x = -at.x;
 	float z = abs(at.y - mid_lane);
 	vec3 cream = vec3(1.0, 0.92, 0.73);
@@ -153,6 +157,7 @@ void fragment() {
 	}
 	vec3 col = tint;
 	vec2 p = vec2(world.x + world.y * sign(normal_world.x), world.z);
+	if (place == TURNTABLE && surface == 0) { p = world.xz; }
 	float grain = hash(floor(p * 132.0)) - 0.5;
 	if (period > 0.0) {
 		col = school_finish(world, rel);
@@ -173,6 +178,10 @@ void fragment() {
 			float seam = min(edge.x, edge.y);
 			if (surface == 0 && place >= 0) {
 				col = floor_paint(col, p, clamp(0.59 + grit * 0.8, 0.0, 1.0));
+				if (place == TURNTABLE) {
+					col *= mix(1.0, abrasion, 0.57);
+					col += grain * 0.023;
+				}
 			}
 			col *= 0.92 + hash(floor(p / slab + 0.5)) * 0.16;
 			col *= 1.0 - (0.58 - 0.26*grit)*stripe(seam, 0.002);
