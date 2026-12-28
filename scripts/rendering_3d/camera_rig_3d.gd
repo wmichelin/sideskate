@@ -21,6 +21,7 @@ extends Node3D
 
 const MAX_LEAD := 0.85
 var _framing := 0.0
+var _bank_pitch := 0.0
 var _last_descent := 0.0
 var _impact := 0.0
 var _impact_age := 1.0
@@ -83,6 +84,8 @@ func _process(delta: float) -> void:
 	var framing := 0.0
 	var lead := 0.0
 	var lead_limit := MAX_LEAD
+	var focus := _focus_point()
+	_bank_pitch = 0.0
 	if _player != null and _player.has_method("get_sim"):
 		var sim: PlayerSim = _player.get_sim()
 		if sim != null:
@@ -93,8 +96,13 @@ func _process(delta: float) -> void:
 					_cam.h_offset = 0.0
 					_cam.v_offset = 0.0
 					_framing = 0.0
-				_rear.follow(self, _cam, _focus_point(), motion, _player.travel_direction, sim, delta)
+				_rear.follow(self, _cam, focus, motion, _player.travel_direction, sim, delta)
 				return
+			if not use_manual_origin and sim.model.plaza != null:
+				# At the near lip the bank is steeper than the usual side
+				# view. Ease above it so the wheels stay in sight.
+				var width := WorldSpace.logic_to_meters(sim.model.plaza.bank_width)
+				_bank_pitch = 13.0 * (1.0 - smoothstep(0.5 * width, 3.0 * width, focus.z))
 			if _rear != null:
 				# A past landing in rear view must not kick the side camera.
 				_impact_age = 1.0
@@ -121,7 +129,6 @@ func _process(delta: float) -> void:
 	_cam.v_offset = -0.065 * _impact * sin(PI * _impact_age) * (1.0 - _impact_age)
 	_framing = lerpf(_framing, framing, 1.0 - exp(-10.0 * delta))
 	_cam.fov = clampf(fov_deg + _framing, 10.0, 150.0)
-	var focus := _focus_point()
 	var desired := focus + _orbit_offset()
 	if follow_smooth > 0.0:
 		global_position = global_position.lerp(desired, clampf(follow_smooth * delta, 0.0, 1.0))
@@ -176,7 +183,7 @@ func _fall_track_position(falling: bool) -> Vector3:
 
 func _orbit_offset() -> Vector3:
 	var yaw := deg_to_rad(yaw_deg)
-	var pitch := deg_to_rad(pitch_deg)
+	var pitch := deg_to_rad(pitch_deg + _bank_pitch)
 	# Spherical offset: pitch rotates from −Z toward +Y; yaw spins around up.
 	var offset := Vector3(0.0, 0.0, -distance)
 	offset = offset.rotated(Vector3.RIGHT, pitch)

@@ -10,7 +10,7 @@ func cases() -> Array:
 			"steering_response", "course_correction", "brake_cone", "revert_keeps_steering",
 			"brake_and_turn", "stop_and_restart", "ollie_restart", "fence", "board_directions",
 			"nose_manual", "ollie_and_spin", "chase_turn", "chase_reverse", "chase_jump", "carve_pose",
-			"switch_wallride", "pause_and_switch", "air_out_return"]
+			"switch_wallride", "pause_and_switch", "turntable_side_view", "air_out_return"]
 
 
 func run() -> bool:
@@ -392,14 +392,18 @@ func pause_and_switch() -> bool:
 	return _play(_switch)
 
 
-func _play(check: Callable) -> bool:
+func turntable_side_view() -> bool:
+	return _play(_near_bank, GameSession.TURNTABLE_LEVEL)
+
+
+func _play(check: Callable, level := GameSession.YARD_LEVEL) -> bool:
 	var preview := GameSession.rear_preview
 	var selected := GameSession.rear_selected
 	var path := GameSession.pending_level_path
 	GameSession.rear_preview = true
 	GameSession.rear_selected = true
-	GameSession.pending_level_path = GameSession.YARD_LEVEL
-	var ok := _fixture.setup(GameSession.YARD_LEVEL)
+	GameSession.pending_level_path = level
+	var ok := _fixture.setup(level)
 	if ok:
 		_fixture.player.completed_tick.disconnect(_fixture.main.get_node("SkateAudio").observe_tick)
 		ok = check.call()
@@ -480,6 +484,28 @@ func _switch() -> bool:
 	pause._view.pressed.emit()
 	rig._process(STEP)
 	return GameSession.rear_view and -camera.global_basis.z.x < -0.85 and is_zero_approx(camera.h_offset)
+
+
+func _near_bank() -> bool:
+	# Follow the outside line from spawn, then switch at the part of the
+	# bank where the near lip sits between the side camera and the wheels.
+	var bowl := _fixture.sim.model.plaza
+	var pause := _fixture.main.get_node("PauseMenu")
+	var rider := _fixture.main.get_node("World3D/PlayerVisual") as Node3D
+	Input.action_press("ollie")
+	for i in 1500:
+		_step(1)
+		if _fixture.sim.state.position.y > CarveControl.EDGE_MARGIN + 1.0:
+			continue
+		pause.open_pause()
+		pause._view.pressed.emit()
+		var eye := _frame().get_camera_transform().origin
+		var feet := rider.global_position
+		if GameSession.rear_view or eye.z >= 0.0 or feet.z <= 0.0:
+			return false
+		var at_lip := feet.lerp(eye, feet.z / (feet.z - eye.z))
+		return at_lip.y > WorldSpace.logic_to_meters(bowl.bank_width * PlazaBowl.RIM_RISE)
+	return false
 
 
 func chase_turn() -> bool:

@@ -81,7 +81,9 @@ vec3 turntable_paint(vec2 at, float elevation, float wear) {
 
 void fragment() {
 	vec3 rel = world - rider;
-	if (obscures_rider(CAMERA_POSITION_WORLD, rel, FRAGCOORD.xy)) { discard; }
+	// The bank rises beside the trucks on every turn. Keep the continuous
+	// riding surface intact and only fade rails and posts in the way.
+	if (surface != 0 && obscures_rider(CAMERA_POSITION_WORLD, rel, FRAGCOORD.xy)) { discard; }
 	vec2 p = world.xz;
 	vec2 face = surface == 0 ? p : vec2(world.x + world.z, world.y);
 	float grit = texture(paving, face * 0.38).r;
