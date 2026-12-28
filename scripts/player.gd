@@ -577,6 +577,7 @@ func _capture_pose_snapshots() -> void:
 	var force_snap := _board_force_snap or (_was_falling_board and not falling)
 	var spin_yaw := 0.0
 	var spin_handoff := false
+	var rear_mount := false
 	var yaw_rebase := false
 	if _sim != null and _sim.state != null:
 		spin_yaw = _sim.state.spin_yaw
@@ -585,13 +586,19 @@ func _capture_pose_snapshots() -> void:
 			yaw_rebase = true
 			_sim.state.spin_handoff = false
 		if _sim.state.board_align_to_facing:
+			rear_mount = GameSession.rear_view and (_sim.state.is_wallriding() or is_grinding())
 			force_snap = true
 			yaw_rebase = true
 			_sim.state.board_align_to_facing = false
 	# Gameplay facing follows momentum. Keep the rider on the same side of
 	# the board across the pivot, even when a 180 lands riding switch.
-	if force_snap or not _pose_snap_ready:
+	if not _pose_snap_ready or (force_snap and not rear_mount):
 		_riding_switch = false
+	elif _pose_curr.rear and (rear_mount or spin_handoff):
+		# A boardslide already accounts for the sideways landing in the rail pose.
+		if not (is_grinding() and _sim.state.grind_kind == SimState.Grind.BOARDSLIDE):
+			var nose: float = _pose_curr.board_yaw + _pose_curr.depth_turn_yaw
+			_riding_switch = cos(nose - travel_direction.angle()) > 0.0
 	elif spin_handoff:
 		_riding_switch = _pose_curr.facing_h * cos(_pose_curr.facing_yaw) * facing < 0.0
 	if _riding_switch:
@@ -608,7 +615,8 @@ func _capture_pose_snapshots() -> void:
 	next.copy_from_depth(depth, facing, 0)
 	next.facing_yaw = facing_yaw
 	# The leading truck follows travel even when a 180 leaves the rider switch.
-	if not falling and (_sim == null or (not _sim.manual_stopped and not is_grinding() and not _sim.state.is_wallriding())):
+	if not GameSession.rear_view and not falling and (_sim == null or (
+			not _sim.manual_stopped and not is_grinding() and not _sim.state.is_wallriding())):
 		var roll_sign := 1.0 if facing_h == "r" else -1.0
 		next.depth_turn_yaw = deg_to_rad(depth_turn_degrees) * _last_wish.y * roll_sign
 		if _sim != null and _sim.state.is_grounded() and max_speed_z > 0.0:
@@ -639,6 +647,9 @@ func _capture_pose_snapshots() -> void:
 		next.manual_turn = spin_yaw
 	next.manual_pitch = signf(_manual_lift) * deg_to_rad(14.0) * smoothstep(0.0, 1.0, absf(_manual_lift))
 	next.yaw_rebase = yaw_rebase
+	if GameSession.rear_view and _sim != null:
+		var prior = _pose_curr if _pose_snap_ready and not force_snap else null
+		RearPose.apply(next, prior, _sim.state, travel_direction, _riding_switch, _board_yaw.pivot_offset)
 	_board_force_snap = false
 	if _pose_curr == null:
 		_pose_prev = next
@@ -651,7 +662,7 @@ func _capture_pose_snapshots() -> void:
 
 func _update_manual_lift() -> void:
 	var st := _sim.state
-	var roll := -1.0 if facing_h == "r" else 1.0
+	var roll := -1.0 if GameSession.rear_view or facing_h == "r" else 1.0
 	var manual := _sim.tricks.stance == TrickRun.Stance.MANUAL
 	if manual and _sim.tricks.nose_manual:
 		roll = -roll
@@ -672,7 +683,9 @@ func _update_manual_lift() -> void:
 	var drop := _sim.manual_landing_distance()
 	if is_finite(drop):
 		var reach := -st.velocity.z * 0.10
-		var direction := -signf(st.velocity.x) if absf(st.velocity.x) > SimTolerances.FACING_SPEED_EPS else roll
+		var direction := roll
+		if not GameSession.rear_view and absf(st.velocity.x) > SimTolerances.FACING_SPEED_EPS:
+			direction = -signf(st.velocity.x)
 		if _sim.nose_manual_input():
 			direction = -direction
 		_manual_lift = direction * maxf(0.0, 1.0 - drop / reach) * absf(cos(st.spin_yaw))

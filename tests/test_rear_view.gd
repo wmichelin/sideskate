@@ -8,7 +8,8 @@ var _fixture := PlayerRuntimeFixture.new()
 func cases() -> Array:
 	return ["mode_scope", "one_push", "carry_line", "carry_jump", "turn_circle", "takeoff_steer",
 			"brake_and_turn", "stop_and_restart", "fence", "board_directions",
-			"nose_manual", "ollie_and_spin", "chase_turn", "chase_jump", "pause_and_switch", "air_out_return"]
+			"nose_manual", "ollie_and_spin", "chase_turn", "chase_jump", "carve_pose",
+			"switch_wallride", "pause_and_switch", "air_out_return"]
 
 
 func run() -> bool:
@@ -407,6 +408,69 @@ func _float_ollie() -> bool:
 	return false
 
 
+func carve_pose() -> bool:
+	return _play(_lean)
+
+
+func _lean() -> bool:
+	var rider := _fixture.main.get_node("World3D/PlayerVisual") as LogicalPosePresenter3D
+	Input.action_press("move_up")
+	_step(23)
+	Input.action_release("move_up")
+	Input.action_press("move_right")
+	var last := Vector3.LEFT
+	for i in 92:
+		_step(1)
+		rider._physics_process(STEP)
+		rider._process(STEP)
+		var pose: LogicalPose = _fixture.player._pose_curr
+		var line: Vector2 = _fixture.player.travel_direction
+		var board := rider._board.global_basis.x.normalized()
+		var body := rider._skater.global_basis.x.normalized()
+		if board.angle_to(last) > 0.11 or board.dot(body) < 0.995:
+			return false
+		if board.dot(Vector3(-line.x, 0.0, line.y)) < 0.98:
+			return false
+		if i > 16 and pose.depth_roll > -deg_to_rad(8.0):
+			return false
+		last = board
+	Input.action_release("move_right")
+	var line: Vector2 = _fixture.player.travel_direction
+	_step(26)
+	var pose: LogicalPose = _fixture.player._pose_curr
+	return absf(pose.depth_roll) < 0.001 and absf(angle_difference(pose.depth_turn_yaw, line.angle())) < 0.001
+
+
+func switch_wallride() -> bool:
+	return _play(_spin_to_wall)
+
+
+func _spin_to_wall() -> bool:
+	var rider := _fixture.main.get_node("World3D/PlayerVisual") as LogicalPosePresenter3D
+	var prior := Vector3.LEFT
+	var on_wall := false
+	for tick in 115:
+		match tick:
+			8: Input.action_press("move_up")
+			16: Input.action_release("move_up")
+			23: Input.action_press("move_right", 0.41)
+			38: Input.action_release("move_right")
+			44: Input.action_press("flip_left")
+			45: Input.action_release("flip_left")
+			53: Input.action_press("move_left")
+			77: Input.action_release("move_left")
+		_step(1)
+		rider._physics_process(STEP)
+		rider._process(STEP)
+		var axis := rider._skater.global_basis.x.normalized()
+		if _fixture.sim.state.is_wallriding():
+			if axis.angle_to(prior) > deg_to_rad(17.0) or not _fixture.player._riding_switch:
+				return false
+			on_wall = true
+		prior = axis
+	return on_wall
+
+
 func air_out_return() -> bool:
 	return _play(_return_line)
 
@@ -417,6 +481,7 @@ func _return_line() -> bool:
 	var rider := _fixture.main.get_node("World3D/PlayerVisual") as LogicalPosePresenter3D
 	var prior := Vector3.ZERO
 	var high := false
+	var previous_yaw := 0.0
 	var returning := false
 	Input.action_press("move_up")
 	for i in 600:
@@ -428,6 +493,12 @@ func _return_line() -> bool:
 			return false
 		prior = forward
 		var state := _fixture.sim.state
+		if state.is_hanging() or high:
+			var pose: LogicalPose = _fixture.player._pose_curr
+			var yaw := pose.board_yaw + pose.depth_turn_yaw
+			if high and absf(angle_difference(previous_yaw, yaw)) > deg_to_rad(15.0):
+				return false
+			previous_yaw = yaw
 		if state.is_hanging():
 			high = true
 		elif high and state.is_grounded() and _fixture.player.travel_direction.x < 0.0 and forward.x > 0.9:
