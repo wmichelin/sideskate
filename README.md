@@ -50,7 +50,7 @@ Pick **Daily Spot** on the home screen. Everyone gets the same spot until midnig
 ## Optional play stats
 
 On iOS and Web, players with sharing off get a one-time choice at launch.
-**Keep off** continues without sending stats. **Share stats** helps us see
+**No thanks** continues without sending stats. **Sure!** helps us see
 which runs get a retry, how long the first trick takes and where skaters
 leave the tutorial. All modes and rewards work either way.
 

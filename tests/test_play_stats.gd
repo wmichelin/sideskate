@@ -61,7 +61,7 @@ func launch_keep_off() -> bool:
 	var audio: AudioControls = home._audio
 	var panel := audio._stats_panel
 	var ok: bool = panel != null and panel.on_launch and audio.is_open() and not home._stage.visible
-	ok = ok and panel._back.text == "Keep off" and panel._switch.text == "Share stats"
+	ok = ok and panel._back.text == "No thanks" and panel._switch.text == "Sure!"
 	ok = ok and panel._back.size == panel._switch.size and not client.enabled and client.requests.is_empty()
 	if panel != null:
 		panel._back.pressed.emit()
@@ -96,7 +96,7 @@ func launch_share() -> bool:
 		ok = ok and client.checking and panel._switch.disabled and panel._back.text == "Cancel"
 		ok = ok and client.requests == [{"method": HTTPClient.METHOD_GET, "body": ""}]
 		client.respond(503)
-		ok = ok and audio.is_open() and not client.enabled and panel._back.text == "Keep off"
+		ok = ok and audio.is_open() and not client.enabled and panel._back.text == "No thanks"
 		ok = ok and panel._notice.text.contains("still off") and not panel._switch.disabled
 		panel._switch.pressed.emit()
 		client.respond(200, '{"ready":true}')
@@ -152,13 +152,13 @@ func controller_on_phone() -> bool:
 	var home = _open_home(client)
 	var panel: PlayStatsPanel = home._audio._stats_panel
 	var ok := panel != null and panel._back.has_focus() and not panel._back.has_focus(true)
-	for button in [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_A, JOY_BUTTON_B]:
+	for button in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_A, JOY_BUTTON_B]:
 		for down in [true, false]:
 			var event := InputEventJoypadButton.new()
 			event.button_index = button
 			event.pressed = down
 			home.get_viewport().push_input(event, true)
-		if button == JOY_BUTTON_DPAD_RIGHT:
+		if button == JOY_BUTTON_DPAD_LEFT:
 			ok = ok and panel._switch.has_focus(true) and client.requests.is_empty()
 		elif button == JOY_BUTTON_A:
 			ok = ok and client.checking and not client.enabled

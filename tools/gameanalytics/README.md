@@ -44,8 +44,9 @@ not bring the question back.
 
 The local `.prompt` record holds only `{"seen":true}`. It never grants
 permission. If the game cannot save it, launch continues without prompting.
-A player can still open **Settings → Play stats**. Only **Share stats** starts
-the availability check. A failed or cancelled check leaves sharing off.
+A player can still open **Settings → Play stats**. Choose **Sure!** at launch
+or **Share stats** in Settings to opt in. **No thanks**, Back and Escape
+continue without creating an ID or sending a request.
 
 ## Event contract
 

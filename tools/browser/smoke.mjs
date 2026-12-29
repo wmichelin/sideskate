@@ -145,23 +145,24 @@ async function snapshot(page, name, includeBars = false) {
   return image;
 }
 
-// The launch question has a cream headline where the menu wordmark will be.
-// Its mint explanation sits directly below the title on every device.
+// Look for both the launch question and its mint purpose line. The Home
+// screen also has a mint highlight where the purpose line will be.
 function statsOffer(frame) {
-  return pixelsIn(frame, [0.09, 0.23, 0.87, 0.29], accent) > 0.08;
+  const question = pixelsIn(frame, [0.10, 0.185, 0.875, 0.30], (r, g, b) => r > 190 && g > 190 && b > 180);
+  return question > 0.17 && pixelsIn(frame, [0.09, 0.34, 0.88, 0.40], accent) > 0.08;
 }
 
 async function keepStatsOff(page, label) {
   const until = performance.now() + Math.min(args.timeout, 90000);
   while (performance.now() < until) {
     const frame = await snapshot(page);
-    if (statsOffer(frame) && menuTitle(frame) > MENU_WORDMARK_FRACTION) {
+    if (statsOffer(frame)) {
       check(label + ':stats_before_choice', playEvents.length === 0);
       if (label === 'phone') await snapshot(page, 'phone-stats-offer');
       if (label === 'desktop') {
         await press(page, 'Escape');
       } else {
-        const point = await touchPoint(page, 370, 610);
+        const point = await touchPoint(page, 910, 545);
         await page.touchscreen.tap(point.x, point.y);
       }
       return;
