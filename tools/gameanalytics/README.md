@@ -36,8 +36,9 @@ a JSON acknowledgement once the collector has accepted the batch. A GET never cr
 
 ## Launch choice
 
-The first launch after this update asks players whose stats are off, including
-existing installations. Earlier versions only stored positive consent. The
+The first launch after this update asks players with no saved choice, including
+existing installations. Build 59 only stored positive consent. A stored refusal
+also skips the question. The
 game remembers that it showed the question even if the player closes the app.
 Existing sharers skip the question and keep their ID. Turning off later does
 not bring the question back.
@@ -52,6 +53,22 @@ At launch a positive answer saves the notice version, time and installation
 ID before any upload, even offline. The normal session queue handles retries.
 Settings still checks service availability before enrolling. Turning off
 clears queued events and removes the ID. The question stays dismissed.
+
+### Release privacy checks
+
+Keep the [in-game policy](https://slashfm-daily-ranks.slashfm-skating.workers.dev/privacy)
+and the App Store privacy URL in sync. Review the
+[Apple privacy rules](https://developer.apple.com/app-store/review/guidelines/#privacy),
+[tracking definition](https://developer.apple.com/support/user-privacy-and-data-use/)
+and [GameAnalytics developer policy](https://www.gameanalytics.com/trust/developer-policy)
+when changing the data collected. Verify the signed app has no tracking prompt,
+ad identifier access or tracking declarations. Confirm the app privacy answers
+cover the actual identifiers, usage data and analytics purposes before App Store submission.
+
+The developer assessed slashFM skateboarding as general audience with children
+unlikely to play in December 2026. Reassess if the audience or marketing changes.
+Section 4 of the GameAnalytics policy covers notice and safeguards when children
+are likely to access a game.
 
 ## Event contract
 
