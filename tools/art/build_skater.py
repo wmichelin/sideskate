@@ -969,11 +969,21 @@ def street_stance(depth, sway, pitch, swing, twist, shift, arms, slide):
     # Load through the ankles and hips, keeping some extension under the
     # seat. Preserve the full rear-leg compression during the tail strike.
     flex = max(0, min(1, (depth-.20)/.14))
-    landing = rig.animation_data.action.name in ("landing", "heavy_landing")
+    clip = rig.animation_data.action.name
+    landing = clip in ("landing", "heavy_landing")
     height = depth - (.025 if landing else .052)*flex*(1-min(1, pitch/.55))
-    offset("pelvis", (shift - pitch*.08, .037 + depth*.37, -height))
+    # Hinge at the waist and keep the shoulders over the deck as the knees
+    # bend. Carry the same weight into the first key of each pop, then
+    # release it with the backswing and settle back in after contact.
+    balance = 1 if clip in ("ride_idle", "ollie_charge", "ollie_charge_hold") else loaded
+    if landing:
+        balance = 1 - min(1, max(0, swing / .15))
+    seat = .037 + depth*.37 - balance * (.013 + .045*flex)
+    offset("pelvis", (shift - pitch*.08, seat, -height))
     rotate_world("pelvis", (0, 0, 1), twist + .085 * (1 - loaded))
-    rotate_world("spine", (1, 0, 0), .19 + .58 * depth - .11 * abs(swing) - .092*tuck)
+    bend = .19 + .58 * depth - .11 * abs(swing) - .092*tuck
+    orient_world("spine", Quaternion((0, 1, 0), .115 * balance)
+                 @ Quaternion((1, 0, 0), bend + .062 * balance))
     orient_world("chest", Quaternion((0, 0, 1), open_chest)
                  @ Quaternion((0, 1, 0), .055 - .088*max(0, swing) + slide)
                  @ Quaternion((1, 0, 0), .055 + tuck*.05))

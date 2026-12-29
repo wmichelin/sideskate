@@ -9,7 +9,7 @@ func cases() -> Array:
 	return ["mode_scope", "park_picker", "covered_park", "first_medal", "one_push", "carry_line", "carry_jump", "turn_circle", "takeoff_steer",
 			"steering_response", "course_correction", "brake_cone", "revert_keeps_steering",
 			"brake_and_turn", "stop_and_restart", "ollie_restart", "fence", "board_directions", "shove_directions",
-			"switch_flick", "nose_manual", "ollie_and_spin", "chase_turn", "chase_reverse", "chase_jump", "carve_pose",
+			"switch_flick", "nose_manual", "ollie_and_spin", "chase_turn", "chase_reverse", "chase_jump", "carve_pose", "riding_balance",
 			"switch_wallride", "pause_and_switch", "turntable_side_view", "raised_view", "rim_line", "air_out_return"]
 
 
@@ -786,6 +786,51 @@ func _float_ollie() -> bool:
 		if sim.state.has_support():
 			return arc > 0.9 and lift > 0.1 and lift < 0.75 * arc
 	return false
+
+
+func riding_balance() -> bool:
+	var original: int = GameSession.skater_look.choices.Stance
+	var ok := true
+	for foot in 2:
+		GameSession.skater_look.choices.Stance = foot
+		ok = _play(_roll_after_spin, GameSession.ALLEY_LEVEL) and ok
+	GameSession.skater_look.choices.Stance = original
+	return ok
+
+
+func _roll_after_spin() -> bool:
+	var rider := _fixture.main.get_node("World3D/PlayerVisual") as LogicalPosePresenter3D
+	var rig := rider._skater_skeleton
+	var head := rig.find_bone("head")
+	var hips := rig.find_bone("pelvis")
+	var left := rig.find_bone("upper_arm.L")
+	var right := rig.find_bone("upper_arm.R")
+	for tick in 145:
+		match tick:
+			0: Input.action_press("move_up")
+			12: Input.action_release("move_up")
+			36: Input.action_press("flip_left")
+			37: Input.action_release("flip_left")
+			40: Input.action_press("move_right")
+			60: Input.action_release("move_right")
+		_step(1)
+		rider._physics_process(STEP)
+		# Check the settled ride on both sides of the 180, outside the pop
+		# and landing clips. The stance changes which end leads.
+		if tick < 20 or (tick >= 36 and tick < 120):
+			continue
+		var switched := tick >= 120
+		if _fixture.player._riding_switch != switched or rider._skater_animator.pose_name != SkaterAnimationController.RIDE:
+			return false
+		var shoulders := rig.get_bone_global_pose(left).origin.lerp(rig.get_bone_global_pose(right).origin, 0.5)
+		var gaze := Skateboard.marker_rotation(rig, head) * Vector3.BACK
+		var along := Vector3.LEFT if switched else Vector3.RIGHT
+		var reach := (shoulders - rig.get_bone_global_pose(hips).origin).dot(along)
+		# In the imported rig +X runs along the deck and Z crosses the grip.
+		if absf(shoulders.z) > 0.045 or reach < 0.02 or reach > 0.08 or gaze.dot(along) < 0.8 or gaze.y > 0.12:
+			print("Unbalanced rider at tick ", tick, " shoulders ", shoulders, " reach ", reach, " gaze ", gaze)
+			return false
+	return true
 
 
 func carve_pose() -> bool:

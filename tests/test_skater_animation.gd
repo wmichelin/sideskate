@@ -839,20 +839,27 @@ func held_crouch_stays_alive_and_planted() -> bool:
 	var c: SkaterAnimationController = f.controller
 	var skeleton: Skeleton3D = f.skeleton
 	var pelvis := _bone(skeleton, "pelvis")
-	for tick in 18:
-		c.tick(DT, false, false, minf(float(tick + 1) / 15.0, 1.0), false, false, 0)
+	var left := _bone(skeleton, "upper_arm.L")
+	var right := _bone(skeleton, "upper_arm.R")
 	var low := INF
 	var high := -INF
+	var centered := true
 	var ok := true
-	for tick in 90:
-		c.tick(DT, false, false, 1.0, false, false, 0)
-		var height := skeleton.get_bone_global_pose(pelvis).origin.y
+	for tick in 108:
+		c.tick(DT, false, false, minf(float(tick + 1) / 15.0, 1.0), false, false, 0)
+		var shoulders := skeleton.get_bone_global_pose(left).origin.lerp(skeleton.get_bone_global_pose(right).origin, 0.5)
+		var hips := skeleton.get_bone_global_pose(pelvis).origin
+		centered = centered and absf(shoulders.z) < 0.045 and shoulders.x > hips.x + 0.02
+		if tick < 18:
+			continue
+		var height := hips.y
 		low = minf(low, height)
 		high = maxf(high, height)
 		for side in ["L", "R"]:
 			var foot := skeleton.get_bone_global_pose(_bone(skeleton, "foot." + side)).origin
 			ok = _check(absf(foot.y - 0.13) < 0.01 and absf(absf(foot.x) - 0.32) < 0.01,
 				"Held crouch balance must keep both soles planted") and ok
+	ok = _check(centered, "Charging must keep the shoulders over the grip and ahead of the hips") and ok
 	ok = _check(high - low > 0.008 and high - low < 0.04,
 		"Full charge must retain gentle balance motion instead of freezing or replaying the crouch") and ok
 	c.tick(DT, true, false, 0, true, false, 650)

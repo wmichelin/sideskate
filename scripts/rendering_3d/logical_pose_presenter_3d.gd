@@ -41,6 +41,8 @@ var _stance: SkaterStance
 var _board_pose_bone: int = -1
 var _head_bone := -1
 var _chest_bone := -1
+var _spine_bone := -1
+var _switch_lean := 0.0
 var _supports_ragdoll := false
 var _ragdoll: SkaterRagdoll
 var _skater_on_fall: bool = false
@@ -161,6 +163,7 @@ func _mount_skater_mesh() -> void:
 		_board_pose_bone = _skater_skeleton.find_bone("board_pose")
 		_head_bone = _skater_skeleton.find_bone("head")
 		_chest_bone = _skater_skeleton.find_bone("chest")
+		_spine_bone = _skater_skeleton.find_bone("spine")
 	_supports_ragdoll = SkaterRagdoll.supports(_skater_skeleton)
 	if GameSession.skater_look.goofy and _supports_ragdoll:
 		_stance = SkaterStance.new(_skater_skeleton)
@@ -630,6 +633,7 @@ func _physics_process(delta: float) -> void:
 	if _player != null and _player.has_method("get_sim") and _player.get_sim() != null:
 		var state: SimState = _player.get_sim().state
 		if state.tick == 0:
+			_switch_lean = 0.0
 			_grind_pose = Transform3D.IDENTITY
 			_previous_grind_pose = Transform3D.IDENTITY
 			_was_grinding = false
@@ -638,6 +642,7 @@ func _physics_process(delta: float) -> void:
 		_tick_grind_pose(state)
 	if falling:
 		if not _was_falling:
+			_switch_lean = 0.0
 			var pose := _interpolated_pose()
 			var feet := WorldSpace.logical_to_world(
 				pose.logical_x, pose.logical_z, pose.feet_height
@@ -673,10 +678,28 @@ func _physics_process(delta: float) -> void:
 				opposite = Quaternion(neck_basis.inverse() * Vector3.UP, -yaw) * opposite
 				_skater_skeleton.set_bone_pose_rotation(_head_bone,
 						head.slerp(opposite, smoothstep(0.0, 1.0, _player.switch_look)))
+			if not _skater_on_fall and _spine_bone >= 0 and (_player.switch_look > 0.0 or _switch_lean > 0.0):
+				_lean_into_switch(delta, _player.switch_look)
 			if _stance != null and not _skater_on_fall:
 				_stance.mirror()
 			if GameSession.rear_view and not _skater_on_fall and _player._pose_curr != null:
 				_look_into_carve(_player._pose_curr)
+
+
+## Mirror the bend at the waist before applying goofy stance. Ease out
+## for tricks and manuals, which already load the correct foot.
+func _lean_into_switch(delta: float, look: float) -> void:
+	var clip := _skater_animator.pose_name
+	var rolling := clip in [SkaterAnimationController.RIDE, SkaterAnimationController.CHARGE,
+			SkaterAnimationController.CHARGE_HOLD, SkaterAnimationController.LAND, SkaterAnimationController.HEAVY_LAND]
+	_switch_lean = move_toward(_switch_lean, look if rolling else 0.0, delta / 0.10)
+	if _switch_lean > 0.0:
+		var spine := _skater_skeleton.get_bone_pose_rotation(_spine_bone)
+		# Open the shoulders toward the new lead knee so the neck need not
+		# do the entire turn. Both feet keep their authored positions.
+		var opposite := Quaternion(Vector3.UP, -deg_to_rad(11.0)) * Quaternion(spine.x, -spine.y, -spine.z, spine.w)
+		_skater_skeleton.set_bone_pose_rotation(_spine_bone,
+				spine.slerp(opposite, smoothstep(0.0, 1.0, _switch_lean)))
 
 
 ## Lead the turn with the shoulders and gaze. Adjust the sampled clip
