@@ -48,6 +48,11 @@ A player can still open **Settings → Play stats**. Choose **Sure!** at launch
 or **Share stats** in Settings to opt in. **No thanks**, Back and Escape
 continue without creating an ID or sending a request.
 
+At launch a positive answer saves the notice version, time and installation
+ID before any upload, even offline. The normal session queue handles retries.
+Settings still checks service availability before enrolling. Turning off
+clears queued events and removes the ID. The question stays dismissed.
+
 ## Event contract
 
 The client sends a random per-install player UUID, a session UUID and counter,

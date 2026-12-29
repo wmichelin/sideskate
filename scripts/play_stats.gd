@@ -86,7 +86,9 @@ func take_launch_prompt() -> bool:
 	# unavailable, skip the prompt to avoid asking on every launch.
 	if not _store.write(PlayStatsStore.PROMPT, {"seen": true}):
 		return false
-	return not enabled and _consent().is_empty()
+	# An explicit preference, including an older stored "share": false,
+	# always wins. A malformed opt-in is never enough to start a session.
+	return not enabled and not _store.read(PlayStatsStore.CONSENT).get("share") is bool
 
 
 func _consent() -> Dictionary:
@@ -141,13 +143,28 @@ func player_id() -> String:
 	return _player
 
 
-func request_sharing() -> void:
+func request_sharing(on_launch := false) -> void:
 	if not supported or enabled or checking or erase_failed:
 		return
 	message = ""
+	if on_launch:
+		# An offline player can still answer and skate immediately. The same
+		# saved consent and bounded queue handle first and returning sessions.
+		_enroll()
+		changed.emit()
+		return
 	checking = true
 	changed.emit()
 	_send(HTTPClient.METHOD_GET, "")
+
+
+func _enroll() -> void:
+	_shared_at = int(Time.get_unix_time_from_system())
+	_player = _new_id()
+	if _player.is_empty():
+		message = "Couldn’t save the setting. Play stats are off."
+		return
+	_begin(true)
 
 
 func cancel_check() -> void:
@@ -360,9 +377,7 @@ func _finished(result: int, code: int, _headers: PackedStringArray, body: Packed
 	if checking:
 		checking = false
 		if success and code == 200 and _affirmative(body, "ready"):
-			_shared_at = int(Time.get_unix_time_from_system())
-			_player = _new_id()
-			_begin(true)
+			_enroll()
 		if not enabled and message.is_empty():
 			message = "Couldn’t connect. Play stats are still off."
 		changed.emit()

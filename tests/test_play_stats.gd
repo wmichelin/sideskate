@@ -29,7 +29,7 @@ class LocalStats extends PlayStats:
 func cases() -> Array:
 	return ["explicit_consent", "forget_and_renew", "broken_storage", "bounded_queue", "offline_resume", "foreground", "interruption", "settings_flow", "changed_notice",
 			"revoked_in_another_tab", "cancel_on_background", "late_start", "failed_resume",
-			"launch_keep_off", "launch_share", "launch_cancel", "controller_on_phone", "existing_installs"]
+			"launch_keep_off", "launch_share", "launch_cancel", "launch_storage_failure", "keyboard_choice", "controller_on_phone", "existing_installs"]
 
 
 func run() -> bool:
@@ -93,16 +93,14 @@ func launch_share() -> bool:
 	var ok := panel != null and client.requests.is_empty()
 	if panel != null:
 		panel._switch.pressed.emit()
-		ok = ok and client.checking and panel._switch.disabled and panel._back.text == "Cancel"
-		ok = ok and client.requests == [{"method": HTTPClient.METHOD_GET, "body": ""}]
-		client.respond(503)
-		ok = ok and audio.is_open() and not client.enabled and panel._back.text == "No thanks"
-		ok = ok and panel._notice.text.contains("still off") and not panel._switch.disabled
-		panel._switch.pressed.emit()
-		client.respond(200, '{"ready":true}')
+		panel._switch.pressed.emit() # A stale tap cannot revoke or duplicate the answer.
 		ok = ok and not audio.is_open() and home._stage.visible and client.enabled
-		ok = ok and client.requests.size() == 3 and client.sent().events.size() == 1
-		ok = ok and client.sent().events[0][0] == "user"
+		ok = ok and client.requests.size() == 1 and client.requests[0].method == HTTPClient.METHOD_POST
+		ok = ok and client.sent().events.size() == 1 and client.sent().events[0][0] == "user"
+		var saved := client._consent()
+		ok = ok and saved.player == client.player_id() and saved.shared_at > 0
+		client.respond(503)
+		ok = ok and client.enabled and client._pending == 1
 	home.free()
 	GameSession.stats = original
 	var path := client._path
@@ -126,17 +124,62 @@ func launch_cancel() -> bool:
 	var audio: AudioControls = home._audio
 	var ok := audio._stats_panel != null
 	if ok:
-		audio._stats_panel._switch.pressed.emit()
-		var late := client._http
+		# Using Back from anywhere on the prompt declines, even with Share focused.
+		audio._stats_panel._switch.grab_focus()
 		var escape := InputEventAction.new()
 		escape.action = "menu_back"
 		escape.pressed = true
 		audio._unhandled_input(escape)
-		client._finished(HTTPRequest.RESULT_SUCCESS, 200, PackedStringArray(), '{"ready":true}'.to_utf8_buffer(), late, 0)
-		ok = not client.enabled and not client.checking and client.requests.size() == 1
+		ok = not client.enabled and not client.checking and client.requests.is_empty()
 		ok = ok and not audio.is_open() and home._stage.visible and not client.take_launch_prompt()
 	home.free()
 	GameSession.stats = original
+	client._store.remove(PlayStatsStore.PROMPT)
+	client.free()
+	return ok
+
+
+func launch_storage_failure() -> bool:
+	var original := GameSession.stats
+	var client := _client()
+	var home = _open_home(client)
+	var panel: PlayStatsPanel = home._audio._stats_panel
+	var ok := panel != null and DirAccess.make_dir_absolute(client._path + ".tmp") == OK
+	if ok:
+		panel._switch.pressed.emit()
+		ok = not client.enabled and client.requests.is_empty() and client.player_id().is_empty()
+		ok = ok and panel._notice.text.contains("off") and panel._back.text == "No thanks"
+		panel._back.pressed.emit()
+		ok = ok and home._stage.visible and not client.take_launch_prompt()
+		DirAccess.remove_absolute(client._path + ".tmp")
+	home.free()
+	GameSession.stats = original
+	client._store.remove(PlayStatsStore.PROMPT)
+	client.free()
+	return ok
+
+
+func keyboard_choice() -> bool:
+	var original := GameSession.stats
+	var pad := GameSession._active_pad
+	var client := _client()
+	var home = _open_home(client)
+	var panel: PlayStatsPanel = home._audio._stats_panel
+	var ok := panel != null and panel._back.has_focus(true)
+	for key in [KEY_LEFT, KEY_RIGHT, KEY_ENTER]:
+		for down in [true, false]:
+			var event := InputEventKey.new()
+			event.keycode = key
+			event.pressed = down
+			home.get_viewport().push_input(event, true)
+		if key == KEY_LEFT:
+			ok = ok and panel._switch.has_focus(true)
+		elif key == KEY_RIGHT:
+			ok = ok and panel._back.has_focus(true)
+	ok = ok and home._stage.visible and not client.enabled and client.requests.is_empty()
+	home.free()
+	GameSession.stats = original
+	GameSession._active_pad = pad
 	client._store.remove(PlayStatsStore.PROMPT)
 	client.free()
 	return ok
@@ -152,17 +195,20 @@ func controller_on_phone() -> bool:
 	var home = _open_home(client)
 	var panel: PlayStatsPanel = home._audio._stats_panel
 	var ok := panel != null and panel._back.has_focus() and not panel._back.has_focus(true)
-	for button in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_A, JOY_BUTTON_B]:
+	for button in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_A]:
 		for down in [true, false]:
 			var event := InputEventJoypadButton.new()
 			event.button_index = button
 			event.pressed = down
 			home.get_viewport().push_input(event, true)
-		if button == JOY_BUTTON_DPAD_LEFT:
+		if button == JOY_BUTTON_DPAD_UP:
+			ok = ok and panel._privacy.has_focus(true)
+		elif button == JOY_BUTTON_DPAD_DOWN:
+			ok = ok and panel._back.has_focus(true)
+		elif button == JOY_BUTTON_DPAD_LEFT:
 			ok = ok and panel._switch.has_focus(true) and client.requests.is_empty()
-		elif button == JOY_BUTTON_A:
-			ok = ok and client.checking and not client.enabled
-	ok = ok and not client.checking and not client.enabled and home._stage.visible
+	ok = ok and client.enabled and client.requests.size() == 1 and home._stage.visible
+	client.turn_off()
 	home.free()
 	GameSession.stats = original
 	GameSession._active_pad = pad
@@ -194,6 +240,12 @@ func existing_installs() -> bool:
 	client.free() # Relaunch without answering.
 	client = _client(path)
 	ok = ok and not client.take_launch_prompt() and not client.enabled and client.requests.is_empty()
+	client._store.remove(PlayStatsStore.PROMPT)
+	client.free()
+	ok = ok and ProfileFile.replace_text(path, '{"share":false}') == OK
+	client = _client(path)
+	ok = ok and not client.take_launch_prompt() and not client.enabled and client.requests.is_empty()
+	client.turn_off()
 	client._store.remove(PlayStatsStore.PROMPT)
 	client.free()
 	var missing := _client(path + "/missing.json")

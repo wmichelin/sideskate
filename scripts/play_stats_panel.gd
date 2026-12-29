@@ -44,6 +44,8 @@ func _launch_choice() -> void:
 	_text("No names, ads or cross-app tracking.", 406, 28)
 	_button(_switch, "Sure!", 116, 491, 508, _toggle)
 	_button(_back, "No thanks", 656, 491, 508, closed.emit)
+	_switch.accessibility_name = "Sure! Share play stats"
+	_back.accessibility_name = "No thanks. Keep play stats off"
 	for choice in [_switch, _back]:
 		choice.custom_minimum_size.y = 108
 		choice.add_theme_font_size_override("font_size", 34)
@@ -118,15 +120,8 @@ func _sync() -> void:
 		if stats.enabled:
 			closed.emit()
 			return
-		_switch.disabled = stats.checking
-		_switch.text = "Connecting…" if stats.checking else "Sure!"
-		_switch.accessibility_name = "Connecting" if stats.checking else "Sure! Share play stats"
-		_back.text = "Cancel" if stats.checking else "No thanks"
-		_back.accessibility_name = "Cancel" if stats.checking else "No thanks. Keep play stats off"
 		_notice.text = stats.message if not stats.message.is_empty() else "Change this anytime in Settings → Play stats."
 		_notice.add_theme_color_override("font_color", Color("#d4ceef") if stats.message.is_empty() else UiChrome.highlight)
-		if stats.checking:
-			_back.grab_focus()
 		return
 	_status.text = "ON" if stats.enabled else "OFF"
 	_status.add_theme_color_override("font_color", UiChrome.accent if stats.enabled else UiChrome.highlight)
@@ -150,6 +145,8 @@ func _sync() -> void:
 
 
 func _toggle() -> void:
+	if is_queued_for_deletion():
+		return
 	if GameSession.stats.enabled or GameSession.stats.erase_failed:
 		GameSession.stats.turn_off()
 		if GameSession.stats.erase_failed:
@@ -159,7 +156,7 @@ func _toggle() -> void:
 			_switch.disabled = true
 			closed.emit()
 	else:
-		GameSession.stats.request_sharing()
+		GameSession.stats.request_sharing(on_launch)
 
 
 func _copy_id() -> void:
