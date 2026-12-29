@@ -404,9 +404,8 @@ func web_close() -> bool:
 	client.respond(200, '{"accepted":true}')
 	var path := client._path
 	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
-	client._process(0.0) # A final frame during page teardown.
-	var ok := client._http == null and client._pending == 1 and client.requests.size() == 1
-	client.free()
+	var ok: bool = client.sent().events[0][0] == "session_end" and client._http != null
+	client.free() # The document closed before the response arrived.
 	client = _client(path)
 	var end := client.sent()
 	ok = ok and end.session == start.session and end.events[0][0] == "session_end"
@@ -415,10 +414,14 @@ func web_close() -> bool:
 	ok = ok and client.sent().number == 2 and client.sent().events[0][0] == "user"
 	client.respond(200, '{"accepted":true}')
 	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	var pending := client._http
 	client.turn_off()
-	client._process(0.0)
-	ok = ok and client.requests.size() == 2 and client._queue.is_empty()
+	client._finished(HTTPRequest.RESULT_SUCCESS, 200, PackedStringArray(), '{"accepted":true}'.to_utf8_buffer(), pending, 1)
+	ok = ok and client._http == null and client._queue.is_empty()
 	ok = ok and client._store.read(PlayStatsStore.CLOCK).is_empty()
+	client.free()
+	client = _client(path)
+	ok = ok and client.requests.is_empty() and not client.enabled
 	client.free()
 	return ok
 
@@ -439,7 +442,6 @@ func interruption() -> bool:
 	ok = ok and client.sent().number == 2 and client.sent().player == start.player and client.sent().session != start.session
 	client.respond(200, '{"accepted":true}')
 	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
-	client.flush_now()
 	client.respond(200, '{"accepted":true}')
 	client.free()
 	client = _client(path)
@@ -504,7 +506,6 @@ func offline_resume() -> bool:
 	for i in 130:
 		client.record("Run:Start:BridgeRun")
 	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
-	client.flush_now()
 	client.respond(503)
 	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	var ok := client._pending == PlayStats.MAX_EVENTS and client._deferred_start
@@ -555,7 +556,6 @@ func late_start() -> bool:
 	var path := client._path
 	client._active.start -= 17000
 	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
-	client.flush_now()
 	client.respond(200, '{"accepted":true}')
 	client.free()
 	client = _client(path)
@@ -575,7 +575,6 @@ func failed_resume() -> bool:
 	var path := client._path
 	client.respond(200, '{"accepted":true}')
 	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
-	client.flush_now()
 	client.respond(200, '{"accepted":true}')
 	var ok := DirAccess.make_dir_absolute(path + ".tmp") == OK
 	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)

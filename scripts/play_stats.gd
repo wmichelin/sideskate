@@ -12,7 +12,6 @@ const NOTICE_VERSION := 1
 const MAX_AGE := 86400
 const MAX_EVENTS := 96
 const BATCH_SIZE := 24
-const SEND_INTERVAL_MS := 2000
 
 var play := PlayEvents.new()
 var supported: bool:
@@ -304,13 +303,6 @@ func _end() -> void:
 	record("session_end", _active.ended)
 	_active = {}
 	play.suspend()
-	# A Web blur can be part of page teardown, even if one last frame runs.
-	# Use the normal batch interval for a surviving tab. A closed tab's
-	# acknowledged session can be recovered from the clock on next launch.
-	if _platform == "webgl":
-		_next_send = Time.get_ticks_msec() + SEND_INTERVAL_MS
-		return
-	# iOS may suspend rendering immediately.
 	_next_send = 0
 	_flush()
 
@@ -424,6 +416,6 @@ func _finished(result: int, code: int, _headers: PackedStringArray, body: Packed
 	_pending -= count
 	if group.events.is_empty():
 		_queue.pop_front()
-	_next_send = Time.get_ticks_msec() + (SEND_INTERVAL_MS if _queue.is_empty() else 0)
+	_next_send = Time.get_ticks_msec() + (2000 if _queue.is_empty() else 0)
 	if _deferred_start:
 		_begin()

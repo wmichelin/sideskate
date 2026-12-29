@@ -743,11 +743,20 @@ async function touchSmoke() {
   const runway = await snapshot(page, 'touch-school_yard');
   check('touch:open_school_yard_without_training', difference(unlocked, runway) > 0.3 && difference(spawn, runway) > 0.08);
   const ollie = await touchPoint(page, 832, 410);
-  const shot = await observeOllie(page, 'touch', held => cdp.send('Input.dispatchTouchEvent',
-    held ? { type: 'touchStart', touchPoints: [{ ...ollie, id: 0 }] } : { type: 'touchEnd', touchPoints: [] }), check, args.out);
+  // The board can look grounded a frame before the landing is scored.
+  // Wait for the mocked landing request to finish before reloading the page.
+  const landing = 'FirstTrick:TrickMatch';
+  const [shot] = await Promise.all([
+    observeOllie(page, 'touch', held => cdp.send('Input.dispatchTouchEvent',
+      held ? { type: 'touchStart', touchPoints: [{ ...ollie, id: 0 }] } : { type: 'touchEnd', touchPoints: [] }), check, args.out),
+    page.waitForEvent('requestfinished', {
+      predicate: request => request.url() === statsEndpoint && request.method() === 'POST'
+        && request.postDataJSON().events.some(event => event[0] === landing),
+      timeout: Math.min(args.timeout, 120000),
+    }),
+  ]);
   if (shot) report.screenshots.push(shot);
-  // Reload after measuring the jump. On an emulated tablet, navigating
-  // first can crop Chromium's screencast to the top-left corner.
+  check('touch:stats_first_landing', playEvents.filter(name => name === landing).length === 1);
   const sessions = () => playEvents.filter(name => name === 'user').length;
   const beforeReload = sessions();
   await page.reload({ waitUntil: 'domcontentloaded' });
