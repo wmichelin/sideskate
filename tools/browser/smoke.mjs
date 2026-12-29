@@ -41,7 +41,6 @@ const report = {
 const consoleLog = [];
 const networkLog = [];
 const statsEndpoint = 'https://slashfm-play-stats.slashfm-skating.workers.dev/v1/webgl';
-const playEvents = [];
 let levels;
 let browser;
 let args;
@@ -152,7 +151,7 @@ function statsOffer(frame) {
   return question > 0.17 && pixelsIn(frame, [0.09, 0.34, 0.88, 0.40], accent) > 0.08;
 }
 
-async function keepStatsOff(page, label) {
+async function chooseStats(page, label, playEvents) {
   const until = performance.now() + Math.min(args.timeout, 90000);
   while (performance.now() < until) {
     const frame = await snapshot(page);
@@ -162,7 +161,8 @@ async function keepStatsOff(page, label) {
       if (label === 'desktop') {
         await press(page, 'Escape');
       } else {
-        const point = await touchPoint(page, 910, 545);
+        // Share on the tablet. The phone declines, then opts in through Settings.
+        const point = await touchPoint(page, label === 'touch' ? 370 : 910, 545);
         await page.touchscreen.tap(point.x, point.y);
       }
       return;
@@ -209,7 +209,7 @@ async function waitForPark(page, name) {
   throw new Error("Park did not replace the menu after selection");
 }
 
-async function boot(context, label) {
+async function boot(context, label, playEvents = []) {
   const page = await context.newPage();
   // Never send automated plays to a live dashboard. Keep only the labels in
   // this process, so a failure report contains no player or session IDs.
@@ -265,13 +265,17 @@ async function boot(context, label) {
     check('desktop:game_title', await page.title() === 'slashFM skateboarding');
   }
   await page.locator('#canvas').waitFor({ state: 'visible', timeout: 30000 });
-  await keepStatsOff(page, label);
+  await chooseStats(page, label, playEvents);
   await menuReady(page, label + ':release_menu');
   if (label === 'desktop') {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await menuReady(page, label + ':no_repeat_stats_offer');
   }
-  check(label + ':stats_kept_off', playEvents.length === 0);
+  if (label === 'touch') {
+    check('touch:stats_launch_opt_in', playEvents.join() === 'user');
+  } else {
+    check(label + ':stats_kept_off', playEvents.length === 0);
+  }
   await snapshot(page, label + '-menu');
   return page;
 }
@@ -459,7 +463,8 @@ async function phoneTutorial() {
     viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true,
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
   });
-  const page = await boot(context, 'phone');
+  const playEvents = [];
+  const page = await boot(context, 'phone', playEvents);
   const menu = await snapshot(page);
   const rows = menuRows(menu);
   check('phone:six_home_actions', rows.length === 6, { rows });
@@ -651,6 +656,9 @@ async function phoneTutorial() {
   check('phone:held_ollie_fills_charge_meter', fullFrames > 0 && addedCharge > 0.012,
     { added_gold_fraction: Number.isFinite(addedCharge) ? addedCharge : null, full_meter_frames: fullFrames });
   check('phone:no_stats_after_disable', playEvents.length === afterDisable);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await menuReady(page, 'phone:no_offer_after_disable');
+  check('phone:stats_still_off', playEvents.length === afterDisable);
   await context.close();
 }
 
@@ -659,7 +667,8 @@ async function touchSmoke() {
     viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true,
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel Tablet) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
   });
-  const page = await boot(context, 'touch');
+  const playEvents = [];
+  const page = await boot(context, 'touch', playEvents);
   const button = await touchPoint(page, 235, 425);
   const skate = await touchPoint(page, 1010, 518);
   const training = await touchPoint(page, 230, 278);
@@ -737,6 +746,17 @@ async function touchSmoke() {
   const shot = await observeOllie(page, 'touch', held => cdp.send('Input.dispatchTouchEvent',
     held ? { type: 'touchStart', touchPoints: [{ ...ollie, id: 0 }] } : { type: 'touchEnd', touchPoints: [] }), check, args.out);
   if (shot) report.screenshots.push(shot);
+  // Reload after measuring the jump. On an emulated tablet, navigating
+  // first can crop Chromium's screencast to the top-left corner.
+  const sessions = () => playEvents.filter(name => name === 'user').length;
+  const beforeReload = sessions();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await menuReady(page, 'touch:no_repeat_stats_offer');
+  // Deliver the old session end before starting the new one.
+  const deadline = performance.now() + 12000;
+  while (sessions() === beforeReload && performance.now() < deadline) await sleep(100);
+  check('touch:stats_choice_restored', beforeReload > 0 && sessions() === beforeReload + 1
+    && playEvents.lastIndexOf('session_end') > 0 && playEvents.lastIndexOf('session_end') < playEvents.lastIndexOf('user'));
   await context.close();
 }
 

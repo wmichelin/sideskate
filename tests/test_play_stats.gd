@@ -33,7 +33,7 @@ class LocalStats extends PlayStats:
 
 
 func cases() -> Array:
-	return ["explicit_consent", "forget_and_renew", "broken_storage", "bounded_queue", "offline_resume", "foreground", "interruption", "settings_flow", "changed_notice",
+	return ["explicit_consent", "forget_and_renew", "broken_storage", "bounded_queue", "offline_resume", "foreground", "web_close", "interruption", "settings_flow", "changed_notice",
 			"revoked_in_another_tab", "cancel_on_background", "late_start", "failed_resume",
 			"launch_keep_off", "launch_share", "session_metadata", "launch_cancel", "launch_storage_failure", "keyboard_choice", "controller_on_phone", "existing_installs"]
 
@@ -397,6 +397,32 @@ func foreground() -> bool:
 	return ok
 
 
+func web_close() -> bool:
+	var client := _client()
+	client.request_sharing(true)
+	var start := client.sent()
+	client.respond(200, '{"accepted":true}')
+	var path := client._path
+	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	client._process(0.0) # A final frame during page teardown.
+	var ok := client._http == null and client._pending == 1 and client.requests.size() == 1
+	client.free()
+	client = _client(path)
+	var end := client.sent()
+	ok = ok and end.session == start.session and end.events[0][0] == "session_end"
+	client.respond(200, '{"accepted":true}')
+	client._process(0.0)
+	ok = ok and client.sent().number == 2 and client.sent().events[0][0] == "user"
+	client.respond(200, '{"accepted":true}')
+	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	client.turn_off()
+	client._process(0.0)
+	ok = ok and client.requests.size() == 2 and client._queue.is_empty()
+	ok = ok and client._store.read(PlayStatsStore.CLOCK).is_empty()
+	client.free()
+	return ok
+
+
 func interruption() -> bool:
 	var client := _client()
 	client.opt_in()
@@ -413,6 +439,7 @@ func interruption() -> bool:
 	ok = ok and client.sent().number == 2 and client.sent().player == start.player and client.sent().session != start.session
 	client.respond(200, '{"accepted":true}')
 	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	client.flush_now()
 	client.respond(200, '{"accepted":true}')
 	client.free()
 	client = _client(path)
@@ -477,6 +504,7 @@ func offline_resume() -> bool:
 	for i in 130:
 		client.record("Run:Start:BridgeRun")
 	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	client.flush_now()
 	client.respond(503)
 	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	var ok := client._pending == PlayStats.MAX_EVENTS and client._deferred_start
@@ -527,6 +555,7 @@ func late_start() -> bool:
 	var path := client._path
 	client._active.start -= 17000
 	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	client.flush_now()
 	client.respond(200, '{"accepted":true}')
 	client.free()
 	client = _client(path)
@@ -546,6 +575,7 @@ func failed_resume() -> bool:
 	var path := client._path
 	client.respond(200, '{"accepted":true}')
 	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	client.flush_now()
 	client.respond(200, '{"accepted":true}')
 	var ok := DirAccess.make_dir_absolute(path + ".tmp") == OK
 	client._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
