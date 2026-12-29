@@ -26,7 +26,6 @@ var _path := ""
 var _store: PlayStatsStore
 var _launch_checked := false
 var _platform := ""
-var _major := 0
 var _build := ""
 var _player := ""
 var _number := 0
@@ -51,17 +50,14 @@ func setup(path: String) -> void:
 	if path.is_empty() or OS.is_debug_build() or OS.has_feature("skate_preview"):
 		return
 	if OS.has_feature("ios"):
-		_configure(path, "ios", OS.get_version().get_slice(".", 0).to_int())
+		_configure(path, "ios")
 	elif OS.has_feature("web"):
-		_configure(path, "webgl", 2)
+		_configure(path, "webgl")
 
 
-func _configure(path: String, platform: String, major: int) -> void:
-	if major < 1 or major > 99:
-		return
+func _configure(path: String, platform: String) -> void:
 	_path = path
 	_platform = platform
-	_major = major
 	_build = REVISION.left(10) if REVISION.is_valid_hex_number(false) else "0000000"
 	_store = PlayStatsStore.new(_path)
 	var data := _consent()
@@ -217,6 +213,10 @@ func _save() -> bool:
 	return _store.write(PlayStatsStore.CONSENT, data)
 
 
+func _platform_version() -> int:
+	return OS.get_version().get_slice(".", 0).to_int() if _platform == "ios" else 2
+
+
 func _begin(enrolling := false) -> void:
 	if not enabled or not _active.is_empty():
 		return
@@ -226,6 +226,14 @@ func _begin(enrolling := false) -> void:
 	# queue, in which case the first successful delivery resumes collection.
 	_deferred_start = _pending > MAX_EVENTS - 2
 	if _deferred_start:
+		return
+	# Session metadata belongs behind the same permission check as events.
+	var major := _platform_version()
+	if major < 1 or major > 99:
+		if enrolling:
+			_stop()
+		message = "Play stats are off. Unsupported platform version." if enrolling else "Stats paused. Unsupported platform version."
+		changed.emit()
 		return
 	var id := _new_id()
 	_number += 1
@@ -240,7 +248,7 @@ func _begin(enrolling := false) -> void:
 		changed.emit()
 		return
 	message = ""
-	_active = {"session": id, "number": _number, "build": _build, "os": _major,
+	_active = {"session": id, "number": _number, "build": _build, "os": major,
 			"start": Time.get_ticks_msec(), "events": [], "started": false}
 	set_process(true)
 	play.set_session(true)
@@ -257,7 +265,7 @@ func _remember(group: Dictionary) -> void:
 	if not group.started or group.number < _number:
 		return
 	var clock := {"id": group.session, "owner": _player, "number": group.number,
-			"build": _build, "os": _major, "when": int(Time.get_unix_time_from_system())}
+			"build": group.build, "os": group.os, "when": int(Time.get_unix_time_from_system())}
 	if group.has("ended"):
 		clock.duration = group.ended
 		clock.when = group.when

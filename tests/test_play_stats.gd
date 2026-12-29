@@ -4,6 +4,12 @@ extends RefCounted
 class LocalStats extends PlayStats:
 	var requests: Array = []
 	var _count := 0
+	var version_reads := 0
+	var ios_version := 18
+
+	func _platform_version() -> int:
+		version_reads += 1
+		return 2 if _platform == "webgl" else ios_version
 
 	func _send(method: HTTPClient.Method, body: String, count := 0) -> void:
 		requests.append({"method": method, "body": body})
@@ -29,7 +35,7 @@ class LocalStats extends PlayStats:
 func cases() -> Array:
 	return ["explicit_consent", "forget_and_renew", "broken_storage", "bounded_queue", "offline_resume", "foreground", "interruption", "settings_flow", "changed_notice",
 			"revoked_in_another_tab", "cancel_on_background", "late_start", "failed_resume",
-			"launch_keep_off", "launch_share", "launch_cancel", "launch_storage_failure", "keyboard_choice", "controller_on_phone", "existing_installs"]
+			"launch_keep_off", "launch_share", "session_metadata", "launch_cancel", "launch_storage_failure", "keyboard_choice", "controller_on_phone", "existing_installs"]
 
 
 func run() -> bool:
@@ -43,7 +49,7 @@ func _client(path := "", platform := "webgl") -> LocalStats:
 	var client := LocalStats.new()
 	(Engine.get_main_loop() as SceneTree).root.add_child(client)
 	client._configure("user://test_stats_%d.json" % Time.get_ticks_usec() if path == "" else path,
-			platform, 2 if platform == "webgl" else 18)
+			platform)
 	return client
 
 
@@ -52,6 +58,26 @@ func _open_home(client: LocalStats):
 	var home := (load(GameSession.MENU_SCENE) as PackedScene).instantiate()
 	(Engine.get_main_loop() as SceneTree).root.add_child(home)
 	return home
+
+
+func session_metadata() -> bool:
+	var client := _client("", "ios")
+	var ok := client.take_launch_prompt() and client.version_reads == 0
+	client.record("Run:Start:Tutorial")
+	ok = ok and client.requests.is_empty() and client.version_reads == 0
+	client.ios_version = 0
+	client.request_sharing(true)
+	ok = ok and client.version_reads == 1 and client.requests.is_empty() and not client.enabled
+	ok = ok and client._consent().is_empty() and client.player_id().is_empty()
+	client.ios_version = 18
+	client.request_sharing(true)
+	ok = ok and client.enabled and client.version_reads == 2 and client.sent().os == 18
+	client.turn_off()
+	client.record("Run:Start:Tutorial")
+	ok = ok and client.version_reads == 2 and client.requests.size() == 1
+	client._store.remove(PlayStatsStore.PROMPT)
+	client.free()
+	return ok
 
 
 func launch_keep_off() -> bool:
@@ -75,7 +101,7 @@ func launch_keep_off() -> bool:
 	client.free()
 	client = _client(path, "ios")
 	home = _open_home(client)
-	ok = ok and home._stage.visible and not home._audio.is_open() and client.requests.is_empty()
+	ok = ok and home._stage.visible and not home._audio.is_open() and client.requests.is_empty() and client.version_reads == 0
 	home.free()
 	GameSession.stats = original
 	client._store.remove(PlayStatsStore.PROMPT)
