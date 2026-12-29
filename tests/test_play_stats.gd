@@ -29,7 +29,7 @@ class LocalStats extends PlayStats:
 func cases() -> Array:
 	return ["explicit_consent", "forget_and_renew", "broken_storage", "bounded_queue", "offline_resume", "foreground", "interruption", "settings_flow", "changed_notice",
 			"revoked_in_another_tab", "cancel_on_background", "late_start", "failed_resume",
-			"launch_keep_off", "launch_share", "launch_cancel", "existing_installs"]
+			"launch_keep_off", "launch_share", "launch_cancel", "controller_on_phone", "existing_installs"]
 
 
 func run() -> bool:
@@ -137,6 +137,36 @@ func launch_cancel() -> bool:
 		ok = ok and not audio.is_open() and home._stage.visible and not client.take_launch_prompt()
 	home.free()
 	GameSession.stats = original
+	client._store.remove(PlayStatsStore.PROMPT)
+	client.free()
+	return ok
+
+
+func controller_on_phone() -> bool:
+	var original := GameSession.stats
+	var mobile: Variant = PlatformCaps.mobile_os_override
+	var pad := GameSession._active_pad
+	PlatformCaps.mobile_os_override = true
+	GameSession._active_pad = -1
+	var client := _client("", "ios")
+	var home = _open_home(client)
+	var panel: PlayStatsPanel = home._audio._stats_panel
+	var ok := panel != null and panel._back.has_focus() and not panel._back.has_focus(true)
+	for button in [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_A, JOY_BUTTON_B]:
+		for down in [true, false]:
+			var event := InputEventJoypadButton.new()
+			event.button_index = button
+			event.pressed = down
+			home.get_viewport().push_input(event, true)
+		if button == JOY_BUTTON_DPAD_RIGHT:
+			ok = ok and panel._switch.has_focus(true) and client.requests.is_empty()
+		elif button == JOY_BUTTON_A:
+			ok = ok and client.checking and not client.enabled
+	ok = ok and not client.checking and not client.enabled and home._stage.visible
+	home.free()
+	GameSession.stats = original
+	GameSession._active_pad = pad
+	PlatformCaps.mobile_os_override = mobile
 	client._store.remove(PlayStatsStore.PROMPT)
 	client.free()
 	return ok

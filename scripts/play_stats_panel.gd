@@ -47,8 +47,9 @@ func _ready() -> void:
 		_copy.focus_neighbor_bottom = _copy.get_path_to(_switch)
 	GameSession.stats.changed.connect(_sync)
 	_sync()
-	if not on_launch or not PlatformCaps.should_show_touch_controls() or GameSession.using_gamepad:
-		_back.grab_focus()
+	# Touch starts with equally styled choices. The first D-pad or key
+	# press can still navigate from Keep off, even on a phone.
+	_back.grab_focus(on_launch and PlatformCaps.should_show_touch_controls() and not GameSession.using_gamepad)
 
 
 func _draw() -> void:
