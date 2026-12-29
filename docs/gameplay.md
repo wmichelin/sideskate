@@ -17,6 +17,18 @@ distance, pitch, yaw and field of view control the view. World dimensions remain
 The 3D park contains floors, decks, elliptical pipe ribbons, ramps, rails and walls.
 Legacy projection helpers support debug/calibration queries.
 
+## Mobile rendering
+
+The first park draws three extra frames behind the loading cover on native
+phones and tablets. The skater and run clock stay still. Later park changes
+and retries skip the extra draws.
+
+The 3D pixel budget is 3 megapixels on iOS and 1.6 megapixels on Android.
+Both use 2× MSAA. Android devices with ≤3 GiB of RAM or ≤4 CPU cores use
+a smaller budget of 1088 × 612 pixels, no MSAA and a 1024-pixel shadow
+atlas. The canvas and touch coordinates keep their full resolution.
+The iOS simulator keeps its separate software rendering settings.
+
 ## Rear camera playtest
 
 Run `godot --path . -- --rear-preview` in a debug build or use the

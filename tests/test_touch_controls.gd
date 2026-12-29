@@ -3,6 +3,18 @@ extends RefCounted
 
 
 func run() -> bool:
+	if not PlatformCaps.small_android(-1, 2) or not PlatformCaps.small_android(3 * 1024 * 1024 * 1024, 8) \
+			or PlatformCaps.small_android(-1, 8) or PlatformCaps.small_android(6 * 1024 * 1024 * 1024, 8):
+		push_error("Mobile graphics must account for missing memory data")
+		return false
+	for pixels in [PlatformCaps.SMALL_ANDROID_PIXELS, PlatformCaps.ANDROID_PIXELS, PlatformCaps.IOS_PIXELS]:
+		if PlatformCaps.render_scale(Vector2i.ZERO, pixels) != 1.0 or PlatformCaps.render_scale(Vector2i(960, 540), pixels) != 1.0:
+			push_error("Small and initializing screens should stay at native resolution")
+			return false
+		var scale := PlatformCaps.render_scale(Vector2i(2560, 1600), pixels)
+		if scale != PlatformCaps.render_scale(Vector2i(1600, 2560), pixels) or not is_equal_approx(2560 * 1600 * scale * scale, pixels):
+			push_error("Mobile 3D budget must survive a change of orientation")
+			return false
 	PlatformCaps.clear_overrides()
 	PlatformCaps.mobile_os_override = true
 	if not PlatformCaps.should_show_touch_controls():

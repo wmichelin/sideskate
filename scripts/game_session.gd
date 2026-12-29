@@ -75,6 +75,7 @@ var _web_fullscreen_done: bool = false
 
 
 func _ready() -> void:
+	PlatformCaps.configure_mobile_3d(get_window())
 	add_child(_loading)
 	add_child(daily_ranks)
 	KeyboardFlips.register_actions()

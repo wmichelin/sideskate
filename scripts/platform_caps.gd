@@ -3,6 +3,12 @@ extends RefCounted
 ## Platform feature gates for multi-target shipping.
 
 
+# Limit only 3D fill and multisampling. Keep the native canvas for text,
+# safe areas, touch coordinates and the board picker.
+const IOS_PIXELS := 3_000_000
+const ANDROID_PIXELS := 1_600_000
+const SMALL_ANDROID_PIXELS := 1088 * 612
+
 ## When set to a bool, overrides touch-control visibility (tests only).
 static var mobile_os_override: Variant = null
 ## When set to a bool, overrides the web phone/tablet probe (tests only).
@@ -15,6 +21,38 @@ static var _web_probe_cache: Variant = null
 
 ## Phone/tablet Web only — not desktop browsers (fine pointer, no mobile UA).
 const _WEB_MOBILE_JS := "(function(){var ua=navigator.userAgent||'';if(/Android|webOS|iPhone|iPod|iPad|Mobile|Tablet|BlackBerry|IEMobile|Opera Mini/i.test(ua))return true;if(navigator.maxTouchPoints>1&&/Macintosh/i.test(ua))return true;if(typeof window.matchMedia==='function'&&window.matchMedia('(pointer: coarse)').matches)return true;return false;})()"
+
+
+static func configure_mobile_3d(window: Window) -> void:
+	if OS.has_feature("web") or OS.has_feature("ios_simulator"):
+		return
+	var android := OS.has_feature("android")
+	if not android and not OS.has_feature("ios"):
+		return
+	var pixels := ANDROID_PIXELS if android else IOS_PIXELS
+	var small := android and small_android(int(OS.get_memory_info().get("physical", -1)), OS.get_processor_count())
+	window.msaa_3d = Viewport.MSAA_DISABLED if small else Viewport.MSAA_2X
+	if small:
+		pixels = SMALL_ANDROID_PIXELS
+		RenderingServer.directional_shadow_atlas_set_size(1024, true)
+	var resize := _size_3d.bind(window, pixels)
+	window.size_changed.connect(resize)
+	resize.call()
+
+
+# Some Android releases report unknown memory. A small CPU still gives us
+# a signal to avoid a full-resolution multisample buffer on those devices.
+static func small_android(ram: int, cores: int) -> bool:
+	return (ram > 0 and ram <= 3 * 1024 * 1024 * 1024) or (cores > 0 and cores <= 4)
+
+
+static func _size_3d(window: Window, pixels: int) -> void:
+	window.scaling_3d_scale = render_scale(window.size, pixels)
+
+
+static func render_scale(size: Vector2i, pixels: int) -> float:
+	var area := size.x * size.y
+	return sqrt(float(pixels) / area) if area > pixels else 1.0
 
 
 static func is_mobile_os() -> bool:
