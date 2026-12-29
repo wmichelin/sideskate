@@ -6,7 +6,7 @@ var _fixture := PlayerRuntimeFixture.new()
 
 
 func cases() -> Array:
-	return ["mode_scope", "park_picker", "covered_park", "one_push", "carry_line", "carry_jump", "turn_circle", "takeoff_steer",
+	return ["mode_scope", "park_picker", "covered_park", "first_medal", "one_push", "carry_line", "carry_jump", "turn_circle", "takeoff_steer",
 			"steering_response", "course_correction", "brake_cone", "revert_keeps_steering",
 			"brake_and_turn", "stop_and_restart", "ollie_restart", "fence", "board_directions", "shove_directions",
 			"switch_flick", "nose_manual", "ollie_and_spin", "chase_turn", "chase_reverse", "chase_jump", "carve_pose",
@@ -94,6 +94,34 @@ func _covered_park() -> bool:
 	Input.action_release("ollie")
 	Input.action_release("move_up")
 	return still and _fixture.sim.ollie_charge > 0.0 and _fixture.sim.state.tangent_velocity.length() > 0.0
+
+
+func first_medal() -> bool:
+	return _play(_first_medal, GameSession.TURNTABLE_LEVEL)
+
+
+func _first_medal() -> bool:
+	var hud := _fixture.main.get_node("TrickHud")
+	Input.action_press("move_up")
+	_step(10)
+	Input.action_release("move_up")
+	_fixture.player.medals_earned.emit(3)
+	hud._physics_process(STEP)
+	var label: Label = hud._score
+	if not label.visible or not label.text.contains("Bronze + Silver"):
+		return false
+	var font := label.get_theme_font("font")
+	for glyph in label.text.to_upper():
+		if not font.has_char(glyph.unicode_at(0)):
+			return false
+	var medal := label.text
+	Input.action_press("ollie")
+	_step(2)
+	hud._physics_process(STEP)
+	var held: bool = hud._charge.size.x > 0.0 and not hud._caption.text.is_empty() and label.text == medal
+	Input.action_release("ollie")
+	hud._physics_process(2.5)
+	return held and label.text != medal
 
 
 func one_push() -> bool:

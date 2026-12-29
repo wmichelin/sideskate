@@ -20,6 +20,8 @@ var _medal_text := ""
 var _objective := ""
 var best_line := ""
 var _rolled := false
+var _card_safe := Rect2()
+var _card_lower := false
 
 
 func _ready() -> void:
@@ -63,7 +65,9 @@ func _celebrate(flags: int) -> void:
 	for i in 3:
 		if flags & (1 << i):
 			earned.append(ParkGoals.MEDALS[i])
-	_medal_text = "✓  " + " + ".join(earned)
+	# Use glyphs in Anton. A system fallback search for the check mark
+	# used to block the first medal during a landing.
+	_medal_text = " + ".join(earned) + " earned"
 	_medal_time = 2.5
 	_objective = ""
 
@@ -81,16 +85,16 @@ func _physics_process(delta: float) -> void:
 	var lower := guide.visible or sim.trick_match != null or daily
 	_feedback = maxf(0.0, _feedback - delta)
 	_medal_time = maxf(0.0, _medal_time - delta)
-	_score.text = "SCORE   %05d" % run.score
+	var score := "SCORE   %05d" % run.score
 	var speed := sim.state.tangent_velocity.length() if sim.carving else absf(sim.state.tangent_velocity.x)
 	_rolled = _rolled or speed > 50.0
 	if GameSession.rear_view and not _rolled and not lower:
 		if sim.model.plaza != null:
-			_score.text = "Hold Ollie to roll    ·    Lift at gold    ·    Hold again to link"
+			score = "Hold Ollie to roll    ·    Lift at gold    ·    Hold again to link"
 		else:
-			_score.text = "↑  Push once     ← →  Carve     ↓  Brake     ·     Pause to switch views"
+			score = "↑  Push once     ← →  Carve     ↓  Brake     ·     Pause to switch views"
 	elif _medal_time > 0.0:
-		_score.text += "     " + _medal_text
+		score += "     " + _medal_text
 	elif not daily and sim.trick_match == null and sim.goals != null and _feedback <= 0 and sim.state.is_grounded() and not sim.ollie_charge:
 		if _objective.is_empty():
 			_objective = "All medals earned"
@@ -99,7 +103,7 @@ func _physics_process(delta: float) -> void:
 				if not (flags & (1 << i)):
 					_objective = ParkGoals.MEDALS[i] + "  ·  " + ParkGoals.TASKS[sim.model.name][i]
 					break
-		_score.text += "      " + _objective
+		score += "      " + _objective
 	visible = not sim.state.falling and sim.state.alive
 	if not visible:
 		_feedback = 0
@@ -112,10 +116,14 @@ func _physics_process(delta: float) -> void:
 	var aimed: int = touch.aimed_trick() if mobile else player.keyboard_flips.selected
 	if watching:
 		aimed = TrickRun.NONE
+	# Preserve banked feedback until the timer expires. Only publish each
+	# final label once, so a held combo won't invalidate layout every tick.
+	var caption := _caption.text
+	var points := _math.text
 	if aimed != TrickRun.NONE:
 		_feedback = 0
-		_caption.text = TrickRun.NAMES[aimed]
-		_math.text = ""
+		caption = TrickRun.NAMES[aimed]
+		points = ""
 	elif run.award > 0 or not run.parts.is_empty() or run.active != TrickRun.NONE or run.last_grab != TrickRun.NONE:
 		_feedback = 1.4 if run.award > 0 else 0.0
 		var line := run.combo(sim.state.spin_yaw if sim.state.is_airborne() else 0.0)
@@ -125,34 +133,50 @@ func _physics_process(delta: float) -> void:
 		for i in names.size():
 			if names[i] == "Grind":
 				names[i] = "50-50 Grind"
-		_caption.text = " + ".join(names) if names.size() <= 4 else "… + " + " + ".join(names.slice(-3))
+		caption = " + ".join(names) if names.size() <= 4 else "… + " + " + ".join(names.slice(-3))
 		if daily and run.award > 0 and run.award == run.best_combo:
-			best_line = _caption.text
-		_math.text = ""
+			best_line = caption
+		points = ""
 		if line.points > 0:
-			_math.text = "%d × %d    %s%d PTS" % [line.points, line.multiplier, "+" if run.award else "", line.total]
+			points = "%d × %d    %s%d PTS" % [line.points, line.multiplier, "+" if run.award else "", line.total]
 	elif run.too_late:
-		_caption.text = "Flip earlier"
-		_math.text = ""
+		caption = "Flip earlier"
+		points = ""
 		_feedback = 0.45
 	elif _feedback <= 0 or sim.ollie_charge > 0:
-		_caption.text = ""
-		_math.text = ""
+		caption = ""
+		points = ""
 		if watching:
-			_caption.text = "Charging" if sim.ollie_charge > 0.0 else ""
+			caption = "Charging" if sim.ollie_charge > 0.0 else ""
 		elif not guide.visible:
 			# The training card already explains the next input.
 			if sim.ollie_charge > 0.0:
-				_caption.text = "Lift to ollie  ·  Swipe to flip" if mobile else "Release to ollie"
+				caption = "Lift to ollie  ·  Swipe to flip" if mobile else "Release to ollie"
 			elif sim.state.is_airborne():
-				_caption.text = "Swipe to grab" if mobile else ("Right stick to grab" if GameSession.using_gamepad else "1–8 to grab")
-	_caption.visible = not _caption.text.is_empty()
-	_math.visible = not _math.text.is_empty()
-	_score.visible = not daily and (not lower or _math.visible)
+				caption = "Swipe to grab" if mobile else ("Right stick to grab" if GameSession.using_gamepad else "1–8 to grab")
+	_set_labels(score, caption, points, lower, daily)
 	_math.modulate = UiChrome.accent if _feedback > 0 else UiChrome.highlight
-	# Keep even long lines clear of the pause button and screen edges.
-	var width := DISPLAY.get_string_size(_caption.text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, MOVE_SIZE).x
+	_charge.visible = not guide.visible and _card.visible
+	_card.scale = Vector2.ONE * (1.0 + 0.04 * smoothstep(1.20, 1.4, _feedback))
+	_charge.size = Vector2(_card.size.x * sim.ollie_charge, 4)
+
+
+func _set_labels(score: String, caption: String, points: String, lower: bool, daily: bool) -> void:
 	var safe := UiChrome.safe_area(get_viewport())
+	var show_score := not daily and (not lower or not points.is_empty())
+	if _card_safe == safe and _card_lower == lower and _score.visible == show_score \
+			and _caption.text == caption and _score.text == score and _math.text == points:
+		return
+	_card_safe = safe
+	_card_lower = lower
+	_score.text = score
+	_caption.text = caption
+	_math.text = points
+	_caption.visible = not caption.is_empty()
+	_math.visible = not points.is_empty()
+	_score.visible = show_score
+	# Keep even long lines clear of the pause button and screen edges.
+	var width := DISPLAY.get_string_size(caption.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, MOVE_SIZE).x
 	var limit := minf(760, safe.size.x - 340)
 	for label in [_score, _math]:
 		if label.visible:
@@ -164,8 +188,5 @@ func _physics_process(delta: float) -> void:
 	_card.position.x = safe.get_center().x - _card.size.x * 0.5
 	_card.position.y = safe.end.y - _card.size.y - 14 if lower else safe.position.y + 10
 	_card.visible = _caption.visible or _score.visible
-	_charge.visible = not guide.visible and _card.visible
 	_card.pivot_offset = _card.size * 0.5
-	_card.scale = Vector2.ONE * (1.0 + 0.04 * smoothstep(1.20, 1.4, _feedback))
 	_charge.position = _card.position + Vector2(0, _card.size.y)
-	_charge.size = Vector2(_card.size.x * sim.ollie_charge, 4)
