@@ -202,7 +202,7 @@ func trick_buttons_accept_independent_holds() -> bool:
 			and Input.is_action_pressed("ollie"), "An extra finger never triggers transfer")
 	_finger("UpperRight", false, 1)
 	_finger("TrickButton", false, 2, Vector2.RIGHT * 80)
-	ok = _check(_touch.consume_swipe() == TrickRun.Kind.IMPOSSIBLE and _touch.consume_ollie_release(true)
+	ok = _check(_touch.consume_swipe() == TrickRun.Kind.FS_SHOVE and _touch.consume_ollie_release(true)
 			and Input.is_action_pressed("stick_right"), "An extra finger cannot cancel a swipe or steering") and ok
 	for pair in [[-90, "rotate_left"], [90, "rotate_right"]]:
 		_finger("TrickButton", true, 1)
@@ -255,7 +255,7 @@ func swipe_from_ollie() -> bool:
 	_finger("TrickButton", true, 1)
 	_finger("TrickButton", false, 1, Vector2(23, 23))
 	ok = _check(_touch.consume_swipe() == TrickRun.NONE, "Drift stays a plain ollie") and ok
-	var expected := [TrickRun.Kind.IMPOSSIBLE, TrickRun.Kind.INWARD_HEEL, TrickRun.Kind.HEELFLIP,
+	var expected := [TrickRun.Kind.FS_SHOVE, TrickRun.Kind.INWARD_HEEL, TrickRun.Kind.HEELFLIP,
 		TrickRun.Kind.LASER_FLIP, TrickRun.Kind.POP_SHUV, TrickRun.Kind.TRE_FLIP,
 		TrickRun.Kind.KICKFLIP, TrickRun.Kind.HARDFLIP]
 	for i in 8:
@@ -277,7 +277,7 @@ func stance_directions() -> bool:
 	_touch._player = player
 	var saved: bool = GameSession.skater_look.goofy
 	var ok := true
-	var flips := ["Impossible", "Inward heel", "Heelflip", "Laser flip", "Pop shuv-it", "360 flip", "Kickflip", "Hardflip"]
+	var flips := ["Frontside shove-it", "Inward heel", "Heelflip", "Laser flip", "Pop shuv-it", "360 flip", "Kickflip", "Hardflip"]
 	var grabs := ["Nosegrab", "Shifty mute", "Indy", "One-foot tailgrab", "Tailgrab", "Crossbone", "Method", "Benihana"]
 	for goofy in [false, true]:
 		GameSession.skater_look.choices.Stance = int(goofy)

@@ -8,7 +8,7 @@ var _fixture := PlayerRuntimeFixture.new()
 func cases() -> Array:
 	return ["mode_scope", "park_picker", "one_push", "carry_line", "carry_jump", "turn_circle", "takeoff_steer",
 			"steering_response", "course_correction", "brake_cone", "revert_keeps_steering",
-			"brake_and_turn", "stop_and_restart", "ollie_restart", "fence", "board_directions",
+			"brake_and_turn", "stop_and_restart", "ollie_restart", "fence", "board_directions", "shove_directions",
 			"switch_flick", "nose_manual", "ollie_and_spin", "chase_turn", "chase_reverse", "chase_jump", "carve_pose",
 			"switch_wallride", "pause_and_switch", "turntable_side_view", "raised_view", "rim_line", "air_out_return"]
 
@@ -361,6 +361,28 @@ func _arrows() -> bool:
 	return sim.tricks.active == TrickRun.Kind.KICKFLIP
 
 
+func shove_directions() -> bool:
+	return _play(_shove.bind("flip_up", TrickRun.Kind.FS_SHOVE)) \
+			and _play(_shove.bind("flip_down", TrickRun.Kind.POP_SHUV))
+
+
+func _shove(action: String, kind: int) -> bool:
+	var sim := _fixture.sim
+	Input.action_press("ollie")
+	_step(16)
+	Input.action_press(action)
+	Input.action_release("ollie")
+	_step(1)
+	Input.action_release(action)
+	if sim.tricks.active != kind or not sim.state.is_airborne():
+		return false
+	for i in 75:
+		_step(1)
+		if sim.state.is_grounded():
+			return sim.tricks.landed == kind and sim.tricks.score == 150
+	return false
+
+
 func switch_flick() -> bool:
 	var original: int = GameSession.skater_look.choices.Stance
 	var ok := true
@@ -392,6 +414,8 @@ func _flick_after_spin() -> bool:
 		return false
 	for i in 8:
 		touch._root.set_sector(i)
+		if i == 0 and touch.aimed_trick() != TrickRun.Kind.FS_SHOVE:
+			return false
 		if touch.aimed_trick() != TrickRun.TOUCH_FLIPS[slots[i]] or touch.aimed_grab() != TrickRun.AIR_GRABS[slots[i]] \
 				or not player.trick_axis(slots[i]).is_equal_approx(Vector2.UP.rotated(i * PI / 4)):
 			return false

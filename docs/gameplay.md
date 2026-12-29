@@ -57,7 +57,8 @@ to replay Turntable in Free Skate or start a 60-second Trick Match.
 An ollie carries the launch direction and speed. Hold left or right
 through takeoff or steer in the air to spin. Lift to stop spinning.
 For swipes and the right stick the nose always points up. In regular stance, flick left for a Kickflip, right for a
-Heelflip or down for a Pop shuv-it. The chosen goofy stance mirrors
+Heelflip, up for a Frontside shove-it or down for a Pop shuv-it.
+The chosen goofy stance mirrors
 the trick names. Riding switch keeps your flick directions, including
 diagonals, after a 180 or a pivot. Hold up on the right through landing
 for a nose manual.
@@ -305,7 +306,7 @@ Release the grab to land normally. Keep holding to manual on flat ground or
 revert into a manual on a transition. Rail catches take priority over held grabs.
 A plain pipe launch earns no points.
 
-Land after the catch to bank the flip. Kickflips and heelflips earn 100, pop shuv-its 150, hardflips and inward heels 200, 360 flips and laser flips 250, impossibles 300. A plain ollie earns 50. Spin adds 100 per half-turn once per landing.
+Land after the catch to bank the flip. Kickflips and heelflips earn 100, frontside shove-its and pop shuv-its 150, hardflips and inward heels 200, 360 flips and laser flips 250. Older recordings retain the 300-point Impossible. A plain ollie earns 50. Spin adds 100 per half-turn once per landing.
 Rails keep a combo alive and earn 100 points per metre of actual grind travel.
 Completing a spine adds 250 and an acid adds 200. Each flip, grab, spin, grind,
 transfer, revert and manual counts once toward the multiplier. Plain ollies add no multiplier.

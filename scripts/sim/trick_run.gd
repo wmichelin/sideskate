@@ -19,7 +19,7 @@ const SWIPES := [Kind.KICKFLIP, Kind.TRE_FLIP, Kind.DOUBLE_KICKFLIP, Kind.HARD_F
 	Kind.HEELFLIP, Kind.INWARD_HEEL_360, Kind.DOUBLE_HEELFLIP, Kind.LASER_FLIP,
 	Kind.FS_SHOVE, Kind.IMPOSSIBLE, Kind.BS_SHOVE, Kind.INWARD_HEEL, Kind.POP_SHUV, Kind.HARDFLIP]
 # Clockwise from the nose in board space. Keyboard numbers keep their original slots.
-const TOUCH_FLIPS := [Kind.IMPOSSIBLE, Kind.INWARD_HEEL, Kind.HEELFLIP, Kind.LASER_FLIP,
+const TOUCH_FLIPS := [Kind.FS_SHOVE, Kind.INWARD_HEEL, Kind.HEELFLIP, Kind.LASER_FLIP,
 	Kind.POP_SHUV, Kind.TRE_FLIP, Kind.KICKFLIP, Kind.HARDFLIP]
 const AIR_GRABS := [Grab.NOSEGRAB, Grab.SHIFTY_MUTE, Grab.INDY, Grab.ONE_FOOT_TAIL,
 	Grab.TAILGRAB, Grab.CROSSBONE, Grab.METHOD, Grab.BENIHANA]

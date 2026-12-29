@@ -1154,7 +1154,7 @@ func _keyboard_flips_story() -> void:
 	if not await _load_level(FIXTURES + "spin_landing.ssk"):
 		return
 	var sim := _sim()
-	var expected := ["Kickflip", "Heelflip", "Impossible", "Pop shuv-it",
+	var expected := ["Kickflip", "Heelflip", "Frontside shove-it", "Pop shuv-it",
 			"360 flip", "Laser flip", "Hardflip", "Inward heel"]
 	for i in expected.size():
 		# Repeated charges accelerate the rider to the end of this runway.
@@ -2049,7 +2049,7 @@ func _rail_swipe(sector: int) -> void:
 			and sim.tricks.grab == TrickRun.NONE and sim.tricks.rails.size() == 1
 			and sim.tricks.parts[0] == TrickRun.GRIND_NAMES[kind], _snapshot())
 	if sector == 0:
-		await _capture("rail-impossible", func(): return sim.state.is_airborne())
+		await _capture("rail-frontside-shove", func(): return sim.state.is_airborne())
 	var landed := await _until(func(): return sim.state.is_grounded(), 90)
 	_check(label + ":land", landed and sim.tricks.landed == expected and sim.tricks.award > TrickRun.POINTS[expected]
 			and TrickRun.NAMES[expected] in sim.tricks.parts, _snapshot())

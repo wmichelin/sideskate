@@ -6,7 +6,7 @@ extends RefCounted
 const SECTORS := [6, 2, 0, 4, 5, 3, 7, 1]
 const TRICKS := [
 	TrickRun.Kind.KICKFLIP, TrickRun.Kind.HEELFLIP,
-	TrickRun.Kind.IMPOSSIBLE, TrickRun.Kind.POP_SHUV,
+	TrickRun.Kind.FS_SHOVE, TrickRun.Kind.POP_SHUV,
 	TrickRun.Kind.TRE_FLIP, TrickRun.Kind.LASER_FLIP,
 	TrickRun.Kind.HARDFLIP, TrickRun.Kind.INWARD_HEEL,
 ]

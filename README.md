@@ -113,13 +113,15 @@ On touch, drag on the left to steer or spin. Hold on the right to charge. Lift t
 
 ### Trick directions
 
-Right stick and touch below are for regular riding right. Rotate the arrows 180° when riding left. In side view, goofy and switch each exchange up and down, including the diagonals. In rear view the nose points up. Your flicks stay in place when you land switch. A jump keeps its takeoff directions through spins. The number keys always select the same flip and grab.
+In rear view, flick **↑ for a Frontside shove-it** or **↓ for a Pop shuv-it** on takeoff. A fresh upward flick in the air still grabs the nose.
+
+The table shows side view for a regular skater riding right. Rotate the arrows 180° when riding left. In side view, goofy and switch each exchange up and down, including the diagonals. In rear view the nose points up. Your flicks stay in place when you land switch. A jump keeps its takeoff directions through spins. The number keys always select the same flip and grab.
 
 | Stick or swipe | Number | Flip on support | Grab in air | Hold on a rail with Ollie |
 |---|---|---|---|---|
 | ↑ | 1 | Kickflip | Method | 50-50 |
 | ↗ | 7 | Hardflip | Benihana | Crook (J) |
-| → | 3 | Impossible | Nosegrab | Nosegrind (K) |
+| → | 3 | Frontside shove-it | Nosegrab | Nosegrind (K) |
 | ↘ | 8 | Inward heel | Shifty mute | Overcrook (L) |
 | ↓ | 2 | Heelflip | Indy | 50-50 |
 | ↙ | 6 | Laser flip | One-foot tailgrab | Feeble (O) |
