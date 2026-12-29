@@ -49,11 +49,14 @@ Pick **Daily Spot** on the home screen. Everyone gets the same spot until midnig
 
 ## Optional play stats
 
-On iOS and Web, **Settings → Play stats** lets you share which runs get a
-retry, how long the first trick takes and where skaters leave the tutorial.
-Sharing starts off. It uses a separate random ID and leaves out scores,
-replay inputs and rankings credentials. Save your stats ID for data requests
-before turning it off. All modes and rewards work either way.
+On iOS and Web, players with sharing off get a one-time choice at launch.
+**Keep off** continues without sending stats. **Share stats** helps us see
+which runs get a retry, how long the first trick takes and where skaters
+leave the tutorial. All modes and rewards work either way.
+
+Change your choice in **Settings → Play stats**. Sharing uses a separate
+random ID and leaves out scores, replay inputs and ranking credentials.
+Save your stats ID for data requests before turning it off.
 
 ## Trick Match
 

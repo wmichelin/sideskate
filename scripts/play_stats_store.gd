@@ -5,6 +5,7 @@ extends RefCounted
 
 const CONSENT := ""
 const CLOCK := ".clock"
+const PROMPT := ".prompt"
 const WEB_KEY := "com.wmichelin.sideskate.play_stats"
 var _path: String
 var _browser: JavaScriptObject

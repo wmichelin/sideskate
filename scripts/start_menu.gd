@@ -36,11 +36,18 @@ func _ready() -> void:
 	%SkaterButton.pressed.connect(_open_creator)
 	UiChrome.apply_menu_button(_reset, 23, Vector2(220, 88))
 	_reset.pressed.connect(_reset_view)
+	_layout()
+	if GameSession.stats.take_launch_prompt():
+		_audio.open_stats_offer(_start)
+		return
+	_start()
+
+
+func _start() -> void:
 	if GameSession.learned_basics():
 		%PlayButton.grab_focus()
 	else:
 		%TrainingButton.grab_focus()
-	_layout()
 	if GameSession.preview_start:
 		GameSession.preview_start = false
 		GameSession.play_level.call_deferred(GameSession.TURNTABLE_LEVEL, false)

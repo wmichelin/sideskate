@@ -145,11 +145,38 @@ async function snapshot(page, name, includeBars = false) {
   return image;
 }
 
+// The launch question has a cream headline where the menu wordmark will be.
+// Its mint explanation sits directly below the title on every device.
+function statsOffer(frame) {
+  return pixelsIn(frame, [0.09, 0.23, 0.87, 0.29], accent) > 0.08;
+}
+
+async function keepStatsOff(page, label) {
+  const until = performance.now() + Math.min(args.timeout, 90000);
+  while (performance.now() < until) {
+    const frame = await snapshot(page);
+    if (statsOffer(frame) && menuTitle(frame) > MENU_WORDMARK_FRACTION) {
+      check(label + ':stats_before_choice', playEvents.length === 0);
+      if (label === 'phone') await snapshot(page, 'phone-stats-offer');
+      if (label === 'desktop') {
+        await press(page, 'Escape');
+      } else {
+        const point = await touchPoint(page, 370, 610);
+        await page.touchscreen.tap(point.x, point.y);
+      }
+      return;
+    }
+    await sleep(250);
+  }
+  await snapshot(page, label + '-offer-timeout');
+  throw new Error(label + ': expected play stats choice on first launch');
+}
+
 async function menuReady(page, label) {
   const until = performance.now() + Math.min(args.timeout, 90000);
   while (performance.now() < until) {
     const frame = await snapshot(page);
-    if (menuTitle(frame) > MENU_WORDMARK_FRACTION) {
+    if (menuTitle(frame) > MENU_WORDMARK_FRACTION && !statsOffer(frame)) {
       check(label, true, { title_light_fraction: menuTitle(frame) });
       return frame;
     }
@@ -237,7 +264,13 @@ async function boot(context, label) {
     check('desktop:game_title', await page.title() === 'slashFM skateboarding');
   }
   await page.locator('#canvas').waitFor({ state: 'visible', timeout: 30000 });
+  await keepStatsOff(page, label);
   await menuReady(page, label + ':release_menu');
+  if (label === 'desktop') {
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await menuReady(page, label + ':no_repeat_stats_offer');
+  }
+  check(label + ':stats_kept_off', playEvents.length === 0);
   await snapshot(page, label + '-menu');
   return page;
 }

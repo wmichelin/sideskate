@@ -1,7 +1,7 @@
 class_name PlayStats
 extends Node
-## Opt-in only. Events are kept in memory. The only durable state is consent,
-## the installation ID, the session counter and one interrupted session clock.
+## Opt-in only. Events stay in memory. The local prompt flag is independent
+## of consent, the installation ID, session counter and interrupted session clock.
 
 signal changed
 
@@ -24,6 +24,7 @@ var erase_failed := false
 
 var _path := ""
 var _store: PlayStatsStore
+var _launch_checked := false
 var _platform := ""
 var _major := 0
 var _build := ""
@@ -71,6 +72,21 @@ func _configure(path: String, platform: String, major: int) -> void:
 	_number = int(data.number)
 	_recover_end(_store.read(PlayStatsStore.CLOCK))
 	_begin()
+
+
+func take_launch_prompt() -> bool:
+	if not supported or _launch_checked:
+		return false
+	_launch_checked = true
+	var seen: Variant = _store.read(PlayStatsStore.PROMPT).get("seen")
+	if seen is bool and seen:
+		return false
+	# Older installs only saved an opt-in. Count existing sharers as covered
+	# so turning off later never brings the question back. If storage is
+	# unavailable, skip the prompt to avoid asking on every launch.
+	if not _store.write(PlayStatsStore.PROMPT, {"seen": true}):
+		return false
+	return not enabled and _consent().is_empty()
 
 
 func _consent() -> Dictionary:

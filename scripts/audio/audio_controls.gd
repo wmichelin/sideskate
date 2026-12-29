@@ -179,10 +179,17 @@ func _sync_stats() -> void:
 	_stats.text = "Play stats · On" if GameSession.stats.enabled else "Play stats · Off"
 
 
-func _open_stats() -> void:
+func open_stats_offer(resume: Callable) -> void:
+	open_settings()
+	_open_stats(true)
+	_stats_panel.closed.connect(resume, CONNECT_ONE_SHOT)
+
+
+func _open_stats(on_launch := false) -> void:
 	_panel.hide()
 	_stats_panel = PlayStatsPanel.new()
-	_stats_panel.closed.connect(_close_stats)
+	_stats_panel.on_launch = on_launch
+	_stats_panel.closed.connect(close_settings if on_launch else _close_stats)
 	_page.add_child(_stats_panel)
 	_layout()
 
@@ -215,22 +222,24 @@ func _close_notices() -> void:
 
 
 func close_settings() -> void:
+	var on_launch := _stats_panel != null and _stats_panel.on_launch
 	if _stats_panel != null:
 		_close_stats()
 	if _notices != null:
 		_close_notices()
-	GameSession.audio.save()
 	_page.hide()
 	shortcuts.show()
+	if not on_launch:
+		GameSession.audio.save()
+		settings.grab_focus()
 	_sync_warning()
 	settings_toggled.emit(false)
-	settings.grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_open() and (event.is_action_pressed("menu_back") or event.is_action_pressed("ui_cancel")):
 		if _stats_panel != null:
-			_close_stats()
+			_stats_panel.closed.emit()
 		elif _notices != null:
 			_close_notices()
 		else:

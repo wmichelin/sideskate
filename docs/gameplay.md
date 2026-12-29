@@ -113,6 +113,8 @@ The [rankings service](../tools/daily-ranks/README.md) retains up to 90 UTC date
 
 The [event guide](../tools/gameanalytics/README.md) describes the iOS and
 Web consent flow and the difference between starts, resets and retries.
+The first menu checks for the one-time question before opening Home or
+loading Turntable. Players can later change the choice in Settings → Play stats.
 `PlayStats` owns consent, sessions and network delivery. `PlayEvents` reads
 completed outcomes only. Neither changes gameplay or consumes the game's RNG.
 The build label comes from the release archive commit. Test runners, headless

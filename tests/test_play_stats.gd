@@ -28,7 +28,8 @@ class LocalStats extends PlayStats:
 
 func cases() -> Array:
 	return ["explicit_consent", "forget_and_renew", "broken_storage", "bounded_queue", "offline_resume", "foreground", "interruption", "settings_flow", "changed_notice",
-			"revoked_in_another_tab", "cancel_on_background", "late_start", "failed_resume"]
+			"revoked_in_another_tab", "cancel_on_background", "late_start", "failed_resume",
+			"launch_keep_off", "launch_share", "launch_cancel", "existing_installs"]
 
 
 func run() -> bool:
@@ -44,6 +45,131 @@ func _client(path := "", platform := "webgl") -> LocalStats:
 	client._configure("user://test_stats_%d.json" % Time.get_ticks_usec() if path == "" else path,
 			platform, 2 if platform == "webgl" else 18)
 	return client
+
+
+func _open_home(client: LocalStats):
+	GameSession.stats = client
+	var home := (load(GameSession.MENU_SCENE) as PackedScene).instantiate()
+	(Engine.get_main_loop() as SceneTree).root.add_child(home)
+	return home
+
+
+func launch_keep_off() -> bool:
+	var original := GameSession.stats
+	var client := _client("", "ios")
+	var home = _open_home(client)
+	var audio: AudioControls = home._audio
+	var panel := audio._stats_panel
+	var ok: bool = panel != null and panel.on_launch and audio.is_open() and not home._stage.visible
+	ok = ok and panel._back.text == "Keep off" and panel._switch.text == "Share stats"
+	ok = ok and panel._back.size == panel._switch.size and not client.enabled and client.requests.is_empty()
+	if panel != null:
+		panel._back.pressed.emit()
+	client.record("Run:Start:Tutorial")
+	ok = ok and not audio.is_open() and home._stage.visible and not client.take_launch_prompt()
+	ok = ok and not client.enabled and client.requests.is_empty() and client.player_id().is_empty()
+	var path := client._path
+	ok = ok and not FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".clock")
+	ok = ok and client._store.read(PlayStatsStore.PROMPT) == {"seen": true}
+	home.free()
+	client.free()
+	client = _client(path, "ios")
+	home = _open_home(client)
+	ok = ok and home._stage.visible and not home._audio.is_open() and client.requests.is_empty()
+	home.free()
+	GameSession.stats = original
+	client._store.remove(PlayStatsStore.PROMPT)
+	client.free()
+	return ok
+
+
+func launch_share() -> bool:
+	var original := GameSession.stats
+	var client := _client()
+	var home = _open_home(client)
+	var audio: AudioControls = home._audio
+	var panel := audio._stats_panel
+	client.record("Board:KoiTide")
+	var ok := panel != null and client.requests.is_empty()
+	if panel != null:
+		panel._switch.pressed.emit()
+		ok = ok and client.checking and panel._switch.disabled and panel._back.text == "Cancel"
+		ok = ok and client.requests == [{"method": HTTPClient.METHOD_GET, "body": ""}]
+		client.respond(503)
+		ok = ok and audio.is_open() and not client.enabled and panel._back.text == "Keep off"
+		ok = ok and panel._notice.text.contains("still off") and not panel._switch.disabled
+		panel._switch.pressed.emit()
+		client.respond(200, '{"ready":true}')
+		ok = ok and not audio.is_open() and home._stage.visible and client.enabled
+		ok = ok and client.requests.size() == 3 and client.sent().events.size() == 1
+		ok = ok and client.sent().events[0][0] == "user"
+	home.free()
+	GameSession.stats = original
+	var path := client._path
+	var id := client.player_id()
+	client.free()
+	client = _client(path)
+	ok = ok and client.enabled and client.player_id() == id and not client.take_launch_prompt()
+	client.turn_off()
+	client.free()
+	client = _client(path)
+	ok = ok and not client.take_launch_prompt() and not client.enabled and client.requests.is_empty()
+	client._store.remove(PlayStatsStore.PROMPT)
+	client.free()
+	return ok
+
+
+func launch_cancel() -> bool:
+	var original := GameSession.stats
+	var client := _client()
+	var home = _open_home(client)
+	var audio: AudioControls = home._audio
+	var ok := audio._stats_panel != null
+	if ok:
+		audio._stats_panel._switch.pressed.emit()
+		var late := client._http
+		var escape := InputEventAction.new()
+		escape.action = "menu_back"
+		escape.pressed = true
+		audio._unhandled_input(escape)
+		client._finished(HTTPRequest.RESULT_SUCCESS, 200, PackedStringArray(), '{"ready":true}'.to_utf8_buffer(), late, 0)
+		ok = not client.enabled and not client.checking and client.requests.size() == 1
+		ok = ok and not audio.is_open() and home._stage.visible and not client.take_launch_prompt()
+	home.free()
+	GameSession.stats = original
+	client._store.remove(PlayStatsStore.PROMPT)
+	client.free()
+	return ok
+
+
+func existing_installs() -> bool:
+	var ok := not GameSession.stats.take_launch_prompt()
+	# Previous releases retained only valid opt-ins. Both a new player and
+	# someone who turned stats off have no record at upgrade.
+	var client := _client()
+	client.opt_in()
+	var path := client._path
+	var id := client.player_id()
+	client.free()
+	client = _client(path)
+	ok = ok and client.enabled and client.player_id() == id and not client.take_launch_prompt()
+	client.turn_off()
+	client.free()
+	client = _client(path)
+	ok = ok and not client.take_launch_prompt() and client.requests.is_empty()
+	client._store.remove(PlayStatsStore.PROMPT)
+	client.free()
+	client = _client(path)
+	ok = ok and client.take_launch_prompt() and client.requests.is_empty()
+	client.free() # Relaunch without answering.
+	client = _client(path)
+	ok = ok and not client.take_launch_prompt() and not client.enabled and client.requests.is_empty()
+	client._store.remove(PlayStatsStore.PROMPT)
+	client.free()
+	var missing := _client(path + "/missing.json")
+	ok = ok and not missing.take_launch_prompt() and not missing.enabled and missing.requests.is_empty()
+	missing.free()
+	return ok
 
 
 func explicit_consent() -> bool:

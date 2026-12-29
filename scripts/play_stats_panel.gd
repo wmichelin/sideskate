@@ -4,6 +4,7 @@ extends Control
 
 signal closed
 
+var on_launch := false
 var _status: Label
 var _notice: Label
 var _id: Label
@@ -15,28 +16,39 @@ var _privacy := Button.new()
 
 func _ready() -> void:
 	size = Vector2(1280, 720)
-	var title := _text("PLAY STATS", 44, 68)
+	var title := _text("SHARE PLAY STATS?" if on_launch else "PLAY STATS", 44, 68)
 	title.add_theme_font_override("font", preload("res://assets/street/Anton-Regular.ttf"))
 	_status = _text("", 67, 32)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var why := _text("Which challenges make you want another run?", 166, 34)
+	_status.visible = not on_launch
+	var why := _text("Help us see where skaters get stuck or try again.", 166, 34)
 	why.add_theme_color_override("font_color", UiChrome.accent)
-	var body := _text("Help us tune the game by sharing modes, results, retries, tutorial progress,\ntrick timing and board choices with GameAnalytics through Cloudflare.\nWe include a random ID for this install, session times, platform and version.\nThe connection may give a rough region. The game never uses GPS.\nPlay stats leave out your name, scores and replay inputs.", 224, 27)
+	var body := _text("Share your game modes, results, retries, tutorial progress,\ntrick timing and board choices with GameAnalytics through Cloudflare.\nWe include a random ID for this install, session times, platform and version.\nThe connection may give a rough region. The game never uses GPS.\nPlay stats leave out your name, scores and replay inputs.", 224, 27)
 	body.add_theme_font_override("font", preload("res://assets/fonts/DejaVuSans.ttf"))
 	body.add_theme_constant_override("line_spacing", 5)
-	_notice = _text("", 420, 24)
+	_notice = _text("", 472 if on_launch else 420, 24)
 	_id = _text("", 484, 24)
 	_id.add_theme_color_override("font_color", UiChrome.accent)
 	_button(_copy, "Copy ID", 960, 464, 204, _copy_id)
-	_button(_back, "Keep off", 116, 574, 322, closed.emit)
-	_button(_privacy, "Privacy policy ↗", 479, 574, 322, _open_policy)
-	_button(_switch, "Share stats", 842, 574, 322, _toggle)
-	_switch.focus_neighbor_left = _switch.get_path_to(_privacy)
-	_back.focus_neighbor_right = _back.get_path_to(_privacy)
-	_copy.focus_neighbor_bottom = _copy.get_path_to(_switch)
+	if on_launch:
+		_button(_back, "Keep off", 116, 558, 508, closed.emit)
+		_button(_switch, "Share stats", 656, 558, 508, _toggle)
+		_button(_privacy, "Privacy policy ↗", 842, 50, 322, _open_policy)
+		for choice in [_back, _switch]:
+			choice.custom_minimum_size.y = 104
+			choice.add_theme_font_size_override("font_size", 32)
+			choice.focus_neighbor_top = choice.get_path_to(_privacy)
+	else:
+		_button(_back, "Keep off", 116, 574, 322, closed.emit)
+		_button(_privacy, "Privacy policy ↗", 479, 574, 322, _open_policy)
+		_button(_switch, "Share stats", 842, 574, 322, _toggle)
+		_switch.focus_neighbor_left = _switch.get_path_to(_privacy)
+		_back.focus_neighbor_right = _back.get_path_to(_privacy)
+		_copy.focus_neighbor_bottom = _copy.get_path_to(_switch)
 	GameSession.stats.changed.connect(_sync)
 	_sync()
-	_back.grab_focus()
+	if not on_launch or not PlatformCaps.should_show_touch_controls() or GameSession.using_gamepad:
+		_back.grab_focus()
 
 
 func _draw() -> void:
@@ -65,7 +77,12 @@ func _button(button: Button, caption: String, x: float, y: float, width: float, 
 
 
 func _sync() -> void:
+	if is_queued_for_deletion():
+		return
 	var stats := GameSession.stats
+	if on_launch and stats.enabled:
+		closed.emit()
+		return
 	_status.text = "ON" if stats.enabled else "OFF"
 	_status.add_theme_color_override("font_color", UiChrome.accent if stats.enabled else UiChrome.highlight)
 	_back.text = "Back" if stats.enabled else ("Cancel" if stats.checking else "Keep off")
@@ -78,6 +95,8 @@ func _sync() -> void:
 	_id.text = "Stats ID   " + stats.player_id() if stats.enabled else ""
 	if not stats.message.is_empty():
 		_notice.text = stats.message
+	elif on_launch:
+		_notice.text = "Optional. Play every mode either way. Change this in Settings → Play stats."
 	elif stats.enabled:
 		_notice.text = "Save your ID for data requests. Turning off clears it and stops sharing."
 	else:

@@ -34,6 +34,19 @@ play one run and inspect Realtime in that platform's game. Use the GameAnalytics
 sandbox for synthetic events. A POST returns HTTP 200 with
 a JSON acknowledgement once the collector has accepted the batch. A GET never creates an event.
 
+## Launch choice
+
+The first launch after this update asks players whose stats are off, including
+existing installations. Earlier versions only stored positive consent. The
+game remembers that it showed the question even if the player closes the app.
+Existing sharers skip the question and keep their ID. Turning off later does
+not bring the question back.
+
+The local `.prompt` record holds only `{"seen":true}`. It never grants
+permission. If the game cannot save it, launch continues without prompting.
+A player can still open **Settings → Play stats**. Only **Share stats** starts
+the availability check. A failed or cancelled check leaves sharing off.
+
 ## Event contract
 
 The client sends a random per-install player UUID, a session UUID and counter,
