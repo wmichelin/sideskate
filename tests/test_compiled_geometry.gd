@@ -6,7 +6,25 @@ const Space := preload("res://scripts/world_space.gd")
 
 
 func run() -> bool:
-	return _exact_footprints() and _corner_touching_boundaries() and _gate_geometry()
+	return _exact_footprints() and _corner_touching_boundaries() and _gate_geometry() and _turntable_buffers()
+
+
+func _turntable_buffers() -> bool:
+	var path := GameSession.TURNTABLE_LEVEL
+	var model := IdlCompiler.compile_spec(LevelLoader.parse_text(FileAccess.get_file_as_string(path), path))
+	for part: MeshPart in Geometry.build_model_parts(model):
+		if part.material_key != "floor":
+			continue
+		var arrays := part.to_array_mesh().surface_get_arrays(0)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		if indices.size() != part.faces.size() or vertices.size() >= indices.size():
+			return _fail("Turntable should reuse vertices and keep every corner")
+		for i in indices.size():
+			if vertices[indices[i]] != part.faces[i]:
+				return _fail("Turntable surface changed at corner %d" % i)
+		return true
+	return _fail("Missing Turntable floor")
 
 
 func _corner_touching_boundaries() -> bool:
@@ -108,8 +126,10 @@ func _parts_error(model: ParkModel, parts: Array) -> String:
 			return "unknown geometric owner %s" % id
 		var arrays: Array = part.to_array_mesh().surface_get_arrays(0)
 		var mesh_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-		if mesh_normals.size() != part.faces.size():
-			return "mesh omitted vertex normals"
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		if mesh_normals.size() != vertices.size() or indices.size() != part.faces.size():
+			return "mesh omitted corners or vertex normals"
 		for i in range(0, part.faces.size(), 3):
 			var a: Vector3 = part.faces[i]
 			var b: Vector3 = part.faces[i + 1]
@@ -121,11 +141,14 @@ func _parts_error(model: ParkModel, parts: Array) -> String:
 				return "degenerate triangle on %s %s" % [id, role]
 			normal = normal.normalized()
 			for j in range(3):
-				if not mesh_normals[i + j].is_finite() or mesh_normals[i + j].dot(normal) < (0.99 if role == "ride" else 0.999):
+				var index := indices[i + j]
+				if vertices[index] != part.faces[i + j]:
+					return "ArrayMesh corner differs from the compiled face on %s" % id
+				if not mesh_normals[index].is_finite() or mesh_normals[index].dot(normal) < (0.99 if role == "ride" else 0.999):
 					return "ArrayMesh normal disagrees with clockwise face on %s" % id
 			# Check the normals that Godot actually renders against analytical
 			# geometry, not just a triangle cross with an assumed winding.
-			normal = mesh_normals[i]
+			normal = mesh_normals[indices[i]]
 			var center := _logical((a + b + c) / 3.0)
 			if surf != null and role == "ride":
 				var low_u := INF

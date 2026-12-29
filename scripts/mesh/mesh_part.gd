@@ -51,6 +51,9 @@ func to_array_mesh() -> ArrayMesh:
 	for v in faces:
 		st.add_vertex(v)
 	st.generate_normals()
+	# Share matching positions and normals in the GPU buffer. Indexing
+	# after normals preserves hard edges and the compiled triangle order.
+	st.index()
 	return st.commit()
 
 

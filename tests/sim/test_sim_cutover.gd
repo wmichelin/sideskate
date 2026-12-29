@@ -149,7 +149,11 @@ func _shared_model_and_faces() -> bool:
 		if mesh_node.is_queued_for_deletion():
 			continue
 		var arrays: Array = mesh_node.mesh.surface_get_arrays(0)
-		visible_faces.append_array(_triangle_keys(arrays[Mesh.ARRAY_VERTEX]))
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var faces := PackedVector3Array()
+		for index in arrays[Mesh.ARRAY_INDEX]:
+			faces.append(vertices[index])
+		visible_faces.append_array(_triangle_keys(faces))
 	visible_faces.sort()
 	if expected != collision_faces or expected != visible_faces:
 		push_error("rendered or collision triangles differ from compiled MeshParts")
