@@ -237,6 +237,9 @@ func cancel_controls() -> void:
 func _physics_process(_delta: float) -> void:
 	if _sim == null or _sim.state == null:
 		return
+	# Interpolate each movement only once. If this tick holds a result,
+	# both endpoints stay on the last pose instead of replaying the landing.
+	_pose_prev = _pose_curr
 	if bridge != null:
 		if GameSession._loading.visible:
 			return

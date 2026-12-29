@@ -168,7 +168,10 @@ func _ollie() -> bool:
 		_step(1)
 		if f.player.lesson.result == L.Result.MISSED:
 			break
-	_step(L.RETRY_TICKS - 1)
+	_step(1)
+	if not _pose_held():
+		return false
+	_step(L.RETRY_TICKS - 2)
 	if f.player.lesson.result != L.Result.MISSED or f.player.get_sim() != f.sim:
 		return false
 	_step(1)
@@ -194,16 +197,37 @@ func _land() -> bool:
 	t._pointer(9, right, true, false)
 	_step(56)
 	t._pointer(9, right, false, false)
-	_step(75)
+	for i in 75:
+		_step(1)
+		if f.player.lesson.result != L.Result.RIDING:
+			break
 	if f.player.lesson.result != L.Result.LANDED or GameSession.progress.spots != 1 << L.OLLIE:
 		return false
+	# Still interpolate the last descent once, then stay on the ground.
+	if not f.player._pose_prev.airborne or f.player._pose_curr.airborne:
+		return false
 	var tick := fresh.state.tick
-	_step(75)
-	if fresh.state.tick != tick:
+	_step(1)
+	if not _pose_held():
+		return false
+	_step(74)
+	if fresh.state.tick != tick or not _pose_held():
 		return false
 	f.player.retry_lesson()
 	_step(1)
 	return f.player.get_sim().gameplay_hash() == initial and f.player.last_tip.is_empty()
+
+
+# A stopped result must give the follow rig one position at every display phase.
+func _pose_held() -> bool:
+	var end: LogicalPose = f.player._pose_curr
+	for phase: float in [0.0, 0.25, 0.5, 0.95]:
+		var sample := LogicalPose.lerp_poses(f.player._pose_prev, end, phase)
+		var position := Vector3(sample.logical_x, sample.logical_z, sample.feet_height)
+		if sample.airborne != end.airborne or not position.is_equal_approx(f.sim.state.position):
+			print("Result moved at ", phase, ": ", position, " expected ", f.sim.state.position)
+			return false
+	return true
 
 
 func retry_mid_turn() -> bool:
