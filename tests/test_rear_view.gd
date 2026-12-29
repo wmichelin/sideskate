@@ -6,7 +6,7 @@ var _fixture := PlayerRuntimeFixture.new()
 
 
 func cases() -> Array:
-	return ["mode_scope", "park_picker", "one_push", "carry_line", "carry_jump", "turn_circle", "takeoff_steer",
+	return ["mode_scope", "park_picker", "covered_park", "one_push", "carry_line", "carry_jump", "turn_circle", "takeoff_steer",
 			"steering_response", "course_correction", "brake_cone", "revert_keeps_steering",
 			"brake_and_turn", "stop_and_restart", "ollie_restart", "fence", "board_directions", "shove_directions",
 			"switch_flick", "nose_manual", "ollie_and_spin", "chase_turn", "chase_reverse", "chase_jump", "carve_pose",
@@ -76,6 +76,24 @@ func park_picker() -> bool:
 	GameSession.rear_preview = preview
 	GameSession.selected_park = selected
 	return ok
+
+
+func covered_park() -> bool:
+	return _play(_covered_park, GameSession.TURNTABLE_LEVEL)
+
+
+func _covered_park() -> bool:
+	var before := _fixture.sim.gameplay_hash()
+	GameSession._loading.show()
+	Input.action_press("move_up")
+	Input.action_press("ollie")
+	_step(16)
+	var still := _fixture.sim.gameplay_hash() == before
+	GameSession._loading.hide()
+	_step(1)
+	Input.action_release("ollie")
+	Input.action_release("move_up")
+	return still and _fixture.sim.ollie_charge > 0.0 and _fixture.sim.state.tangent_velocity.length() > 0.0
 
 
 func one_push() -> bool:

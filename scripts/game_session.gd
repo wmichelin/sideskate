@@ -38,6 +38,7 @@ var quick_course := BridgeTrial.COURSE
 var quick_line_goal := false
 var timed_run := false
 var _loading := preload("res://scripts/park_loading.gd").new()
+var _first_park := true
 # Reset the checklist on explicit entry only. Switching lessons retains the run.
 var training := ParkProgress.new("")
 
@@ -231,6 +232,13 @@ func _load_scene(path: String, timed := false, spot := -1) -> void:
 	# alone can expose an unpositioned camera for one frame.
 	await tree.process_frame
 	await RenderingServer.frame_post_draw
+	# A cold mobile renderer can still be submitting its first few park
+	# frames after the first draw signal. Cover those submissions once. A
+	# restart or a second park should never have to pay for them again.
+	if _first_park and PlatformCaps.is_mobile_os() and not OS.has_feature("web"):
+		for i in 3:
+			await RenderingServer.frame_post_draw
+	_first_park = false
 	_loading.hide()
 
 

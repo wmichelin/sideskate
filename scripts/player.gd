@@ -240,9 +240,11 @@ func _physics_process(_delta: float) -> void:
 	# Interpolate each movement only once. If this tick holds a result,
 	# both endpoints stay on the last pose instead of replaying the landing.
 	_pose_prev = _pose_curr
+	# Draw the actual park beneath the loading cover without consuming
+	# input, advancing a run or moving the skater before the first frame.
+	if GameSession._loading.visible:
+		return
 	if bridge != null:
-		if GameSession._loading.visible:
-			return
 		if bridge.reset_pending():
 			_pose_snap_ready = false
 			_board_force_snap = true
@@ -257,8 +259,6 @@ func _physics_process(_delta: float) -> void:
 				$"../SkateAudio/Contact".stop()
 		return
 	if lesson != null:
-		if GameSession._loading.visible:
-			return
 		if _retry_lesson or lesson.retry_due():
 			_retry_lesson = false
 			last_tip = lesson.reason
@@ -273,7 +273,7 @@ func _physics_process(_delta: float) -> void:
 			GameSession.daily_replay = ""
 			_restart_run()
 			return
-		if GameSession._loading.visible or daily.finished(_sim):
+		if daily.finished(_sim):
 			return
 		if daily.watching:
 			daily.step(_sim)
@@ -284,7 +284,7 @@ func _physics_process(_delta: float) -> void:
 		_wait_for_ollie_release = Input.is_action_pressed("ollie")
 		if _wait_for_ollie_release:
 			return
-	if _sim.trick_match != null and (GameSession._loading.visible or _sim.trick_match.ticks_left == 0):
+	if _sim.trick_match != null and _sim.trick_match.ticks_left == 0:
 		return
 	var swipe := _touch.consume_swipe() if _touch != null else TrickRun.NONE
 	if _death_busy:
