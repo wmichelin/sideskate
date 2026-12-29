@@ -7,7 +7,8 @@ var f := PlayerRuntimeFixture.new()
 
 
 func cases() -> Array:
-	return ["guide", "picker", "stencils", "resume_spot", "retry_touch", "again_after_landing", "retry_mid_turn"]
+	return ["thumbs", "skip", "change_device", "guide", "picker", "stencils", "resume_spot", "retry_touch",
+			"again_after_landing", "retry_mid_turn"]
 
 
 func run() -> bool:
@@ -15,6 +16,110 @@ func run() -> bool:
 		if not call(test):
 			return false
 	return true
+
+
+func thumbs() -> bool:
+	return _play(L.BRAKE, _thumbs, true)
+
+
+func _finger(id: int, down: bool, point: Vector2, canceled := false) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = id
+	e.pressed = down
+	e.position = point
+	e.canceled = canceled
+	f.tree.root.push_input(e, true)
+
+
+func _thumbs() -> bool:
+	var hud := f.main.get_node("LessonHud") as LessonHud
+	var pad := f.main.get_node("TouchControls") as TouchControls
+	var pause := f.main.get_node("PauseMenu")
+	var mid := f.tree.root.get_visible_rect().get_center()
+	var left := mid - Vector2(18, 0)
+	var right := mid + Vector2(210, 100)
+	hud._process(STEP)
+	if hud.thumbs == null or not hud.blocks_touch(left) or not hud.blocks_touch(right) or hud.spots.visible:
+		return false
+	# Two taps on one side, or a single finger crossing, can't count as a pair.
+	_finger(1, true, left)
+	_finger(2, true, left)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 1
+	drag.position = right
+	f.tree.root.push_input(drag, true)
+	_finger(2, false, left)
+	_finger(1, false, right)
+	_finger(2, true, right)
+	_finger(1, true, left)
+	_finger(2, false, right, true)
+	_finger(1, false, left)
+	if hud.thumbs == null or GameSession.progress.thumbs_seen:
+		return false
+	# A paused finger may never act as the missing hand after Resume.
+	_finger(2, true, right)
+	pause.open_pause()
+	pause.close_pause()
+	_finger(1, true, left)
+	_finger(1, false, left)
+	_finger(2, false, right)
+	if hud.thumbs == null:
+		return false
+	_finger(2, true, mid)
+	_finger(1, true, left)
+	_step(12)
+	if pad.steering_held() or pad.trick_held() or f.player.lesson.elapsed != 0:
+		return false
+	_finger(1, false, right)
+	if hud.thumbs == null or GameSession.progress.thumbs_seen:
+		return false
+	_finger(2, false, mid)
+	_step(3)
+	hud._process(STEP)
+	if hud.thumbs != null or not GameSession.progress.thumbs_seen or not hud.spots.visible or hud.blocks_touch(right):
+		return false
+	if f.player.lesson.elapsed != 0 or Input.is_action_pressed("ollie") or f.sim.state.is_airborne():
+		return false
+	_finger(2, true, right)
+	_step(3)
+	return pad.trick_held() and f.player.lesson.elapsed > 0 and f.sim.ollie_pressed
+
+
+func skip() -> bool:
+	return _play(L.MANUAL, _skip, true)
+
+
+func _skip() -> bool:
+	var hud := f.main.get_node("LessonHud") as LessonHud
+	if hud.thumbs == null:
+		return false
+	var button := hud.thumbs.skip.get_global_rect()
+	if not UiChrome.safe_area(f.tree.root).encloses(button):
+		return false
+	_finger(4, true, button.get_center())
+	_finger(4, false, button.get_center())
+	_step(2)
+	return hud.thumbs == null and GameSession.progress.thumbs_seen and f.player.lesson.elapsed == 0
+
+
+func change_device() -> bool:
+	return _play(L.OLLIE, _take_over, true)
+
+
+func _take_over() -> bool:
+	var hud := f.main.get_node("LessonHud") as LessonHud
+	var event := InputEventJoypadButton.new()
+	event.pressed = true
+	event.device = 1
+	GameSession.note_device(event)
+	hud._process(STEP)
+	if hud.thumbs != null or not hud.spots.visible or GameSession.progress.thumbs_seen:
+		return false
+	var pause := f.main.get_node("PauseMenu")
+	pause.open_spots()
+	var ok: bool = not pause._spots.guide.visible
+	pause.close_pause()
+	return ok and not f.tree.paused
 
 
 func guide() -> bool:
@@ -61,7 +166,7 @@ func _pick() -> bool:
 	for safe in [Rect2(0, 0, 960, 720), Rect2(98, 14, 1362, 665), Rect2(0, 0, 1280, 680)]:
 		sheet.arrange(safe)
 		var boxes: Array[Rect2] = []
-		for button in sheet.choices + [sheet.back, sheet.school, sheet.skate]:
+		for button in sheet.choices + [sheet.back, sheet.guide, sheet.school, sheet.skate]:
 			var rect: Rect2 = button.get_global_rect()
 			if not safe.grow(0.1).encloses(rect) or button.disabled:
 				ok = false
@@ -69,6 +174,11 @@ func _pick() -> bool:
 				if prev.intersects(rect):
 					ok = false
 			boxes.append(rect)
+	ok = ok and sheet.guide.visible
+	sheet.guide.pressed.emit()
+	ok = ok and pause._thumbs != null and not sheet.visible and f.tree.paused
+	pause.toggle_pause()
+	ok = ok and pause._thumbs == null and sheet.visible and sheet.guide.has_focus() and f.tree.paused
 	pause.toggle_pause()
 	ok = ok and not f.tree.paused and not pause.is_open()
 	pause.open_pause()
@@ -104,7 +214,10 @@ func resume_spot() -> bool:
 	p.learn_spot(-1)
 	p.learn_spot(L.NAMES.size())
 	p = ParkProgress.new(path)
-	var ok := p.completed == SchoolMissions.ROLL and p.match_best("park") == 14
+	var ok := not p.thumbs_seen
+	p.learn_thumbs()
+	p = ParkProgress.new(path)
+	ok = ok and p.thumbs_seen and p.completed == SchoolMissions.ROLL and p.match_best("park") == 14
 	ok = ok and p.spots == (1 | 1 << L.MANUAL) and p.next_spot() == L.CARVE
 	for i in L.NAMES.size():
 		p.learn_spot(i)
@@ -114,16 +227,20 @@ func resume_spot() -> bool:
 	return ok
 
 
-func _play(id: int, check: Callable) -> bool:
+func _play(id: int, check: Callable, first_visit := false) -> bool:
 	var tree := Engine.get_main_loop() as SceneTree
 	var size := tree.root.size
 	var mobile: Variant = PlatformCaps.mobile_os_override
+	var saved_pad := GameSession._active_pad
+	GameSession._active_pad = -1
 	var path := GameSession.pending_level_path
 	var preview := GameSession.rear_preview
 	var selected := GameSession.rear_selected
 	var old := GameSession.lesson_id
 	var profile := GameSession.progress
 	GameSession.progress = ParkProgress.new("")
+	if not first_visit:
+		GameSession.progress.learn_thumbs()
 	GameSession.rear_preview = true
 	GameSession.rear_selected = false
 	GameSession.lesson_id = id
@@ -145,6 +262,7 @@ func _play(id: int, check: Callable) -> bool:
 	GameSession.pending_level_path = path
 	tree.root.size = size
 	PlatformCaps.mobile_os_override = mobile
+	GameSession._active_pad = saved_pad
 	return ok
 
 

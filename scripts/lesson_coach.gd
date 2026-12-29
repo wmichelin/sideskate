@@ -26,10 +26,10 @@ var _pivot: String
 
 func _init(id: int, scheme: Device) -> void:
 	device = scheme
-	_push = ["Left thumb ↑", "Left stick ↑", "Hold W"][scheme]
+	_push = ["Drag left thumb ↑", "Left stick ↑", "Hold W"][scheme]
 	_brake = ["Drag ↓ to stop", "Left stick ↓", "Hold S"][scheme]
-	_turn = ["Left thumb →", "Left stick →", "Hold D"][scheme]
-	_hold = ["Hold right side", "Hold A", "Hold Space"][scheme]
+	_turn = ["Drag left thumb →", "Left stick →", "Hold D"][scheme]
+	_hold = ["Hold with right thumb", "Hold A", "Hold Space"][scheme]
 	_lift = ["Lift in gold", "Release A in gold", "Release in gold"][scheme]
 	_flip = ["Flick → in gold", "Right stick → + release A", "2 + release in gold"][scheme]
 	_grab = ["Flick → in air", "Right stick → in air", "Tap L in air"][scheme]
@@ -61,7 +61,9 @@ func _init(id: int, scheme: Device) -> void:
 		L.REVERT: recipe = [_hold, "Keep holding through landing"]
 		L.SPINE: recipe = [_push, "Hold through the spine"]
 		L.FLY_OUT: recipe = [_push, "Hold forward over the lip"]
-		L.ACID: recipe = [_push + " + " + _hold.to_lower(), _lift, "Keep pushing"]
+		L.ACID:
+			var both := "Left thumb ↑ + hold right side" if device == Device.TOUCH else _push + " + " + _hold.to_lower()
+			recipe = [both, _lift, "Keep pushing"]
 
 
 func _show(text: String, gesture := Cue.NONE) -> void:

@@ -10,9 +10,18 @@ var save_failed := false
 var _path: String
 var completed := 0
 var spots := 0
+var thumbs_seen := false
 var grabs := 0
 var pinned := 0
 var _legacy_access := false
+
+
+func learn_thumbs() -> void:
+	if thumbs_seen:
+		return
+	thumbs_seen = true
+	_records.set_value(SchoolMissions.PARK, "thumbs_v1", 1)
+	_save()
 
 
 func learn_spot(id: int) -> bool:
@@ -87,6 +96,7 @@ func _init(path: String) -> void:
 		push_warning("Could not load park records. Leaving the existing file untouched.")
 		save_failed = true
 		_records = ConfigFile.new()
+	thumbs_seen = _number(SchoolMissions.PARK, "thumbs_v1") == 1
 	spots = _number(SchoolMissions.PARK, "spots_v1") & ((1 << SkateLesson.NAMES.size()) - 1)
 	var saved := _number(SchoolMissions.PARK, "missions_v1")
 	var legacy: Variant = _records.get_value(SchoolMissions.PARK, "legacy_access", false)

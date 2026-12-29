@@ -139,6 +139,13 @@ controller A after a landing to continue. Tab or the controller View
 button opens Spots. The final landing leads to Free Skate at the previously
 selected park. The picker also leads back to Rail School and Free Skate.
 
+On a phone or tablet, the first visit opens the two-thumb guide. Hold one
+thumb on each half, then lift both. Skip goes straight to the spot. Both
+choices save `thumbs_v1` locally, independent of spot checkmarks. Spots →
+Thumb Guide replays the exercise with the current attempt paused. The mint
+left half controls movement and the gold right half controls tricks. The
+labels disappear once the board rolls.
+
 Each attempt starts at rest on a compiled spawn facing the obstacle.
 Gold marks the stopping box or the recommended release window. Mint
 marks the turn, ride-on approach or finish. Hold the loaded wheels

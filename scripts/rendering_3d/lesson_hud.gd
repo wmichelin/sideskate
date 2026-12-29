@@ -16,6 +16,7 @@ const CORAL := Color("#ff8d87")
 @onready var player: Node = $"../Player"
 @onready var pause: Node = $"../PauseMenu"
 @onready var touch: TouchControls = $"../TouchControls"
+var thumbs: ThumbGuide
 var spots := Button.new()
 var retry := Button.new()
 var next := Button.new()
@@ -34,6 +35,7 @@ var _width := 0.0
 
 func _ready() -> void:
 	layer = 26
+	pause.visibility_changed.connect(func(): visible = not pause.is_open())
 	add_child(_art)
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -42,6 +44,24 @@ func _ready() -> void:
 	_action(retry, "Retry", player.retry_lesson)
 	_action(next, "Next", _advance)
 	next.hide()
+	if ThumbGuide.for_touch() and not GameSession.progress.thumbs_seen:
+		thumbs = ThumbGuide.new()
+		thumbs.finished.connect(_end_intro)
+		add_child(thumbs)
+		_art.hide()
+		spots.hide()
+		retry.hide()
+
+
+func _end_intro(remember := true) -> void:
+	if remember:
+		GameSession.progress.learn_thumbs()
+	thumbs.hide()
+	thumbs.queue_free()
+	thumbs = null
+	_art.show()
+	spots.show()
+	retry.show()
 
 
 func _action(button: Button, title: String, callback: Callable) -> void:
@@ -100,7 +120,7 @@ func _advance() -> void:
 
 
 func blocks_touch(pos: Vector2) -> bool:
-	return player.lesson == null or player.lesson.result != L.Result.RIDING \
+	return thumbs != null or player.lesson == null or player.lesson.result != L.Result.RIDING \
 			or retry.get_global_rect().has_point(pos) or spots.get_global_rect().has_point(pos)
 
 
@@ -132,6 +152,11 @@ func _process(delta: float) -> void:
 		return
 	var device := Device.PAD if GameSession.using_gamepad else (
 			Device.TOUCH if touch.is_overlay_active() else Device.KEYS)
+	if thumbs != null:
+		if ThumbGuide.for_touch() and spot.elapsed == 0:
+			return
+		# A controller or keyboard can take over without completing the touch lesson.
+		_end_intro(false)
 	var done := spot.result == L.Result.LANDED
 	if _coach == null or _coach.device != device or done != _done \
 			or _safe != UiChrome.safe_area(get_viewport()).grow(-18):
@@ -192,7 +217,19 @@ func _draw() -> void:
 		_panel(p, Vector2(tw, 45), INK)
 		_art.draw_string(UiChrome.BOLD, p + Vector2(5, 30), tip, HORIZONTAL_ALIGNMENT_CENTER, tw - 10, 23, CORAL)
 	if not miss and not _done and _coach.device == Device.TOUCH:
+		if idle:
+			_reminder(true)
+			_reminder(false)
 		_demo(_coach.cue)
+
+
+func _reminder(left: bool) -> void:
+	var label := "LEFT   /   MOVE" if left else "RIGHT   /   TRICKS"
+	var width := _text_width(label, 21) + 32.0
+	var center := _safe.position + _safe.size * Vector2(0.16 if left else 0.84, 0.84)
+	_panel(center - Vector2(width / 2, 21), Vector2(width, 42), INK)
+	_art.draw_string(UiChrome.BOLD, center + Vector2(-width / 2, 8), label, HORIZONTAL_ALIGNMENT_CENTER,
+			width, 21, MINT if left else GOLD)
 
 
 func _wrap(text: String, room: float, px: int) -> PackedStringArray:

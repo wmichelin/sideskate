@@ -18,6 +18,7 @@ var _audio := AudioControls.new()
 var _view: Button
 var _picker: ParkPicker
 var _spots: LessonPicker
+var _thumbs: ThumbGuide
 var _from_riding := false
 var _prior_selection := ""
 var _controls_panel: Control = null
@@ -204,11 +205,29 @@ func open_spots() -> void:
 	_goals.hide()
 	_spots = LessonPicker.new()
 	_spots.closed.connect(_close_spots)
+	_spots.guide_requested.connect(_open_thumbs)
 	_root.add_child(_spots)
 	_layout()
 
 
+func _open_thumbs() -> void:
+	_spots.hide()
+	_thumbs = ThumbGuide.new()
+	_thumbs.finished.connect(_close_thumbs)
+	_root.add_child(_thumbs)
+
+
+func _close_thumbs() -> void:
+	_thumbs.hide()
+	_thumbs.queue_free()
+	_thumbs = null
+	_spots.show()
+	_spots.guide.grab_focus()
+
+
 func _close_spots(resume := true) -> void:
+	if _thumbs != null:
+		_close_thumbs()
 	if _spots == null:
 		return
 	_spots.hide()
@@ -224,6 +243,9 @@ func _close_spots(resume := true) -> void:
 
 
 func toggle_pause() -> void:
+	if _thumbs != null:
+		_close_thumbs()
+		return
 	if _spots != null:
 		_close_spots()
 		return
