@@ -236,7 +236,7 @@ func trackpad_input(phase: StringName, point: Vector2) -> void:
 	if phase == &"begin":
 		if line_pad != -1 or _finger != -1 or _key != KEY_NONE or _pad_button != -1:
 			return
-		GameSession.note_local_input()
+		GameSession.note_trackpad()
 		_pad = false
 		_touch = false
 		_begin_trick(TouchControls.TRACKPAD, point)

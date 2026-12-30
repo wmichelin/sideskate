@@ -71,6 +71,8 @@ var pending_level_path: String = ALLEY_LEVEL if feel_index >= 0 else ""
 var _active_pad := -1
 var using_gamepad: bool:
 	get: return _active_pad >= 0
+# Keep showing swipe directions while the other hand uses WASD.
+var using_trackpad := PlatformCaps.has_trackpad_input()
 var _web_fullscreen_done: bool = false
 
 
@@ -137,12 +139,17 @@ func _joy_connection_changed(device: int, connected: bool) -> void:
 func note_device(event: InputEvent) -> void:
 	if (event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.3):
 		_active_pad = event.device
+		using_trackpad = false
 	elif (event is InputEventKey or event is InputEventScreenTouch or event is InputEventMouseButton) and event.pressed:
-		note_local_input()
+		_active_pad = -1
+		if event is InputEventScreenTouch or (using_trackpad and event is InputEventKey and (event.is_action("ollie")
+				or event.is_action("flip") or (event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_8))):
+			using_trackpad = false
 
 
-func note_local_input() -> void:
+func note_trackpad() -> void:
 	_active_pad = -1
+	using_trackpad = true
 
 
 func _input(event: InputEvent) -> void:

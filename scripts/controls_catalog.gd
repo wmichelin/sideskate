@@ -7,23 +7,27 @@ const PAGES := ["Quick Lines", "Timed runs", "Parks", "Flip / Grab", "Rails", "M
 const DIRECTIONS := ["up", "up-right", "right", "down-right", "down", "down-left", "left", "up-left"]
 
 
-static func page(topic: Topic, touch: bool, mirrored: bool, left: bool, rear := false) -> Array:
+static func page(topic: Topic, touch: bool, mirrored: bool, left: bool, rear := false, trackpad := false) -> Array:
 	match topic:
-		Topic.QUICK: return _quick_lines(touch)
+		Topic.QUICK: return _quick_lines(touch, trackpad)
 		Topic.TIMED: return _timed(touch)
-		Topic.PARKS: return _rear_parks(touch) if rear else _parks(touch)
-		Topic.FLIPS: return _wheel(touch, mirrored, left, rear)
+		Topic.PARKS:
+			if trackpad:
+				return _trackpad_parks(rear)
+			return _rear_parks(touch) if rear else _parks(touch)
+		Topic.FLIPS: return _wheel(touch, mirrored, left, rear, trackpad)
 		Topic.RAILS: return _rails(touch, mirrored, left, rear)
 		Topic.MANUALS: return _manuals(touch, rear)
 	return []
 
 
-static func _quick_lines(touch: bool) -> Array:
+static func _quick_lines(touch: bool, trackpad: bool) -> Array:
+	var jump := "Trackpad or Space" if trackpad else "Space / Pad A"
 	return [
 		["Bridge Run", "Hold on the right. Lift in gold to jump."] if touch else
-			["Bridge Run · Space / Pad A", "Hold to roll. Release in gold to jump."],
+			["Bridge Run · " + jump, "Hold to roll. Release in gold to jump."],
 		["Flip · Swipe as you lift", "Two different flips add 1 to the multiplier."] if touch else
-			["Hold 1–8 or Pad X / Y", "Two different flips add 1 to the multiplier."],
+			["Swipe or hold 1–8" if trackpad else "Hold 1–8 or Pad X / Y", "Two different flips add 1 to the multiplier."],
 		["Drag on the left", "Steer on the ground. Spin in the air."] if touch else
 			["WASD / arrows / left stick", "Steer on the ground. Spin in the air."],
 		["Score / Line" if touch else "Score / Line · Tab / RB", "Beat your best or collect three marks."],
@@ -84,11 +88,24 @@ static func _parks(touch: bool) -> Array:
 	]
 
 
-static func _wheel(touch: bool, mirrored: bool, left: bool, rear: bool) -> Array:
+static func _trackpad_parks(rear: bool) -> Array:
+	return [
+		["W / S", "Push or brake. Hold S to reverse." if rear else "Change lanes. W moves farther away."],
+		["A / D", "Carve on the ground. Spin in the air." if rear else "Steer on the ground. Spin in the air."],
+		["Trackpad · one finger", "Touch and hold to charge. No click needed."],
+		["Ollie", "Lift your finger to jump."],
+		["Flip", "Swipe as you lift. See Flip / Grab for directions."],
+		["Grab", "Swipe again in the air. Hold to extend."],
+		["Space + 1–8", "Hold Space, tap a number, then release Space."],
+		["Esc", "Pause or go back."],
+	]
+
+
+static func _wheel(touch: bool, mirrored: bool, left: bool, rear: bool, trackpad: bool) -> Array:
 	var entries := []
 	for i in TrickRun.DIRECTIONS.size():
 		var sector := TrickRun.board_sector(i, mirrored, left, rear)
-		var label := "%s    %s %s" % [TrickRun.DIRECTIONS[i], "Swipe" if touch else "Right stick", DIRECTIONS[i]]
+		var label := "%s    %s %s" % [TrickRun.DIRECTIONS[i], "Swipe" if touch or trackpad else "Right stick", DIRECTIONS[i]]
 		if not touch:
 			label += "  /  %d" % (KeyboardFlips.SECTORS.find(sector) + 1)
 		entries.append([label, "%s  /  %s" % [TrickRun.NAMES[TrickRun.TOUCH_FLIPS[sector]],

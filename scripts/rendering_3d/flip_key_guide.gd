@@ -53,22 +53,30 @@ func _ready() -> void:
 		_names[i] = label
 
 
-func show_keys(sim: PlayerSim, selection: int) -> void:
+func show_keys(sim: PlayerSim, selection: int, player: Node) -> void:
 	var air := sim.state.is_airborne()
 	visible = air or sim.ollie_charge > 0 or sim.state.tangent_velocity.length() < 1.0
 	if not visible:
 		return
 	var run := sim.tricks
+	var trackpad := GameSession.using_trackpad
 	if air:
 		selection = run.grab if run.grab != TrickRun.NONE else run.pending_grab
-		_hint.text = "Tap 1–8 to grab  ·  Hold to extend"
+		_hint.text = "Swipe to grab  ·  Hold to extend" if trackpad else "Tap 1–8 to grab  ·  Hold to extend"
 	elif selection != TrickRun.NONE:
-		_hint.text = "%s ready  ·  Release Space to jump" % TrickRun.NAMES[selection]
+		_hint.text = "%s ready  ·  %s to jump" % [TrickRun.NAMES[selection], "Lift" if trackpad else "Release Space"]
+	elif trackpad:
+		_hint.text = "Hold trackpad  ·  Lift or swipe" if GameSession.can_change_view else \
+				"WASD to steer and spin  ·  Hold trackpad, then lift or swipe"
 	elif GameSession.can_change_view:
 		_hint.text = "Hold Space  ·  1–8 to flip  ·  Release to jump"
 	else:
 		_hint.text = "Hold Space  ·  Tap 1–8 for a flip  ·  Release Space to jump"
+	var mirrored: bool = trackpad and player.mirrored_tricks()
+	var left: bool = trackpad and player.tricks_left()
 	for i in _names.size():
-		var kind: int = TrickRun.AIR_GRABS[KeyboardFlips.SECTORS[i]] if air else KeyboardFlips.TRICKS[i]
-		_names[i].text = TrickRun.GRAB_NAMES[kind] if air else TrickRun.NAMES[kind]
+		var sector: int = KeyboardFlips.SECTORS[i]
+		var kind: int = TrickRun.AIR_GRABS[sector] if air else KeyboardFlips.TRICKS[i]
+		var arrow := TrickRun.direction(sector, mirrored, left, sim.carving) + "  " if trackpad else ""
+		_names[i].text = arrow + (TrickRun.GRAB_NAMES[kind] if air else TrickRun.NAMES[kind])
 		_names[i].modulate = UiChrome.highlight if kind == selection else Color.WHITE

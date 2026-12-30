@@ -15,16 +15,17 @@ static func combo_heading(steps: PackedStringArray, step: int) -> String:
 	return heading
 
 
-static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch: bool, card := -1) -> String:
+static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch: bool, card := -1, trackpad := false) -> String:
 	var game := sim.trick_match
 	if card < 0:
 		card = game.step_slot
 	var task := game.target(card)
 	var air := sim.state.is_airborne()
 	var run := sim.tricks
-	var jump := "right side" if touch else ("Cross" if pad else "Space")
+	var swipe := touch or trackpad
+	var jump := "trackpad" if trackpad else ("right side" if touch else ("Cross" if pad else "Space"))
 	var steer := "left thumb" if touch else ("left stick" if pad else "A / D")
-	var axis := "Swipe" if touch else "Right stick"
+	var axis := "Swipe" if swipe else "Right stick"
 	var in_progress: Array = run.combo(sim.state.spin_yaw).names.slice(game.seen_parts) if air else []
 	# Show the next action only. The cue changes as the jump develops.
 	for move in task.split(TrickMatch.TOGETHER):
@@ -34,7 +35,7 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 			continue
 		var slot := TrickRun.TOUCH_FLIPS.find(TrickRun.NAMES.find(move))
 		if slot >= 0:
-			if pad or touch:
+			if pad or swipe:
 				var flick := axis + " " + TrickRun.direction(slot, mirrored, left, sim.carving)
 				if pad and sim.ollie_pressed:
 					flick += " on release"
@@ -43,7 +44,7 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 		slot = TrickRun.AIR_GRABS.find(TrickRun.GRAB_NAMES.find(move))
 		if slot >= 0 or move == TrickMatch.ANY_GRAB:
 			var grab: String
-			if touch or pad:
+			if swipe or pad:
 				grab = axis + " " + (TrickRun.direction(slot, mirrored, left, sim.carving) if slot >= 0 else "any way")
 			else:
 				grab = "Tap %d" % (KeyboardFlips.SECTORS.find(slot) + 1) if slot >= 0 else "Tap 1–8"
@@ -74,9 +75,9 @@ static func current(sim: PlayerSim, mirrored: bool, left: bool, pad: bool, touch
 				var index := KeyboardFlips.TRUCK_SECTORS.find(truck)
 				if index >= 0:
 					var hold: String = KeyboardFlips.TRUCK_KEYS[index]
-					if pad or touch:
+					if pad or swipe:
 						hold = TrickRun.direction(KeyboardFlips.TRUCK_SECTORS[index], mirrored, left, sim.carving)
-					return "Drag " + hold + " on rail or curb" if touch else "Hold %s + %s on rail or curb" % [jump, hold]
+					return "Drag " + hold + " on rail or curb" if swipe else "Hold %s + %s on rail or curb" % [jump, hold]
 	var steps := game.prompt(card).split(TrickMatch.LINK)
 	var next := game.step_for(card) + 1
 	if next < steps.size():
@@ -101,7 +102,7 @@ static func _balance(move: String, left: bool, jump: String, pad: bool, touch: b
 
 ## The endless curb never rolls out by itself. A steering input on release
 ## carries the jump into the next lane so the rider can bank on pavement.
-static func match_tip(sim: PlayerSim, pad: bool, touch: bool) -> String:
+static func match_tip(sim: PlayerSim, pad: bool, touch: bool, trackpad := false) -> String:
 	var game := sim.trick_match
 	var bank := "LAND FOR +%d" % game.pending if game.pending else "EXIT"
 	if sim.state.is_grinding():
@@ -112,6 +113,8 @@ static func match_tip(sim: PlayerSim, pad: bool, touch: bool) -> String:
 			var exit := "Hold ↑ or ↓ and release Space"
 			if touch:
 				exit = "Hold ↑ or ↓ on the left and lift on the right"
+			elif trackpad:
+				exit = "Hold ↑ or ↓ and lift your finger"
 			elif pad:
 				exit = "Hold ↑ or ↓ and release Cross"
 			if sim.carving:

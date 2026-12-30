@@ -209,9 +209,10 @@ func _suggest(sim: PlayerSim, choices: int) -> int:
 func _instruction(sim: PlayerSim) -> String:
 	var pad := GameSession.using_gamepad
 	var touch := _touch.is_overlay_active() and not pad
+	var trackpad := GameSession.using_trackpad
 	var left := "Left thumb" if touch else ("Left stick" if pad else "A / D")
-	var right := "Right thumb" if touch else "Right stick"
-	var jump := "right side" if touch else ("Cross" if pad else "Space")
+	var right := "Trackpad" if trackpad else ("Right thumb" if touch else "Right stick")
+	var jump := "trackpad" if trackpad else ("right side" if touch else ("Cross" if pad else "Space"))
 	var run := sim.tricks
 	var state := sim.state
 	if _active & M.TUTORIAL and state.is_airborne():
@@ -230,18 +231,26 @@ func _instruction(sim: PlayerSim) -> String:
 			return "Push the left stick right" if pad else "Hold D to roll right"
 		M.OLLIE:
 			if sim.ollie_pressed and is_equal_approx(sim.ollie_charge, 1.0):
+				if trackpad:
+					return "Lift your finger to jump"
 				return "Lift your thumb to jump" if touch else ("Release A / Cross to jump" if pad else "Release Space to jump")
+			if trackpad:
+				return "Hold one finger on the trackpad"
 			return "Hold the right half" if touch else ("Hold A / Cross" if pad else "Hold Space")
 		M.FLIP, M.LINK:
 			if _active == M.LINK and run.active > TrickRun.Kind.OLLIE:
 				_direction = _player.trick_axis(0)
+				if trackpad:
+					return "Swipe %s in the air to Nosegrab" % TrickRun.direction(0, _player.mirrored_tricks(), _player.tricks_left())
 				return right + "   /   Nosegrab in air" if touch or pad else "Tap 3 in the air"
 			_direction = _player.trick_axis(6)
-			if not touch and not pad:
+			if not touch and not pad and not trackpad:
 				return "Hold Space, tap 1, release Space"
+			var arrow := TrickRun.direction(6, _player.mirrored_tricks(), _player.tricks_left())
+			if trackpad:
+				return "Swipe %s as you lift to Kickflip" % arrow
 			if _active == M.LINK:
 				return right + "   /   Flip, then grab"
-			var arrow := TrickRun.direction(6, _player.mirrored_tricks(), _player.tricks_left())
 			if touch:
 				return "Swipe %s on the right half" % arrow
 			return "Flick the right stick %s" % arrow
@@ -257,7 +266,7 @@ func _instruction(sim: PlayerSim) -> String:
 				if _active == M.GRIND or state.grind_kind == SimState.Grind.BOARDSLIDE:
 					return "Hold ↑ or ↓ as you release %s" % jump
 				_direction = _player.trick_axis(4 if state.grind_kind == SimState.Grind.NOSEGRIND else 0)
-				return right + "   /   Hold to switch" if touch or pad else "Hold Space and J or K"
+				return right + "   /   Hold to switch" if touch or pad or trackpad else "Hold Space and J or K"
 			if state.is_airborne() and not run.rails.is_empty():
 				return "Center once clear of the curb"
 			var curb: RailSurface = sim.model.rails.values()[0]
@@ -273,12 +282,14 @@ func _instruction(sim: PlayerSim) -> String:
 			_direction = _player.trick_axis(sector)
 			var name_key: String = TrickRun.GRAB_NAMES[TrickRun.AIR_GRABS[sector]]
 			var action := right if touch or pad else "Tap %d" % (KeyboardFlips.SECTORS.find(sector) + 1)
+			if trackpad:
+				action = "Swipe " + TrickRun.direction(sector, _player.mirrored_tricks(), _player.tricks_left())
 			return "%s in air for %s" % [action, name_key]
 		M.FIFTY, M.SLIDE, M.EXIT, M.CHAIN:
 			if state.is_grinding():
 				if _active == M.EXIT:
 					_direction = _player.trick_axis(2)
-					return "Flip near the end" if touch or pad else "Near end, tap 2 and release"
+					return "Flip near the end" if touch or pad or trackpad else "Near end, tap 2 and release"
 				if _active == M.CHAIN and run.rails.size() < 2:
 					return "Keep holding %s to manual" % jump
 				if sim.ollie_pressed:

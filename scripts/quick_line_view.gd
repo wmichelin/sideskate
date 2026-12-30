@@ -295,12 +295,14 @@ func _approach() -> void:
 		sub = "Line up with the yellow curb"
 	elif not _held and trial.last_jump < 0:
 		prompt = "HOLD ON THE RIGHT" if _touch else ("HOLD A" if _pad else "HOLD SPACE")
-		sub = "Lift or swipe in gold" if _touch else "Release in gold to jump"
+		if GameSession.using_trackpad:
+			prompt = "HOLD THE TRACKPAD"
+		sub = "Lift or swipe in gold" if _touch or GameSession.using_trackpad else "Release in gold to jump"
 	elif not _gold_ready(true):
 		prompt = "CHARGING" if _held else "HOLD AGAIN"
 		sub = "Hold until gold lights up"
 	elif _where >= trial.edge - BridgeTrial.WINDOW:
-		prompt = "LIFT NOW" if _touch else "RELEASE NOW"
+		prompt = "LIFT NOW" if _touch or GameSession.using_trackpad else "RELEASE NOW"
 		color = GOLD
 	elif _show_curb() and _where <= trial.start + CURB_TO:
 		prompt = "EXTRA FLIP IN MINT"
@@ -328,6 +330,8 @@ func _ready_prompt(tint: Color) -> void:
 	var help := "Steer on the left. Hold on the right. Lift or swipe in gold." if _touch else "Steer with WASD. Hold Space. Release in gold."
 	if _pad:
 		help = "Steer with the left stick. Release A or X in gold."
+	elif GameSession.using_trackpad:
+		help = "WASD to steer. Hold the trackpad. Lift or swipe in gold."
 	if trial.course == BridgeTrial.SPLIT:
 		help = "First jump in gold. Then flip in mint or wait for gold."
 	elif trial.course == BridgeTrial.RELAY:
@@ -346,14 +350,15 @@ func _rail_prompt() -> void:
 	var tint := PAPER
 	if not trial.has_next_rail():
 		prompt = "FLIP OUT" if _held else "RIDE IT OUT  /  ADD A FLIP"
-		hint = "Swipe up before the rail ends" if _touch else ("Hold Y and release before the rail ends" if _pad else "Hold 2 and release before the rail ends")
+		var swipe := _touch or GameSession.using_trackpad
+		hint = "Swipe up before the rail ends" if swipe else ("Hold Y and release before the rail ends" if _pad else "Hold 2 and release before the rail ends")
 		if trial.first_flip != TrickRun.NONE and not trial.mixed and (not _line or duel != null):
-			hint = QuickLineTips.mix(trial.first_flip, _touch, _pad)
+			hint = QuickLineTips.mix(trial.first_flip, swipe, _pad)
 	elif _held:
 		if not trial.charged:
 			prompt = "CHARGING"
 		elif remaining <= BridgeTrial.WINDOW:
-			prompt = "LIFT NOW" if _touch else "RELEASE NOW"
+			prompt = "LIFT NOW" if _touch or GameSession.using_trackpad else "RELEASE NOW"
 			tint = GOLD
 		else:
 			prompt = "HOLD FOR GOLD"
@@ -408,10 +413,16 @@ func _result_target() -> int:
 	return _before
 
 
+func _hold_prompt() -> String:
+	if GameSession.using_trackpad:
+		return "HOLD THE TRACKPAD"
+	return "HOLD A, X OR Y" if _pad else ("HOLD ON THE RIGHT" if _touch else "HOLD SPACE OR 1–8")
+
+
 func _results() -> void:
 	var heading := QuickLineTips.outcome(trial)
 	var color := MINT if trial.marks else (PAPER if trial.bank else PINK)
-	var hint := QuickLineTips.hint(trial, _touch, _pad, _line, _film)
+	var hint := QuickLineTips.hint(trial, _touch, _pad, _line, _film, GameSession.using_trackpad)
 	if _new_board and not GameSession.progress.save_failed:
 		var design: int = BoardGraphics.PRIZES[trial.course]
 		hint = "New board!   %s   /   My Skater → Boards" % BoardGraphics.NAMES[design]
@@ -432,8 +443,7 @@ func _results() -> void:
 			heading = "TIED YOUR " + label
 		else:
 			heading = "%d TO BEAT YOUR %s" % [target + 1 - trial.bank, label]
-	var retry := "HOLD A, X OR Y" if _pad else ("HOLD ON THE RIGHT" if _touch else "HOLD SPACE OR 1–8")
-	_summary(heading, color, retry + " TO GO AGAIN",
+	_summary(heading, color, _hold_prompt() + " TO GO AGAIN",
 			_caption if trial.bank else QuickLineTips.miss_detail(trial), hint)
 
 
@@ -460,6 +470,8 @@ func _duel_ready(tint: Color) -> void:
 	var help := "Three tries each. Hold on the right. Lift in gold." if _touch else "Three tries each. Hold Space. Release in gold."
 	if _pad:
 		help = "Three tries each. Hold A or X. Release in gold."
+	elif GameSession.using_trackpad:
+		help = "Three tries each. Hold the trackpad. Lift in gold."
 	_label(help, 324, 693, 632, 22, PAPER, BOLD)
 
 
@@ -488,7 +500,7 @@ func _pass() -> void:
 	if trial.bank and trial.mixed:
 		tip = "MIX ×%d   /   " % _multiplier + tip.replace("  +  ", " + ")
 	if not trial.caught or not trial.bank:
-		tip = QuickLineTips.hint(trial, _touch, _pad, false, 0)
+		tip = QuickLineTips.hint(trial, _touch, _pad, false, 0, GameSession.using_trackpad)
 	var action := "NEXT RUN"
 	if duel.finished():
 		var winner := duel.winner()
@@ -502,5 +514,4 @@ func _pass() -> void:
 		detail = "%d   vs   %d" % [duel.best[0], duel.best[1]]
 		tip = "Player %d starts the rematch" % (2 - duel.lead)
 		action = "REMATCH"
-	var hold := "HOLD A, X OR Y" if _pad else ("HOLD ON THE RIGHT" if _touch else "HOLD SPACE OR 1–8")
-	_summary(heading, tint, hold + " FOR " + action, detail + "   /   " + challenge, tip)
+	_summary(heading, tint, _hold_prompt() + " FOR " + action, detail + "   /   " + challenge, tip)

@@ -2,11 +2,11 @@ extends RefCounted
 
 
 func cases() -> Array:
-	return ["topic_navigation", "board_directions"]
+	return ["topic_navigation", "board_directions", "trackpad_guide"]
 
 
 func run() -> bool:
-	return topic_navigation() and board_directions()
+	return topic_navigation() and board_directions() and trackpad_guide()
 
 
 func topic_navigation() -> bool:
@@ -87,3 +87,28 @@ func board_directions() -> bool:
 					if not touch and not row[0].ends_with(str(key + 1)):
 						return false
 	return true
+
+
+func trackpad_guide() -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	var pad := GameSession._active_pad
+	var trackpad := GameSession.using_trackpad
+	GameSession.note_trackpad()
+	var panel := preload("res://scenes/controls_panel.tscn").instantiate()
+	tree.root.add_child(panel)
+	var ok := _text(panel).contains("No click needed")
+	for tab in panel._tabs:
+		tab.pressed.emit()
+		for row in panel._rows.get_children():
+			ok = ok and row.get_combined_minimum_size().x <= 1100.0
+	panel._tabs[ControlsCatalog.Topic.FLIPS].pressed.emit()
+	ok = ok and _text(panel).contains("Swipe up") and _text(panel).contains("/  1")
+	var button := InputEventJoypadButton.new()
+	button.pressed = true
+	GameSession.note_device(button)
+	panel._process(0)
+	ok = ok and _text(panel).contains("Right stick") and not GameSession.using_trackpad
+	panel.free()
+	GameSession._active_pad = pad
+	GameSession.using_trackpad = trackpad
+	return ok

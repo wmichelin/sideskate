@@ -1953,6 +1953,7 @@ func _trackpad_story() -> void:
 		return
 	var scene := get_tree().current_scene
 	var sim := _sim()
+	var previous := GameSession.using_trackpad
 	var point := Vector2(95, 120)
 	await _ticks(4)
 	scene._trackpad_input(&"begin", point)
@@ -1984,6 +1985,23 @@ func _trackpad_story() -> void:
 	_check("trackpad:ollie", sim.tricks.active == TrickRun.Kind.OLLIE and sim.state.is_airborne(), _snapshot())
 	await _until(func(): return sim.state.is_grounded(), 70)
 	_check("trackpad:clean_landing", sim.tricks.score == 150 and not sim.state.falling, _snapshot())
+	scene._trackpad_input(&"begin", point)
+	scene._trackpad_input(&"move", point + Vector2.UP * 50)
+	await _ticks(16)
+	await _capture("trackpad-charged", func(): return sim.ollie_charge == 1.0)
+	await _tap(KEY_ESCAPE)
+	var pause := scene.get_node("PauseMenu")
+	pause.get_node("%ControlsButton").grab_focus()
+	await _tap(KEY_ENTER)
+	_check("trackpad:controls", get_tree().paused and pause._controls_panel != null and pause._controls_panel._trackpad)
+	await _capture("trackpad-controls")
+	await _tap(KEY_ESCAPE)
+	await _tap(KEY_ESCAPE)
+	scene._trackpad_input(&"end", point + Vector2.UP * 50)
+	await _ticks(3)
+	_check("trackpad:paused_charge_cancelled", not get_tree().paused and sim.state.is_grounded()
+			and sim.ollie_charge == 0.0 and sim.tricks.score == 150, _snapshot())
+	GameSession.using_trackpad = previous
 
 
 func _swipe_story() -> void:

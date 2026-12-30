@@ -109,13 +109,14 @@ func _physics_process(delta: float) -> void:
 		_feedback = 0
 		return
 	var mobile := touch.is_overlay_active()
+	var swipe := mobile or GameSession.using_trackpad
+	var aimed: int = touch.aimed_trick() if swipe else player.keyboard_flips.selected
+	if watching:
+		aimed = TrickRun.NONE
 	if mobile or GameSession.using_gamepad or lower:
 		_keys.hide()
 	else:
-		_keys.show_keys(sim, player.keyboard_flips.selected)
-	var aimed: int = touch.aimed_trick() if mobile else player.keyboard_flips.selected
-	if watching:
-		aimed = TrickRun.NONE
+		_keys.show_keys(sim, aimed, player)
 	# Preserve banked feedback until the timer expires. Only publish each
 	# final label once, so a held combo won't invalidate layout every tick.
 	var caption := _caption.text
@@ -151,9 +152,9 @@ func _physics_process(delta: float) -> void:
 		elif not guide.visible:
 			# The training card already explains the next input.
 			if sim.ollie_charge > 0.0:
-				caption = "Lift to ollie  ·  Swipe to flip" if mobile else "Release to ollie"
+				caption = "Lift to ollie  ·  Swipe to flip" if swipe else "Release to ollie"
 			elif sim.state.is_airborne():
-				caption = "Swipe to grab" if mobile else ("Right stick to grab" if GameSession.using_gamepad else "1–8 to grab")
+				caption = "Swipe to grab" if swipe else ("Right stick to grab" if GameSession.using_gamepad else "1–8 to grab")
 	_set_labels(score, caption, points, lower, daily)
 	_math.modulate = UiChrome.accent if _feedback > 0 else UiChrome.highlight
 	_charge.visible = not guide.visible and _card.visible

@@ -156,7 +156,7 @@ func trackpad_input(phase: StringName, point: Vector2) -> void:
 	if phase == &"begin":
 		if not _window_focused or trick_held() or Input.is_action_pressed("ollie"):
 			return
-		GameSession.note_local_input()
+		GameSession.note_trackpad()
 		_trackpad_gesture = true
 		_begin_trick(TRACKPAD, point)
 	elif _trick_finger == TRACKPAD:

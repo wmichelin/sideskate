@@ -11,6 +11,7 @@ var _page := ControlsCatalog.Topic.PARKS
 var _tabs: Array[Button] = []
 var _last_safe := Rect2()
 var _touch := false
+var _trackpad := false
 
 
 func _ready() -> void:
@@ -70,19 +71,25 @@ func _show_touch() -> bool:
 	return PlatformCaps.should_show_touch_controls() and not GameSession.using_gamepad
 
 
+func _show_trackpad() -> bool:
+	return (GameSession.using_trackpad or PlatformCaps.has_trackpad_input()) and not GameSession.using_gamepad
+
+
 func _process(_delta: float) -> void:
-	if is_visible_in_tree() and (UiChrome.safe_area(get_viewport()) != _last_safe or _touch != _show_touch()):
+	if is_visible_in_tree() and (UiChrome.safe_area(get_viewport()) != _last_safe or _touch != _show_touch()
+			or _trackpad != _show_trackpad()):
 		_refresh_controls()
 
 
 func _refresh_controls() -> void:
 	_touch = _show_touch()
+	_trackpad = _show_trackpad()
 	var font_size := 24
 	var player := _player()
 	var mirrored: bool = player.mirrored_tricks() if player else GameSession.skater_look.goofy
 	var rolling_left: bool = player != null and player.tricks_left()
 	var rear := GameSession.rear_view
-	var entries := ControlsCatalog.page(_page, _touch, mirrored, rolling_left, rear)
+	var entries := ControlsCatalog.page(_page, _touch, mirrored, rolling_left, rear, _trackpad)
 	$Center/Title.text = "CONTROLS"
 	if rear and _page in [ControlsCatalog.Topic.PARKS, ControlsCatalog.Topic.FLIPS,
 			ControlsCatalog.Topic.RAILS, ControlsCatalog.Topic.MANUALS]:

@@ -23,6 +23,7 @@ func run() -> bool:
 func _play(check: Callable, quick := false) -> bool:
 	var path := GameSession.pending_level_path
 	var pad := GameSession._active_pad
+	var trackpad := GameSession.using_trackpad
 	var look := GameSession.skater_look
 	var profile := GameSession.progress
 	var accumulated := Input.use_accumulated_input
@@ -46,6 +47,7 @@ func _play(check: Callable, quick := false) -> bool:
 	Input.use_accumulated_input = accumulated
 	GameSession.pending_level_path = path
 	GameSession._active_pad = pad
+	GameSession.using_trackpad = trackpad
 	GameSession.skater_look = look
 	GameSession.progress = profile
 	PlatformCaps.mobile_os_override = mobile
@@ -84,10 +86,14 @@ func _steer_and_spin() -> bool:
 	_key(KEY_W, true)
 	_step(6)
 	_key(KEY_W, false)
-	if sim.last_wish != Vector2.ONE or sim.ollie_charge <= 0 or _touch.visible:
+	if sim.last_wish != Vector2.ONE or sim.ollie_charge <= 0 or _touch.visible or not GameSession.using_trackpad:
 		return false
 	_step(10)
 	_contact(&"move", Vector2.UP * 48)
+	var hud := _f.main.get_node("TrickHud")
+	hud._physics_process(DT)
+	if not hud._keys.visible or "↑" not in hud._keys._names[0].text or "Kickflip ready" not in hud._keys._hint.text:
+		return false
 	_contact(&"end", Vector2.UP * 45)
 	_key(KEY_S, true)
 	_touch._process(0.0) # A hidden mobile overlay must not erase a queued lift.
@@ -191,12 +197,14 @@ func independent_holds() -> bool:
 
 
 func _independent_holds() -> bool:
+	GameSession.note_trackpad()
 	_key(KEY_SPACE, true)
 	_step(8)
 	_contact(&"begin")
 	_contact(&"end", Vector2.LEFT * 70)
 	_step()
-	return _f.sim.state.is_grounded() and _f.sim.ollie_charge > 0.5 and Input.is_action_pressed("ollie")
+	return _f.sim.state.is_grounded() and _f.sim.ollie_charge > 0.5 and Input.is_action_pressed("ollie") \
+			and not GameSession.using_trackpad
 
 
 func quick_lines() -> bool:

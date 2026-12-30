@@ -87,7 +87,7 @@ static func mix(first: int, touch: bool, pad: bool) -> String:
 	return "Hold %s and release for a Mix bonus." % next
 
 
-static func hint(line: BridgeTrial, touch: bool, pad: bool, goals: bool, marks: int) -> String:
+static func hint(line: BridgeTrial, touch: bool, pad: bool, goals: bool, marks: int, trackpad := false) -> String:
 	if line.timed_out:
 		return "Roll right and land your line in eight seconds."
 	if not line.caught:
@@ -103,6 +103,7 @@ static func hint(line: BridgeTrial, touch: bool, pad: bool, goals: bool, marks: 
 	if goals and marks == BridgeTrial.ALL:
 		return "All three marks are yours. Try the next course."
 	var spin := "Drag on the left while airborne to spin." if touch else "Steer left or right in the air to spin."
+	var swipe := touch or trackpad
 	match line.course:
 		BridgeTrial.SPLIT:
 			var street := line.marks & BridgeTrial.STREET
@@ -111,7 +112,7 @@ static func hint(line: BridgeTrial, touch: bool, pad: bool, goals: bool, marks: 
 			if street and (not goals or not marks & BridgeTrial.BOTH):
 				return "Wait for gold on the first rail to reach the second."
 			if not (marks if goals else line.marks) & BridgeTrial.MIX:
-				return "Use two different swipes in one line." if touch else ("Try X in, Y out." if pad else "Try 1 in, 2 out.")
+				return "Use two different swipes in one line." if swipe else ("Try X in, Y out." if pad else "Try 1 in, 2 out.")
 			if not street:
 				return "Flip off the first rail in mint for a street record."
 		BridgeTrial.RELAY:
@@ -122,13 +123,13 @@ static func hint(line: BridgeTrial, touch: bool, pad: bool, goals: bool, marks: 
 		_:
 			var earned := marks if goals else line.marks
 			if not earned & BridgeTrial.FLIP_IN:
-				return "Swipe up in gold to flip onto the rail." if touch else ("Hold X to flip onto the rail." if pad else "Hold 1 instead of Space to flip onto the rail.")
+				return "Swipe up in gold to flip onto the rail." if swipe else ("Hold X to flip onto the rail." if pad else "Hold 1 instead of Space to flip onto the rail.")
 			if not earned & BridgeTrial.FLIP_OUT:
-				return "Swipe again before the rail ends." if touch else ("Hold and release Y on the rail." if pad else "Hold and release 2 on the rail to flip out.")
+				return "Swipe again before the rail ends." if swipe else ("Hold and release Y on the rail." if pad else "Hold and release 2 on the rail to flip out.")
 	if not goals and not line.mixed and line.first_flip != TrickRun.NONE:
-		return mix(line.first_flip, touch, pad)
+		return mix(line.first_flip, swipe, pad)
 	if not line.names.any(func(part: String): return part.ends_with("°")):
 		return spin
 	if line.course == BridgeTrial.COURSE and not goals and line.names[0] == "Slappy":
 		return "Try a third flip. Mint onto the curb, gold to the rail."
-	return "Try a diagonal swipe for a different flip." if touch else ("Try swapping X and Y." if pad else "Try a different flip with keys 1–8.")
+	return "Try a diagonal swipe for a different flip." if swipe else ("Try swapping X and Y." if pad else "Try a different flip with keys 1–8.")
