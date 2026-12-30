@@ -10,7 +10,7 @@ var _touch: TouchControls
 
 func cases() -> Array:
 	return ["steer_and_spin", "eight_directions", "lift_then_grab", "interruptions",
-			"independent_holds", "quick_lines"]
+			"independent_holds", "buffered_retouch", "quick_lines"]
 
 
 func run() -> bool:
@@ -205,6 +205,30 @@ func _independent_holds() -> bool:
 	_step()
 	return _f.sim.state.is_grounded() and _f.sim.ollie_charge > 0.5 and Input.is_action_pressed("ollie") \
 			and not GameSession.using_trackpad
+
+
+func buffered_retouch() -> bool:
+	return _play(_buffered_retouch)
+
+
+func _buffered_retouch() -> bool:
+	Input.use_accumulated_input = true
+	_contact(&"begin")
+	_step(16)
+	# Both callbacks arrive in one batch. The first must retain its flip
+	# and the second must own the next gesture, even before the catch.
+	_f.main._trackpad_input(&"end", ORIGIN + Vector2.UP * 48)
+	_f.main._trackpad_input(&"begin", ORIGIN)
+	Input.flush_buffered_events()
+	_step()
+	var run := _f.sim.tricks
+	var held := _touch.trick_held() and run.active == TrickRun.Kind.KICKFLIP
+	_contact(&"end", Vector2.DOWN * 48)
+	_step()
+	if not held or _touch.trick_held() or run.pending_grab != TrickRun.Grab.INDY:
+		return false
+	_step(25)
+	return run.last_grab == TrickRun.Grab.INDY
 
 
 func quick_lines() -> bool:

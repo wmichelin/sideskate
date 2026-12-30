@@ -154,7 +154,9 @@ func _input(event: InputEvent) -> void:
 ## Trackpad points are physical distances on the pad, never screen hit targets.
 func trackpad_input(phase: StringName, point: Vector2) -> void:
 	if phase == &"begin":
-		if not _window_focused or trick_held() or Input.is_action_pressed("ollie"):
+		# A lift and a fresh finger can both arrive before Godot flushes the
+		# virtual button. Only defer to a hold owned by a different device.
+		if not _window_focused or trick_held() or (not _trackpad_gesture and Input.is_action_pressed("ollie")):
 			return
 		GameSession.note_trackpad()
 		_trackpad_gesture = true
