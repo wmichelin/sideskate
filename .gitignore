@@ -11,6 +11,7 @@ mcp_bridge.gd
 artifacts/render_compare/
 .superpowers/
 build/
+scripts/macos/bin/
 artifacts/checks/
 artifacts/trick-review/
 __pycache__/
