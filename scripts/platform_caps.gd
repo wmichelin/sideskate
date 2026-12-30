@@ -62,6 +62,12 @@ static func is_mobile_os() -> bool:
 	return OS.has_feature("mobile")
 
 
+## A native Mac build can receive indirect touches without a screen overlay.
+static func has_trackpad_input() -> bool:
+	return OS.has_feature("macos") and DisplayServer.get_name() != "headless" \
+			and ClassDB.can_instantiate(&"SkateTrackpad")
+
+
 static func should_show_touch_controls() -> bool:
 	## Native mobile, or HTML5 phone/tablet — not desktop Web by default.
 	if mobile_os_override is bool:

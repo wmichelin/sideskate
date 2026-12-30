@@ -3,11 +3,16 @@ extends Node
 
 
 @onready var _pause_menu: CanvasLayer = $PauseMenu
+var _trackpad: RefCounted
 
 
 func _ready() -> void:
 	GameSession.controller_disconnected.connect(_controller_disconnected)
 	_setup_environment()
+	if PlatformCaps.has_trackpad_input():
+		_trackpad = ClassDB.instantiate(&"SkateTrackpad")
+		if not _trackpad.start(_trackpad_input):
+			push_warning("Could not attach trackpad controls to the game window")
 	if GameSession.pending_level_path in BridgeTrial.COURSES:
 		for old in [$TouchControls, $TrickHud, $PauseMenu, $LineGuide]:
 			old.hide()
@@ -55,7 +60,23 @@ func _ready() -> void:
 		_pause_menu.quit_to_menu.connect(_on_quit_to_menu)
 
 
+func _exit_tree() -> void:
+	if _trackpad != null:
+		_trackpad.stop()
+
+
+func _trackpad_input(phase: StringName, point: Vector2) -> void:
+	if not can_process() or GameSession._loading.visible:
+		return
+	if $Player.bridge != null:
+		$Player.bridge.trackpad_input(phase, point)
+	elif $Player.daily == null or not $Player.daily.watching:
+		$TouchControls.trackpad_input(phase, point)
+
+
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED and is_node_ready():
+		$TouchControls.cancel_trackpad()
 	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		_interrupt_run()
 

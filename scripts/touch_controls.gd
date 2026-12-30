@@ -11,6 +11,7 @@ const FLIP_SWIPE := 34.0
 const EXIT_SWIPE_TICKS := 12
 const NO_FINGER := -1
 const MOUSE := -2
+const TRACKPAD := -3
 ## InputEventAction tracks this source separately from keyboard/gamepad events.
 ## Input.action_release would clear every device's state for the action.
 const TOUCH_INPUT_DEVICE := -100
@@ -28,6 +29,9 @@ var _joypad_hide_armed_msec: int = 0
 var _steering_finger := NO_FINGER
 var _steering_start := Vector2.ZERO
 var _trick_finger := NO_FINGER
+# The Mac combines keyboard steering with a trick, including a lift waiting
+# for the next physics sample. The mobile overlay stays hidden throughout.
+var _trackpad_gesture := false
 var _trick_start := Vector2.ZERO
 var _swipe := TrickRun.NONE
 var grind_tweak := Vector2.ZERO
@@ -85,7 +89,7 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if _player == null or not is_overlay_active():
+	if _player == null or not (is_overlay_active() or _trackpad_gesture):
 		return
 	var sim: PlayerSim = _player.get_sim()
 	if sim == null:
@@ -114,7 +118,8 @@ func _input(event: InputEvent) -> void:
 		_refresh_visibility()
 	if event is InputEventKey and event.pressed and not event.echo and _is_gameplay_key(event):
 		_PlatformCaps.note_keyboard_gameplay()
-		_clear_all_actions()
+		if not _trackpad_gesture:
+			_clear_all_actions()
 		_refresh_visibility()
 	if not is_overlay_active():
 		return
@@ -144,6 +149,27 @@ func _input(event: InputEvent) -> void:
 		var jm := event as InputEventJoypadMotion
 		if absf(jm.axis_value) >= JOYPAD_MOTION_DEADZONE:
 			_hide_for_joypad()
+
+
+## Trackpad points are physical distances on the pad, never screen hit targets.
+func trackpad_input(phase: StringName, point: Vector2) -> void:
+	if phase == &"begin":
+		if not _window_focused or trick_held() or Input.is_action_pressed("ollie"):
+			return
+		GameSession.note_local_input()
+		_trackpad_gesture = true
+		_begin_trick(TRACKPAD, point)
+	elif _trick_finger == TRACKPAD:
+		if phase == &"move":
+			_aim_swipe(point)
+		elif phase == &"end" or phase == &"cancel":
+			_pointer(TRACKPAD, point, false, phase == &"cancel")
+
+
+func cancel_trackpad() -> void:
+	if _trackpad_gesture:
+		_clear_all_actions()
+		_release = Release.CANCEL
 
 
 func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
@@ -189,13 +215,17 @@ func _pointer(index: int, pos: Vector2, down: bool, canceled: bool) -> bool:
 			_root.show_at(_root.steering, pos)
 		return true
 	if _trick_finger == NO_FINGER:
-		_trick_finger = index
-		_trick_start = pos
-		_trick_position = pos
+		_begin_trick(index, pos)
 		_root.show_at(_root.trick, pos)
-		_root.set_primary(_root.primary, true, 0.0)
-		_set_action(&"ollie", true)
 	return true
+
+
+func _begin_trick(index: int, pos: Vector2) -> void:
+	_trick_finger = index
+	_trick_start = pos
+	_trick_position = pos
+	_root.set_primary(_root.primary, true, 0.0)
+	_set_action(&"ollie", true)
 
 
 func _drag(index: int, pos: Vector2) -> bool:
@@ -278,11 +308,14 @@ func consume_swipe() -> int:
 func consume_ollie_release(action_edge: bool) -> bool:
 	var contact := _release
 	_release = Release.NONE
+	if not trick_held():
+		_trackpad_gesture = false
 	var physical := action_edge and not _skip_delayed_lift
 	_skip_delayed_lift = contact != Release.NONE and not action_edge
 	if contact != Release.NONE:
 		return contact == Release.LIFT
-	return physical
+	# A new finger can already be down when a previous release arrives.
+	return physical and _trick_finger != TRACKPAD
 
 
 func _release_trick() -> void:
@@ -319,7 +352,7 @@ func _refresh_visibility() -> void:
 
 
 func _cancel_when_inactive() -> void:
-	if not is_overlay_active():
+	if not _trackpad_gesture and not is_overlay_active():
 		_clear_all_actions()
 
 
@@ -373,7 +406,7 @@ func _set_move_axis(action: StringName, strength: float) -> void:
 
 
 func _set_action(action: StringName, down: bool) -> void:
-	if down == _held_actions.has(action) or (down and not is_overlay_active()):
+	if down == _held_actions.has(action) or (down and not (_trackpad_gesture or is_overlay_active())):
 		return
 	if down:
 		_held_actions[action] = true
@@ -403,6 +436,7 @@ func cancel_controls() -> void:
 
 
 func _clear_all_actions() -> void:
+	_trackpad_gesture = false
 	_flick_grab = TrickRun.NONE
 	_swipe = TrickRun.NONE
 	if _steering_finger != NO_FINGER:

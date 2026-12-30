@@ -8,7 +8,7 @@ const TEARDOWN := preload("res://tests/support/gameplay_teardown.gd")
 const STORIES := [
 	"air-out", "fly-out", "spine", "acid", "stick-acid", "late-shortcut", "offset-acid", "deck-transfer", "ramp-peak",
 	"grind", "grinds", "grabs", "fall", "lava", "animation", "flips", "pipe-flips", "spin-landing", "manual", "reverts", "wall-return", "touch-tricks", "swipes",
-	"ramp-ride", "park-load", "halfpipe", "tutorial", "creator", "speed",
+	"ramp-ride", "park-load", "halfpipe", "tutorial", "creator", "speed", "trackpad",
 ]
 const SCENARIOS := ["spawn", "gameplay", "all", "practice", "street", "styles", "trick-match"] + STORIES
 const FIXTURES := "res://tests/levels/runtime/"
@@ -458,6 +458,8 @@ func _story(story: String) -> void:
 				await preload("res://tests/runtime/first_line_story.gd").new().run(self, device)
 		"wall-return":
 			await _wall_return_story()
+		"trackpad":
+			await _trackpad_story()
 		"swipes", "touch-tricks":
 			# Exercise the phone UI with real indexed screen touches on the desktop runner.
 			PlatformCaps.mobile_os_override = true
@@ -1944,6 +1946,44 @@ func _grind_story() -> void:
 		reached = await _until(func(): return sim.state.is_grounded(), 90)
 		_check("grind:roll_away", reached and sim.state.alive and not sim.state.falling
 			and sim.state.tangent_velocity.x > 0.0, _snapshot())
+
+
+func _trackpad_story() -> void:
+	if not await _load_level(FIXTURES + "flat.ssk"):
+		return
+	var scene := get_tree().current_scene
+	var sim := _sim()
+	var point := Vector2(95, 120)
+	await _ticks(4)
+	scene._trackpad_input(&"begin", point)
+	await _ticks(4)
+	_key(KEY_D, true)
+	await _ticks(14)
+	_check("trackpad:steer_charged", sim.ollie_charge == 1.0 and sim.last_wish.x == 1.0
+			and not scene.get_node("TouchControls").visible, _snapshot())
+	scene._trackpad_input(&"move", point + Vector2.UP * 48)
+	await _ticks(2)
+	scene._trackpad_input(&"end", point + Vector2.UP * 50)
+	await _ticks(7)
+	_check("trackpad:flip_spin", sim.tricks.active == TrickRun.Kind.KICKFLIP
+			and sim.state.is_airborne() and sim.state.spin_yaw < 0, _snapshot())
+	_checkpoint("trackpad_flip")
+	_key(KEY_D, false)
+	await _ticks(1)
+	var yaw := sim.state.spin_yaw
+	await _capture("trackpad-kickflip", func(): return sim.state.is_airborne())
+	_check("trackpad:stop_spin", is_equal_approx(yaw, sim.state.spin_yaw), _snapshot())
+	var landed := await _until(func(): return sim.state.is_grounded(), 70)
+	_check("trackpad:bank", landed and sim.tricks.landed == TrickRun.Kind.KICKFLIP
+			and sim.tricks.score == 100, _snapshot())
+	await _ticks(10)
+	scene._trackpad_input(&"begin", point)
+	await _ticks(16)
+	scene._trackpad_input(&"end", point + Vector2.ONE)
+	await _ticks(3)
+	_check("trackpad:ollie", sim.tricks.active == TrickRun.Kind.OLLIE and sim.state.is_airborne(), _snapshot())
+	await _until(func(): return sim.state.is_grounded(), 70)
+	_check("trackpad:clean_landing", sim.tricks.score == 150 and not sim.state.falling, _snapshot())
 
 
 func _swipe_story() -> void:

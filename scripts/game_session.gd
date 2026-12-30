@@ -138,7 +138,11 @@ func note_device(event: InputEvent) -> void:
 	if (event is InputEventJoypadButton and event.pressed) or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.3):
 		_active_pad = event.device
 	elif (event is InputEventKey or event is InputEventScreenTouch or event is InputEventMouseButton) and event.pressed:
-		_active_pad = -1
+		note_local_input()
+
+
+func note_local_input() -> void:
+	_active_pad = -1
 
 
 func _input(event: InputEvent) -> void:

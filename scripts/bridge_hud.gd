@@ -230,6 +230,29 @@ func in_play() -> bool:
 	return _go_again or (trial != null and not trial.finished and (trial.started or _held))
 
 
+func trackpad_input(phase: StringName, point: Vector2) -> void:
+	if _leaving:
+		return
+	if phase == &"begin":
+		if line_pad != -1 or _finger != -1 or _key != KEY_NONE or _pad_button != -1:
+			return
+		GameSession.note_local_input()
+		_pad = false
+		_touch = false
+		_begin_trick(TouchControls.TRACKPAD, point)
+	elif _finger == TouchControls.TRACKPAD:
+		if phase == &"move":
+			_aim(point)
+		elif phase == &"end" or phase == &"cancel":
+			_pointer(_finger, false, phase == &"cancel", point)
+
+
+func _begin_trick(id: int, point: Vector2) -> void:
+	_origin = point
+	_finger = id
+	_begin_hold()
+
+
 func _pointer(id: int, down: bool, cancelled: bool, point: Vector2) -> void:
 	if down:
 		if _button_area(HOME).has_point(point):
@@ -257,9 +280,7 @@ func _pointer(id: int, down: bool, cancelled: bool, point: Vector2) -> void:
 				_steering_finger = id
 				queue_redraw()
 		elif _finger == -1 and _key == KEY_NONE and _pad_button == -1:
-			_origin = point
-			_finger = id
-			_begin_hold()
+			_begin_trick(id, point)
 	elif id == _steering_finger:
 		_steering_finger = -1
 		_thumb = Vector2.ZERO
