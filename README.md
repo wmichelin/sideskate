@@ -10,6 +10,29 @@ Open the project in Godot **4.7.1** and play. Choose **Tutorial** to learn the c
 For a fresh checkout, the unattended setup below installs the pinned engine and
 imports are handled by the check commands.
 
+## Mac trackpad
+
+In the native Mac app, keep the pointer over the active game window. Use
+**A / D** to steer or spin and **W / S** to change lanes. Release the keys
+to stop spinning. You can keep steering while you use the whole trackpad.
+
+- Rest one finger on the trackpad to charge. **Lift to ollie.** No click is needed.
+- **Swipe as you lift to flip.** In side view, riding right in regular stance,
+  swipe ↑ for a kickflip or ↓ for a heelflip. The arrows next to 1–8 show the
+  directions for your current stance and view.
+- Swipe again in the air to grab. Hold to extend the grab. In Quick Lines,
+  lift or swipe in gold to jump to the rail.
+
+Use **Space** and **1–8** for keyboard tricks, including in the browser.
+Choose **Esc → Controls → Flip / Grab** to check the eight directions.
+
+To build on macOS, install the Xcode command line tools, CMake 3.24+,
+Python 3.11+ and the macOS export template matching your Godot 4.7.x editor.
+Run `python3 tools/macos.py --export` for a local, ad hoc signed universal
+app and ZIP in `build/macos/`. The first build fetches the pinned Godot C++
+bindings. Run without `--export` to install and test just the trackpad
+extension for development. Restart any open editor after building it.
+
 ## Quick Lines
 
 Drag on the left half to steer. Move right toward the curb, move up or down to change lanes, or pull back to brake and reverse. Lift to coast. In the air, drag to spin and lift to stop turning.

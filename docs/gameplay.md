@@ -405,7 +405,8 @@ Tunable sim values sync into `SimTolerances` / `PlayerSim` each physics tick. Ca
 | [`rendering_3d/skater_animation_controller.gd`](../scripts/rendering_3d/skater_animation_controller.gd) | Gameplay-driven clip transitions and fixed-tick animation playback |
 | [`rendering_3d/fall_box_constraint.gd`](../scripts/rendering_3d/fall_box_constraint.gd) | RiderFall / BoardFall plane clamp (visual only) |
 | [`platform_caps.gd`](../scripts/platform_caps.gd) | OS feature gates (`should_show_touch_controls`) |
-| [`touch_controls.gd`](../scripts/touch_controls.gd) | Mobile steering and trick gestures |
+| [`touch_controls.gd`](../scripts/touch_controls.gd) | Mobile steering, shared screen and Mac trackpad trick gestures |
+| [`tools/macos/`](../tools/macos/) | Optional AppKit trackpad responder and Godot extension |
 | [`touch_pad.gd`](../scripts/touch_pad.gd) | Draw feedback at active touch origins |
 | [`tests/runtime/gameplay_driver.gd`](../tests/runtime/gameplay_driver.gd) | Real scene/input scenarios, checkpoints, screenshots and recordings |
 | [`tests/runtime/physics_observer.gd`](../tests/runtime/physics_observer.gd) | Observe scenario state after the player's physics tick |
@@ -430,6 +431,28 @@ The **Controls** guide in either menu follows the active input device. These ges
 Each thumb uses its first contact as its origin. The marker stays inside the safe area and disappears on lift. Crossing the midpoint never hands a gesture to the other side. The pause button retains its normal tap. InputMap holds have separate device ownership. The player reads each swipe once on the next physics tick. Only the simulation decides whether a trick, grind or transfer succeeds.
 
 `PlatformCaps.should_show_touch_controls()` enables the overlay on native mobile and HTML5 phones and tablets. A real screen touch also enables it on desktop web. Joypad input hides it and another screen touch restores it. Losing focus or disconnecting the active controller pauses ordinary runs. Resume discards stale gestures. Touch holds clear on pause, hiding and scene exit without releasing another device’s buttons.
+
+### Native Mac trackpad
+
+The [Mac build](../README.md#mac-trackpad) registers a responder on the
+game's content view for the lifetime of the gameplay scene. AppKit delivers
+indirect touches when the pointer is over the active game window. The first
+non-resting finger owns the gesture until lift or cancellation. A stationary
+finger can keep charging. Coordinates use the device's physical point size
+with Y flipped for screen directions. The 34-point swipe threshold is about
+12 mm on a trackpad.
+
+The whole surface acts like the trick side of the phone. WASD stays live
+throughout a hold, with no mobile overlay or mouse hit testing. The scene
+routes contacts to `TouchControls` or `BridgeHud` for Quick Lines. The
+physics tick consumes the lift and direction together. Pause and focus loss
+cancel the hold. Keyboard and controller controls also work without the library.
+
+`python3 tools/macos.py` checks the responder with synthetic AppKit contact
+snapshots and loads the extension in Godot. `./tools/check.sh gameplay
+--scenario trackpad` exercises the scene callback with WASD and verifies
+the flip, spin, landing, plain ollie and pause. For a physical check, charge
+without clicking while holding D, swipe up and lift, then release D in the air.
 
 ### Fall bout
 

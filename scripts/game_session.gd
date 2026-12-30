@@ -120,6 +120,10 @@ func switch_park_view() -> void:
 
 
 func _start_music() -> void:
+	# An unattended release has no audio output or time to retire a looping
+	# voice on exit. The headless mixer tests run in debug builds.
+	if not OS.is_debug_build() and DisplayServer.get_name() == "headless":
+		return
 	var scene := get_tree().current_scene
 	if scene != null and not audio.playing:
 		audio.play()

@@ -2,10 +2,13 @@ extends SceneTree
 ## Godot follows external scene resources during export. GDScript loads its
 ## class and preload dependencies when these release entry points are loaded.
 
+const TRACKPAD := "res://scripts/macos/bin/trackpad.gdextension"
+
+
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var preset := ConfigFile.new()
-	if args.size() not in [1, 3, 5] or preset.load("res://export/html5_prod.cfg") != OK:
+	if args.size() not in [1, 2, 3, 5] or preset.load("res://export/html5_prod.cfg") != OK:
 		push_error("Expected a release preset and a destination for the resolved preset")
 		quit(1)
 		return
@@ -21,6 +24,15 @@ func _initialize() -> void:
 		roots.append(resource)
 	for directory in ["res://scripts", "res://scenes", "res://assets", "res://themes"]:
 		_collect_loaded(directory, selected)
+	# An installed native extension may already be cached in a developer's
+	# editor. Only a macOS export should ship its descriptor and library.
+	if args.size() == 2:
+		if args[0] != "macos" or not FileAccess.file_exists(TRACKPAD):
+			push_error("Expected macos and the compiled trackpad extension")
+			quit(1)
+			return
+		selected.append(TRACKPAD)
+		_macos_preset(preset)
 	selected.sort()
 	preset.set_value("preset.0", "export_files", selected)
 	if args.size() == 3:
@@ -47,8 +59,21 @@ func _collect_loaded(directory: String, selected: PackedStringArray) -> void:
 		var path := directory.path_join(name)
 		if name.ends_with("/"):
 			_collect_loaded(path, selected)
-		elif ResourceLoader.has_cached(path) and path not in selected:
+		elif path != TRACKPAD and ResourceLoader.has_cached(path) and path not in selected:
 			selected.append(path)
+
+
+func _macos_preset(preset: ConfigFile) -> void:
+	preset.set_value("preset.0", "name", "macOS")
+	preset.set_value("preset.0", "platform", "macOS")
+	preset.erase_section_key("preset.0", "export_path")
+	var section := "preset.0.options"
+	preset.erase_section(section)
+	preset.set_value(section, "application/bundle_identifier", "com.wmichelin.sideskate")
+	preset.set_value(section, "application/icon", "res://icon.svg")
+	preset.set_value(section, "binary_format/architecture", "universal")
+	# Sign the library and bundle together after adding the license.
+	preset.set_value(section, "codesign/codesign", 0)
 
 
 # Direct installs must be able to coexist with a Google Play signed install.

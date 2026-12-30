@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Build and check the optional macOS trackpad extension."""
+"""Build and check the macOS trackpad extension and optional local app."""
 from __future__ import annotations
 
+import argparse
 import os
 from pathlib import Path
 import platform
+import plistlib
 import shutil
 import subprocess
 import tempfile
@@ -17,6 +19,14 @@ BUILD = check.ROOT / "build/mac-trackpad"
 PLUGIN = check.ROOT / "scripts/macos/bin"
 LOGS = check.ROOT / "artifacts/checks/macos"
 LIBRARY = "libSkateTrackpad.dylib"
+OUTPUT = check.ROOT / "build/macos"
+NAME = "slashFM skateboarding"
+
+
+def verify_universal(path: Path) -> None:
+    architectures = subprocess.check_output(["xcrun", "lipo", "-archs", path], text=True).split()
+    if not {"arm64", "x86_64"}.issubset(architectures):
+        raise RuntimeError(f"Expected a universal binary at {path}, got {architectures}")
 
 
 def build_extension(engine: str) -> None:
@@ -32,8 +42,7 @@ def build_extension(engine: str) -> None:
                         "-DCMAKE_OSX_DEPLOYMENT_TARGET=11.0"], env=env, check=True)
     subprocess.run(["cmake", "--build", BUILD, "--parallel", "6"], env=env, check=True)
     subprocess.run([BUILD / "trackpad_test"], check=True)
-    for arch in ("arm64", "x86_64"):
-        subprocess.run(["xcrun", "lipo", BUILD / LIBRARY, "-verify_arch", arch], check=True)
+    verify_universal(BUILD / LIBRARY)
     # Replace files atomically in case an open editor has the old library mapped.
     PLUGIN.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=PLUGIN) as temporary:
@@ -51,5 +60,49 @@ def build_extension(engine: str) -> None:
     print("PASS: Godot loaded the universal trackpad library")
 
 
+def export_app(engine: str) -> None:
+    template = godot.template_dir(godot.engine_version(engine)) / "macos.zip"
+    if not template.is_file():
+        raise RuntimeError(f"Install the matching Godot macOS export template at {template}")
+    env = godot.engine_env()
+    with check.staged_export(OUTPUT) as stage:
+        app = stage / (NAME + ".app")
+        check.export_release(engine, env, 180, LOGS, "macOS", app, ("macos",))
+        contents = app / "Contents"
+        info = plistlib.loads((contents / "Info.plist").read_bytes())
+        if info["CFBundleIdentifier"] != "com.wmichelin.sideskate" or info["CFBundleName"] != NAME:
+            raise RuntimeError("Unexpected macOS app identity")
+        binary = contents / "MacOS" / info["CFBundleExecutable"]
+        resources = contents / "Resources"
+        check.audit_package(engine, env, 180, LOGS, resources / (NAME + ".pck"))
+        shutil.copy2(BUILD / "godot-cpp-license.txt", resources)
+        library = contents / "Frameworks" / LIBRARY
+        verify_universal(binary)
+        verify_universal(library)
+        for item in (library, app):
+            subprocess.run(["codesign", "--force", "--sign", "-", "--timestamp=none", item], check=True)
+        subprocess.run(["codesign", "--verify", "--deep", "--strict", app], check=True)
+        # A release template ignores external scripts. Check the real entry
+        # point and confirm dyld loaded the copy from inside this app.
+        log = LOGS / "launch.log"
+        code = check.run([str(binary), "--headless", "--verbose", "--quit-after", "20"],
+                         log, 45, dict(env, DYLD_PRINT_LIBRARIES="1"))
+        output = log.read_text()
+        if code or check.log_errors(log) or "scenes/start_menu" not in output or str(library) not in output:
+            raise RuntimeError(f"Failed to start the macOS release. See {log}")
+        archive = stage / "slashFM-skateboarding-Mac.zip"
+        subprocess.run(["ditto", "-c", "-k", "--keepParent", app, archive], check=True)
+        with tempfile.TemporaryDirectory() as extracted:
+            subprocess.run(["ditto", "-x", "-k", archive, extracted], check=True)
+            subprocess.run(["codesign", "--verify", "--deep", "--strict", Path(extracted) / app.name], check=True)
+    print(f"PASS: signed and verified local macOS build at {OUTPUT / app.name}")
+
+
 if __name__ == "__main__":
-    build_extension(godot.resolve())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--export", action="store_true", help="Also build a universal, ad hoc signed app and ZIP")
+    args = parser.parse_args()
+    binary = godot.resolve()
+    build_extension(binary)
+    if args.export:
+        export_app(binary)
