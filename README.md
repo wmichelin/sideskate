@@ -33,6 +33,12 @@ app and ZIP in `build/macos/`. The first build fetches the pinned Godot C++
 bindings. Run without `--export` to install and test just the trackpad
 extension for development. Restart any open editor after building it.
 
+`python3 tools/macos.py --export --rear-preview` puts the
+[camera playtest](docs/gameplay.md#rear-camera-playtest) in `build/macos-rear/`.
+Press **W** to push, use **A / D** to carve or spin, and **S** to brake.
+In regular stance, swipe ← for a kickflip or → for a heelflip. Open **Pause**
+to switch views.
+
 ## Quick Lines
 
 Drag on the left half to steer. Move right toward the curb, move up or down to change lanes, or pull back to brake and reverse. Lift to coast. In the air, drag to spin and lift to stop turning.

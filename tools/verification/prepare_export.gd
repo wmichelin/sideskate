@@ -27,12 +27,14 @@ func _initialize() -> void:
 	# An installed native extension may already be cached in a developer's
 	# editor. Only a macOS export should ship its descriptor and library.
 	if args.size() == 2:
-		if args[0] != "macos" or not FileAccess.file_exists(TRACKPAD):
+		if args[0] not in ["macos", "macos-rear"] or not FileAccess.file_exists(TRACKPAD):
 			push_error("Expected macos and the compiled trackpad extension")
 			quit(1)
 			return
 		selected.append(TRACKPAD)
 		_macos_preset(preset)
+		if args[0] == "macos-rear":
+			preset.set_value("preset.0", "custom_features", "rear_preview")
 	selected.sort()
 	preset.set_value("preset.0", "export_files", selected)
 	if args.size() == 3:

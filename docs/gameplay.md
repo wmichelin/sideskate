@@ -32,7 +32,8 @@ The iOS simulator keeps its separate software rendering settings.
 ## Rear camera playtest
 
 Run `godot --path . -- --rear-preview` in a debug build or use the
-[`--rear-preview` iOS export](ios.md#testflight). The first run opens
+`--rear-preview` flag for the [Mac](../README.md#mac-trackpad) or
+[iOS](ios.md#testflight) export. The first run opens
 Turntable in Free Skate. **Pause → Use Side View** or **Use Rear View**
 switches in place without restarting or resetting the score. A preview
 export remembers this choice. Selecting Side View restores the usual
