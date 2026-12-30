@@ -8,7 +8,7 @@ var f := PlayerRuntimeFixture.new()
 
 func cases() -> Array:
 	return ["thumbs", "skip", "change_device", "guide", "picker", "stencils", "resume_spot", "retry_touch",
-			"again_after_landing", "retry_mid_turn"]
+			"again_after_landing", "retry_mid_turn", "trackpad_flip"]
 
 
 func run() -> bool:
@@ -227,12 +227,14 @@ func resume_spot() -> bool:
 	return ok
 
 
-func _play(id: int, check: Callable, first_visit := false) -> bool:
+func _play(id: int, check: Callable, first_visit := false, mobile_input := true) -> bool:
 	var tree := Engine.get_main_loop() as SceneTree
 	var size := tree.root.size
 	var mobile: Variant = PlatformCaps.mobile_os_override
 	var saved_pad := GameSession._active_pad
+	var trackpad := GameSession.using_trackpad
 	GameSession._active_pad = -1
+	GameSession.using_trackpad = false
 	var path := GameSession.pending_level_path
 	var preview := GameSession.rear_preview
 	var selected := GameSession.rear_selected
@@ -245,7 +247,7 @@ func _play(id: int, check: Callable, first_visit := false) -> bool:
 	GameSession.rear_selected = false
 	GameSession.lesson_id = id
 	GameSession.pending_level_path = L.path_for(id)
-	PlatformCaps.mobile_os_override = true
+	PlatformCaps.mobile_os_override = mobile_input
 	tree.root.size = Vector2i(1280, 720)
 	var ok := f.setup(GameSession.pending_level_path)
 	if ok:
@@ -263,6 +265,7 @@ func _play(id: int, check: Callable, first_visit := false) -> bool:
 	tree.root.size = size
 	PlatformCaps.mobile_os_override = mobile
 	GameSession._active_pad = saved_pad
+	GameSession.using_trackpad = trackpad
 	return ok
 
 
@@ -271,6 +274,26 @@ func _step(count: int) -> void:
 		Input.flush_buffered_events()
 		f.player._physics_process(STEP)
 		f.main.get_node("TouchControls")._physics_process(STEP)
+
+
+func trackpad_flip() -> bool:
+	return _play(L.FLIP, _trackpad_flip, false, false)
+
+
+func _trackpad_flip() -> bool:
+	var hud := f.main.get_node("LessonHud") as LessonHud
+	var point := Vector2(90, 95)
+	f.main._trackpad_input(&"begin", point)
+	hud._process(STEP)
+	if "trackpad" not in hud._coach.line or "Flick →" not in hud._coach.line:
+		return false
+	_step(56)
+	f.main._trackpad_input(&"end", point + Vector2.RIGHT * 48)
+	for i in 75:
+		_step(1)
+		if f.player.lesson.result != L.Result.RIDING:
+			break
+	return f.player.lesson.result == L.Result.LANDED and GameSession.progress.spots == 1 << L.FLIP
 
 
 func retry_touch() -> bool:

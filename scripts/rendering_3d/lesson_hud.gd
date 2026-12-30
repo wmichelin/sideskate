@@ -152,6 +152,8 @@ func _process(delta: float) -> void:
 		return
 	var device := Device.PAD if GameSession.using_gamepad else (
 			Device.TOUCH if touch.is_overlay_active() else Device.KEYS)
+	if GameSession.using_trackpad:
+		device = Device.TRACKPAD
 	if thumbs != null:
 		if ThumbGuide.for_touch() and spot.elapsed == 0:
 			return

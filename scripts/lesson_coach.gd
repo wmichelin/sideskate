@@ -3,7 +3,7 @@ extends RefCounted
 ## Read the rider and show the next input. Never advance the run here.
 
 const L = preload("res://scripts/sim/skate_lesson.gd")
-enum Device { TOUCH, PAD, KEYS }
+enum Device { TOUCH, PAD, KEYS, TRACKPAD }
 enum Cue { NONE, PUSH, BRAKE, RIGHT, PRESS, FLICK, UP, ARC, BOTH }
 
 var device: Device
@@ -26,17 +26,19 @@ var _pivot: String
 
 func _init(id: int, scheme: Device) -> void:
 	device = scheme
-	_push = ["Drag left thumb ↑", "Left stick ↑", "Hold W"][scheme]
-	_brake = ["Drag ↓ to stop", "Left stick ↓", "Hold S"][scheme]
-	_turn = ["Drag left thumb →", "Left stick →", "Hold D"][scheme]
-	_hold = ["Hold with right thumb", "Hold A", "Hold Space"][scheme]
-	_lift = ["Lift in gold", "Release A in gold", "Release in gold"][scheme]
-	_flip = ["Flick → in gold", "Right stick → + release A", "2 + release in gold"][scheme]
-	_grab = ["Flick → in air", "Right stick → in air", "Tap L in air"][scheme]
-	_nose = ["Drag right thumb ↑", "Right stick ↑", "Hold K"][scheme]
-	_bank = ["Hold right again", "Hold A again", "Hold Space again"][scheme]
-	_exit = ["Flick →", "Flick right stick →", "2 + release Space"][scheme]
-	_pivot = ["Left thumb → ↑ ←", "Left stick → ↑ ←", "Sweep D W A"][scheme]
+	var steer := Device.KEYS if scheme == Device.TRACKPAD else scheme
+	var trick := Device.TOUCH if scheme == Device.TRACKPAD else scheme
+	_push = ["Drag left thumb ↑", "Left stick ↑", "Hold W"][steer]
+	_brake = ["Drag ↓ to stop", "Left stick ↓", "Hold S"][steer]
+	_turn = ["Drag left thumb →", "Left stick →", "Hold D"][steer]
+	_hold = ["Hold with right thumb", "Hold A", "Hold Space", "Hold the trackpad"][scheme]
+	_lift = ["Lift in gold", "Release A in gold", "Release in gold"][trick]
+	_flip = ["Flick → in gold", "Right stick → + release A", "2 + release in gold"][trick]
+	_grab = ["Flick → in air", "Right stick → in air", "Tap L in air"][trick]
+	_nose = ["Drag right thumb ↑", "Right stick ↑", "Hold K", "Drag ↑ on the trackpad"][scheme]
+	_bank = ["Hold right again", "Hold A again", "Hold Space again", "Touch again"][scheme]
+	_exit = ["Flick →", "Flick right stick →", "2 + release Space"][trick]
+	_pivot = ["Left thumb → ↑ ←", "Left stick → ↑ ←", "Sweep D W A"][steer]
 	match id:
 		L.BRAKE: recipe = [_push, "Reach gold", _brake]
 		L.CARVE: recipe = [_push, "Nudge right", "Aim between cones"]
@@ -140,7 +142,7 @@ func _jump(spot: SkateLesson, sim: PlayerSim) -> void:
 		if s.is_airborne():
 			_show("Let the board finish")
 		elif id == L.SWITCH_FLIP:
-			_show("Flick → in switch" if device == Device.TOUCH else
+			_show("Flick → in switch" if device in [Device.TOUCH, Device.TRACKPAD] else
 					("Flick right stick →" if device == Device.PAD else "Hold Space + 2, then release"), Cue.FLICK)
 		elif id == L.PIVOT:
 			_show("Keep holding" if run.turn == TrickRun.Turn.PIVOT else _pivot + " in one sweep", Cue.ARC)
