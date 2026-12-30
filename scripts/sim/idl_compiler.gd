@@ -789,7 +789,10 @@ static func _hash_model(model: ParkModel) -> String:
 			"id", "x_min", "x_max", "z", "top_height", "base_height", "layer",
 		])
 		if model.rails[id].depth_span != 0.0:
-			item.depth_span = model.rails[id].depth_span
+			# Dot assignment creates a StringName. Two interned names (span
+			# and curb or banked) sort in process-dependent order on replay.
+			# Keep the span with the regular String fields in the snapshot.
+			item["depth_span"] = model.rails[id].depth_span
 		if model.rails[id].curb:
 			item.curb = true
 		if model.rails[id].banked:

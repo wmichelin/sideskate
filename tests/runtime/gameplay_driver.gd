@@ -2001,7 +2001,45 @@ func _trackpad_story() -> void:
 	await _ticks(3)
 	_check("trackpad:paused_charge_cancelled", not get_tree().paused and sim.state.is_grounded()
 			and sim.ollie_charge == 0.0 and sim.tricks.score == 150, _snapshot())
+	var preview := GameSession.rear_preview
+	var selected := GameSession.rear_selected
+	GameSession.rear_preview = true
+	GameSession.rear_selected = true
+	await _rear_trackpad()
+	GameSession.rear_selected = selected
+	GameSession.rear_preview = preview
 	GameSession.using_trackpad = previous
+
+
+func _rear_trackpad() -> void:
+	# Also exercise cross-process replay with the oriented rails on Turntable.
+	if not await _load_level(GameSession.TURNTABLE_LEVEL):
+		return
+	var scene := get_tree().current_scene
+	var sim := _sim()
+	var point := Vector2(160, 108)
+	await _ticks(4)
+	_key(KEY_W, true)
+	await _ticks(6)
+	_key(KEY_W, false)
+	await _ticks(3)
+	_check("trackpad:rear_coast", sim.carving and sim.state.tangent_velocity.length() > 0.0, _snapshot())
+	scene._trackpad_input(&"begin", point)
+	await _ticks(16)
+	scene._trackpad_input(&"move", point + Vector2.LEFT * 48)
+	await _ticks(2)
+	_check("trackpad:rear_aim", scene.get_node("TouchControls").aimed_trick() == TrickRun.Kind.KICKFLIP)
+	scene._trackpad_input(&"end", point + Vector2.LEFT * 50)
+	await _ticks(3)
+	_key(KEY_A, true)
+	await _ticks(5)
+	_key(KEY_A, false)
+	await _ticks(1)
+	_check("trackpad:rear_spin", sim.tricks.active == TrickRun.Kind.KICKFLIP and sim.state.spin_yaw > 0.0, _snapshot())
+	_checkpoint("trackpad_rear")
+	await _capture("trackpad-turntable", func(): return sim.state.is_airborne())
+	var landed := await _until(func(): return sim.state.is_grounded(), 80)
+	_check("trackpad:rear_landing", landed and not sim.state.falling and sim.tricks.score > 0, _snapshot())
 
 
 func _swipe_story() -> void:

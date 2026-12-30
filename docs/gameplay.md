@@ -451,9 +451,14 @@ cancel the hold. Keyboard and controller controls also work without the library.
 
 `python3 tools/macos.py` checks the responder with synthetic AppKit contact
 snapshots and loads the extension in Godot. `./tools/check.sh gameplay
---scenario trackpad` exercises the scene callback with WASD and verifies
-the flip, spin, landing, plain ollie and pause. For a physical check, charge
-without clicking while holding D, swipe up and lift, then release D in the air.
+--scenario trackpad` exercises the scene callback with WASD, checks flips,
+spins and landings in both the side view and Turntable's rear view, and
+verifies a plain ollie and pause cancellation. A separate process replays
+the recordings. Older debug recordings of parks with angled or crosswise
+rails may need recapturing after the rail identity fix.
+
+For a physical check in the side view, charge without clicking while holding
+D, swipe up and lift, then release D in the air.
 
 ### Fall bout
 
