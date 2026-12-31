@@ -12,9 +12,10 @@ imports are handled by the check commands.
 
 ## Mac trackpad
 
-In the native Mac app, keep the pointer over the active game window. Use
-**A / D** to steer or spin and **W / S** to change lanes. Release the keys
-to stop spinning. You can keep steering while you use the whole trackpad.
+The native Mac app hides the pointer and keeps it centered while you skate.
+Press **Esc** to get the pointer back. Use **A / D** to steer or spin and
+**W / S** to change lanes. Release the keys to stop spinning. You can keep
+steering while you use the whole trackpad.
 
 - Rest one finger on the trackpad to charge. **Lift to ollie.** No click is needed.
 - **Swipe as you lift to flip.** In side view, riding right in regular stance,

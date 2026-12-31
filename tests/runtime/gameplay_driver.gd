@@ -1955,7 +1955,15 @@ func _trackpad_story() -> void:
 	var sim := _sim()
 	var previous := GameSession.using_trackpad
 	var point := Vector2(95, 120)
+	# Exercise the Mac cursor lifecycle in the runner's isolated X11 window.
+	# The headless display always returns MOUSE_MODE_VISIBLE.
+	var virtual_pad := DisplayServer.get_name() == "X11"
+	if virtual_pad:
+		_check("trackpad:ordinary_desktop", not scene.is_physics_processing() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE)
+		scene.set_physics_process(true)
 	await _ticks(4)
+	if virtual_pad or PlatformCaps.has_trackpad_input():
+		_check("trackpad:capture", Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 	scene._trackpad_input(&"begin", point)
 	await _ticks(4)
 	_key(KEY_D, true)
@@ -1990,6 +1998,7 @@ func _trackpad_story() -> void:
 	await _ticks(16)
 	await _capture("trackpad-charged", func(): return sim.ollie_charge == 1.0)
 	await _tap(KEY_ESCAPE)
+	_check("trackpad:pause_pointer", Input.mouse_mode == Input.MOUSE_MODE_VISIBLE)
 	var pause := scene.get_node("PauseMenu")
 	pause.get_node("%ControlsButton").grab_focus()
 	await _tap(KEY_ENTER)
@@ -2001,6 +2010,16 @@ func _trackpad_story() -> void:
 	await _ticks(3)
 	_check("trackpad:paused_charge_cancelled", not get_tree().paused and sim.state.is_grounded()
 			and sim.ollie_charge == 0.0 and sim.tricks.score == 150, _snapshot())
+	if virtual_pad or PlatformCaps.has_trackpad_input():
+		_check("trackpad:resume_pointer", Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+		scene.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+		_check("trackpad:focus_loss", Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and get_tree().paused)
+		scene.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+		await _ticks(2)
+		_check("trackpad:stay_paused", Input.mouse_mode == Input.MOUSE_MODE_VISIBLE)
+		await _tap(KEY_ESCAPE)
+		await _ticks(2)
+		_check("trackpad:focus_resume", Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 	var preview := GameSession.rear_preview
 	var selected := GameSession.rear_selected
 	GameSession.rear_preview = true
@@ -2015,6 +2034,8 @@ func _rear_trackpad() -> void:
 	# Also exercise cross-process replay with the oriented rails on Turntable.
 	if not await _load_level(GameSession.TURNTABLE_LEVEL):
 		return
+	if DisplayServer.get_name() == "X11":
+		_check("trackpad:release_on_exit", Input.mouse_mode == Input.MOUSE_MODE_VISIBLE)
 	var scene := get_tree().current_scene
 	var sim := _sim()
 	var point := Vector2(160, 108)

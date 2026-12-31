@@ -4,6 +4,7 @@ extends Node
 
 @onready var _pause_menu: CanvasLayer = $PauseMenu
 var _trackpad: RefCounted
+var _captured_pointer := false
 
 
 func _ready() -> void:
@@ -12,7 +13,9 @@ func _ready() -> void:
 	if PlatformCaps.has_trackpad_input():
 		_trackpad = ClassDB.instantiate(&"SkateTrackpad")
 		if not _trackpad.start(_trackpad_input):
+			_trackpad = null
 			push_warning("Could not attach trackpad controls to the game window")
+	set_physics_process(_trackpad != null)
 	if GameSession.pending_level_path in BridgeTrial.COURSES:
 		for old in [$TouchControls, $TrickHud, $PauseMenu, $LineGuide]:
 			old.hide()
@@ -61,8 +64,29 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_release_pointer()
 	if _trackpad != null:
 		_trackpad.stop()
+
+
+func _physics_process(_delta: float) -> void:
+	# AppKit routes the next touch to the view under the pointer. Capture
+	# keeps it centered even after repeated swipes in the same direction.
+	var player := $Player
+	if not get_window().has_focus() or GameSession._loading.visible \
+			or (player.daily != null and player.daily.watching) \
+			or (player.lesson != null and player.lesson.result == SkateLesson.Result.LANDED) \
+			or (player.bridge != null and player.bridge.trial != null and player.bridge.trial.finished):
+		_release_pointer()
+	elif Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		_captured_pointer = true
+
+
+func _release_pointer() -> void:
+	if _captured_pointer and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_captured_pointer = false
 
 
 func _trackpad_input(phase: StringName, point: Vector2) -> void:
@@ -76,8 +100,10 @@ func _trackpad_input(phase: StringName, point: Vector2) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PAUSED and is_node_ready():
+		_release_pointer()
 		$TouchControls.cancel_trackpad()
 	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		_release_pointer()
 		_interrupt_run()
 
 

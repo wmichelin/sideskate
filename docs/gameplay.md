@@ -436,8 +436,11 @@ Each thumb uses its first contact as its origin. The marker stays inside the saf
 ### Native Mac trackpad
 
 The [Mac build](../README.md#mac-trackpad) registers a responder on the
-game's content view for the lifetime of the gameplay scene. AppKit delivers
-indirect touches when the pointer is over the active game window. The first
+game's content view for the lifetime of the gameplay scene. AppKit routes
+each new contact to the view under the pointer. After a successful attachment,
+the game uses Godot's captured mouse mode to keep the pointer hidden and
+centered while skating. Pausing, leaving the game window, viewing results
+or returning to the menu releases it. The first
 non-resting finger owns the gesture until lift or cancellation. A stationary
 finger can keep charging. Coordinates use the device's physical point size
 with Y flipped for screen directions. The 34-point swipe threshold is about
