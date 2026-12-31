@@ -51,8 +51,12 @@ def main():
                 stale = case_out / "tests/report.json"
                 stale.parent.mkdir(exist_ok=True)
                 stale.write_text(json.dumps({"completed": True, "check_count": 1, "failed": 0, "errors": [], "checks": [{"ok": True}]}))
+            # The fresh checkout imports assets before running the entire suite.
+            # Leave check.py its 180s engine timeout and time to reap Godot
+            # before TemporaryDirectory removes the project.
+            timeout = 300 if name == "fresh_checkout" else 120
             with (case_out / "launcher.log").open("w") as log:
-                result = subprocess.run(command, cwd=project, env=case_env, stdout=log, stderr=subprocess.STDOUT, timeout=120)
+                result = subprocess.run(command, cwd=project, env=case_env, stdout=log, stderr=subprocess.STDOUT, timeout=timeout)
             ok = (result.returncode == 0) == should_pass
             results.append({"name": name, "ok": ok, "returncode": result.returncode})
             print(f"{'PASS' if ok else 'FAIL'} {name}: exit {result.returncode}", flush=True)
