@@ -16,7 +16,7 @@ function error(status, message) {
   return Response.json({ error: message }, { status, headers: HEADERS });
 }
 
-// Mirror DailyRun's DS01 input format. This bounds public data. The actual
+// Mirror DailyRun's DS01 and DS02 input formats. This bounds public data. The actual
 // physics and final bank are checked by the game when someone watches the line.
 export function validRun(day, score, replay) {
   if (!Number.isInteger(score) || score < 1 || score > 50_000_000) return false;
@@ -26,7 +26,7 @@ export function validRun(day, score, replay) {
   if (score > 1000 * ticks * ticks) return false;
   const bytes = Uint8Array.fromBase64(replay);
   const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (data.getUint32(0, true) !== 0x31305344 || data.getUint32(4, true) !== day
+  if (![0x31305344, 0x32305344].includes(data.getUint32(0, true)) || data.getUint32(4, true) !== day
       || data.getUint32(8, true) !== score) return false;
   for (let i = 12; i < bytes.length; i += 24) {
     for (let j = i; j < i + 20; j += 4) {
@@ -106,7 +106,8 @@ async function board(db, day, player, run, withdraw) {
 }
 
 async function handle(request, env) {
-  const path = new URL(request.url).pathname;
+  const url = new URL(request.url);
+  const path = url.pathname;
   if (path === "/privacy" && (request.method === "GET" || request.method === "HEAD")) {
     return privacyPage(request.method);
   }
@@ -143,7 +144,15 @@ async function handle(request, env) {
     }
     if (!run || !validRun(day, run.score, run.replay)) return error(422, "Invalid score or replay.");
   }
-  return Response.json(await board(env.DB, day, player, run, withdraw), { headers: HEADERS });
+  const result = await board(env.DB, day, player, run, withdraw);
+  // An older game rejects the entire board if it receives an unfamiliar tape.
+  // Keep ranks and scores available even when that client cannot watch the run.
+  if (result.replayAvailable && url.searchParams.get("replay") !== "DS02"
+      && atob(result.replay.slice(0, 8)).startsWith("DS02")) {
+    result.replayAvailable = false;
+    result.replay = "";
+  }
+  return Response.json(result, { headers: HEADERS });
 }
 
 export default {

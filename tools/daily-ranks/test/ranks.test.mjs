@@ -107,6 +107,30 @@ test("a runner can submit, improve and tie, and the board retains only the winne
   assert(!JSON.stringify(anonymous).includes("a".repeat(64)));
 });
 
+test("carving replays coexist with old clients and existing scores", async () => {
+  const url = api + day + "?replay=DS02";
+  const first = await post("a", 500);
+  assert.equal((await (await model.dispatchFetch(url)).json()).replay, first.replay);
+  const bytes = tape(600);
+  bytes.write("DS02");
+  const replay = bytes.toString("base64");
+  const headers = { "Content-Type": "application/json", Authorization: "Bearer " + "b".repeat(64) };
+  const response = await model.dispatchFetch(url, { method: "POST", headers,
+    body: JSON.stringify({ score: 600, replay }) });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).replay, replay);
+  const legacy = await (await request("a")).json();
+  assert.equal(legacy.rank, 2);
+  assert.equal(legacy.replayAvailable, false);
+  assert.equal(legacy.replay, "");
+  const current = await (await model.dispatchFetch(url)).json();
+  assert.deepEqual(legacy.top, current.top);
+  assert.equal(current.replayAvailable, true);
+  assert.equal(current.replay, replay);
+  bytes.write("DS03");
+  assert.equal((await request("b", { score: 600, replay: bytes.toString("base64") })).status, 422);
+});
+
 test("closed days stay readable without allowing backdated or future posts", async () => {
   assert.equal((await request("a", { score: 5 }, day - 1)).status, 409);
   assert.equal((await request("a", undefined, day - 1)).status, 200);

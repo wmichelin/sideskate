@@ -6,7 +6,7 @@ const DAY := 20754
 
 
 func cases() -> Array:
-	return ["starts_on_input", "final_landing", "compact_replay", "reject_bad_data", "trace_compatibility"]
+	return ["starts_on_input", "final_landing", "compact_replay", "carving_replay", "reject_bad_data", "trace_compatibility"]
 
 
 func run() -> bool:
@@ -54,7 +54,7 @@ func starts_on_input() -> bool:
 	return sim.daily_elapsed == 1 and sim.state.is_airborne()
 
 
-func _line(sim: PlayerSim, run: DailyRun, offset := 0) -> String:
+func _line(sim: PlayerSim, run: DailyRun, offset := 0, carving := false) -> String:
 	for i in 80:
 		var swipe := TrickRun.Kind.KICKFLIP if i == 17 else TrickRun.NONE
 		var grab := TrickRun.Grab.INDY if i == 29 else TrickRun.NONE
@@ -62,7 +62,7 @@ func _line(sim: PlayerSim, run: DailyRun, offset := 0) -> String:
 		var axis := Vector2(0.75, -0.125) if charging else Vector2.ZERO
 		sim.set_input(axis, i < 3, i == 0, charging, i == 17, i > 19 and i < 38,
 				i == 43, false, false, 0.0, swipe, Vector2(0.25, 0.375), grab,
-				-1 if i == 18 else 0, -0.25, i < 27)
+				-1 if i == 18 else 0, -0.25, i < 27, carving)
 		run.step(sim)
 		if sim.daily_elapsed != offset + i + 1:
 			return ""
@@ -88,8 +88,18 @@ func final_landing() -> bool:
 
 
 func compact_replay() -> bool:
+	return _round_trip(false)
+
+
+func carving_replay() -> bool:
+	return _round_trip(true)
+
+
+func _round_trip(carving: bool) -> bool:
 	var sim := _sim()
-	var data := _line(sim, DailyRun.new(DAY))
+	var data := _line(sim, DailyRun.new(DAY), 0, carving)
+	if data.is_empty() or Marshalls.base64_to_raw(data).slice(0, 4).get_string_from_ascii() != ("DS02" if carving else "DS01"):
+		return false
 	var score := sim.tricks.best_combo
 	if score <= 100 or not DailyRun.valid_replay(data, DAY, score):
 		return false
@@ -103,7 +113,7 @@ func compact_replay() -> bool:
 	if playback.invalid or not playback.watching or not playback.finished(copy) or not playback.bank_replay(copy).is_empty():
 		return false
 	playback.step(copy)
-	return sim.gameplay_hash() == copy.gameplay_hash()
+	return copy.carving == carving and sim.gameplay_hash() == copy.gameplay_hash()
 
 
 func reject_bad_data() -> bool:
@@ -116,7 +126,7 @@ func reject_bad_data() -> bool:
 		if not DailyRun.new(DAY, bad).invalid:
 			return false
 	var bytes := Marshalls.base64_to_raw(data)
-	for pair in [[0, 0], [8, 0], [32, 128], [33, 1], [33, 16], [34, 10], [35, 3]]:
+	for pair in [[0, 0], [3, 51], [8, 0], [32, 128], [33, 1], [33, 16], [34, 10], [35, 3]]:
 		var copy := bytes.duplicate()
 		if pair[0] == 8:
 			copy.encode_u32(8, 0)

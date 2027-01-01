@@ -7,7 +7,10 @@ The game can play and keep local records without this service.
   It accepts no user input and makes no request to the database.
 - `GET /v1/spots/{day}` returns the top ten, the winning DS01 replay when
   available and the caller's best and rank. Day is the Unix day in UTC.
-  Anonymous reads work without authentication.
+  Anonymous reads work without authentication. Add `?replay=DS02` on any
+  board request to also receive carving runs. Both formats use the same
+  frame layout and bounds. A client without this capability gets the same
+  rankings with `replayAvailable: false` when the leader used DS02.
 - `POST /v1/spots/{day}` accepts JSON `{score, replay}` for today only.
   Use a 64-character lowercase hex token as a Bearer credential on a write
   or a personal read. The game derives it per day from a random local key.

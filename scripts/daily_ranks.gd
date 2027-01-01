@@ -71,7 +71,7 @@ func _send(day: int, method: HTTPClient.Method, headers: PackedStringArray, body
 	add_child(http)
 	_pending[day] = {"http": http, "method": method}
 	http.request_completed.connect(_finished.bind(day, http), CONNECT_ONE_SHOT)
-	if http.request(ENDPOINT + str(day), headers, method, body) != OK:
+	if http.request(ENDPOINT + str(day) + "?replay=DS02", headers, method, body) != OK:
 		_finished(HTTPRequest.RESULT_REQUEST_FAILED, 0, PackedStringArray(), PackedByteArray(), day, http)
 
 
