@@ -47,12 +47,12 @@ xcrun simctl launch "$DEVICE" com.wmichelin.sideskate
 
 Check both landscape orientations and keep controls clear of the camera and home indicator.
 
-- On a fresh profile, open **Tutorial** at the top of Home. Follow the left thumb cue to roll and brake, then the right thumb cues to ollie and flip. Confirm the cues clear when touched, the skater stays visible and completion hands off to wallrides. Return Home and check that Skate Parks is selected and Tutorial can be replayed.
+- On a fresh profile, open **Tutorial**. Hold one thumb on each half and lift both. Push up, brake in the gold box and advance to Carve. Verify that **Spots** offers all 24 moves. Complete the four Basics spots and check that Home highlights Skate Parks. Enter **Spots → Rail School** and follow the prompts to ollie, flip and wallride.
 - In **My Skater → Boards**, inspect a locked board, choose Koi Tide, rotate, zoom and save. Relaunch, then cancel a different look. Confirm the original selection at home and during a flip.
-- In **Quick Lines**, drag on the left to change lanes and reverse while charging on the right. Lift the steering thumb to coast. Retry, steer in the air to spin, land a line, hold to retry, mix two different flips, try the early mint band after earning Pit Crew, check both Neon Split exits and pass the device for a six-turn Duel. Interrupt a turn and confirm it restarts with the same player. Verify the solo records are unchanged after the Duel.
-- In **Skate Parks**, preview School Yard, try any of the three Trick Match calls and switch to Free Skate. Background the app while holding a trick and check Pause and Resume. Enter Tutorial twice to verify a fresh checklist and the previous park selection.
+- In **Quick Lines**, carve left and right, then brake and reverse while charging on the right. Lift the steering thumb to coast. Retry, steer in the air to spin, land a line, hold to retry, mix two different flips, try the early mint band after earning Pit Crew, check both Neon Split exits and pass the device for a six-turn Duel. Interrupt a turn and confirm it restarts with the same player. Verify the solo records are unchanged after the Duel.
+- In **Skate Parks**, preview School Yard, try any of the three Trick Match calls and switch to Free Skate. Background the app while holding a trick and check Pause and Resume. Reopen Tutorial to verify saved spot progress and enter Rail School to check its fresh checklist. Confirm that the prior park stays selected.
 - Play **Daily Spot** offline, save and replay a best, then check the privacy summary in **Settings → Privacy & credits**. Use the isolated [rankings service](../tools/daily-ranks/README.md) for posting and removal tests. The production manifest declares Gameplay Content and User ID for App Functionality and Analytics. It also declares Product Interaction, Device ID (the random per-install identifier) and Coarse Location (a possible region inferred at the collector) for Analytics. These data are linked to pseudonymous IDs. Tracking is disabled. The game does not use IDFA, IDFV or GPS.
-- Check the one-time stats question on fresh installs and updates with sharing off. Confirm **No thanks** sends no stats, skips the question on relaunch and preserves the selected camera. Existing sharers skip the question. Use a designated QA session to check opt-in, retry and withdrawal against the [event guide](../tools/gameanalytics/README.md). Stop sharing and relaunch. Confirm that the local ID is gone, settings and scores are unchanged and no further stats are sent.
+- Check the one-time stats question on fresh installs and updates with sharing off. Confirm **No thanks** sends no stats, skips the question on relaunch and preserves the saved look. Existing sharers skip the question. Use a designated QA session to check opt-in, retry and withdrawal against the [event guide](../tools/gameanalytics/README.md). Stop sharing and relaunch. Confirm that the local ID is gone, settings and scores are unchanged and no further stats are sent.
 - Verify the packaged manifest and review the separate [App Store privacy answers](https://developer.apple.com/app-store/app-privacy-details/) before public submission. The manifest does not publish those answers.
 
 The Simulator uses the Compatibility renderer with reduced 3D resolution, smaller
@@ -99,24 +99,18 @@ For the [skating playtest](gameplay.md#skating-playtest), append
 `--skate-preview` to either the local `tools/ios.py` command or
 `tools/testflight.py deploy`. The app opens in High Pop and offers all four
 settings in Pause. Playtest saves use a separate filename prefix on iOS.
-For the [rear camera playtest](gameplay.md#rear-camera-playtest), use
-`--rear-preview` instead. With rear view selected, the app opens in Turntable
-Free Skate. Check the starting curb, a held landing on the mint bar and a
-manual around the outer bank. Verify
-that a short push starts a run. Carve across the park, let go and
-ollie. Check that diagonal travel carries through landing. Center, then
-steer in the air to spin. Swipe left for a regular Kickflip. Check that
-holding down brakes and reverses once. Use Pause to switch views mid-run. Check the score and timer, then relaunch and verify the preference.
-In this preview choose **Pause → Tutorial**. Miss an Ollie by holding
-past the curb. Confirm the camera returns to the start, lifting the
-old touch does nothing and a new charge works. Use **Spots** to try
-a switch flip down four steps, both manuals on the pink pad and a
-square hit on the low bar in Change grind. Test **Again**, **Next**
-and **Spots → Rail School**. Relaunch and verify checkmarks persist.
-Opening Tutorial from side view should leave the saved view intact.
 
-The view choice uses its own file. Existing skater and park records stay
-available. Omit both flags to build the regular game with the side view.
+Every build uses the chase camera. In Turntable Free Skate, check the
+starting curb, a held landing on the mint bar and a manual around the bank.
+Carve, lift the steering thumb and ollie. Check that the board carries its
+diagonal travel through landing. Steer in the air to spin. Swipe left for
+a regular Kickflip. Holding down should brake and reverse once.
+
+In **Pause → Tutorial**, miss an Ollie by holding past the curb. Confirm
+the camera returns to the start, lifting the old touch does nothing and a
+fresh charge works. Try a switch flip, both manuals and Change grind.
+Test **Again**, **Next** and **Spots → Rail School**. Relaunch and verify
+checkmarks persist.
 
 Deploy verifies HEAD and origin/main, builds a clean Git archive and keeps
 its logs in `build/ios/archives/testflight-<build>-<short-sha>/`. It checks

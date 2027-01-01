@@ -99,7 +99,7 @@ class TestFlight(unittest.TestCase):
 
     def test_playtests_require_explicit_deploy_flag(self):
         sha = "a" * 40
-        for flags, feature in (([], None), (["--skate-preview"], "skate_preview"), (["--rear-preview"], "rear_preview")):
+        for flags, feature in (([], None), (["--skate-preview"], "skate_preview")):
             argv = ["testflight.py", "deploy", "36", "--sha", sha, "--notes", "Play", *flags]
             with (self.subTest(flags=flags), patch.object(sys, "argv", argv),
                   patch.object(tf, "Connect"), patch.object(tf, "check_unused"),

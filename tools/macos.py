@@ -59,24 +59,22 @@ def build_extension(engine: str) -> None:
     print("PASS: Godot loaded the universal trackpad library")
 
 
-def export_app(engine: str, rear_preview: bool = False) -> None:
+def export_app(engine: str) -> None:
     template = godot.template_dir(godot.engine_version(engine)) / "macos.zip"
     if not template.is_file():
         raise RuntimeError(f"Install the matching Godot macOS export template at {template}")
     env = godot.engine_env()
-    variant = "macos-rear" if rear_preview else "macos"
-    destination = check.ROOT / "build" / variant
-    logs = LOGS.with_name(variant)
+    destination = check.ROOT / "build" / "macos"
     with check.staged_export(destination) as stage:
         app = stage / (NAME + ".app")
-        check.export_release(engine, env, 180, logs, "macOS", app, (variant,))
+        check.export_release(engine, env, 180, LOGS, "macOS", app, ("macos",))
         contents = app / "Contents"
         info = plistlib.loads((contents / "Info.plist").read_bytes())
         if info["CFBundleIdentifier"] != "com.wmichelin.sideskate" or info["CFBundleName"] != NAME:
             raise RuntimeError("Unexpected macOS app identity")
         binary = contents / "MacOS" / info["CFBundleExecutable"]
         resources = contents / "Resources"
-        check.audit_package(engine, env, 180, logs, resources / (NAME + ".pck"))
+        check.audit_package(engine, env, 180, LOGS, resources / (NAME + ".pck"))
         shutil.copy2(BUILD / "godot-cpp-license.txt", resources)
         library = contents / "Frameworks" / LIBRARY
         verify_universal(binary)
@@ -86,14 +84,14 @@ def export_app(engine: str, rear_preview: bool = False) -> None:
         subprocess.run(["codesign", "--verify", "--deep", "--strict", app], check=True)
         # A release template ignores external scripts. Check the real entry
         # point and confirm dyld loaded the copy from inside this app.
-        log = logs / "launch.log"
+        log = LOGS / "launch.log"
         code = check.run([str(binary), "--headless", "--verbose", "--quit-after", "20"],
                          log, 45, dict(env, DYLD_PRINT_LIBRARIES="1"))
         output = log.read_text()
-        scene = "res://scenes/main.tscn" if rear_preview else "res://scenes/start_menu.tscn"
+        scene = "res://scenes/start_menu.tscn"
         if code or check.log_errors(log) or scene not in output or str(library) not in output:
             raise RuntimeError(f"Failed to start the macOS release. See {log}")
-        archive = stage / ("slashFM-skateboarding-Mac-rear.zip" if rear_preview else "slashFM-skateboarding-Mac.zip")
+        archive = stage / "slashFM-skateboarding-Mac.zip"
         subprocess.run(["ditto", "-c", "-k", "--keepParent", app, archive], check=True)
         with tempfile.TemporaryDirectory() as extracted:
             subprocess.run(["ditto", "-x", "-k", archive, extracted], check=True)
@@ -104,9 +102,8 @@ def export_app(engine: str, rear_preview: bool = False) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--export", action="store_true", help="Also build a universal, ad hoc signed app and ZIP")
-    parser.add_argument("--rear-preview", action="store_true", help="Export the camera playtest to build/macos-rear")
     args = parser.parse_args()
     binary = godot.resolve()
     build_extension(binary)
-    if args.export or args.rear_preview:
-        export_app(binary, args.rear_preview)
+    if args.export:
+        export_app(binary)

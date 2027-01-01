@@ -129,11 +129,8 @@ def verify_app(app: Path, platform: str, bundle_id: str, build: str) -> None:
 
 
 def add_preview_flags(parser: argparse.ArgumentParser) -> None:
-    previews = parser.add_mutually_exclusive_group()
-    previews.add_argument("--skate-preview", dest="preview", action="store_const", const="skate_preview",
-                          help="Start the High Pop playtest with separate saves")
-    previews.add_argument("--rear-preview", dest="preview", action="store_const", const="rear_preview",
-                          help="Try rear and side views in Skate Parks")
+    parser.add_argument("--skate-preview", dest="preview", action="store_const", const="skate_preview",
+                        help="Start the High Pop playtest with separate saves")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

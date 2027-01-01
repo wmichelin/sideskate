@@ -21,7 +21,7 @@ class IosRelease(unittest.TestCase):
                      ["testflight", "--build", "0", "--team", self.team],
                      ["testflight", "--build", "1", "--team", "BAD"],
                      ["archive", "--team", self.team], ["device", "--bundle-id", ""],
-                     ["archive", "--skate-preview", "--rear-preview"]):
+                     ["archive", "--rear-preview"]):
             with self.subTest(args=args), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 ios.parse_args(args)
 
