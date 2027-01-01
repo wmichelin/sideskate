@@ -12,13 +12,14 @@ func run(driver, input_device: String) -> void:
 	var previous_mobile: Variant = PlatformCaps.mobile_os_override
 	var saved := GameSession.progress
 	var prior := GameSession.training
+	var park := GameSession.selected_park
 	PlatformCaps.mobile_os_override = device == "touch"
 	GameSession.progress = ParkProgress.new("")
-	GameSession.selected_park = GameSession.ALLEY_LEVEL
+	GameSession.selected_park = GameSession.TURNTABLE_LEVEL
 	await _ride()
 	GameSession.progress = saved
 	GameSession.training = prior
-	GameSession.selected_park = GameSession.ALLEY_LEVEL
+	GameSession.selected_park = park
 	PlatformCaps.mobile_os_override = previous_mobile
 
 
@@ -86,6 +87,52 @@ func _training(menu: Control) -> void:
 	await _choose(menu.get_node("%TrainingButton"))
 
 
+func _open_school() -> bool:
+	var hud := host.get_tree().current_scene.get_node("LessonHud") as LessonHud
+	await _choose(hud.spots, KEY_TAB, JOY_BUTTON_BACK)
+	var picker: LessonPicker = hud.pause._spots
+	if not host._check(device + ":all_spots", picker != null and picker.choices.size() == SkateLesson.NAMES.size()):
+		return false
+	if device != "touch":
+		# Rail School is above the third card in the first row.
+		for i in range(GameSession.lesson_id, SkateLesson.OLLIE):
+			await _right()
+		await _choose(null, KEY_UP, JOY_BUTTON_DPAD_UP)
+		if not host._check(device + ":school_focus", picker.school.has_focus()):
+			return false
+	await _choose(picker.school)
+	return await host._scene_ready(GameSession.GAMEPLAY_SCENE) and GameSession.pending_level_path == GameSession.RAIL_LEVEL
+
+
+func _first_spot() -> bool:
+	var hud := host.get_tree().current_scene.get_node("LessonHud") as LessonHud
+	if not host._check(device + ":push_and_brake", GameSession.practising and GameSession.lesson_id == SkateLesson.BRAKE
+			and hud != null and (hud.thumbs != null) == (device == "touch")):
+		return false
+	if device == "touch":
+		host._touch("Steering", true, 0)
+		await host._ticks(2)
+		host._touch("TrickButton", true, 1)
+		await host._ticks(2)
+		host._check("touch:two_thumbs", hud.thumbs._paired and hud.player.lesson.elapsed == 0)
+		host._touch("TrickButton", false, 1)
+		host._touch("Steering", false, 0)
+		await host._ticks(3)
+		host._check("touch:thumbs_clear", hud.thumbs == null and GameSession.progress.thumbs_seen)
+	_steer(0, -1)
+	var gold: bool = await host._until(func(): return hud.player.lesson.in_gold(), 90)
+	_steer(0, 1)
+	var landed: bool = await host._until(func(): return hud.next.visible, 60)
+	_steer(0)
+	if not host._check(device + ":stop_in_gold", gold and landed and GameSession.progress.next_spot() == SkateLesson.CARVE, host._snapshot()):
+		return false
+	await host._capture(device + "-stopped")
+	await _choose(hud.next)
+	if not await host._scene_ready(GameSession.GAMEPLAY_SCENE):
+		return false
+	return host._check(device + ":advance_to_carve", GameSession.lesson_id == SkateLesson.CARVE)
+
+
 func _ride() -> void:
 	await host._release_all()
 	host._stop_recording()
@@ -101,7 +148,8 @@ func _ride() -> void:
 	if not host._check(device + ":picker", menu._picker != null and menu._picker._index == 0):
 		return
 	await _right()
-	host._check(device + ":free_play", menu._picker._index == 1 and GameSession.PARKS.all(GameSession.can_play))
+	await _right()
+	host._check(device + ":free_play", menu._picker._index == 2 and GameSession.PARKS.all(GameSession.can_play))
 	await host._ticks(20)
 	await host._capture(device + "-picker")
 	await _choose(menu._picker._back, KEY_ESCAPE, JOY_BUTTON_B)
@@ -112,22 +160,24 @@ func _ride() -> void:
 	if not await host._scene_ready(GameSession.GAMEPLAY_SCENE):
 		return
 	host._check(device + ":covered_scene_swap", cover_seen[0] and not GameSession._loading.visible)
+	if not await _first_spot() or not await _open_school():
+		return
 	var sim: PlayerSim = host._sim()
 	var progress := GameSession.training
 	var guide := host.get_tree().current_scene.get_node("LineGuide") as CanvasLayer
 	if not host._check(device + ":first_mission", sim.school != null and guide.visible and guide._active == M.ROLL):
 		return
-	host._check(device + ":roll_step", "1/3" in guide._title.text and guide._direction == Vector2.RIGHT
+	host._check(device + ":roll_step", "1/3" in guide._title.text and guide._direction == Vector2.UP
 			and guide._gesture.visible == (device == "touch"))
 	if device == "touch":
 		host._check("touch:steering_demo_left", guide._gesture.position.x < host.get_viewport().get_visible_rect().get_center().x)
 	host._start_recording()
 	await host._capture(device + "-rolling")
-	_steer(1)
+	_steer(0, -1)
 	await host._ticks(28)
-	host._check(device + ":brake_direction", guide._direction == Vector2.LEFT and "brake" in guide._hint.text
+	host._check(device + ":brake_direction", guide._direction == Vector2.DOWN and "brake" in guide._hint.text
 			and not guide._gesture.visible)
-	_steer(-1)
+	_steer(0, 1)
 	var stopped: bool = await host._until(func(): return progress.completed == M.ROLL, 48)
 	_steer(0)
 	await host._ticks(2)
@@ -154,7 +204,7 @@ func _ride() -> void:
 	_charge(true)
 	await host._ticks(18)
 	if device == "touch":
-		host._touch("TrickButton", false, 1, Vector2.UP * 80)
+		host._touch("TrickButton", false, 1, Vector2.LEFT * 80)
 	elif device == "keyboard":
 		await host._tap(KEY_1)
 		_charge(false)
@@ -172,7 +222,7 @@ func _ride() -> void:
 		await host._capture("touch-tutorial-complete")
 	host._check(device + ":three_basics", guide._active == M.WALL and progress.completed & M.FLIP and not progress.basics_complete())
 	_steer(-1)
-	await host._ticks(44)
+	await host._ticks(13)
 	_steer(0, -1)
 	var open: bool = await host._until(func(): return progress.basics_complete(), 130)
 	_steer(0)
@@ -191,13 +241,15 @@ func _ride() -> void:
 	await _training(menu)
 	if not await host._scene_ready(GameSession.GAMEPLAY_SCENE):
 		return
+	if not host._check(device + ":resume_spot", GameSession.lesson_id == SkateLesson.CARVE) or not await _open_school():
+		return
 	host._check(device + ":fresh_training", GameSession.training.completed == 0 and GameSession.progress.spines_open()
 			and GameSession.can_play(GameSession.SPINE_LEVEL) and GameSession.pending_level_path == GameSession.RAIL_LEVEL)
 	GameSession.return_to_menu()
 	await host._scene_ready(GameSession.MENU_SCENE)
 	menu = host.get_tree().current_scene
 	await _parks(menu)
-	host._check(device + ":remember_park", menu._picker._index == 1)
+	host._check(device + ":remember_park", menu._picker._index == 2)
 	await _choose(menu._picker._skate)
 	await host._scene_ready(GameSession.GAMEPLAY_SCENE)
 	host._check(device + ":school_yard", GameSession.pending_level_path == GameSession.YARD_LEVEL)
@@ -223,10 +275,10 @@ func _extras() -> void:
 			await host._capture("extra-missions")
 			await _choose(grid.get_child(M.NAMES.keys().find(M.CHANGE)))
 			host._check("touch:pin_switch", progress.pinned == M.CHANGE and not host.get_tree().paused)
-		_steer(1)
+		_steer(0, -1)
 		_charge(true)
 		await host._ticks(62)
-		_steer(0, 1)
+		_steer(1)
 		var mounted: bool = await host._until(func(): return sim.state.is_grinding(), 65)
 		_steer(0)
 		host._check(device + ":curb_cue", guide._active == lesson)
@@ -237,7 +289,7 @@ func _extras() -> void:
 			if device == "keyboard":
 				host._key(KEY_K, true)
 			else:
-				host._hold_tweak(device == "touch", Vector2.RIGHT)
+				host._hold_tweak(device == "touch", Vector2.UP)
 			await host._ticks(17)
 			host._check(device + ":switch_pending", sim.school.changed_grind and sim.state.grind_kind == SimState.Grind.NOSEGRIND
 					and not progress.completed & M.CHANGE and "switched" in guide.get_node("%Hint").text, host._snapshot())
@@ -249,10 +301,11 @@ func _extras() -> void:
 		else:
 			var wrap: bool = await host._until(func(): return sim.wrap_shift_x != 0, 240)
 			host._check(device + ":unbroken_curb", wrap and sim.state.is_grinding() and sim.tricks.parts == ["Slappy"])
+		_steer(-1)
 		_charge(false)
-		_steer(0, -1)
-		var landed: bool = await host._until(func(): return sim.state.is_grounded(), 95)
+		await host._ticks(3)
 		_steer(0)
+		var landed: bool = await host._until(func(): return sim.state.is_grounded(), 95)
 		host._check(device + ":land_" + M.NAMES[lesson], landed and progress.completed & lesson and progress.pinned == 0, host._snapshot())
 
 
@@ -270,7 +323,7 @@ func _spines() -> void:
 	if not host._check("touch:spines", host._sim() != null and host._sim().school.lesson == M.AIR):
 		return
 	host._start_recording()
-	_steer(1)
+	_steer(0, -1)
 	await host._until(func(): return host._sim().state.is_airborne(), 150)
 	await host._capture("touch-spine", func(): return host._sim().state.is_airborne())
 	await host._until(func(): return progress.completed & M.TRANSFER, 80)
@@ -291,7 +344,7 @@ func _spines() -> void:
 	host._start_recording()
 	guide = host.get_tree().current_scene.get_node("LineGuide")
 	progress.pinned = M.CHAIN
-	_steer(1)
+	_steer(0, -1)
 	_charge(true)
 	await host._ticks(54)
 	_steer(0)

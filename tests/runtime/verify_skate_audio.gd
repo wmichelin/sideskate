@@ -65,9 +65,9 @@ func _run() -> void:
 	AudioServer.remove_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1)
 	# Finish while the wheels are still turning, as a real gameplay story can.
 	await _load("flat")
-	_key(KEY_D, true)
+	_key(KEY_W, true)
 	await _ticks(20)
-	_key(KEY_D, false)
+	_key(KEY_W, false)
 	var teardown := await TEARDOWN.return_to_menu(self)
 	_check("released_rolling_audio_before_exit", teardown.at_menu and teardown.pending.is_empty()
 		and "SkateAudio/Contact (res://assets/audio/wheels.wav)" in teardown.watched
@@ -93,9 +93,9 @@ func _flat_story() -> void:
 	music.apply_levels()
 	await _ticks(8)
 	await _check_mix("stationary_board", false)
-	_key(KEY_D, true)
+	_key(KEY_W, true)
 	await _ticks(20)
-	_key(KEY_D, false)
+	_key(KEY_W, false)
 	await _check_mix("wheels", true)
 	music.game_level = 0
 	music.apply_levels()
@@ -150,18 +150,24 @@ func _rail_story() -> void:
 	var music := root.get_node("GameSession/Music") as AudioMix
 	music.music_level = 0
 	music.apply_levels()
-	_key(KEY_SPACE, true)
-	await _ticks(6)
+	# Carve left toward the rail, pop and hold Ollie to catch it.
 	_key(KEY_W, true)
-	await _ticks(12)
-	_key(KEY_W, false)
-	_key(KEY_SPACE, false)
-	await _ticks(2)
 	_key(KEY_SPACE, true)
-	await _ticks(21)
+	await _ticks(12)
+	_key(KEY_A, true)
+	await _ticks(6)
+	_key(KEY_W, false)
+	_key(KEY_A, false)
+	_key(KEY_SPACE, false)
+	await _ticks(3)
+	_key(KEY_SPACE, true)
 	var contact := current_scene.get_node("SkateAudio/Contact") as AudioStreamPlayer
 	var sim: PlayerSim = current_scene.get_node("Player").get_sim()
-	_check("rail_scrape_active", contact.playing and contact.stream == (current_scene.get_node("SkateAudio") as SkateAudio).rail,
+	for tick in 90:
+		await _ticks(1)
+		if sim.state.is_grinding():
+			break
+	_check("rail_scrape_active", sim.state.is_grinding() and contact.playing and contact.stream == (current_scene.get_node("SkateAudio") as SkateAudio).rail,
 		{"state": sim.state.mode, "surface": sim.state.surface_id, "time": sim.state.tick, "position": str(sim.state.position)})
 	await _check_mix("rail", true)
 	_key(KEY_W, true)
