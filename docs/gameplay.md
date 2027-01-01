@@ -7,13 +7,12 @@ Intent brief for humans and agents. Motion law lives in [`movement_contract.md`]
 Godot 4.7 **3D** skateboarding game with an analytical simulation in **logical** space:
 
 - **X** — left/right across the plaza
-- **Z** — near/far depth (stick “up” = farther)
+- **Z** — near/far depth in the park
 - **Height** — feet elevation above flat (pipe arc, deck, air)
 
 `WorldSpace` maps `(x, z, height)` to Godot meters as `(-x, height, z) / 100`.
-`CameraRig3D` follows the interpolated skater with a perspective `Camera3D`;
-distance, pitch, yaw and field of view control the view. World dimensions remain
-`columns × cell_x` / `rows × cell_z` (both cell sizes default to **47**).
+`CameraRig3D` uses `RearCamera` to follow the interpolated pose with a perspective
+`Camera3D`. World dimensions remain `columns × cell_x` / `rows × cell_z` (both cell sizes default to **47**).
 The 3D park contains floors, decks, elliptical pipe ribbons, ramps, rails and walls.
 Legacy projection helpers support debug/calibration queries.
 
@@ -29,30 +28,24 @@ a smaller budget of 1088 × 612 pixels, no MSAA and a 1024-pixel shadow
 atlas. The canvas and touch coordinates keep their full resolution.
 The iOS simulator keeps its separate software rendering settings.
 
-## Rear camera playtest
+## Chase camera and controls
 
-Run `godot --path . -- --rear-preview` in a debug build or use the
-`--rear-preview` flag for the [Mac](../README.md#mac-trackpad) or
-[iOS](ios.md#testflight) export. The first run opens
-Turntable in Free Skate. **Pause → Use Side View** or **Use Rear View**
-switches in place without restarting or resetting the score. A preview
-export remembers this choice. Selecting Side View restores the usual
-Home screen at launch. The switch is available in Skate Parks, including
-Trick Match. Tutorial uses the rear camera for its practice spots without
-changing this preference. Rail School, Quick Lines and Daily Spot keep
-the side view.
+All builds start on Home. Tutorial, Rail School, all seven parks, Trick Match,
+Quick Lines, Daily Spot and its replays use the same chase camera. Turntable is
+the first entry in Skate Parks. Movement uses the board’s rolling direction
+on each physics tick. The camera and the rider’s spin follow that calculation.
 
 The raised camera stays centered behind the skater for rail approaches
 and follows more of the jump to keep the board in view. On steep walls
 it eases back into the coping orbit. In these parks the keyboard guide
 sits in the lower left, clear of the wheels.
 
-Push up once and release to keep rolling in rear view. Left and right
+Push up once and release to keep rolling. Left and right
 carve. Nudge to adjust, steer diagonally for a wide turn or hold
 sideways to tighten the arc. The board keeps its heading when you
 let go. Pull back to brake and hold fully down to reverse once.
 
-Hold Ollie to accelerate along the current heading. Lift on the opening
+Hold Ollie to accelerate along the current heading. In Turntable, lift on the opening
 gold curb and press again before landing to carry speed through a grind
 or manual. Follow the outside bank for a lap, cut across the raised record
 or steer through a manual into a diagonal curb. To wallride, lean toward
@@ -80,7 +73,7 @@ Keyboard numbers keep their named moves.
 ## Skating playtest
 
 Add the custom feature `skate_preview` to a Godot export preset to start
-in Endless Alley Free Skate with High Pop selected and separate saves. Leave it off for regular builds.
+with High Pop selected and separate saves. Leave it off for regular builds.
 Press V to restart the same park with the next setting, Shift+V to go back,
 or choose a setting in Pause. Each run starts at the same spawn.
 
@@ -119,6 +112,11 @@ A hold without steering starts a straight approach. The first deliberate movemen
 
 `DailyProgress` stores each day's best score and replay locally. A positive bank on a new day continues the streak if the previous day was played. The longest streak keeps the deck, shirt and headwear options earned at 1, 3 and 7 days available in My Skater.
 
+Each new Daily Spot recording stores the carving flag in DS02. DS01 inputs
+replay with their original movement rules and the same chase camera. The
+rankings request advertises DS02 support. Older clients still see the scores
+when a winning run uses the new format.
+
 The hub opens offline. **View rankings** fetches the selected day. Browsing other dates or returning directly from a run keeps this choice until Close or leaving the hub. Closing cancels outstanding reads. A confirmed write can complete in the background. **Post best** requires a second action to share a score and replay inputs. A local random key generates a different credential per day for future reads, posts and removals.
 
 The [rankings service](../tools/daily-ranks/README.md) retains up to 90 UTC dates, with the leading replay only. It checks format and bounds. Scores are client-reported and playback checks the bank. **Remove score** deletes that result and any leading replay it owns. The next leader can opt to supply the missing replay for the current date. No local record or gear depends on the network. Settings includes offline privacy information, a link to the full policy and bundled credits.
@@ -127,8 +125,7 @@ The [rankings service](../tools/daily-ranks/README.md) retains up to 90 UTC date
 
 The [event guide](../tools/gameanalytics/README.md) describes the iOS and
 Web consent flow and the difference between starts, resets and retries.
-The first menu checks for the one-time question before opening Home or
-loading Turntable. Players can later change the choice in Settings → Play stats.
+The first menu checks for the one-time question before opening Home. Players can later change the choice in Settings → Play stats.
 `PlayStats` owns consent, sessions and network delivery. `PlayEvents` reads
 completed outcomes only. Neither changes gameplay or consumes the game's RNG.
 The build label comes from the release archive commit. Test runners, headless
@@ -136,7 +133,7 @@ checks, debug builds and skate previews make no live analytics calls.
 
 ## Trick Match
 
-Skate Parks and Level Select focus the 60-second Trick Match button for the six regular parks. Free Skate, Tutorial and debug levels run untimed. The first playable physics tick spends the first of 3,600 ticks, even with no input. Falls consume time, pausing freezes it and the last tick can still bank a line.
+Skate Parks and Level Select focus the 60-second Trick Match button for all seven parks. Free Skate, Tutorial and debug levels run untimed. The first playable physics tick spends the first of 3,600 ticks, even with no input. Falls consume time, pausing freezes it and the last tick can still bank a line.
 
 `TrickMatch` builds its pools from the compiled park, including curb and rail types, walls, open copings and shared spines. Two different moves from the Ollie, eight flips and eight grabs open each run alongside a park obstacle. Match any of the three visible calls. The completed slot refills from seeded choices with a different first move. At least one call remains a plain Ollie or flip. Hints update with the device and stance. Steering never rerolls a call.
 
@@ -146,9 +143,9 @@ A live manual, grind or wallride can hold several pending matches. Ground contac
 
 ## Tutorial and Rail School
 
-### Rear tutorial
+### Tutorial
 
-In the rear preview choose Tutorial on Home or from Pause in a park.
+Choose Tutorial on Home or from Pause in a park.
 There are 24 spots on 13 small maps. Spots opens a paused picker with
 every move available. Press R or controller Y to retry. Press Enter or
 controller A after a landing to continue. Tab or the controller View
@@ -181,9 +178,9 @@ The four Basics spots clear Start Here. With play stats enabled a visit
 keeps one run across spot changes. Only the existing introduction labels
 are emitted for newly learned moves.
 
-### Side-view lessons
+### Rail School
 
-Skate Parks opens all six parks immediately. Pause → Level Select uses the same picker and keeps the current run frozen until you start another park. Endless Alley shares the Street layout with independent medals and records. In the regular side-view release Tutorial opens Rail School on Street with a fresh checklist on every entry. Roll and brake, Ollie and First Flip form the three introductory steps. They use the same observed landings and braking as Street, in any order. On touch the moving cue appears in the relevant half of the screen until that thumb is down. The card follows the current steering, charge or swipe. Completing the three steps removes the Start Here badge and puts focus on Skate Parks on the next visit to Home. The tutorial can still be replayed.
+All seven parks are open immediately. Pause → Level Select keeps the current run frozen until you start another park. Endless Alley shares the Street layout with independent medals and records. Tutorial → Spots → Rail School opens Street with a fresh checklist. Roll and brake, Ollie and First Flip form the three introductory steps. They use the same observed landings and braking as Street, in any order. On touch the moving cue appears in the relevant half of the screen until that thumb is down. The card follows the current steering, charge or swipe. Completing the three steps removes the Start Here badge and puts focus on Skate Parks on the next visit to Home. The tutorial can still be replayed.
 
 Rail School continues after the introduction. It has three endless lessons. Each has its own set of missions that can be completed in any order. The Missions sheet lets players switch between earned lessons. GameSession.training tracks this visit and GameSession.progress stores lifetime accomplishments. A single gesture cue can be pinned by tapping the hint or choosing Missions from Pause. A queue shows each completed objective below it.
 
@@ -238,14 +235,14 @@ The jump charges **while grounded, grinding or wallriding**. Release pops up to 
 | Mode | Enter | X | Height |
 |------|-------|---|--------|
 | **Air-out** | Leave a compiled open pipe/wall edge with along | Locked to that edge anchor | Ballistic |
-| **Free** (fly-out / deck-out) | Outward X-dominant stick in `FLY_OUT_ABOVE`, or ride-off | Unlocked; ballistic (keyboard left/right still steers) | Gravity only |
+| **Free** (fly-out / deck-out) | Outward X-dominant stick in `FLY_OUT_ABOVE`, or ride-off | Ballistic after release | Gravity only |
 | **Maneuver** | Fly-out unlock, or transfer X-lerp | Plan owns X (transfer) / unlock seed (fly-out) | Gravity (transfer) / plan seed (fly-out) |
 
 **Fly-out / deck-out:** same unlock — clear X-lock, keep rising height, seed outward free-air X from climb/air speed, and **reset surface lean upright**. Stick must be outward to accept; after unlock X is ballistic. Cross-story walls gate the height window on the connected upper lip; outward stick stays with the source-pipe climb direction.
 
-**Air spin** uses A/D, the left/right arrows, left stick or left thumb while airborne, including during transfers. Center it or lift to stop spinning. During an ollie or flip, up and down also spin counterclockwise and clockwise respectively. A hold through takeoff starts spinning once airborne. The dominant axis controls spin, with horizontal winning ties. Centering stops spin and depth travel. Moving again can restart spin but cannot steer in depth until landing. This applies to the left stick, movement keys and left thumb. Natural air-outs retain vertical depth control. Steering resumes on ordinary landings. When no transfer is available, hold outward across the lip to fly out and continue spinning. Start the direction after leaving the lip to spin over the coping. Keyboard and shoulder buttons still spin with **Q** / **L1** (CCW) and **E** / **R1** (CW). Spin leaves `velocity.x` unchanged. Release freezes airborne yaw. On valid contact, every angle lands and the nearest half-turn scores. The rider and board pivot together to that angle, keeping a switch stance after an odd half-turn on flat ground. Gameplay facing follows the roll. The pivot carries rotation toward the target and eases to a stop. A 90° correction takes 0.32 seconds by default, with smaller corrections finishing sooner. A quick ollie carries any unfinished turn visually without adding to the new spin score.
+**Air spin** uses A/D, the left/right arrows, left stick or left thumb while airborne, including during transfers. Hold sideways through takeoff or begin turning in the air. Center or lift to stop spinning. Ollies keep their launch trajectory. To cross a lip, hold forward before takeoff. A reachable transfer takes priority over a fly-out. Keyboard and shoulder buttons still spin with **Q** / **L1** (CCW) and **E** / **R1** (CW). Spin leaves `velocity.x` unchanged. Release freezes airborne yaw. On valid contact, every angle lands and the nearest half-turn scores. The rider and board pivot together to that angle, keeping a switch stance after an odd half-turn on flat ground. Gameplay facing follows the roll. The pivot carries rotation toward the target and eases to a stop. A 90° correction takes 0.32 seconds by default, with smaller corrections finishing sooner. A quick ollie carries any unfinished turn visually without adding to the new spin score.
 
-**Manual, nose manual and revert.** Hold Ollie on landing to carry the combo on the trailing wheels. Hold the right stick or right-side drag toward travel through contact to balance on the front wheels instead. Both diagonals toward travel count, including in switch. Keyboard players can hold J while rolling left or L while rolling right in the air. On a flat landing the rider lifts the free wheels during descent after any flip catch. The skater shifts weight over the loaded truck and counterbalances with both arms. The two rolling wheels leave a short mint trail in a manual and a gold trail in a nose manual. A pipe, ramp or wall adds a ground half-turn before the manual. The board coasts without braking or the Ollie push. Depth steering stays active. The rider and deck lean up to 8.5° into grounded turns together, even when riding switch. Drag takes off 55 speed units per second and slopes still apply gravity. Release to pop again. Rolling to a stop or landing without holding banks the line.
+**Manual, nose manual and revert.** Hold Ollie on landing to carry the combo on the trailing wheels. Hold the right stick or right-side drag up through contact to balance on the front wheels instead. Both upward diagonals count, including in switch. Keyboard players can hold K. On a flat landing the rider lifts the free wheels during descent after any flip catch. The skater shifts weight over the loaded truck and counterbalances with both arms. The two rolling wheels leave a short mint trail in a manual and a gold trail in a nose manual. A pipe, ramp or wall adds a ground half-turn before the manual. The board can keep carving and recover speed under a held charge. The rider and deck lean into grounded turns together, even when riding switch. Passive manual drag is 8 units/s². Release to pop again. Rolling to a stop or landing without holding banks the line.
 
 On flat ground, sweep a quick half-circle with the left stick, left thumb or movement keys. Either direction works. Center between turns. In a manual this pivots 180° on the loaded truck, switching between manual and nose manual while keeping the combo live. Each completed pivot adds one multiplier. Rolling on four wheels, the same motion does a flat revert worth 100 points. Holding Ollie keeps charging throughout a flat revert. Release to pop.
 
@@ -286,7 +283,7 @@ remount into the bowl still seeds downhill along.
 
 **Deck open-side skate-off** (`####(((=====` and mirrors): grounded leave is free air (`air_launch` = that `#`). The initial deck-seam support/lip ownership event is a Corridor only outside a fall bout, so it does not Mount or crash. Gravity then carries the rider toward the abutting pipe/ramp, which Mounts only when the descending free-air sweep crosses its sampled ride surface from above. An actual outer/back wall, underside, or lateral solid-face hit first Rejects and starts a fall. While falling, every contact with that abutting slope Rejects and clears on the approach/outward side — never Corridor or Mount through the pipe. Acid and Spine are explicit transfer plans and use their own target-seat rules.
 
-**Transfer.** Start holding the left thumb, left stick, A/D or an arrow toward a reachable pipe before takeoff. A horizontal hold at half strength or more takes priority over a deck-out or spin. The same hold keeps the crossing steady. T, P and R2 also require input before takeoff. An airborne release or direction change cancels the pending hold. A new sideways press spins, and a new shortcut press is ignored until landing. Holding transfer auto-fires after `transfer_hold_delay` of continuous eligibility (candidate present) — debug slider **xfer hold**, default 0.08s; delay does not arm before a candidate exists. Normal gravity. Progress is **time-phased** 0→1 from accept (never pre-seeded — that snaps lean/X). Lean is upright at the ballistic apex (`apex_frac`); if already falling, upright at mid-pull. Lateral X follows the same clock; finishes on lip touch. Keeps facing; zeros `vx` on arrival; re-anchors hang on that open edge. Takeoff `|along|` (hang stamp, else grounded `|tv.x|`, else free-air `|vx|`) rides `plan.land_along` → restored `hang_launch_along` on dest hang so remount keeps climb/approach speed (not the 120 floor). Depth (logical Z) stays free. Lean rolls start → upright → dest (never the inverted backflip half).
+**Transfer.** Hold W, the up arrow, left thumb or left stick forward before takeoff. A forward hold at half strength or more aims along the rolling heading. The resolved input must be X-dominant and point toward the reachable pipe. T, P and R2 also require input before takeoff. An airborne release or direction change cancels the pending hold. A new sideways press spins, and a new shortcut press is ignored until landing. Holding transfer auto-fires after `transfer_hold_delay` of continuous eligibility (candidate present) — debug slider **xfer hold**, default 0.08s; delay does not arm before a candidate exists. Normal gravity. Progress is **time-phased** 0→1 from accept (never pre-seeded — that snaps lean/X). Lean is upright at the ballistic apex (`apex_frac`); if already falling, upright at mid-pull. Lateral X follows the same clock; finishes on lip touch. Keeps facing; zeros `vx` on arrival; re-anchors hang on that open edge. Takeoff `|along|` (hang stamp, else grounded `|tv.x|`, else free-air `|vx|`) rides `plan.land_along` → restored `hang_launch_along` on dest hang so remount keeps climb/approach speed (not the 120 floor). Depth (logical Z) stays free. Lean rolls start → upright → dest (never the inverted backflip half).
 
 Hang stores `hang_edge_id` (and launch id for lock/apex); it clears on fly-out, land, or return. Leaving the launch Z span retargets onto a colinear same-side OPEN edge or keeps a synthetic X-lock across the gap — it does not free-air / level out. Fly-out plans never retarget mid-flight. Starting a spin before or at the apex skips the automatic turn for that air-out, even if you release the spin button early. Otherwise, the rider and board turn into the source pipe at the apex over `APEX_FACING_DELAY`. Depth input still adds its own visual turn.
 
@@ -310,9 +307,9 @@ Physics ticks publish `_pose_prev` / `_pose_curr`; `LogicalPosePresenter3D` and
 `SkaterAnimationController` observes completed physics ticks and blends riding,
 charge crouch, successful ollie pop, airborne, landing, manual, nose manual and grind clips. The fall clip serves as a fallback for rigs without the crash joints.
 Holding Ollie lowers the rider into a crouch. A hold started in midair begins charging on the landing tick, including when mounting a rail. Release after landing for the next ollie.
-See the [eight-direction controls](../README.md#trick-directions). A right-side swipe or right-stick flick on a surface launches a flip. On a rail or in a manual, flick from the held position to exit. A stick used for launch must center before a grab. The nose points along travel. Goofy reflects the lateral axis. In side view a switch landing also reflects it. In rear view the same flick always calls the same trick for your chosen stance, even after a 180 or a pivot. The rider changes footwork to keep a right flick rolling right and a left flick rolling left. Midair inputs use takeoff facing.
+See the [eight-direction controls](../README.md#trick-directions). A right-side swipe or right-stick flick on a surface launches a flip. On a rail or in a manual, flick from the held position to exit. A stick used for launch must center before a grab. The nose points up on screen. Goofy reflects the lateral axis. The same flick always calls the same trick for your chosen stance, even after a 180 or a pivot. The rider changes footwork to keep a right flick rolling right and a left flick rolling left. Midair inputs use takeoff facing.
 
-On keyboard hold **Space**, tap a number, then release **Space**. F or Square launches a kickflip from support. Swipes get at least 20% jump charge, including gestures between physics ticks. The flick and catch take up to 0.40 seconds.
+On keyboard hold **Space**, tap a number, then release **Space**. F or Square launches a kickflip from support. Flips from support in carving mode get at least 64% jump charge, including gestures between physics ticks. The animation can use up to 0.78 seconds of flight.
 
 **Grabs.** In flight, swipe again, flick the right stick or press a number. F and Square select Indy. J, K and L select Benihana, Nosegrab and Shifty mute. A quick input gives 12 physics ticks of grab, or until landing. An early input waits for the flip catch. Maintain the input for a longer grab. Each jump earns one grab worth 100 points plus 3 per grab tick.
 Release the grab to land normally. Keep holding to manual on flat ground or
@@ -419,15 +416,15 @@ The **Controls** guide in either menu follows the active input device. These ges
 
 | Move | Gesture |
 |------|---------|
-| Steer | Drag horizontally anywhere on the left. Lift or return to the starting point to coast. |
-| Change depth | Drag up for farther or down for nearer on the left. |
+| Steer | Drag up on the left half to push. Carve left or right. Lift to keep rolling. |
+| Brake | Pull down on the left half. Hold fully down to reverse once. |
 | Ollie | Hold anywhere on the right to charge. Lift to jump. |
 | Flip | Swipe at takeoff. See the [direction table](../README.md#trick-directions). |
 | Grab | Swipe in the air. Hold to extend the grab. |
-| Spin | Drag horizontally on the left in the air. During an ollie you can also drag vertically. Lift or center to stop spin and depth travel. |
+| Spin | Drag left or right on the left half in the air. Lift or center to stop spinning. |
 | Grind | Land on top or tap the right side on descent for help. Drag and hold to choose a grind. Hold and release to jump off. |
-| Manual | Hold on the right through landing to coast. Drag up or down on the left to change lanes. A transition adds a revert. |
-| Transfer | Hold toward the next pipe before takeoff. Lift once the transfer begins. |
+| Manual | Hold on the right through landing to coast. Carve with the left thumb. A transition adds a revert. |
+| Transfer | Aim at the next pipe and hold forward before takeoff. Lift once the transfer begins. |
 
 Each thumb uses its first contact as its origin. The marker stays inside the safe area and disappears on lift. Crossing the midpoint never hands a gesture to the other side. The pause button retains its normal tap. InputMap holds have separate device ownership. The player reads each swipe once on the next physics tick. Only the simulation decides whether a trick, grind or transfer succeeds.
 
@@ -455,13 +452,13 @@ cancel the hold. Keyboard and controller controls also work without the library.
 `python3 tools/macos.py` checks the responder with synthetic AppKit contact
 snapshots and loads the extension in Godot. `./tools/check.sh gameplay
 --scenario trackpad` exercises the scene callback with WASD, checks flips,
-spins and landings in both the side view and Turntable's rear view, and
+spins and landings on a straight approach and in Turntable, and
 verifies a plain ollie and pause cancellation. A separate process replays
 the recordings. Older debug recordings of parks with angled or crosswise
 rails may need recapturing after the rail identity fix.
 
-For a physical check in the side view, charge without clicking while holding
-D, swipe up and lift, then release D in the air.
+For a physical check, charge without clicking while holding W, swipe left
+and lift for a regular Kickflip, then briefly hold D in the air to spin.
 
 ### Fall bout
 

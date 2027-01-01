@@ -60,7 +60,7 @@ banks the line. The same hold preserves charge without adding speed.
 
 While air-out (hang) or perched on an `OPEN` / `SHARED_SPINE` coping, and height above coping is within `FLY_OUT_ABOVE`:
 
-- A/D, arrows, left stick and left thumb must carry the outward input through takeoff. A fresh airborne press spins in place. Holding through a fly-out also rotates the rider. On a rear deck, launch speed is capped to leave 40% of the distance to the park boundary for rollout.
+- Hold forward through takeoff with W, ↑, left stick or left thumb. The resolved park-space input must point out across the lip. A fresh sideways press in the air spins in place. On a rear deck, launch speed leaves 40% of the distance to the park boundary for rollout.
 - Stick must be **X-dominant** and **outward** (into the lip / toward leaving the pipe): −X on left pipes, +X on right pipes.
 - Accepting fly-out clears hang, seeds outward free-air velocity from climb/air speed, ends X-lock, and stands the skater upright (`free_air_upright` — no carried pipe/wall lean).
 
@@ -236,11 +236,12 @@ Facing never changes velocity, spin classification or trick credit.
 - Maneuver plans: `FLY_OUT` exits X-lock and seeds outward free air; `TRANSFER` carries accepted spine/acid motion to its fixed target. No mid-plan retargeting.
 - Grinding: keep signed entry `vx` as `grind_along` regardless of steering. Holding Ollie on contact charges a rail jump. Riding off the end clears that charge. Both exits preserve speed and start the remount cooldown.
 
-### Rear-view skating in parks
+### Board-relative skating
 
-Only an input sample with `carving` set uses the rear controls. The
-component-wise stick and centering rules above continue to apply to side
-view, Daily Spot, Quick Lines and recorded inputs without that flag.
+The current player supplies `carving` samples in parks, tutorials and Daily
+Spot. Quick Lines uses a straight assisted approach until the player steers.
+Older recorded inputs without the flag retain their component-wise physics.
+Every player and replay uses the same chase camera.
 
 On support the signed along speed and depth speed form one rolling vector.
 A push starts the board. Level ground sustains it automatically to the speed
@@ -307,14 +308,14 @@ air-out anchors and explicit transfer plans keep their own constraints.
 The camera and rider use the fixed-step heading. Neither supplies input
 back to the simulation. Record the resolved park-space input on every tick.
 
-For trick input the rear screen origin is the nose (up), independent
+For trick input the nose points up on screen, independent
 of the sign of X. The chosen goofy stance mirrors the trick slots.
 Riding switch keeps the same slots. The presenter changes the footwork
 and deck roll so each flick keeps its screen direction.
 The manual axis measures forward input in this frame. Nose manuals and
 ground turns use total rolling speed, including motion across the park.
 
-A rear flip from support gets at least 64% charge. Its animation can use
+A flip from support in carving mode gets at least 64% charge. Its animation can use
 up to 780 ms of the available flight. The first part of the clip pops
 quickly to leave more time for the rotation. The board and both feet
 meet the simulation clock again at the catch. Plain ollies still use
@@ -324,14 +325,14 @@ the actual charge and grabs wait for the same catch marker.
 
 | Input | Condition |
 |--------|-----------|
-| Move | Left/right arrows, the left stick and the touch strip steer on surfaces and spin in the air. Vertical steering also spins CCW (up) or CW (down) during ollies. Hold through release or start in flight. Center to stop spin and depth drift. A/D retains horizontal movement input. |
-| Ollie | Hold `ollie`: mild accel toward `max_speed` in **facing** direction; skipped while stick brakes opposite. Charge builds only while **grounded or grinding**. A button held in the air starts charging on the first physics tick of ground contact or rail mount. Time in the air adds no charge. Release pops to peak height `charge_frac × ollie_height_flat` on floor/deck or `charge_frac × ollie_height_pipe` on pipe/ramp/wall (level units; charge over `ollie_charge_ms`, capped at 100%) via `v = √(2|g|h)` if an ollie charge is available. One charge: spent on a successful release jump, restored on grounded contact or a grind mount. On pipes **below** the lip / air-out band the pop is world-up and carries **full** along → world X (peak-ward included). For takeoff only, an uphill ride with enough speed to coast to the lip (along² ≥ 2 × |gravity| × remaining rise) extends a nonzero launch band by 0.20 of the slope. Ramp launches in that window carry at least the vertical speed needed to clear the remaining incline. Foreign contact and downhill movement keep the configured band. In the upper `ollie_lip_frac` of a **pipe** (default top 50%), ollie enters X-locked hang air like a normal air-out (along does not stack onto vertical). **Ramps never hang / X-lock / fly-out** — lip-band ollie and peak leave are free air; Z-adjacent pipes must not auto-mount from a ramp. Free-air leave from a ramp's upper `ollie_lip_frac` (including peak leave) sets `free_air_upright`; presentation lerps tilt upright; mid-ramp free air keeps pre-takeoff lean. |
+| Move | Up pushes along the current heading. Left and right carve on support and spin in the air. Down brakes. Hold fully down through 15 stopped ticks to reverse once. Center to stop spinning without changing the jump trajectory. |
+| Ollie | Holding `ollie` accelerates along the rolling direction. Braking takes priority. Charge builds on ground, grinds and wallrides. A button held in the air starts charging on the first physics tick of ground contact or rail mount. Time in the air adds no charge. Release pops to peak height `charge_frac × ollie_height_flat` on floor/deck or `charge_frac × ollie_height_pipe` on pipe/ramp/wall (level units; charge over `ollie_charge_ms`, capped at 100%) via `v = √(2|g|h)` if an ollie charge is available. One charge: spent on a successful release jump, restored on grounded contact or a grind mount. On pipes **below** the lip / air-out band the pop is world-up and carries **full** along → world X (peak-ward included). For takeoff only, an uphill ride with enough speed to coast to the lip (along² ≥ 2 × |gravity| × remaining rise) extends a nonzero launch band by 0.20 of the slope. Ramp launches in that window carry at least the vertical speed needed to clear the remaining incline. Foreign contact and downhill movement keep the configured band. In the upper `ollie_lip_frac` of a **pipe** (default top 50%), ollie enters X-locked hang air like a normal air-out (along does not stack onto vertical). **Ramps never hang / X-lock / fly-out** — lip-band ollie and peak leave are free air; Z-adjacent pipes must not auto-mount from a ramp. Free-air leave from a ramp's upper `ollie_lip_frac` (including peak leave) sets `free_air_upright`; presentation lerps tilt upright; mid-ramp free air keeps pre-takeoff lean. |
 | Manual / revert | On valid airborne → grounded contact with Ollie still down, floor and deck start a manual. A pipe, ramp or wall extends the landing pivot by a half-turn and then enters manual. Continue the last airborne spin direction even after the player releases rotation. With no spin, keep the downhill pivot. Only airborne yaw counts toward the spin bonus. The hold carries the combo through seams and keeps charging. A rail mount takes priority. Release pops with the existing charge. A clean unheld landing banks the line. Falls and lava cancel it. |
-| Flip | Swipe or flick in any of eight directions on ground, ramp, rail or manual. A plain touch release pops an ollie. A flick gets at least 20% charge. In rear view ↑ is Frontside shove-it and ↓ is Pop shuv-it. Regular right in side view uses ↑ for Kickflip and → for Frontside shove-it. Rotate 180° for left travel. In side view, goofy and switch each reflect across the travel axis. In rear view a switch landing preserves the mapping. Keep takeoff facing until contact. See [directions](../README.md#trick-directions). |
+| Flip | Swipe or flick in any of eight directions on ground, ramp, rail or manual. A plain touch release pops an ollie. ↑ is Frontside shove-it and ↓ is Pop shuv-it. Goofy mirrors left and right. A switch landing preserves the mapping. Keep takeoff facing until contact. See [directions](../README.md#trick-directions). |
 | Grab | Any new airborne direction requests a grab. A flick buffers through the flip catch, plays for up to 12 ticks and extends while held. One grab per jump earns 100 plus 3 per tick. Release to bank on ordinary contact. Hold through touchdown to manual on flat or revert into manual on a slope. Rail contact takes priority. |
 | Fly-out / deck-out | Same action. X-dominant outward stick (−X left pipe / +X right pipe) while rising in `FLY_OUT_ABOVE` on `OPEN` / `SHARED_SPINE` or while air-out. Cross-story wall tops gate height on the connected upper lip, but outward stick stays with the source pipe that climbed the wall. Clears hang, seeds outward free-air X, and resets presentation lean upright. |
 | Spine / Acid | Tap transfer on support with a candidate, or hold from support through `transfer_hold_delay` of continuous eligibility. Target must be in the facing half-plane, opposite-facing, and below the skater at its effective hang lip. Both use `ManeuverPlan.Kind.TRANSFER`; descending transfer is acid. |
-| Rail pose | Sample signed spin before alignment. Within 20° of either perpendicular, lock a boardslide until exit. Otherwise sample the held tweak at mount and each rail tick. Use the flip orientation. Center and perpendicular holds select 50-50. For nose manuals use the physical travel direction in side view and screen up in rear view. |
+| Rail pose | Sample signed spin before alignment. Within 20° of either perpendicular, lock a boardslide until exit. Otherwise sample the held tweak at mount and each rail tick. Use the flip orientation. Center and perpendicular holds select 50-50. For nose manuals hold up on the trick side or hold K. |
 | Grind | Land on top to grind. Tap or hold Ollie for a 36-unit catch. On descent within 72 units above a rail, assisted downward speed is at least 680 units/s. Buffer a tap for 8 ticks. Releasing a short catch tap keeps the grind. Hold and release to ollie off or swipe to flip out. |
 | Fall | `fall` input starts the same soft fall bout as a classified crash; gameplay input stays ignored until checkpoint recovery. |
 

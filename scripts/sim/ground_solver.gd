@@ -1298,7 +1298,7 @@ func _drive(state: SimState, wish: Vector2, outward: float, gravity: float, delt
 			roll = CarveControl.along_fence(roll, state.position.y, model.depth, state.facing)
 		state.tangent_velocity = Vector2(roll.x * outward, roll.y)
 		return
-	# Preserve the side-view component writes, including their rounding for recorded runs.
+	# Keep the original component rounding for recorded runs and assisted approaches.
 	state.tangent_velocity.x = _integrate_axis(
 		state.tangent_velocity.x, wish.x * outward, max_speed, accel, brake, drag, delta
 	)

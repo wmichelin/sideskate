@@ -1,6 +1,8 @@
 # slashFM skateboarding
 
-A 3D arcade skateboarding game for touch, controller and keyboard. Built with Godot 4.7.
+A 3D arcade skateboarding game for touch, controller and keyboard. The camera rides behind the skater in every mode. Built with Godot 4.7.
+
+[Join the Android beta](https://slashfm.michelindigitalmedia.com/) to install from Google Play and receive updates.
 
 Gameplay authority is the analytical sim ([`docs/movement_contract.md`](docs/movement_contract.md)). Overview: [`docs/gameplay.md`](docs/gameplay.md).
 
@@ -13,14 +15,13 @@ imports are handled by the check commands.
 ## Mac trackpad
 
 The native Mac app hides the pointer and keeps it centered while you skate.
-Press **Esc** to get the pointer back. Use **A / D** to steer or spin and
-**W / S** to change lanes. Release the keys to stop spinning. You can keep
-steering while you use the whole trackpad.
+Press **Esc** to get the pointer back. Press **W** to push, **A / D** to
+carve or spin, and **S** to brake. Release the keys to stop spinning.
+You can keep steering while you use the whole trackpad.
 
 - Rest one finger on the trackpad to charge. **Lift to ollie.** No click is needed.
-- **Swipe as you lift to flip.** In side view, riding right in regular stance,
-  swipe ↑ for a kickflip or ↓ for a heelflip. The arrows next to 1–8 show the
-  directions for your current stance and view.
+- **Swipe as you lift to flip.** In regular stance, swipe ← for a kickflip
+  or → for a heelflip. The arrows next to 1–8 show your stance’s directions.
 - Swipe again in the air to grab. Hold to extend the grab. In Quick Lines,
   lift or swipe in gold to jump to the rail.
 
@@ -34,15 +35,9 @@ app and ZIP in `build/macos/`. The first build fetches the pinned Godot C++
 bindings. Run without `--export` to install and test just the trackpad
 extension for development. Restart any open editor after building it.
 
-`python3 tools/macos.py --export --rear-preview` puts the
-[camera playtest](docs/gameplay.md#rear-camera-playtest) in `build/macos-rear/`.
-Press **W** to push, use **A / D** to carve or spin, and **S** to brake.
-In regular stance, swipe ← for a kickflip or → for a heelflip. Open **Pause**
-to switch views.
-
 ## Quick Lines
 
-Drag on the left half to steer. Move right toward the curb, move up or down to change lanes, or pull back to brake and reverse. Lift to coast. In the air, drag to spin and lift to stop turning.
+Drag up on the left half to push. Steer left or right to carve toward the next obstacle. Lift to keep rolling. Pull back to brake and hold fully down to reverse. In the air, drag left or right to spin and lift to stop turning.
 
 Hold on the right half to charge a jump. Holding alone starts a straight approach until you steer. Lift inside the gold band to jump from the curb to the rail, or swipe as you lift to flip. Hold again on the rail and swipe off the end. Land your line within eight seconds. Hold again after landing for the next attempt. Pink marks your previous jump.
 
@@ -120,16 +115,17 @@ Open **Controls** at home or from Pause for the guide. It follows your active in
 
 | Input | Action |
 |-------|--------|
-| WASD / arrows / left stick | Steer on the ground. Hold toward a reachable pipe through takeoff to transfer. Otherwise hold outward through the lip to deck out and spin. Start A/D, ← / → or the left stick sideways in air to spin in place. Up/down changes lanes on the ground. |
-| Left stick ↑ / ↓ during an ollie | Hold ↑ through takeoff to spin counterclockwise or ↓ to spin clockwise. Center to stop spinning and drifting between lanes. Push again for spin only. |
-| Space / Cross (×) | Hold to charge ollie; release to jump |
+| W / ↑ / left stick up | Push once to start rolling. Hold forward through the lip to transfer to a reachable pipe or fly out onto a deck. |
+| A / D or ← / → or left stick sideways | Carve on the ground. Hold through takeoff or start in the air to spin. Center to stop spinning. |
+| S / ↓ / left stick down | Pull back to brake. Keep holding fully down to reverse once. |
+| Space / Cross (×) | Hold to build speed and charge an ollie. Release to jump. |
 | 1–8 / numpad 1–8 | Select a flip while charging, or tap in air for a grab |
 | F / Square (□) | Kickflip on takeoff, Indy in flight |
 | Right stick | Flick on support to flip, flick in the air to grab. Hold to extend the grab. |
 | P / T / R2 | Hold before takeoff for a spine (rising) or acid drop (falling) |
 | Q / L1 · E / R1 | Air spin CCW / CW |
 | Hold Space / Cross (×) through landing | Coast in a manual. Transitions add a revert. Release to pop again before the board slows to a stop. |
-| Hold right stick or right drag toward travel in the air | Land a nose manual. Use J when moving left or L when moving right on keyboard. |
+| Hold right stick ↑, drag the right thumb up or hold K through landing | Land a nose manual. |
 | Quick half-circle on left stick, left touch area or WASD | Pivot a manual into a nose manual or back. On four wheels, revert on flat ground. Center between turns. |
 | Tap Space / Cross (×) in the air | Land directly on a rail to grind or tap as you descend for a wider catch. Hold and release to ollie off. |
 | Esc / Options | Pause (Return to Main Menu from pause) |
@@ -137,62 +133,60 @@ Open **Controls** at home or from Pause for the guide. It follows your active in
 
 On a keyboard, hold **Space**, tap **1**, release **Space**, then tap **2** in the air for a kickflip into Indy. Skip the first number for a plain ollie.
 
-Line up your ollie before takeoff. Hold the stick to carry your lane speed. Changing direction in the air changes spin. Centering stops lane movement for the rest of the jump and keeps your forward speed. W/S, ↑/↓ and vertical drags on the left work the same way.
+Line up your ollie before takeoff. You carry your speed and direction through the jump. A sideways input in the air turns your board while you keep moving along your original line.
 
 On touch, drag on the left to steer or spin. Hold on the right to charge. Lift to ollie or swipe to flip. Start a fresh swipe in flight for a short grab or hold to extend it. Land on a rail to grind or tap the right side for help catching it. Hold through landing for a manual. Swipe from the held position to flip out of a grind or manual.
 
 ### Trick directions
 
-In rear view, flick **↑ for a Frontside shove-it** or **↓ for a Pop shuv-it** on takeoff. A fresh upward flick in the air still grabs the nose.
-
-The table shows side view for a regular skater riding right. Rotate the arrows 180° when riding left. In side view, goofy and switch each exchange up and down, including the diagonals. In rear view the nose points up. Your flicks stay in place when you land switch. A jump keeps its takeoff directions through spins. The number keys always select the same flip and grab.
+The nose points up. The table shows regular stance. Goofy mirrors the arrows left to right, including the diagonals. Your flicks keep their slots when you land switch, spin or pivot. The number keys always select the same flip and grab.
 
 | Stick or swipe | Number | Flip on support | Grab in air | Hold on a rail with Ollie |
 |---|---|---|---|---|
-| ↑ | 1 | Kickflip | Method | 50-50 |
-| ↗ | 7 | Hardflip | Benihana | Crook (J) |
-| → | 3 | Frontside shove-it | Nosegrab | Nosegrind (K) |
-| ↘ | 8 | Inward heel | Shifty mute | Overcrook (L) |
-| ↓ | 2 | Heelflip | Indy | 50-50 |
-| ↙ | 6 | Laser flip | One-foot tailgrab | Feeble (O) |
-| ← | 4 | Pop shuv-it | Tailgrab | 5-0 (I) |
-| ↖ | 5 | 360 flip | Crossbone | Smith (U) |
+| ↑ | 3 | Frontside shove-it | Nosegrab | Nosegrind (K) |
+| ↗ | 8 | Inward heel | Shifty mute | Overcrook (L) |
+| → | 2 | Heelflip | Indy | 50-50 |
+| ↘ | 6 | Laser flip | One-foot tailgrab | Feeble (O) |
+| ↓ | 4 | Pop shuv-it | Tailgrab | 5-0 (I) |
+| ↙ | 5 | 360 flip | Crossbone | Smith (U) |
+| ← | 1 | Kickflip | Method | 50-50 |
+| ↖ | 7 | Hardflip | Benihana | Crook (J) |
 
-Center for a 50-50. Land sideways for a boardslide. Hold toward travel on flat contact for a nose manual.
+Center for a 50-50. Land sideways for a boardslide. Hold the right stick or right thumb up through flat contact for a nose manual.
 
 ## Levels
 
-Choose **Skate Parks** to skate any of six parks. Swipe, press left or right, or choose **All parks** for a grid. **Endless Alley** gives the wall and slappy curb their own records and medals. Try School Yard, Shopping Mall, Skate Park, Mexico and New York for five more lines.
+Seven parks are open from the start. Choose **Skate Parks** and swipe, press left or right, or choose **All parks** for a grid. Start with the curved banks of **Turntable**, or try Endless Alley, School Yard, Shopping Mall, Skate Park, Mexico and New York.
 
-In the rear camera playtest, open **Pause → Tutorial** from a park or choose **Tutorial** on Home. The 24 spots start you facing the obstacle. You can take as long as you like before moving. Miss and you return to the same start with a tip. Tap **Again** to replay a landing, **Next** to move on or **Spots** to pick any trick.
+Open **Pause → Tutorial** from a park or choose **Tutorial** on Home. The 24 spots start you facing the obstacle. You can take as long as you like before moving. Miss and you return to the same start with a tip. Tap **Again** to replay a landing, **Next** to move on or **Spots** to pick any trick.
 
 - **Manual** starts at the pink pad. Hold on the right, lift in the gold, then hold again before the wheels land. Keep the back wheels rolling to the checkered stripe.
 - **Change grind** lines you up square to a low bar. Hold right and roll straight at it. Once the trucks catch, drag up and hold to change to a nosegrind.
 - **Switch flip** takes you down four stairs. Spin a 180 and flick again after landing. The same right flick rolls the board right in either stance.
 
-Your cleared spots stay on this device. The next visit starts at the first unfinished spot. **Spots → Rail School** opens the side-view lessons.
+Your cleared spots stay on this device. The next visit starts at the first unfinished spot. Finish the four Basics spots to highlight **Skate Parks** on Home.
 
-In the regular side-view build, **Tutorial** opens Rail School. Roll and brake, land an ollie, then land a flip. On touch, follow the moving dot on the left to steer and the one on the right to jump or flip. You can start anywhere on that half of the screen. After all three moves, Home highlights **Skate Parks**. Stay in the lesson to learn wallrides and grinds.
+Choose **Spots → Rail School** for three longer lessons. Roll and brake, land an ollie, then land a flip. On touch, follow the moving dot on the left to steer and the one on the right to jump or flip. You can start anywhere on that half of the screen. After all three moves, Home highlights **Skate Parks**. Stay in the lesson to learn wallrides and grinds.
 
 Replay **Rail School** any time for a fresh checklist. The Missions screen still lets you jump to lessons earned on previous visits.
 
 Tap the hint in the upper right or choose **Missions** from Pause. Pin any hint or follow the suggestions. Every mission in the current lesson counts from the first push. Checkmarks appear below the hint, one for each completed mission.
 
-1. **Street** — Roll and brake, land an Ollie, land a flip and steer up into the wall at speed. Roll onto the yellow curb and change grinds. Jump straight up to keep grinding, or hold up or down as you pop to land on the flat.
+1. **Street** — Roll and brake, land an Ollie, land a flip and carve into the wall at speed. Roll onto the yellow curb and change grinds. Jump straight up to keep grinding, or hold left or right as you pop to land on the flat.
 2. **Spines** — Hold toward the next pipe through takeoff to transfer. Land a grab, spin at least 180°, try three distinct grabs and link a flip to a grab in one jump.
 3. **Rails** — Follow the dashed lane and release Ollie at the gold stripes. Land on top or tap to pull onto the rail. Practice a 50-50, a boardslide and a flip out. For Rail to Rail, keep holding through the end for a manual, release at the next stripe, hold to catch and jump off to bank the line. Aim for 2,000 in one combo and 5,000 in one session.
 
 Finish a lesson to open the next one. Pick a previous lesson from Missions at any time.
 
-All six parks each have three medals. Pause to check their objectives. Medals, best scores and combos stay on this device.
+Each of the seven parks has three medals. Pause to check their objectives. Medals, best scores and combos stay on this device.
 
 Choose **Level Select** in Pause to switch parks. Back returns to your paused run.
 
-On a quarter pipe, coast through the lip and swipe down during the rise to
-grab Indy in regular stance riding right. Swipe up when riding left.
-For a fly-out, steer outward through the lip before the grab.
+On a quarter pipe, coast through the lip and swipe right during the rise to
+grab Indy in regular stance. Swipe left in goofy stance.
+For a fly-out, hold forward through the lip before the grab.
 
-Playable parks live at the top of `levels/`. Quick Lines uses `levels/bridge/` and Daily Spot uses `levels/daily/`. Rear practice maps live in `levels/tutorial/spots/`. Rail School uses `first_line.ssk` and the Spines and Rails maps in `levels/tutorial/`. Layers and Offset Demo remain available as `layered_demo`
+Turntable lives in `levels/preview/turntable.ssk`. The other parks live at the top of `levels/`. Quick Lines uses `levels/bridge/` and Daily Spot uses `levels/daily/`. Practice maps live in `levels/tutorial/spots/`. Rail School uses `first_line.ssk` and the Spines and Rails maps in `levels/tutorial/`. Layers and Offset Demo remain available as `layered_demo`
 and `offset_demo` in `debug_levels/` with debug tools enabled.
 Format: [docs/level_format.md](docs/level_format.md).
 

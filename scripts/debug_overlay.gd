@@ -76,7 +76,7 @@ func _process(_delta: float) -> void:
 		+ "Pipe angle: %.1f deg\n" % pipe_angle
 		+ _cell_debug_line()
 		+ _next_coping_debug_line()
-		+ "WASD — Up = farther | Space = ollie | G = god (j/k vert)"
+		+ "W push · A/D carve · S brake | Space ollie | G god (J/K vert)"
 	)
 	_body.text = text
 	_fit_panel()
