@@ -187,6 +187,12 @@ async function menuReady(page, label) {
   throw new Error(label + ': exported menu did not appear');
 }
 
+// The yellow Trick Match button belongs to the park picker. Motion in a
+// running lesson can also change the preview region after an arrow key.
+function matchButtonFraction(frame) {
+  return pixelsIn(frame, [0.65, 0.68, 0.92, 0.76], (r, g, b) => r > 230 && g > 180 && b < 125);
+}
+
 // The first frame of a park may need to compile materials in SwiftShader.
 async function waitForPark(page, name) {
   const until = performance.now() + 90000;
@@ -195,8 +201,7 @@ async function waitForPark(page, name) {
     // Reject the solid indigo loading cover as well as the picker and home.
     const cover = pixelsIn(frame, [0.15, 0.68, 0.85, 0.85],
       (r, g, b) => Math.abs(r - 16) + Math.abs(g - 14) + Math.abs(b - 43) < 12);
-    if (cover < 0.9 && menuTitle(frame) < MENU_WORDMARK_FRACTION &&
-        pixelsIn(frame, [0.65, 0.68, 0.92, 0.76], (r,g,b) => r > 230 && g > 180 && b < 125) < 0.25) {
+    if (cover < 0.9 && menuTitle(frame) < MENU_WORDMARK_FRACTION && matchButtonFraction(frame) < 0.25) {
       if (name) {
         const path = join(args.out, name + '.png');
         await writeFile(path, PNG.sync.write(frame));
@@ -332,12 +337,34 @@ async function holdFor(page, milliseconds, frames) {
   }), frames)]);
 }
 
-async function finishSchool(page) {
-  // The forward push from the movement check has passed the brake marker.
+// A fixed duration may cover too few physics ticks under software rendering.
+// Watch the instruction change to brake, then the title advance to step two.
+// Both regions exclude the animated thumb and the moving park.
+const schoolCues = {
+  brake: [0.72, 0.09, 0.976, 0.127],
+  ollie: [0.71, 0.04, 0.976, 0.082],
+};
+
+async function waitForSchoolCue(page, ready, device, cue) {
+  const until = performance.now() + 90000;
+  do {
+    const frame = await snapshot(page);
+    if (difference(ready, frame, schoolCues[cue]) > 0.1) return;
+    await sleep(100);
+  } while (performance.now() < until);
+  await snapshot(page, device + '-' + cue + '-timeout');
+  throw new Error(device + ': tutorial did not show the ' + cue + ' cue');
+}
+
+async function finishSchool(page, ready) {
   await page.keyboard.down('s');
-  await holdFor(page, 350, 5);
-  await page.keyboard.up('s');
-  await snapshot(page, 'desktop-braked');
+  try {
+    await waitForSchoolCue(page, ready, 'desktop', 'ollie');
+  } finally {
+    await page.keyboard.up('s');
+  }
+  const braked = await snapshot(page, 'desktop-braked');
+  check('desktop:braking_updates_hint', difference(ready, braked, schoolCues.ollie) > 0.1);
   // Capture through landing. Waiting a fixed number of frames can miss
   // the checkmark when SwiftShader runs well below the physics rate.
   const session = await page.context().newCDPSession(page);
@@ -408,7 +435,10 @@ async function desktopSmoke() {
       const picker = await snapshot(page, level + '-picker');
       await press(page, 'ArrowRight', 460);
       const focused = await snapshot(page, level + '-preview');
-      check(level + ':keyboard_browses_parks', difference(picker, focused, [0.04, 0.23, 0.59, 0.79]) > 0.08);
+      const changed = difference(picker, focused, [0.04, 0.23, 0.59, 0.79]);
+      const buttons = [picker, focused].map(matchButtonFraction);
+      check(level + ':keyboard_browses_parks', buttons.every(value => value > 0.4) && changed > 0.08,
+        { button_fractions: buttons, preview_change: changed });
       if (index === 1) await press(page, 'ArrowLeft', 460);
     }
     await press(page, 'Enter', 1000);
@@ -432,13 +462,17 @@ async function desktopSmoke() {
     check(level + ':keyboard_starts_level', menuTitle(spawn) < MENU_WORDMARK_FRACTION && difference(originalMenu, spawn) > 0.08, { title_light_fraction: menuTitle(spawn) });
     const region = [0.15, 0.20, 0.85, 0.85];
     await page.keyboard.down('w');
-    await holdFor(page, 460, 5);
-    await page.keyboard.up('w');
+    try {
+      if (level === 'first_line') await waitForSchoolCue(page, spawn, 'desktop', 'brake');
+      else await holdFor(page, 460, 5);
+    } finally {
+      await page.keyboard.up('w');
+    }
     const moved = await snapshot(page, level + '-movement');
     const movedDifference = difference(spawn, moved, region);
     check(level + ':keyboard_movement_changes_world', movedDifference > 0.005, { changed_fraction: movedDifference });
     if (level === 'first_line') {
-      await finishSchool(page);
+      await finishSchool(page, spawn);
       await quitLevel(page, level);
     }
     else await pauseCycle(page, level);
@@ -566,27 +600,12 @@ async function phoneTutorial() {
   const meter = [0.755, 0.11, 0.96, 0.23];
   check('phone:tutorial_opens_school', menuTitle(ready) < MENU_WORDMARK_FRACTION && difference(menu, ready) > 0.08);
   const ollie = await touchPoint(page, 1110, 560);
-  // Software rendering can advance only a few physics ticks during a timed
-  // swipe. Watch the instruction change to brake, then the title advance to
-  // step two. The animated thumb and the moving park are outside both regions.
-  const instruction = [0.72, 0.09, 0.976, 0.127];
-  const step = [0.71, 0.04, 0.976, 0.082];
-  const waitForCue = async (region, cue) => {
-    const until = performance.now() + 90000;
-    do {
-      const frame = await snapshot(page);
-      if (difference(ready, frame, region) > 0.1) return;
-      await sleep(100);
-    } while (performance.now() < until);
-    await snapshot(page, 'phone-' + cue + '-timeout');
-    throw new Error('Tutorial did not show the ' + cue + ' cue');
-  };
   await finger('touchStart', 290, 430);
   try {
     await finger('touchMove', 290, 280);
-    await waitForCue(instruction, 'brake');
+    await waitForSchoolCue(page, ready, 'phone', 'brake');
     await finger('touchMove', 290, 575);
-    await waitForCue(step, 'ollie');
+    await waitForSchoolCue(page, ready, 'phone', 'ollie');
   } finally {
     await finger('touchEnd');
   }
@@ -595,7 +614,7 @@ async function phoneTutorial() {
   const deliveryDeadline = performance.now() + 30000;
   while (!playEvents.includes('Tutorial:RollBrake') && performance.now() < deliveryDeadline) await sleep(100);
   const lanes = await snapshot(page, 'phone-lanes');
-  check('phone:braking_updates_hint', difference(ready, lanes, step) > 0.1 && difference(ready, lanes, card) > 0.025);
+  check('phone:braking_updates_hint', difference(ready, lanes, schoolCues.ollie) > 0.1 && difference(ready, lanes, card) > 0.025);
   await tap(74, 75);
   const paused = await snapshot(page, 'phone-paused');
   await tap(1160, 172);
