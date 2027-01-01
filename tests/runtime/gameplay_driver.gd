@@ -1163,8 +1163,8 @@ func _keyboard_flips_story() -> void:
 	var expected := ["Kickflip", "Heelflip", "Frontside shove-it", "Pop shuv-it",
 			"360 flip", "Laser flip", "Hardflip", "Inward heel"]
 	for i in expected.size():
-		# Repeated charges accelerate the rider to the end of this runway.
-		if i == 5:
+		# Leave enough runway for every landing, even with a slow render loop.
+		if i == 4:
 			if not await _load_level(FIXTURES + "spin_landing.ssk"):
 				return
 			sim = _sim()
@@ -1189,10 +1189,18 @@ func _keyboard_flips_story() -> void:
 		_check("keyboard:one_" + expected[i], landed and sim.tricks.parts == [expected[i]], _snapshot())
 		await _ticks(4)
 
+	# Start the two grab chains on a clear runway. Keep the trick key edges
+	# in physics time so rendering extra frames cannot extend the charge.
+	if not await _load_level(FIXTURES + "spin_landing.ssk"):
+		return
+	sim = _sim()
 	for follow in [KEY_1, KEY_KP_2]:
 		_key(KEY_SPACE, true)
 		await _ticks(15)
-		await _tap(KEY_1)
+		_key(KEY_1, true)
+		await _ticks(1)
+		_key(KEY_1, false)
+		await _ticks(1)
 		_key(KEY_SPACE, false)
 		await _ticks(3)
 		_key(follow, true)
@@ -1689,18 +1697,20 @@ func _ramp_ride_story() -> void:
 	if not await _load_level(FIXTURES + "ramp.ssk"):
 		return
 	var sim := _sim()
-	var board := get_tree().current_scene.get_node("World3D/PlayerVisual/Board") as Node3D
+	var presenter := get_tree().current_scene.get_node("World3D/PlayerVisual") as LogicalPosePresenter3D
+	var board := presenter.get_node("Board") as Node3D
 	_axis(JOY_AXIS_LEFT_Y, -0.5, 1)
 	var reached := await _until(func(): return (sim.state.is_grounded()
 		and sim.model.ramps.has(sim.state.surface_id) and sim.state.u > 0.2), 150)
-	_axis(JOY_AXIS_LEFT_Y, 0.0, 1)
 	if not _check("ramp_ride:reached_uphill", reached and sim.state.tangent_velocity.x > 0.0, _snapshot()):
+		_axis(JOY_AXIS_LEFT_Y, 0.0, 1)
 		return
 	var ramp_id := sim.state.surface_id
+	# Start braking on the same physics tick at every frame rate. Waiting for
+	# the uphill screenshot first would add a variable number of coasting ticks.
+	_axis(JOY_AXIS_LEFT_Y, 1.0, 1)
 	for pass_name in ["uphill", "downhill"]:
 		if pass_name == "downhill":
-			# Brake on the incline to counter the automatic push.
-			_axis(JOY_AXIS_LEFT_Y, 1.0, 1)
 			reached = await _until(func(): return (sim.state.surface_id == ramp_id
 				and sim.state.tangent_velocity.x < -60.0), 120)
 			_axis(JOY_AXIS_LEFT_Y, 0.0, 1)
@@ -1714,11 +1724,19 @@ func _ramp_ride_story() -> void:
 		var contact := sim.query.project_to_surface(ramp_id, at.x, at.y, at.z)
 		var normal: Vector3 = contact.normal
 		var world_normal := Vector3(-normal.x, normal.z, normal.y)
-		var angle_error := rad_to_deg(board.global_basis.y.angle_to(world_normal))
+		# Reversing briefly loads the inside wheels. Compare the actual deck
+		# with the ramp normal banked around the rolling axis for this frame.
+		var pose := presenter._interpolated_pose()
+		var rolling_axis := Basis(Quaternion(Vector3.UP, world_normal)) * Basis(Vector3.UP, pose.depth_turn_yaw).x
+		var expected_up := world_normal.rotated(rolling_axis, pose.depth_roll)
+		var angle_error := rad_to_deg(board.global_basis.y.angle_to(expected_up))
+		var support_error := rad_to_deg(presenter.global_basis.y.angle_to(world_normal))
 		var surface_angle := rad_to_deg(world_normal.angle_to(Vector3.UP))
 		_check("ramp_ride:" + pass_name + "_board_on_plane", sim.state.surface_id == ramp_id
+			and support_error < 1.0 and absf(pose.depth_roll) <= RearPose.BANK
 			and absf(surface_angle - rad_to_deg(atan2(40.0, 47.0))) < 0.01 and angle_error < 1.0,
-			{"ground_degrees": surface_angle, "board_error_degrees": angle_error, "state": _snapshot()})
+			{"ground_degrees": surface_angle, "board_error_degrees": angle_error,
+				"support_error_degrees": support_error, "bank_degrees": rad_to_deg(pose.depth_roll), "state": _snapshot()})
 	reached = await _until(func(): return sim.state.is_grounded() and sim.model.patches.has(sim.state.surface_id), 120)
 	_check("ramp_ride:roll_away", reached and not sim.state.falling, _snapshot())
 
