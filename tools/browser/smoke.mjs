@@ -290,7 +290,7 @@ async function press(page, key, delay = 250) {
 
 async function quitLevel(page, label) {
   await press(page, 'Escape', 200);
-  if (label === 'first_line') await press(page, 'Tab', 100);
+  await press(page, 'Tab', 100); // Tutorial or Missions
   await press(page, 'Tab', 100); // Level Select
   await press(page, 'Tab', 100);
   await press(page, 'Tab', 100);
@@ -305,7 +305,8 @@ async function pauseCycle(page, label) {
   const still = await snapshot(page);
   const stillDifference = difference(paused, still);
   check(label + ':pause_frame_stable', stillDifference < 0.001, { changed_fraction: stillDifference });
-  // Resume is the initial focused button; Tab moves to Controls.
+  // Resume → Tutorial → Controls.
+  await press(page, 'Tab', 100);
   await press(page, 'Tab', 100);
   await press(page, 'Enter', 300);
   const controls = await snapshot(page, label + '-controls');
@@ -332,20 +333,13 @@ async function holdFor(page, milliseconds, frames) {
 }
 
 async function finishSchool(page) {
-  await page.keyboard.down('a');
-  await holdFor(page, 1590, 15);
-  await page.keyboard.up('a');
-  await page.keyboard.down('w');
-  await holdFor(page, 2000, 16);
-  await page.keyboard.up('w');
-
-  // Let the wallride finish and push away from the wall on the same run.
-  await holdFor(page, 1050, 8);
+  // The forward push from the movement check has passed the brake marker.
   await page.keyboard.down('s');
-  await holdFor(page, 330, 4);
+  await holdFor(page, 350, 5);
   await page.keyboard.up('s');
+  await snapshot(page, 'desktop-braked');
   // Capture through landing. Waiting a fixed number of frames can miss
-  // both checkmarks when SwiftShader runs well below the physics rate.
+  // the checkmark when SwiftShader runs well below the physics rate.
   const session = await page.context().newCDPSession(page);
   let notice = 0, caption = 0, toast;
   session.on('Page.screencastFrame', ({ data, sessionId }) => {
@@ -372,15 +366,23 @@ async function finishSchool(page) {
       await page.keyboard.up('Space');
       if (!flip) await holdFor(page, 1200, 11);
     }
-    const until = Date.now() + 45000;
+    // After landing the flip, carve toward the wall and let the skater
+    // roll down. The native suite checks the individual mission flags.
+    await holdFor(page, 1100, 10);
+    await page.keyboard.down('a');
+    await holdFor(page, 205, 2);
+    await page.keyboard.up('a');
+    await holdFor(page, 1500, 14);
+    await snapshot(page, 'desktop-wall');
+    const until = Date.now() + 12000;
     while (!toast && Date.now() < until) await sleep(60);
   } finally {
     await session.send('Page.stopScreencast');
     await session.detach();
   }
-  check('desktop:basics_celebration', !!toast, { notice, caption });
+  check('desktop:tutorial_celebration', !!toast, { notice, caption });
   if (toast) {
-    const name = 'desktop-basics';
+    const name = 'desktop-tutorial-complete';
     const path = join(args.out, name + '.png');
     await writeFile(path, toast.buffer);
     report.screenshots.push({ name, path, width: toast.width, height: toast.height });
@@ -410,6 +412,16 @@ async function desktopSmoke() {
       if (index === 1) await press(page, 'ArrowLeft', 460);
     }
     await press(page, 'Enter', 1000);
+    if (level === 'first_line') {
+      const lesson = await waitForPark(page, 'desktop-push-and-brake');
+      await press(page, 'Tab');
+      const spots = await snapshot(page, 'desktop-spots');
+      check('desktop:opens_spots', difference(lesson, spots) > 0.25);
+      await press(page, 'ArrowRight');
+      await press(page, 'ArrowRight');
+      await press(page, 'ArrowUp');
+      await press(page, 'Enter', 1000);
+    }
     const spawn = await waitForPark(page, level + '-spawn');
     mapFrames.push(spawn);
     // FpsDebug uses cool white (0.85, 0.9, 0.95). The mall's lavender
@@ -419,9 +431,9 @@ async function desktopSmoke() {
     check(level + ':release_fps_hud_absent', debugInk < 0.002, { bright_fraction_in_fps_label: debugInk });
     check(level + ':keyboard_starts_level', menuTitle(spawn) < MENU_WORDMARK_FRACTION && difference(originalMenu, spawn) > 0.08, { title_light_fraction: menuTitle(spawn) });
     const region = [0.15, 0.20, 0.85, 0.85];
-    await page.keyboard.down('d');
+    await page.keyboard.down('w');
     await holdFor(page, 460, 5);
-    await page.keyboard.up('d');
+    await page.keyboard.up('w');
     const moved = await snapshot(page, level + '-movement');
     const movedDifference = difference(spawn, moved, region);
     check(level + ':keyboard_movement_changes_world', movedDifference > 0.005, { changed_fraction: movedDifference });
@@ -430,7 +442,7 @@ async function desktopSmoke() {
       await quitLevel(page, level);
     }
     else await pauseCycle(page, level);
-    if (level === 'school_yard') {
+    if (level === 'endless_alley') {
       // Restart at a standstill so other movement cannot satisfy the jump check.
       await press(page, 'Enter', 450);
       await press(page, 'Enter', 1000);
@@ -529,10 +541,24 @@ async function phoneTutorial() {
   await finger('touchMove', 325, 300);
   await finger('touchEnd');
   await sleep(500);
-  const schoolYard = await snapshot(page, 'phone-school_yard');
-  check('phone:swipe_preview', difference(parks, schoolYard, [0.04, 0.23, 0.59, 0.79]) > 0.08);
+  const alley = await snapshot(page, 'phone-endless_alley');
+  check('phone:swipe_preview', difference(parks, alley, [0.04, 0.23, 0.59, 0.79]) > 0.08);
   await tap(1120, 72);
   await tap(230, 278);
+  await waitForPark(page);
+  const intro = await snapshot(page, 'phone-thumb-guide');
+  const leftThumb = { ...await touchPoint(page, 246, 509), id: 0 };
+  const rightThumb = { ...await touchPoint(page, 1000, 509), id: 1 };
+  for (const touchPoints of [[leftThumb], [leftThumb, rightThumb], []]) {
+    await cdp.send('Input.dispatchTouchEvent', { type: touchPoints.length ? 'touchStart' : 'touchEnd', touchPoints });
+    await holdFor(page, 120, 2);
+  }
+  const lesson = await snapshot(page, 'phone-push-and-brake');
+  check('phone:thumb_guide_completed', difference(intro, lesson) > 0.15);
+  await tap(190, 64); // Spots
+  const spots = await snapshot(page, 'phone-spots');
+  check('phone:all_spots', difference(lesson, spots) > 0.25);
+  await tap(1000, 66); // Rail School
   await waitForPark(page);
   const ready = await snapshot(page, 'phone-tutorial-ready');
   await snapshot(page, 'phone-full-viewport', true);
@@ -557,9 +583,9 @@ async function phoneTutorial() {
   };
   await finger('touchStart', 290, 430);
   try {
-    await finger('touchMove', 430, 430);
+    await finger('touchMove', 290, 280);
     await waitForCue(instruction, 'brake');
-    await finger('touchMove', 180, 430);
+    await finger('touchMove', 290, 575);
     await waitForCue(step, 'ollie');
   } finally {
     await finger('touchEnd');
@@ -675,14 +701,19 @@ async function touchSmoke() {
   const enter = () => page.touchscreen.tap(training.x, training.y);
   await enter();
   await waitForPark(page);
+  const intro = await snapshot(page, 'touch-intro');
+  const skip = await touchPoint(page, 1180, 58);
+  await page.touchscreen.tap(skip.x, skip.y);
+  await holdFor(page, 300, 4);
   const spawn = await snapshot(page, 'touch-spawn');
+  check('touch:skip_thumb_guide', difference(intro, spawn) > 0.15);
   check('touch:tap_starts_level', menuTitle(spawn) < MENU_WORDMARK_FRACTION);
   // Top-left pause icon is absent from the desktop game and visible on touch.
   const pauseInk = pixelsIn(spawn, [0.035, 0.08, 0.115, 0.18], (r, g, b) => r > 185 && g > 185 && b > 175);
   check('touch:controls_visible', pauseInk > 0.006, { icon_light_fraction: pauseInk });
   const cdp = await context.newCDPSession(page);
   const center = await touchPoint(page, 375, 320);
-  const outward = await touchPoint(page, 481, 320);
+  const outward = await touchPoint(page, 375, 185);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...center, id: 0 }] });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...outward, id: 0 }] });
   await sleep(400);
@@ -737,11 +768,11 @@ async function touchSmoke() {
   const next = await touchPoint(page, 701, 640);
   await page.touchscreen.tap(next.x, next.y);
   await sleep(500);
-  const unlocked = await snapshot(page, 'touch-school_yard-preview');
+  const unlocked = await snapshot(page, 'touch-endless_alley-preview');
   await page.touchscreen.tap(skate.x, skate.y);
   await waitForPark(page);
-  const runway = await snapshot(page, 'touch-school_yard');
-  check('touch:open_school_yard_without_training', difference(unlocked, runway) > 0.3 && difference(spawn, runway) > 0.08);
+  const runway = await snapshot(page, 'touch-endless_alley');
+  check('touch:open_alley_without_training', difference(unlocked, runway) > 0.3 && difference(spawn, runway) > 0.08);
   const ollie = await touchPoint(page, 832, 410);
   // The board can look grounded a frame before the landing is scored.
   // Wait for the mocked landing request to finish before reloading the page.
@@ -775,7 +806,9 @@ try {
     .filter(name => name.endsWith('.ssk') && !name.startsWith('_')).sort().map(name => name.slice(0, -4));
   const order = ['first_line', 'endless_alley', 'school_yard', 'shopping_mall', 'skate_park', 'mexico', 'new_york'];
   if (levels.join() !== [...order].sort().join()) throw new Error('Unexpected shipped park catalog');
-  levels = order;
+  const preview = await readdir(new URL('../../levels/preview/', import.meta.url));
+  if (!preview.includes('turntable.ssk')) throw new Error('Missing Turntable');
+  levels = ['first_line', 'turntable', ...order.slice(1)];
   await mkdir(args.out, { recursive: true });
   await writeFile(join(args.out, 'report.json'), JSON.stringify(report, null, 2));
   report.url = args.url;
