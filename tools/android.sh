@@ -40,6 +40,10 @@ aab="SideSkate-1.0.$code.aab"
 SSKEY="$(security find-generic-password -a sideskate -s SideSkate-Android-direct -w)" \
     apksigner sign --ks "$keys/direct.p12" --ks-key-alias sideskate --ks-pass env:SSKEY --out "$apk" unsigned.apk
 apksigner verify --verbose "$apk"
+if ! aapt dump permissions "$apk" | grep -q "name='android.permission.INTERNET'"; then
+    echo "Missing Android internet permission for Daily Spot rankings" >&2
+    exit 1
+fi
 SSKEY="$(security find-generic-password -a sideskate -s SideSkate-Android-upload -w)" \
     jarsigner -keystore "$keys/upload.p12" -storepass:env SSKEY -signedjar "$aab" unsigned.aab sideskate
 jarsigner -verify "$aab"
