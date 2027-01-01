@@ -347,6 +347,9 @@ test("the public privacy page is static and describes controls to withdraw a res
   for (const key of ["slashFM skateboarding", "View rankings", "Remove score", "89 UTC", "IP address", "GameAnalytics", "Play stats", "ask once", "Sure!", "No thanks", "contains no ID", "Share stats", "Turn off", "stats ID", "one year"]) {
     assert.ok(page.includes(key));
   }
+  assert.match(page, /Android game does not send play stats to GameAnalytics/);
+  assert.match(page, /HTTPS to send ranking requests/);
+  assert.match(page, /href="mailto:wmichelin@gmail\.com"/);
   assert.doesNotMatch(page, /do-not-show|<script|<iframe|<form/);
   assert.equal(await (await model.dispatchFetch(url, { method: "HEAD" })).text(), "");
   assert.equal((await model.dispatchFetch(url, { method: "POST" })).status, 404);
