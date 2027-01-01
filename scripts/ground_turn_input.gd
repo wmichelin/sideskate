@@ -16,8 +16,8 @@ func reset() -> void:
 	_latched = false
 
 
-func sample(axis: Vector2, rear := false) -> int:
-	var inner := 0.68 if rear else 0.45
+func sample(axis: Vector2) -> int:
+	var inner := 0.68
 	if axis.length_squared() < inner * inner:
 		reset()
 		return 0
@@ -28,7 +28,7 @@ func sample(axis: Vector2, rear := false) -> int:
 	_age += 1
 	# In rear view, a quick left / up / right correction is steering.
 	# A half-circle must include the intervening diagonals.
-	var gap := deg_to_rad(62.0 if rear else 100.0)
+	var gap := deg_to_rad(62.0)
 	if _age > WINDOW or absf(step) > gap:
 		_angle = 0.0
 		_age = 0
@@ -44,8 +44,3 @@ func sample(axis: Vector2, rear := false) -> int:
 		return 0
 	_latched = true
 	return int(signf(_angle))
-
-
-func consuming() -> bool:
-	# The end of a sweep must not brake the rider or start a transfer.
-	return _latched or absf(_angle) > PI * 0.55

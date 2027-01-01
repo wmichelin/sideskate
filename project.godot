@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="slashFM skateboarding"
-config/description="Flip, grind and link tricks across six skateparks."
+config/description="Flip, grind and link tricks across seven skateparks."
 ; Keep desktop park records and skater profiles in their original location.
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Godot/app_userdata/SideSkate"

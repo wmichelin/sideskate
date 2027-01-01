@@ -153,9 +153,17 @@ func separate_lines() -> bool:
 	# Even when the camera lines up two lanes, their bars must read separately.
 	for path in GameSession.PARKS:
 		var model := _park(path).model
+		# The bowl has oriented rails at different angles. Measure their
+		# actual separation instead of comparing overlapping X projections.
 		for rail: RailSurface in model.rails.values():
 			for other: RailSurface in model.rails.values():
-				if rail != other and maxf(rail.x_min, other.x_min) - minf(rail.x_max, other.x_max) < 5 * model.cell_w:
+				if rail == other:
+					continue
+				if model.plaza != null:
+					var pair := Geometry3D.get_closest_points_between_segments(rail.at(0), rail.at(rail.span()), other.at(0), other.at(other.span()))
+					if pair[0].distance_to(pair[1]) <= 2.0 * RailSurface.CURB_CATCH:
+						return false
+				elif maxf(rail.x_min, other.x_min) - minf(rail.x_max, other.x_max) < 5 * model.cell_w:
 					return false
 	return true
 

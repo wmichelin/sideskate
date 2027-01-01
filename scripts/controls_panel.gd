@@ -87,15 +87,8 @@ func _refresh_controls() -> void:
 	var font_size := 24
 	var player := _player()
 	var mirrored: bool = player.mirrored_tricks() if player else GameSession.skater_look.goofy
-	var rolling_left: bool = player != null and player.tricks_left()
-	var rear := GameSession.rear_view
-	var entries := ControlsCatalog.page(_page, _touch, mirrored, rolling_left, rear, _trackpad)
+	var entries := ControlsCatalog.page(_page, _touch, mirrored, _trackpad)
 	$Center/Title.text = "CONTROLS"
-	if rear and _page in [ControlsCatalog.Topic.PARKS, ControlsCatalog.Topic.FLIPS,
-			ControlsCatalog.Topic.RAILS, ControlsCatalog.Topic.MANUALS]:
-		$Center/Title.text += "    /    REAR VIEW"
-	elif _page in [ControlsCatalog.Topic.FLIPS, ControlsCatalog.Topic.RAILS]:
-		$Center/Title.text += "    /    RIDING LEFT" if rolling_left else "    /    RIDING RIGHT"
 	for button in [_back, _next]:
 		UiChrome.apply_menu_button(button, 25, Vector2(360, UiChrome.touch_size(get_viewport(), 48)))
 	for child in _rows.get_children():

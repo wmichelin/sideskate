@@ -43,8 +43,6 @@ func _ready() -> void:
 	elif GameSession.feel_index >= 0:
 		var profile: Dictionary = SkateFeel.PROFILES[GameSession.feel_index]
 		$SkateAudio.set_board_pitch(profile.pitch)
-		if profile.has("fov_deg"):
-			$World3D/CameraRig3D.fov_deg = profile.fov_deg
 		_show_feel()
 	if GameSession.daily_day < 0 and GameSession.timed_run:
 		var hud := TrickMatchHud.new()

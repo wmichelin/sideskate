@@ -217,7 +217,7 @@ func _check_scene(label: String) -> bool:
 		report["aabb"] = {"position": _vector(bounds.position), "size": _vector(bounds.size)}
 	var rig := scene.get_node_or_null("World3D/CameraRig3D") as CameraRig3D
 	var active := get_viewport().get_camera_3d()
-	_check(label + ":camera", rig != null and active != null and active == rig._cam and not rig.use_manual_origin,
+	_check(label + ":camera", rig != null and active != null and active == rig._cam and rig._rear != null,
 		{"active_camera": str(active.get_path()) if active != null else ""})
 	if not DebugTools.available:
 		_check(label + ":debug_off", get_tree().get_nodes_in_group("debug_tools").is_empty())
@@ -290,14 +290,15 @@ func _gameplay() -> void:
 	var target := get_tree().current_scene.get_node("World3D/PlayerVisual") as Node3D
 	var current := sim.state.position
 	var logical_target := WorldSpace.logical_to_world(current.x, current.y, current.z)
-	var actual_focus := camera.global_position - camera._orbit_offset()
+	var actual_focus := camera._focus_point()
 	var follow_error := actual_focus.distance_to(target.global_position)
 	var pose_error := target.global_position.distance_to(logical_target)
 	var max_pose_lag := sim.max_speed * SimTolerances.FIXED_DT / WorldSpace.LOGIC_PER_METER + 0.02
 	_check("camera_follows_movement",
 		camera.global_position.is_finite() and target.global_position.is_finite()
 		and absf(target.global_position.x - spawn_world.x) > 0.8
-		and follow_error < 0.02 and pose_error <= max_pose_lag,
+		and follow_error < 0.02 and pose_error <= max_pose_lag
+		and camera._cam.is_position_in_frustum(logical_target) and -camera._cam.global_basis.z.x < -0.85,
 		{"spawn_world": _vector(spawn_world), "logical_target": _vector(logical_target),
 		"presented_target": _vector(target.global_position), "actual_focus": _vector(actual_focus),
 		"follow_error": follow_error, "pose_error": pose_error, "max_pose_lag": max_pose_lag})
@@ -2020,13 +2021,7 @@ func _trackpad_story() -> void:
 		await _tap(KEY_ESCAPE)
 		await _ticks(2)
 		_check("trackpad:focus_resume", Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
-	var preview := GameSession.rear_preview
-	var selected := GameSession.rear_selected
-	GameSession.rear_preview = true
-	GameSession.rear_selected = true
 	await _rear_trackpad()
-	GameSession.rear_selected = selected
-	GameSession.rear_preview = preview
 	GameSession.using_trackpad = previous
 
 
@@ -2598,7 +2593,7 @@ func _verify_gameplay_view(label: String, img: Image) -> void:
 	var scene := get_tree().current_scene
 	var rig := scene.get_node_or_null("World3D/CameraRig3D") as CameraRig3D
 	var active := get_viewport().get_camera_3d()
-	if not _check("view_camera:" + label, rig != null and active != null and active == rig._cam and not rig.use_manual_origin):
+	if not _check("view_camera:" + label, rig != null and active != null and active == rig._cam and rig._rear != null):
 		return
 	var presenter := scene.get_node("World3D/PlayerVisual") as LogicalPosePresenter3D
 	var rider: Node3D = presenter._skater

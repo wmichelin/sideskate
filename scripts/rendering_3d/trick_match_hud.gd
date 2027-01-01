@@ -63,10 +63,9 @@ func _physics_process(_delta: float) -> void:
 	var pad := GameSession.using_gamepad
 	var mobile := touch.is_overlay_active() and not pad
 	var mirrored: bool = player.mirrored_tricks()
-	var left: bool = player.tricks_left()
 	_hints.clear()
 	for slot in TrickMatch.SLOTS:
-		_hints.append(TrickHints.current(sim, mirrored, left, pad, mobile, slot, GameSession.using_trackpad))
+		_hints.append(TrickHints.current(sim, mirrored, pad, mobile, slot, GameSession.using_trackpad))
 	_tip = TrickHints.match_tip(sim, pad, mobile, GameSession.using_trackpad)
 	var safe := UiChrome.safe_area(get_viewport())
 	var width := minf(WIDTH, safe.size.x - 2.0 * (touch._root.pause.size.x + 36 if touch.is_overlay_active() else 32))

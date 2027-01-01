@@ -86,13 +86,13 @@ func _physics_process(delta: float) -> void:
 	_feedback = maxf(0.0, _feedback - delta)
 	_medal_time = maxf(0.0, _medal_time - delta)
 	var score := "SCORE   %05d" % run.score
-	var speed := sim.state.tangent_velocity.length() if sim.carving else absf(sim.state.tangent_velocity.x)
+	var speed := sim.state.tangent_velocity.length()
 	_rolled = _rolled or speed > 50.0
-	if GameSession.rear_view and not _rolled and not lower:
+	if not _rolled and not lower:
 		if sim.model.plaza != null:
 			score = "Hold Ollie to roll    ·    Lift at gold    ·    Hold again to link"
 		else:
-			score = "↑  Push once     ← →  Carve     ↓  Brake     ·     Pause to switch views"
+			score = "↑  Push once     ← →  Carve     ↓  Brake     ·     Hold Ollie to build speed"
 	elif _medal_time > 0.0:
 		score += "     " + _medal_text
 	elif not daily and sim.trick_match == null and sim.goals != null and _feedback <= 0 and sim.state.is_grounded() and not sim.ollie_charge:

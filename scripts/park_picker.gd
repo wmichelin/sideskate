@@ -39,8 +39,6 @@ var _slide: Tween
 
 func _ready() -> void:
 	size = Vector2(1280, 720)
-	if GameSession.rear_preview:
-		_paths.push_front(GameSession.TURNTABLE_LEVEL)
 	_park_count = _paths.size()
 	if DebugTools.available:
 		for file in DirAccess.get_files_at("res://debug_levels"):
@@ -137,16 +135,14 @@ func _show_grid() -> void:
 	_finger = -1
 	_page.hide()
 	if not _grid.get_child_count():
-		# Keep the original six tiles in regular builds. In the rear preview
-		# the new park gets a wide photo across the first two columns.
-		var featured: bool = _paths[0] == GameSession.TURNTABLE_LEVEL
-		var columns := 4 if featured else 3
+		# Turntable spans the first two columns.
+		var columns := 4
 		var pitch := 1188.0 / columns
 		for i in _park_count:
 			var tile := Button.new()
 			var path: String = _paths[i]
-			var slot := i + 1 if featured and i > 0 else i
-			var width := pitch * (2 if featured and i == 0 else 1) - 18
+			var slot := i + 1 if i > 0 else 0
+			var width := pitch * (2 if i == 0 else 1) - 18
 			var point := Vector2(54 + (slot % columns) * pitch, 148 + floori(float(slot) / columns) * 275)
 			_button(_grid, tile, PARKS[path][0], Rect2(point, Vector2(width, 257)), _pick.bind(i), 26)
 			for state in ["normal", "focus", "hover", "pressed", "hover_pressed"]:

@@ -10,7 +10,7 @@ func cases() -> Array:
 			"steering_response", "course_correction", "brake_cone", "revert_keeps_steering",
 			"brake_and_turn", "stop_and_restart", "ollie_restart", "fence", "board_directions", "shove_directions",
 			"switch_flick", "nose_manual", "ollie_and_spin", "chase_turn", "chase_reverse", "chase_jump", "carve_pose", "riding_balance",
-			"switch_wallride", "pause_and_switch", "turntable_side_view", "raised_view", "rim_line", "air_out_return"]
+			"switch_wallride", "pause_and_resume", "turntable_near_bank", "raised_view", "rim_line", "air_out_return"]
 
 
 func run() -> bool:
@@ -21,59 +21,54 @@ func run() -> bool:
 
 
 func mode_scope() -> bool:
-	var preview := GameSession.rear_preview
-	var selected := GameSession.rear_selected
-	var path := GameSession.pending_level_path
-	var day := GameSession.daily_day
-	GameSession.rear_preview = true
-	GameSession.rear_selected = true
+	var saved_day := GameSession.daily_day
+	var saved_spot := GameSession.daily_spot
+	var saved_timed := GameSession.timed_run
 	var ok := true
-	for park in GameSession.PARKS + [GameSession.TURNTABLE_LEVEL]:
-		GameSession.pending_level_path = park
-		ok = ok and GameSession.rear_view
-	GameSession.daily_day = 1
-	ok = ok and not GameSession.can_change_view
-	GameSession.daily_day = -1
-	for excluded in [GameSession.RAIL_LEVEL, BridgeTrial.COURSE, ""]:
-		GameSession.pending_level_path = excluded
-		ok = ok and not GameSession.can_change_view
-	GameSession.rear_preview = false
-	ok = ok and not GameSession.is_park(GameSession.TURNTABLE_LEVEL)
-	GameSession.pending_level_path = GameSession.YARD_LEVEL
-	ok = ok and not GameSession.rear_view
-	GameSession.pending_level_path = path
-	GameSession.rear_preview = preview
-	GameSession.rear_selected = selected
-	GameSession.daily_day = day
+	for park in GameSession.PARKS:
+		for timed in [false, true]:
+			GameSession.timed_run = timed
+			ok = _play(_behind_rider, park) and ok
+	GameSession.timed_run = false
+	for level in BridgeTrial.COURSES + [GameSession.RAIL_LEVEL, GameSession.RAILS_LEVEL, GameSession.SPINE_LEVEL]:
+		ok = _play(_behind_rider, level) and ok
+	GameSession.daily_day = DailySpots.START_DAY
+	GameSession.daily_spot = DailySpots.for_day(GameSession.daily_day)
+	ok = _play(_behind_rider, GameSession.daily_spot.path) and ok
+	GameSession.daily_spot = saved_spot
+	GameSession.daily_day = saved_day
+	GameSession.timed_run = saved_timed
 	return ok
 
 
+func _behind_rider() -> bool:
+	var camera := _frame()
+	var forward: Vector2 = _fixture.player.travel_direction
+	var view := -camera.global_basis.z
+	var along := Vector2(-view.x, view.z).normalized()
+	return camera.current and along.dot(forward) > 0.95 and is_zero_approx(camera.h_offset)
+
+
 func park_picker() -> bool:
-	var preview := GameSession.rear_preview
 	var selected := GameSession.selected_park
-	var ok := true
-	for enabled in [false, true]:
-		GameSession.rear_preview = enabled
-		GameSession.selected_park = GameSession.TURNTABLE_LEVEL
-		var picker := ParkPicker.new()
-		(Engine.get_main_loop() as SceneTree).root.add_child(picker)
-		var first := GameSession.TURNTABLE_LEVEL if enabled else GameSession.ALLEY_LEVEL
-		ok = ok and GameSession.selected_park == first and picker._preview.texture != null
-		ok = ok and picker._free.visible and picker._skate.text.contains("TRICK MATCH")
-		picker._show_grid()
-		var tiles := picker._grid.get_children()
-		ok = ok and tiles.size() == GameSession.PARKS.size() + int(enabled)
-		for i in tiles.size():
-			var bounds: Rect2 = tiles[i].get_rect()
-			ok = ok and Rect2(Vector2.ZERO, picker.size).encloses(bounds)
-			for j in i:
-				ok = ok and not bounds.intersects(tiles[j].get_rect())
-		picker._pick(int(enabled) + 1)
-		ok = ok and GameSession.selected_park == GameSession.YARD_LEVEL
-		picker._turn(-1 - int(enabled))
-		ok = ok and GameSession.selected_park == first and picker._page.visible
-		picker.free()
-	GameSession.rear_preview = preview
+	GameSession.selected_park = GameSession.TURNTABLE_LEVEL
+	var picker := ParkPicker.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(picker)
+	var ok := GameSession.selected_park == GameSession.TURNTABLE_LEVEL and picker._preview.texture != null
+	ok = ok and picker._free.visible and picker._skate.text.contains("TRICK MATCH")
+	picker._show_grid()
+	var tiles := picker._grid.get_children()
+	ok = ok and tiles.size() == GameSession.PARKS.size() and tiles.size() == 7
+	for i in tiles.size():
+		var bounds: Rect2 = tiles[i].get_rect()
+		ok = ok and Rect2(Vector2.ZERO, picker.size).encloses(bounds)
+		for j in i:
+			ok = ok and not bounds.intersects(tiles[j].get_rect())
+	picker._pick(2)
+	ok = ok and GameSession.selected_park == GameSession.YARD_LEVEL
+	picker._turn(-2)
+	ok = ok and GameSession.selected_park == GameSession.TURNTABLE_LEVEL and picker._page.visible
+	picker.free()
 	GameSession.selected_park = selected
 	return ok
 
@@ -376,22 +371,21 @@ func _arrows() -> bool:
 	_step(1)
 	var sim := _fixture.sim
 	sim.trick_match = TrickMatch.new(sim.model, 17)
-	for left in [true, false]:
-		for mirror in [true, false]:
-			var wheel := ControlsCatalog.page(ControlsCatalog.Topic.FLIPS, true, mirror, left, true)
-			var rails := ControlsCatalog.page(ControlsCatalog.Topic.RAILS, true, mirror, left, true)
-			if not rails[2][0].contains("↑ / ↓"):
+	for mirror in [true, false]:
+		var wheel := ControlsCatalog.page(ControlsCatalog.Topic.FLIPS, true, mirror)
+		var rails := ControlsCatalog.page(ControlsCatalog.Topic.RAILS, true, mirror)
+		if not rails[2][0].contains("↑ / ↓"):
+			return false
+		for i in 8:
+			var slot := posmod(-i if mirror else i, 8)
+			if TrickRun.board_sector(i, mirror) != slot \
+					or TrickRun.screen_sector(slot, mirror) != i:
 				return false
-			for i in 8:
-				var slot := posmod(-i if mirror else i, 8)
-				if TrickRun.board_sector(i, mirror, left, true) != slot \
-						or TrickRun.screen_sector(slot, mirror, left, true) != i:
-					return false
-				var name: String = TrickRun.NAMES[TrickRun.TOUCH_FLIPS[slot]]
-				sim.trick_match.calls[0] = name
-				if not wheel[i][1].begins_with(name + "  /  ") \
-						or TrickHints.current(sim, mirror, left, false, true) != "Swipe " + TrickRun.DIRECTIONS[i]:
-					return false
+			var name: String = TrickRun.NAMES[TrickRun.TOUCH_FLIPS[slot]]
+			sim.trick_match.calls[0] = name
+			if not wheel[i][1].begins_with(name + "  /  ") \
+					or TrickHints.current(sim, mirror, false, true) != "Swipe " + TrickRun.DIRECTIONS[i]:
+				return false
 	var player = _fixture.player
 	var touch := _fixture.main.get_node("TouchControls") as TouchControls
 	touch._root.set_sector(0)
@@ -498,20 +492,16 @@ func ollie_and_spin() -> bool:
 	return _play(_jump)
 
 
-func pause_and_switch() -> bool:
-	return _play(_switch)
+func pause_and_resume() -> bool:
+	return _play(_pause)
 
 
-func turntable_side_view() -> bool:
+func turntable_near_bank() -> bool:
 	return _play(_near_bank, GameSession.TURNTABLE_LEVEL)
 
 
 func _play(check: Callable, level := GameSession.YARD_LEVEL) -> bool:
-	var preview := GameSession.rear_preview
-	var selected := GameSession.rear_selected
 	var path := GameSession.pending_level_path
-	GameSession.rear_preview = true
-	GameSession.rear_selected = true
 	GameSession.pending_level_path = level
 	var ok := _fixture.setup(level)
 	if ok:
@@ -520,8 +510,6 @@ func _play(check: Callable, level := GameSession.YARD_LEVEL) -> bool:
 		_fixture.player.cancel_controls()
 	_fixture.teardown()
 	GameSession.pending_level_path = path
-	GameSession.rear_preview = preview
-	GameSession.rear_selected = selected
 	return ok
 
 
@@ -569,52 +557,32 @@ func _jump() -> bool:
 	return state.spin_yaw > PI and state.velocity.x > 0.0 and _fixture.player.travel_direction.x == 1.0
 
 
-func _switch() -> bool:
+func _pause() -> bool:
 	var pause := _fixture.main.get_node("PauseMenu")
-	var rig := _fixture.main.get_node("World3D/CameraRig3D") as CameraRig3D
-	var camera := rig.get_node("Camera3D") as Camera3D
 	Input.action_press("move_up")
 	_step(9)
+	Input.action_release("move_up")
+	var camera := _frame()
 	var checkpoint := _fixture.sim.gameplay_hash()
-	rig._process(STEP)
-	if not camera.current or -camera.global_basis.z.x > -0.85:
-		return false
 	pause.open_pause()
-	pause._view.pressed.emit()
-	rig._process(STEP)
-	if GameSession.rear_view or not GameSession.can_change_view or pause.is_open() or -camera.global_basis.z.z < 0.85:
-		return false
-	if checkpoint != _fixture.sim.gameplay_hash() or Input.is_action_pressed("move_up"):
-		return false
-	Input.action_press("move_right")
-	_step(1)
-	if _fixture.sim.last_wish != Vector2.RIGHT:
-		return false
-	pause.open_pause()
-	pause._view.pressed.emit()
-	rig._process(STEP)
-	return GameSession.rear_view and -camera.global_basis.z.x < -0.85 and is_zero_approx(camera.h_offset)
+	var ok: bool = pause.is_open() and pause.find_child("SwitchView", true, false) == null
+	ok = ok and pause._missions.visible and pause._missions.text == "Tutorial"
+	pause.close_pause()
+	ok = ok and not pause.is_open() and checkpoint == _fixture.sim.gameplay_hash()
+	return ok and _behind_rider() and camera == _fixture.main.get_viewport().get_camera_3d()
 
 
 func _near_bank() -> bool:
-	# Follow the outside line from spawn, then switch at the part of the
-	# bank where the near lip sits between the side camera and the wheels.
-	var bowl := _fixture.sim.model.plaza
-	var pause := _fixture.main.get_node("PauseMenu")
+	# Follow a full-speed approach to the near rim and verify that the
+	# wheels remain on screen as the camera arcs around the bank.
 	var rider := _fixture.main.get_node("World3D/PlayerVisual") as Node3D
 	Input.action_press("ollie")
 	for i in 1500:
-		_step(1)
+		var camera := _frame()
 		if _fixture.sim.state.position.y > CarveControl.EDGE_MARGIN + 1.0:
 			continue
-		pause.open_pause()
-		pause._view.pressed.emit()
-		var eye := _frame().get_camera_transform().origin
 		var feet := rider.global_position
-		if GameSession.rear_view or eye.z >= 0.0 or feet.z <= 0.0:
-			return false
-		var at_lip := feet.lerp(eye, feet.z / (feet.z - eye.z))
-		return at_lip.y > WorldSpace.logic_to_meters(bowl.bank_width * PlazaBowl.RIM_RISE)
+		return camera.is_position_in_frustum(feet) and camera.global_position.y > feet.y
 	return false
 
 

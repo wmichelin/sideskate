@@ -220,15 +220,12 @@ func _instruction(sim: PlayerSim) -> String:
 	match _active:
 		M.ROLL:
 			if absf(sim.school.roll) >= 2 * sim.model.cell_w:
-				_direction = Vector2.LEFT * signf(sim.school.roll)
-				if not touch and not pad:
-					return "Hold A to brake" if _direction.x < 0 else "Hold D to brake"
-				var way := "left" if _direction.x < 0 else "right"
-				return ("Drag " if touch else "Push the stick ") + way + " to brake"
-			_direction = Vector2.RIGHT
+				_direction = Vector2.DOWN
+				return "Pull down to brake" if touch or pad else "Hold S to brake"
+			_direction = Vector2.UP
 			if touch:
-				return "Drag right on the left half"
-			return "Push the left stick right" if pad else "Hold D to roll right"
+				return "Drag up on the left half"
+			return "Push the left stick up" if pad else "Hold W to roll forward"
 		M.OLLIE:
 			if sim.ollie_pressed and is_equal_approx(sim.ollie_charge, 1.0):
 				if trackpad:
@@ -241,12 +238,12 @@ func _instruction(sim: PlayerSim) -> String:
 			if _active == M.LINK and run.active > TrickRun.Kind.OLLIE:
 				_direction = _player.trick_axis(0)
 				if trackpad:
-					return "Swipe %s in the air to Nosegrab" % TrickRun.direction(0, _player.mirrored_tricks(), _player.tricks_left())
+					return "Swipe %s in the air to Nosegrab" % TrickRun.direction(0, _player.mirrored_tricks())
 				return right + "   /   Nosegrab in air" if touch or pad else "Tap 3 in the air"
 			_direction = _player.trick_axis(6)
 			if not touch and not pad and not trackpad:
 				return "Hold Space, tap 1, release Space"
-			var arrow := TrickRun.direction(6, _player.mirrored_tricks(), _player.tricks_left())
+			var arrow := TrickRun.direction(6, _player.mirrored_tricks())
 			if trackpad:
 				return "Swipe %s as you lift to Kickflip" % arrow
 			if _active == M.LINK:
@@ -257,21 +254,21 @@ func _instruction(sim: PlayerSim) -> String:
 		M.WALL:
 			if state.is_wallriding():
 				return "Ride down or Ollie away"
-			_direction = Vector2.UP
-			return "Roll, then steer up into the wall" if touch or pad else "Build speed, hold W into wall"
+			_direction = _toward(sim.model.depth - state.position.y)
+			return "Build speed, then carve into the wall"
 		M.GRIND, M.CHANGE:
 			if state.is_grinding():
 				if sim.school.changed_grind:
-					return "Grind switched! Hold ↑ or ↓ as you pop"
+					return "Grind switched! Hold ← or → as you pop"
 				if _active == M.GRIND or state.grind_kind == SimState.Grind.BOARDSLIDE:
-					return "Hold ↑ or ↓ as you release %s" % jump
+					return "Hold ← or → as you release %s" % jump
 				_direction = _player.trick_axis(4 if state.grind_kind == SimState.Grind.NOSEGRIND else 0)
 				return right + "   /   Hold to switch" if touch or pad or trackpad else "Hold Space and J or K"
 			if state.is_airborne() and not run.rails.is_empty():
 				return "Center once clear of the curb"
 			var curb: RailSurface = sim.model.rails.values()[0]
-			_direction = Vector2.UP if state.position.y < curb.z else Vector2.DOWN
-			return (left if touch or pad else "W / S") + "   /   Roll onto yellow"
+			_direction = _toward(curb.z - state.position.y)
+			return left + "   /   Roll onto yellow"
 		M.GRAB, M.TRIO:
 			var sector := 0
 			if _active == M.TRIO:
@@ -283,7 +280,7 @@ func _instruction(sim: PlayerSim) -> String:
 			var name_key: String = TrickRun.GRAB_NAMES[TrickRun.AIR_GRABS[sector]]
 			var action := right if touch or pad else "Tap %d" % (KeyboardFlips.SECTORS.find(sector) + 1)
 			if trackpad:
-				action = "Swipe " + TrickRun.direction(sector, _player.mirrored_tricks(), _player.tricks_left())
+				action = "Swipe " + TrickRun.direction(sector, _player.mirrored_tricks())
 			return "%s in air for %s" % [action, name_key]
 		M.FIFTY, M.SLIDE, M.EXIT, M.CHAIN:
 			if state.is_grinding():
@@ -294,7 +291,7 @@ func _instruction(sim: PlayerSim) -> String:
 					return "Keep holding %s to manual" % jump
 				if sim.ollie_pressed:
 					return "Release %s near the end" % jump
-				return "Hold ↑ or ↓ as you release %s" % jump
+				return "Hold ← or → as you release %s" % jump
 			if run.stance == TrickRun.Stance.MANUAL:
 				return "Release at gold, then hold again"
 			if state.is_airborne():
@@ -309,12 +306,12 @@ func _instruction(sim: PlayerSim) -> String:
 			var rail: RailSurface = sim.model.rails.values()[0]
 			var gap := rail.z - state.position.y
 			if absf(gap) > SimTolerances.RAIL_SNAP_RADIUS:
-				_direction = Vector2.UP if gap > 0 else Vector2.DOWN
+				_direction = _toward(gap)
 				return "Steer between the dashes"
 			return "Hold %s, release at gold" % jump
 		M.TRANSFER:
-			_direction = Vector2.LEFT if state.facing == "l" else Vector2.RIGHT
-			return left + "   /   Hold past the lip"
+			_direction = Vector2.UP
+			return (left if touch or pad else "W") + "   /   Hold past the lip"
 		M.SPIN:
 			_direction = Vector2.RIGHT
 			return left + "   /   Spin in air, then center"
@@ -323,3 +320,7 @@ func _instruction(sim: PlayerSim) -> String:
 		M.SCORE:
 			return "Bank points   %d / %d" % [run.score, M.SCORE_TARGET]
 	return ""
+
+
+func _toward(gap: float) -> Vector2:
+	return Vector2.LEFT if gap * _player.travel_direction.x >= 0.0 else Vector2.RIGHT

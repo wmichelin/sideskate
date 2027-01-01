@@ -15,17 +15,17 @@ func steer_then_coast() -> bool:
 	var run := BridgeTrial.new(sim.model)
 	for i in 8:
 		run.step(sim, false, false, TrickRun.NONE, 0, Vector2(-1, 1))
-	var vx := sim.state.tangent_velocity.x
+	var heading := sim.state.tangent_velocity.normalized()
 	var depth := sim.state.position.y
-	if not run.started or vx >= 0 or depth <= sim.model.spawn_z or sim.ollie_charge != 0.0:
+	if not run.started or heading.x <= 0 or depth <= sim.model.spawn_z or sim.ollie_charge != 0.0:
 		return false
 	for i in 6:
 		run.step(sim, false, false)
-	if sim.last_wish != Vector2.ZERO or sim.state.tangent_velocity.x != vx or sim.state.position.y != depth:
+	if sim.last_wish != Vector2.ZERO or not sim.state.tangent_velocity.normalized().is_equal_approx(heading) or sim.state.position.y <= depth:
 		return false
-	for i in 25:
+	for i in 16:
 		run.step(sim, false, false, TrickRun.NONE, 0, Vector2.RIGHT)
-	return sim.state.tangent_velocity.x > 0 and sim.state.facing == "r" and not run.finished
+	return sim.state.tangent_velocity.y < 0 and sim.state.facing == "r" and not run.finished
 
 
 func turn_away() -> bool:
@@ -34,7 +34,7 @@ func turn_away() -> bool:
 		return false
 	var run := BridgeTrial.new(sim.model)
 	for i in 480:
-		run.step(sim, false, false, TrickRun.NONE, 0, Vector2.DOWN if i < 16 else Vector2.ZERO)
+		run.step(sim, false, false, TrickRun.NONE, 0, Vector2(0.0, -0.6))
 	return run.finished and run.timed_out and not run.bank and not run.marks
 
 
@@ -43,8 +43,8 @@ func ground_turn() -> bool:
 	if not sim.setup_from_text(FileAccess.get_file_as_string(BridgeTrial.COURSE)):
 		return false
 	var run := BridgeTrial.new(sim.model)
-	for axis in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
-		run.step(sim, false, false, TrickRun.NONE, 0, axis)
+	for i in 7:
+		run.step(sim, false, false, TrickRun.NONE, 0, Vector2.RIGHT.rotated(i * PI / 6))
 	for i in 50:
 		run.step(sim, false, false)
 		if sim.tricks.award == 100:

@@ -46,11 +46,9 @@ var _skip_delayed_lift := false
 var _held_actions: Dictionary[StringName, bool] = {}
 
 
-## Both axes start at rest wherever the left thumb lands.
-static func steering_input(dx: float, dy: float) -> Vector2:
-	var x := signf(dx) * clampf((absf(dx) - 12.0) / 52.0, 0.0, 1.0)
-	var y := signf(dy) * clampf((absf(dy) - 18.0) / 56.0, 0.0, 1.0)
-	return Vector2(x, y)
+## Preserve the angle beyond the thumb's full throw, including in Quick Lines.
+static func steering_input(drag: Vector2, reach: float) -> Vector2:
+	return (drag / reach).limit_length()
 
 
 func _ready() -> void:
@@ -233,12 +231,7 @@ func _begin_trick(index: int, pos: Vector2) -> void:
 func _drag(index: int, pos: Vector2) -> bool:
 	if index == _steering_finger:
 		var drag := pos - _steering_start
-		if GameSession.rear_view:
-			# Preserve the angle even beyond the throw. Independent axis clamps
-			# turn every long diagonal into the same 45-degree input.
-			_steer((drag / UiChrome.touch_size(get_viewport(), 54)).limit_length())
-		else:
-			_steer(steering_input(drag.x, drag.y))
+		_steer(steering_input(drag, UiChrome.touch_size(get_viewport(), 54)))
 		return true
 	if index != _trick_finger:
 		return false
@@ -276,7 +269,7 @@ func _grab_input() -> bool:
 func _aimed_sector() -> int:
 	if _player != null:
 		return _player.trick_sector(_root.sector)
-	return TrickRun.board_sector(_root.sector, false, false, GameSession.rear_view)
+	return TrickRun.board_sector(_root.sector)
 
 
 func aimed_grab() -> int:

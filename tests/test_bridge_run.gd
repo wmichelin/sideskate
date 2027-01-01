@@ -73,12 +73,16 @@ func _screen_edges(hud: BridgeHud) -> bool:
 	return true
 
 
-func _steer_right(hud: BridgeHud) -> void:
+func _push_forward(hud: BridgeHud) -> void:
 	var start := Vector2(330, 375)
 	hud._pointer(2, true, false, start)
+	_steer(hud, Vector2.UP)
+
+
+func _steer(hud: BridgeHud, direction: Vector2) -> void:
 	var drag := InputEventScreenDrag.new()
 	drag.index = 2
-	drag.position = hud.get_transform() * (start + Vector2.RIGHT * 98)
+	drag.position = hud.get_transform() * (Vector2(330, 375) + direction * 140)
 	hud._input(drag)
 
 
@@ -96,7 +100,7 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 		return false
 	var start := Vector2(900, 460)
 	hud._pointer(1, true, false, start)
-	hud._aim(start + Vector2.DOWN * 98)
+	hud._aim(start + Vector2.RIGHT * 98)
 	hud._aim(start)
 	if hud._selected != TrickRun.Kind.HEELFLIP:
 		return false
@@ -106,7 +110,7 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 		return false
 	GameSession.skater_look.choices.Stance = 1
 	hud._pointer(1, true, false, start)
-	hud._aim(start + Vector2.DOWN * 98)
+	hud._aim(start + Vector2.RIGHT * 98)
 	if hud._selected != TrickRun.Kind.KICKFLIP:
 		return false
 	hud._pointer(1, false, true, start)
@@ -132,10 +136,14 @@ func _exercise(fixture: PlayerRuntimeFixture) -> bool:
 	if player.get_sim() == original or player.get_sim().state.tick != 1:
 		return false
 	hud._touch = true
-	_steer_right(hud)
+	_push_forward(hud)
 	if not hud._held or hud._finger != 1 or hud._steering_finger != 2:
 		return false
 	for tick in range(1, 260):
+		# Add a real 180 to beat the earlier unspun line. Straight carving
+		# and the assisted line can otherwise give identical scores.
+		if tick == 97 or tick == 121:
+			_steer(hud, Vector2.RIGHT if tick == 97 else Vector2.UP)
 		if tick == 96:
 			hud._pointer(1, false, false, start + Vector2.UP * 120)
 		if tick == 154:
@@ -240,13 +248,17 @@ func _curb_entry(player: Node) -> bool:
 		if tick in [0, 51, 151]:
 			hud._pointer(1, true, false, hand)
 		if tick == 6:
-			_steer_right(hud)
+			_push_forward(hud)
+		if tick in [50, 145]:
+			_steer(hud, Vector2.UP)
+		if tick in [23, 97, 205]:
+			_steer(hud, Vector2.RIGHT)
 		if tick in [22, 96, 204]:
 			if tick == 22:
 				var dx := hud._where - hud.trial.start
 				if dx < QuickLineView.CURB_FROM or dx > QuickLineView.CURB_TO:
 					return false
-			var direction := Vector2.DOWN if tick == 96 else Vector2.UP
+			var direction := Vector2.RIGHT if tick == 96 else Vector2.LEFT
 			hud._pointer(1, false, false, hand + direction * 100)
 		player._physics_process(DT)
 		if tick == 80 and (hud.trial.first_flip != TrickRun.Kind.KICKFLIP or hud.trial.mixed):
@@ -255,6 +267,7 @@ func _curb_entry(player: Node) -> bool:
 			return false
 		if hud.trial.finished:
 			break
+	hud._pointer(2, false, false, Vector2(470, 375))
 	return hud.trial.bank > 20000 and not hud.trial.repeated_grind() and hud.trial.marks == BridgeTrial.ALL \
 			and GameSession.progress.bridge_record().best == hud.trial.bank
 
@@ -374,12 +387,14 @@ func _fast_releases(player: Node) -> bool:
 	hud._touch = true
 	var hand := Vector2(900, 460)
 	hud._pointer(1, true, false, hand)
-	_steer_right(hud)
+	_push_forward(hud)
 	for tick in 270:
 		if tick == 96:
-			hud._pointer(1, false, false, hand + Vector2.UP * 100)
+			hud._pointer(1, false, false, hand + Vector2.LEFT * 100)
 			hud._pointer(1, true, false, hand)
-			hud._aim(hand + Vector2.DOWN * 100)
+			hud._aim(hand + Vector2.RIGHT * 100)
+		if tick == 97:
+			_steer(hud, Vector2.RIGHT)
 		if tick == 189:
 			hud._pointer(1, false, false, hand)
 		player._physics_process(DT)
@@ -451,9 +466,13 @@ func _relay_spins(player: Node) -> bool:
 			jump.physical_keycode = KEY_1
 		var started := false
 		for frame in 380:
-			# Left reverses on flat ground. Begin the spin after takeoff.
-			if frame == 87:
-				_send(spin.duplicate())
+			# Left steers on flat ground. Begin the spin after takeoff.
+			if frame in [87, 111]:
+				if spin is InputEventJoypadMotion:
+					spin.axis_value = -1.0 if frame == 87 else 0.0
+				else:
+					spin.pressed = frame == 87
+				_send(spin)
 			if frame in [0, 86, 118, 170, 202, 254]:
 				jump.pressed = frame in [0, 118, 202]
 				Input.parse_input_event(jump.duplicate())

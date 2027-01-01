@@ -15,7 +15,6 @@ const CONTROLS_SCENE := preload("res://scenes/controls_panel.tscn")
 
 @onready var _select: Button = %LevelSelectButton
 var _audio := AudioControls.new()
-var _view: Button
 var _picker: ParkPicker
 var _spots: LessonPicker
 var _thumbs: ThumbGuide
@@ -48,19 +47,9 @@ func _ready() -> void:
 		_quit.text = "Back to Daily Spot"
 	elif GameSession.feel_index >= 0:
 		_add_feel_choices()
-	elif GameSession.can_change_view:
+	elif GameSession.in_park:
 		# Keep the tutorial and all three medals inside the phone safe area.
 		_pause_box.add_theme_constant_override("separation", 7)
-		var row := HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 12)
-		_pause_box.add_child(row)
-		_pause_box.move_child(row, _controls.get_index())
-		_controls.reparent(row)
-		_view = Button.new()
-		_view.name = "SwitchView"
-		_view.pressed.connect(_switch_view)
-		row.add_child(_view)
 	_root.add_child(_sheet)
 	_sheet.add_theme_constant_override("separation", 16)
 	_sheet.hide()
@@ -79,12 +68,6 @@ func _ready() -> void:
 	_quit.pressed.connect(_on_quit)
 	_select.pressed.connect(_open_picker)
 	hide()
-
-
-func _switch_view() -> void:
-	GameSession.switch_park_view()
-	get_node("../Player").cancel_controls()
-	close_pause()
 
 
 func _add_feel_choices() -> void:
@@ -118,9 +101,9 @@ func open_pause() -> void:
 		return
 	_open = true
 	_goals.text = ""
-	_missions.visible = GameSession.can_change_view or GameSession.practising or \
+	_missions.visible = GameSession.in_park or GameSession.practising or \
 			GameSession.pending_level_path in [GameSession.RAIL_LEVEL, GameSession.SPINE_LEVEL, GameSession.RAILS_LEVEL]
-	_missions.text = "All Spots" if GameSession.practising else ("Tutorial" if GameSession.can_change_view else "Missions")
+	_missions.text = "All Spots" if GameSession.practising else ("Tutorial" if GameSession.in_park else "Missions")
 	var player := get_node_or_null("../Player")
 	var sim: PlayerSim = player.get_sim() if player != null else null
 	if GameSession.daily_day >= 0:
@@ -189,7 +172,7 @@ func _close_picker() -> void:
 func _choose_lesson() -> void:
 	if GameSession.practising:
 		open_spots()
-	elif GameSession.can_change_view:
+	elif GameSession.in_park:
 		GameSession.start_training()
 	else:
 		_open_sheet()
@@ -340,13 +323,9 @@ func _layout() -> void:
 		_picker.position = _safe.get_center() - _picker.size * fit / 2
 		_picker.queue_redraw()
 		return
-	var height := UiChrome.touch_size(get_viewport(), 44 if _view != null else 48)
+	var height := UiChrome.touch_size(get_viewport(), 44 if GameSession.in_park else 48)
 	for button in [_resume, _controls, _missions, _select, _quit]:
 		UiChrome.apply_menu_button(button, 26, Vector2(500, height))
-	if _view != null:
-		_view.text = "Use Side View" if GameSession.rear_view else "Use Rear View"
-		for button in [_controls, _view]:
-			UiChrome.apply_menu_button(button, 23, Vector2(244, height))
 	_goals.reset_size()
 	_pause_box.reset_size()
 	var extra := _goals.size.y + 26.0 if _goals.visible else 0.0
@@ -361,7 +340,7 @@ func _objective(id: int, run: TrickRun) -> String:
 		M.ROLL: return "Roll, then brake to a stop"
 		M.OLLIE: return "Jump and land on the flat"
 		M.FLIP: return "Land a swipe trick"
-		M.GRIND: return "Hold ↑ or ↓ as you jump off the curb"
+		M.GRIND: return "Steer left or right as you jump off the curb"
 		M.GRAB: return "Land any grab"
 		M.LINK: return "Flip into a grab in one jump"
 		M.FIFTY: return "Land a straight grind"

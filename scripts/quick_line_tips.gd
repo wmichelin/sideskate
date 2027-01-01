@@ -42,10 +42,10 @@ static func approach(state: SimState, curb: RailSurface) -> String:
 	if not state.is_grounded() or state.falling:
 		return ""
 	if state.tangent_velocity.x <= 0:
-		return "ROLL RIGHT"
+		return "TURN BACK TO THE CURB" if state.tangent_velocity.x < 0 else "PUSH FORWARD"
 	var gap := curb.z - state.position.y
 	if absf(gap) > RailSurface.CURB_CATCH:
-		return "STEER UP TO THE CURB" if gap > 0 else "STEER DOWN TO THE CURB"
+		return "STEER LEFT TO THE CURB" if gap > 0 else "STEER RIGHT TO THE CURB"
 	return ""
 
 
@@ -89,7 +89,7 @@ static func mix(first: int, touch: bool, pad: bool) -> String:
 
 static func hint(line: BridgeTrial, touch: bool, pad: bool, goals: bool, marks: int, trackpad := false) -> String:
 	if line.timed_out:
-		return "Roll right and land your line in eight seconds."
+		return "Roll forward and land your line in eight seconds."
 	if not line.caught:
 		if line.early:
 			return "Hold longer. Release inside the gold strip."

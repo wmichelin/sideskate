@@ -18,8 +18,7 @@ var airborne: bool = false
 var facing_h: float = 1.0
 ## Centered local-Y hang-apex turn (0 settled; ±π faces opposite).
 var facing_yaw: float = 0.0
-## Rear poses carry a full rolling heading, side poses a subtle steering turn.
-var rear := false
+## Continuous heading of the rolling board.
 var depth_turn_yaw: float = 0.0
 var depth_roll := 0.0
 ## Signed deck pitch about the trailing axle in the surface frame.
@@ -45,20 +44,15 @@ func copy_from_depth(depth: PseudoDepthBody, facing: float = 1.0, layer: int = 0
 	airborne = depth.airborne
 	facing_h = facing
 	facing_yaw = 0.0
-	rear = false
 	depth_turn_yaw = 0.0
 	depth_roll = 0.0
 	yaw_rebase = false
 	active_layer = layer
 
 
-## Feet, deck and fall handoff share the same continuous frame in rear view.
+## Feet, deck and fall handoff share the same continuous frame.
 func rider_yaw() -> float:
-	return depth_turn_yaw + (board_yaw - PI if rear else facing_yaw)
-
-
-func rider_side() -> float:
-	return -1.0 if not rear and facing_h < 0.0 else 1.0
+	return depth_turn_yaw + board_yaw - PI
 
 
 func duplicate_pose() -> LogicalPose:
@@ -75,7 +69,6 @@ func duplicate_pose() -> LogicalPose:
 	p.airborne = airborne
 	p.facing_h = facing_h
 	p.facing_yaw = facing_yaw
-	p.rear = rear
 	p.depth_turn_yaw = depth_turn_yaw
 	p.depth_roll = depth_roll
 	p.board_yaw = board_yaw
@@ -106,9 +99,7 @@ static func lerp_poses(a: LogicalPose, b: LogicalPose, t: float) -> LogicalPose:
 	out.fall_pitch = lerp_angle(a.fall_pitch, b.fall_pitch, u)
 	out.fall_twist = lerp_angle(a.fall_twist, b.fall_twist, u)
 	out.airborne = b.airborne if u >= 0.5 else a.airborne
-	out.rear = b.rear
-	var changed_view := a.rear != b.rear
-	var spin_rebase := a.yaw_rebase or b.yaw_rebase or changed_view
+	var spin_rebase := a.yaw_rebase or b.yaw_rebase
 	var equivalent_turn_handoff := (
 		a.facing_h * b.facing_h < 0.0
 		and absf(absf(a.facing_yaw - b.facing_yaw) - PI) < 0.01
@@ -126,8 +117,7 @@ static func lerp_poses(a: LogicalPose, b: LogicalPose, t: float) -> LogicalPose:
 	var axle_handoff := absf(a.manual_turn - b.manual_turn) > PI * 0.5
 	out.manual_turn = b.manual_turn if axle_handoff else lerp_angle(a.manual_turn, b.manual_turn, u)
 	out.manual_pitch = b.manual_pitch if axle_handoff else lerpf(a.manual_pitch, b.manual_pitch, u)
-	var switch_frame := b.rear and b.yaw_rebase
-	if changed_view or switch_frame:
+	if b.yaw_rebase:
 		out.depth_turn_yaw = b.depth_turn_yaw
 		out.depth_roll = b.depth_roll
 	else:

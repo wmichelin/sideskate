@@ -57,6 +57,7 @@ var _repeated_rail := false
 var _flip_marks := 0
 var _repeat_moves := 0
 var _steering := SteeringInput.new()
+var _heading := Vector2.RIGHT
 var _assisted := true
 
 
@@ -165,13 +166,15 @@ func step(sim: PlayerSim, held: bool, release: bool, trick := TrickRun.NONE, spi
 		takeoff_charge = sim.ollie_charge
 		early = takeoff < edge - WINDOW
 	var beyond := state.position.x >= edge and not state.is_grinding()
-	_steering.sample(sim, axis)
+	_heading = SteeringInput.travel_direction(sim, _heading)
+	_steering.sample(sim, axis, false, _heading, held)
 	# A re-hold in flight prepares the next rail jump without starting a
-	# manual on the street. Rail assistance stays independent of steering.
+	# manual on the street. Use the original straight-line timing for the
+	# assisted run. The first manual input hands over to park carving.
 	sim.set_input(Vector2.RIGHT if _assisted else _steering.wish, _steering.transfer, false,
 			held and state.has_support(), pop, spin < 0 or _steering.spin < 0,
 			spin > 0 or _steering.spin > 0, true, false, 0.0, trick if pop else TrickRun.NONE,
-			Vector2.ZERO, TrickRun.NONE, _steering.turn, 0.0, _steering.stick_held)
+			Vector2.ZERO, TrickRun.NONE, _steering.turn, 0.0, _steering.stick_held, not _assisted)
 	var grinds := sim.tricks.rails.size()
 	var airborne := state.is_airborne()
 	var start_move := sim.tricks.parts.size()

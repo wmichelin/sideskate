@@ -87,22 +87,19 @@ func _touch_steering() -> bool:
 	if _step().state.tick != 0:
 		return false
 	_drag(1, LEFT + Vector2(-100, -100))
-	var sim := _step(8)
-	if sim.state.position.x >= sim.model.spawn_x or sim.state.position.y <= sim.model.spawn_z or sim.ollie_charge != 0:
-		print("Left thumb did not steer before charging")
+	var sim := _step(18)
+	if sim.state.position.x <= sim.model.spawn_x or sim.state.position.y <= sim.model.spawn_z or sim.ollie_charge != 0:
+		print("Left thumb did not carve before charging")
 		return false
-	if _hud._curb_cue != "ROLL RIGHT" or _hud._gold_ready(true):
+	if _hud._curb_cue != "STEER RIGHT TO THE CURB" or _hud._gold_ready(true):
 		return false
-	var depth := sim.state.position.y
-	# A fresh left finger cannot steal movement. The first finger can
-	# cross the midpoint, brake and reverse without launching a trick.
+	# A second finger cannot steal steering. The first can cross the
+	# midpoint and turn back toward the curb without launching a trick.
 	_finger(2, true, LEFT + Vector2(0, 120))
 	_drag(2, LEFT + Vector2(0, 20))
 	_drag(1, RIGHT)
-	_step(26)
-	if sim.state.tangent_velocity.x <= 0 or sim.state.position.y != depth or _hud._held:
-		return false
-	if _hud._curb_cue != "STEER DOWN TO THE CURB":
+	_step(21)
+	if sim.state.tangent_velocity.y >= 0 or _hud._held:
 		return false
 	_finger(1, false, RIGHT, true)
 	_finger(2, false, LEFT)
@@ -116,16 +113,17 @@ func _touch_steering() -> bool:
 func _two_thumbs() -> bool:
 	_finger(3, true, RIGHT)
 	_finger(4, true, LEFT)
-	_drag(4, LEFT + Vector2.RIGHT * 90)
+	_drag(4, LEFT + Vector2.UP * 145)
 	var sim := _step(20)
-	_finger(3, false, RIGHT + Vector2.UP * 110)
+	_drag(4, LEFT + Vector2.RIGHT * 145)
+	_finger(3, false, RIGHT + Vector2.LEFT * 110)
 	_step(4)
 	if not sim.state.is_airborne() or sim.tricks.active != TrickRun.Kind.KICKFLIP or sim.state.spin_yaw >= 0:
 		print("Right swipe and left drag did not combine")
 		return false
 	var yaw := sim.state.spin_yaw
 	var velocity := sim.state.velocity.x
-	_drag(4, LEFT + Vector2.LEFT * 90)
+	_drag(4, LEFT + Vector2.LEFT * 145)
 	_step(2)
 	if sim.state.spin_yaw <= yaw or sim.state.velocity.x != velocity:
 		return false
@@ -135,10 +133,10 @@ func _two_thumbs() -> bool:
 	_step(3)
 	if sim.state.spin_yaw != yaw:
 		return false
-	# A vertical flick in flight rotates without adding depth velocity.
+	# A vertical flick does not rotate or steer a jump.
 	_drag(4, LEFT + Vector2.UP * 100)
 	_step()
-	if sim.state.spin_yaw <= yaw or sim.state.velocity.y != 0:
+	if sim.state.spin_yaw != yaw or sim.state.velocity.y != 0:
 		return false
 	_finger(4, false, LEFT)
 	_step()
@@ -165,8 +163,8 @@ func _move(pad: bool, vertical: bool, amount: float, device := 4) -> void:
 func _keys_or_pad(pad: bool) -> bool:
 	_move(pad, true, -1)
 	var sim := _step(5)
-	if sim.state.position.y <= sim.model.spawn_z or sim.state.position.x != sim.model.spawn_x:
-		print("Depth steering alone should move off the center lane ", pad)
+	if sim.state.position.y != sim.model.spawn_z or sim.state.position.x <= sim.model.spawn_x:
+		print("Pushing up should follow the center lane ", pad)
 		return false
 	_move(pad, true, 0)
 	_move(pad, false, -1)
@@ -184,12 +182,12 @@ func _keys_or_pad(pad: bool) -> bool:
 	_send(jump)
 	var depth := sim.state.position.y
 	_step(18)
-	if sim.state.position.x >= sim.model.spawn_x or sim.state.position.y != depth or sim.ollie_charge <= 0:
+	if sim.state.position.x <= sim.model.spawn_x or sim.state.position.y <= depth or sim.ollie_charge <= 0:
 		return false
 	jump.pressed = false
 	_send(jump)
 	_step(4)
-	if not sim.state.is_airborne() or sim.state.spin_yaw <= 0 or sim.state.velocity.x >= 0:
+	if not sim.state.is_airborne() or sim.state.spin_yaw <= 0 or sim.state.velocity.y <= 0:
 		print("Leftward pop did not carry left rotation ", pad)
 		return false
 	_move(pad, false, 0)
@@ -227,8 +225,8 @@ func _handoff() -> bool:
 	var idle := _hud._between_runs() and _hud.line_pad == -1
 	jump.pressed = true
 	_send(jump)
-	var sim := _step()
-	var left := sim.last_wish.x < 0 and sim.state.tangent_velocity.x < 0
+	var sim := _step(4)
+	var left := sim.last_wish.y > 0 and sim.state.tangent_velocity.y > 0
 	stick.axis_value = 0
 	Input.parse_input_event(stick)
 	Input.flush_buffered_events()
@@ -238,7 +236,7 @@ func _handoff() -> bool:
 
 func _late_charge() -> bool:
 	_finger(1, true, LEFT)
-	_drag(1, LEFT + Vector2.RIGHT * 90)
+	_drag(1, LEFT + Vector2.UP * 145)
 	for tick in 120:
 		var sim := _step()
 		if sim.state.position.x >= _hud.trial.edge - BridgeTrial.WINDOW:
@@ -271,7 +269,7 @@ func _pad_exclusive() -> bool:
 
 func _thumb_retry() -> bool:
 	_finger(1, true, LEFT)
-	_drag(1, LEFT + Vector2.RIGHT * 90)
+	_drag(1, LEFT + Vector2.UP * 145)
 	_finger(2, true, RIGHT)
 	_step(135)
 	_finger(2, false, RIGHT)
@@ -280,6 +278,6 @@ func _thumb_retry() -> bool:
 	# Hold on the right to play again without lifting the steering thumb.
 	_finger(2, true, RIGHT)
 	var sim := _step()
-	_drag(1, LEFT + Vector2.LEFT * 90)
+	_drag(1, LEFT + Vector2.LEFT * 145)
 	_step(8)
-	return sim.last_wish.x < 0 and sim.state.tangent_velocity.x < 0 and sim.ollie_charge > 0
+	return sim.last_wish.y > 0 and sim.state.tangent_velocity.y > 0 and sim.ollie_charge > 0

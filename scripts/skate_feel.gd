@@ -26,7 +26,7 @@ const PROFILES := [
 		},
 	},
 	{
-		"name": "High Pop", "pitch": 0.88, "fov_deg": 62.0,
+		"name": "High Pop", "pitch": 0.88,
 		"tuning": {
 			"max_speed_x": 408.0, "max_speed_z": 125.0, "accel": 785.0,
 			"brake": 970.0, "ollie_accel": 160.0, "slope_accel": 2550.0,

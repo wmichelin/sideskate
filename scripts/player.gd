@@ -31,7 +31,6 @@ const BODY_CYLINDER_H_M := 0.22
 @export var apex_facing_delay: float = 0.05
 ## Hold transfer this long (s) after a candidate exists before auto spine/acid.
 @export_range(0.0, 0.5, 0.01) var transfer_hold_delay: float = 0.08
-@export_range(0.0, 45.0, 0.5) var depth_turn_degrees: float = 18.0
 @export var facing_coping_cells: int = 3
 @export var acid_coping_cells: int = SimTolerances.DEFAULT_ACID_COPING_CELLS
 ## Air spin yaw rate while Q/E held (rad/s).
@@ -202,24 +201,16 @@ func _assert_presentation_hash() -> void:
 
 
 func mirrored_tricks() -> bool:
-	# A rear flick keeps its slot through a 180. The presenter changes
-	# which foot flicks the deck. Side view keeps its original mapping.
-	return GameSession.skater_look.goofy != (_riding_switch and not GameSession.rear_view)
-
-
-func tricks_left() -> bool:
-	if _sim == null or _sim.state == null:
-		return false
-	var state := _sim.state
-	return (state.spin_takeoff_facing if state.is_airborne() else state.facing) == "l"
+	# A flick keeps its slot through a 180. Stance alone mirrors the wheel.
+	return GameSession.skater_look.goofy
 
 
 func trick_sector(screen: int) -> int:
-	return TrickRun.board_sector(screen, mirrored_tricks(), tricks_left(), GameSession.rear_view)
+	return TrickRun.board_sector(screen, mirrored_tricks())
 
 
 func trick_axis(local: int) -> Vector2:
-	return Vector2.UP.rotated(TrickRun.screen_sector(local, mirrored_tricks(), tricks_left(), GameSession.rear_view) * PI / 4)
+	return Vector2.UP.rotated(TrickRun.screen_sector(local, mirrored_tricks()) * PI / 4)
 
 
 ## Reset gesture latches only. The next physics sample cancels stale charge
@@ -302,7 +293,7 @@ func _physics_process(_delta: float) -> void:
 	var grab_input := airborne and not _sim.quarter_release()
 	var ollie_down := Input.is_action_pressed("ollie")
 	_steering.sample(_sim, movement, Input.is_action_pressed("transfer"),
-			travel_direction if GameSession.rear_view else Vector2.ZERO, ollie_down)
+			travel_direction, ollie_down)
 	_last_wish = _steering.wish
 	var action_edge := not airborne and Input.is_action_just_pressed("transfer")
 	var ollie_released := Input.is_action_just_released("ollie")
@@ -324,14 +315,14 @@ func _physics_process(_delta: float) -> void:
 	if _touch != null and _touch.grind_tweak != Vector2.ZERO and ollie_down:
 		tweak = _touch.grind_tweak
 	# Rail poses use board space. Nose manuals still use the physical direction of travel.
-	var manual_axis := -tweak.y if GameSession.rear_view else tweak.x
+	var manual_axis := -tweak.y
 	var truck := trick_sector(TrickRun.sector(tweak))
 	tweak = Vector2.UP.rotated(truck * PI / 4) if truck >= 0 else Vector2.ZERO
 	if (is_grinding() and ollie_down) or airborne:
 		for i in KeyboardFlips.TRUCKS.size():
 			if Input.is_action_pressed(KeyboardFlips.TRUCKS[i]):
 				tweak = Vector2.UP.rotated(KeyboardFlips.TRUCK_SECTORS[i] * PI / 4)
-				manual_axis = -tweak.y if GameSession.rear_view else float(i % 3 - 1)
+				manual_axis = -tweak.y
 				break
 	# Resolve the gesture on support. A stick used for launch must return
 	# to neutral before it can also request a grab on the same jump.
@@ -364,7 +355,7 @@ func _physics_process(_delta: float) -> void:
 		_sim.begin_fall()
 	_sim.set_input(
 		_steering.wish, _steering.transfer, action_edge, ollie_down, ollie_released, rot_l, rot_r, false,
-		false, 0.0, swipe, tweak, grab, _steering.turn, manual_axis, _steering.stick_held, GameSession.rear_view,
+		false, 0.0, swipe, tweak, grab, _steering.turn, manual_axis, _steering.stick_held, true,
 	)
 	# Always fixed-step — never inherit a render-tied physics delta.
 	if daily != null:
@@ -403,8 +394,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _publish_tick() -> void:
-	if GameSession.can_change_view or lesson != null:
-		travel_direction = SteeringInput.travel_direction(_sim, travel_direction)
+	travel_direction = SteeringInput.travel_direction(_sim, travel_direction)
 	_animation_pop_pending = _sim.ollie_just_popped
 	_sim.ollie_just_popped = false
 	_sync_from_sim()
@@ -628,7 +618,7 @@ func _capture_pose_snapshots() -> void:
 			yaw_rebase = true
 			_sim.state.spin_handoff = false
 		if _sim.state.board_align_to_facing:
-			rear_mount = GameSession.rear_view and (_sim.state.is_wallriding() or is_grinding())
+			rear_mount = _sim.state.is_wallriding() or is_grinding()
 			force_snap = true
 			yaw_rebase = true
 			_sim.state.board_align_to_facing = false
@@ -636,13 +626,11 @@ func _capture_pose_snapshots() -> void:
 	# the board across the pivot, even when a 180 lands riding switch.
 	if not _pose_snap_ready or (force_snap and not rear_mount):
 		_riding_switch = false
-	elif _pose_curr.rear and (rear_mount or spin_handoff):
+	elif rear_mount or spin_handoff:
 		# A boardslide already accounts for the sideways landing in the rail pose.
 		if not (is_grinding() and _sim.state.grind_kind == SimState.Grind.BOARDSLIDE):
 			var nose: float = _pose_curr.board_yaw + _pose_curr.depth_turn_yaw
 			_riding_switch = cos(nose - travel_direction.angle()) > 0.0
-	elif spin_handoff:
-		_riding_switch = _pose_curr.facing_h * cos(_pose_curr.facing_yaw) * facing < 0.0
 	if _riding_switch:
 		facing = -facing
 	if _pose_snap_ready and not force_snap and _sim != null and _sim.state != null \
@@ -656,16 +644,6 @@ func _capture_pose_snapshots() -> void:
 	var next = _LogicalPose.new()
 	next.copy_from_depth(depth, facing, 0)
 	next.facing_yaw = facing_yaw
-	# The leading truck follows travel even when a 180 leaves the rider switch.
-	if not GameSession.rear_view and not falling and (_sim == null or (
-			not _sim.manual_stopped and not is_grinding() and not _sim.state.is_wallriding())):
-		var roll_sign := 1.0 if facing_h == "r" else -1.0
-		next.depth_turn_yaw = deg_to_rad(depth_turn_degrees) * _last_wish.y * roll_sign
-		if _sim != null and _sim.state.is_grounded() and max_speed_z > 0.0:
-			var steer := clampf(_sim.state.tangent_velocity.y / max_speed_z, -1.0, 1.0)
-			var bank := deg_to_rad(8.5)
-			var previous: float = _pose_curr.depth_roll if _pose_snap_ready and not force_snap else 0.0
-			next.depth_roll = move_toward(previous, steer * bank, bank * SimTolerances.FIXED_DT / 0.10)
 	next.board_yaw = _board_yaw.tick(
 		facing, facing_yaw - spin_yaw, force_snap or not _pose_snap_ready, spin_handoff, spin_yaw
 	)
@@ -688,7 +666,7 @@ func _capture_pose_snapshots() -> void:
 	if _sim != null and _sim.tricks.turn == TrickRun.Turn.PIVOT:
 		next.manual_turn = spin_yaw
 	# The chase view foreshortens the raised end of the deck.
-	var pitch := deg_to_rad(18.0 if GameSession.rear_view else 14.0)
+	var pitch := deg_to_rad(18.0)
 	next.manual_pitch = signf(_manual_lift) * pitch * smoothstep(0.0, 1.0, absf(_manual_lift))
 	next.yaw_rebase = yaw_rebase
 	if _sim != null and _sim.model != null and _sim.model.plaza != null and not falling:
@@ -717,7 +695,7 @@ func _capture_pose_snapshots() -> void:
 			next.bank_up = Vector3(bank.x, 1.0, -bank.y).normalized()
 		elif s.is_airborne() and _pose_snap_ready and not force_snap:
 			next.bank_up = _pose_curr.bank_up.lerp(Vector3.UP, 0.22).normalized()
-	if GameSession.rear_view and _sim != null:
+	if _sim != null:
 		var prior = _pose_curr if _pose_snap_ready and not force_snap else null
 		RearPose.apply(next, prior, _sim.state, travel_direction, _riding_switch, _board_yaw.pivot_offset)
 	_board_force_snap = false
@@ -732,7 +710,7 @@ func _capture_pose_snapshots() -> void:
 
 func _update_manual_lift() -> void:
 	var st := _sim.state
-	var roll := -1.0 if GameSession.rear_view or facing_h == "r" else 1.0
+	var roll := -1.0
 	var manual := _sim.tricks.stance == TrickRun.Stance.MANUAL
 	if manual and _sim.tricks.nose_manual:
 		roll = -roll
@@ -754,8 +732,6 @@ func _update_manual_lift() -> void:
 	if is_finite(drop):
 		var reach := -st.velocity.z * 0.10
 		var direction := roll
-		if not GameSession.rear_view and absf(st.velocity.x) > SimTolerances.FACING_SPEED_EPS:
-			direction = -signf(st.velocity.x)
 		if _sim.nose_manual_input():
 			direction = -direction
 		_manual_lift = direction * maxf(0.0, 1.0 - drop / reach) * absf(cos(st.spin_yaw))

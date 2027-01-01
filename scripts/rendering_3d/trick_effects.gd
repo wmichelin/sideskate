@@ -121,10 +121,7 @@ func _draw() -> void:
 	if _manual:
 		_draw_manual(cam)
 	elif _speed_direction != 0.0:
-		if GameSession.rear_view:
-			_draw_wheel_speed(cam, player.travel_direction)
-		else:
-			_draw_speed(cam)
+		_draw_wheel_speed(cam, player.travel_direction)
 	if not _sparks.is_empty():
 		_draw_grind(cam)
 	for side: float in [-1.0, 1.0]:
@@ -199,24 +196,6 @@ func _draw_wheel_speed(cam: Camera3D, direction: Vector2) -> void:
 		draw_line(a, b, Color(Skateboard.CREAM, 0.58 * sin(t * PI)), 2.0, true)
 
 
-func _draw_speed(cam: Camera3D) -> void:
-	# Follow the rider and the surface, even when the camera zooms or the board spins.
-	var origin := cam.unproject_position(rider.global_position)
-	var forward := cam.unproject_position(rider.to_global(Vector3.LEFT)) - origin
-	var axis := forward.normalized() * _speed_direction
-	var up := forward.normalized().orthogonal()
-	var scale_px := forward.length()
-	var time := _speed_time + Engine.get_physics_interpolation_fraction() * SimTolerances.FIXED_DT
-	for i in 8:
-		var t := fmod(time * (2.2 + 0.25 * (i % 4)) + i * 0.618, 1.0)
-		var head := origin + scale_px * (up * (0.09 + 0.078 * i) - axis * (0.24 + t * 0.75))
-		var tail := head - axis * scale_px * (0.12 + 0.08 * (i % 3))
-		var tint := UiChrome.accent if i % 3 == 0 else Color.WHITE
-		draw_line(head, tail, Color(tint, 0.82 * sin(t * PI)), 2.2, true)
-
-
-## Birth positions stay on the rail. Changing trucks and popping off never
-## drag the previous spray along with the deck.
 func _tick_sparks(state: SimState, delta: float, moving := true) -> void:
 	for i in range(_sparks.size() - 1, -1, -1):
 		var spark := _sparks[i]

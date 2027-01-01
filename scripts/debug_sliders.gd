@@ -22,8 +22,6 @@ extends CanvasLayer
 @export var rail_thickness_max: float = 24.0
 @export var transfer_hold_delay_min: float = 0.0
 @export var transfer_hold_delay_max: float = 0.5
-@export var depth_turn_min: float = 0.0
-@export var depth_turn_max: float = 45.0
 @export var ollie_accel_min: float = 0.0
 @export var ollie_accel_max: float = 3000.0
 @export var max_speed_x_min: float = 50.0
@@ -58,14 +56,6 @@ extends CanvasLayer
 @export var cell_z_max: float = 200.0
 @export var step_height_min: float = 10.0
 @export var step_height_max: float = 120.0
-@export var cam_dist_min: float = 0.0
-@export var cam_dist_max: float = 2500.0
-@export var cam_pitch_min: float = -180.0
-@export var cam_pitch_max: float = 180.0
-@export var cam_yaw_min: float = -180.0
-@export var cam_yaw_max: float = 180.0
-@export var cam_fov_min: float = 20.0
-@export var cam_fov_max: float = 90.0
 
 @onready var _panel: PanelContainer = $Panel
 @onready var _header: Control = $Panel/VBox/Header
@@ -122,16 +112,10 @@ extends CanvasLayer
 var _player: Node
 var _level: Node
 var _level_debug_3d: Node3D
-var _camera_rig: Node3D
 var _collapsed: bool = true
 var _scroll: ScrollContainer
-var _cam_dist_value: Label
-var _cam_pitch_value: Label
-var _cam_yaw_value: Label
-var _cam_fov_value: Label
 var _apex_facing_value: Label
 var _transfer_hold_value: Label
-var _depth_turn_value: Label
 var _spin_rate_value: Label
 var _spin_land_settle_value: Label
 var _rail_thickness_value: Label
@@ -146,13 +130,11 @@ func _ready() -> void:
 	_player = get_node_or_null(player_path) as Node
 	_level = get_node_or_null(ramp_level_path) as Node
 	_level_debug_3d = get_node_or_null("../World3D/LevelDebug3D") as Node3D
-	_camera_rig = get_node_or_null("../World3D/CameraRig3D") as Node3D
 
 	_wrap_body_in_scroll()
 	get_viewport().size_changed.connect(_refit_panel_layout)
 	_wire_header_toggle()
 	_apply_3d_panel_visibility()
-	_setup_3d_camera_sliders()
 
 	_bind_float_slider(_gravity_slider, gravity_min, gravity_max, 0.1, _player, "gravity_ms2", -19.0, _on_gravity_changed, _refresh_gravity_label)
 	_bind_float_slider(
@@ -182,7 +164,6 @@ func _ready() -> void:
 	)
 	_setup_apex_facing_slider()
 	_setup_transfer_hold_delay_slider()
-	_setup_depth_turn_slider()
 	_setup_spin_rate_slider()
 	_setup_spin_land_settle_slider()
 	_setup_rail_thickness_slider()
@@ -510,33 +491,6 @@ func _setup_transfer_hold_delay_slider() -> void:
 	row["slider"].focus_mode = Control.FOCUS_NONE
 
 
-func _setup_depth_turn_slider() -> void:
-	if _body == null:
-		return
-	if _body.get_node_or_null("DepthTurnRow") != null:
-		return
-	var insert_at := 0
-	var hold_row := _body.get_node_or_null("TransferHoldDelayRow")
-	if hold_row != null:
-		insert_at = hold_row.get_index() + 1
-	elif _body.get_node_or_null("ApexFacingDelayRow") != null:
-		insert_at = _body.get_node_or_null("ApexFacingDelayRow").get_index() + 1
-	var row := _make_slider_row("DepthTurnRow", "depth turn", insert_at)
-	_depth_turn_value = row["value"]
-	_bind_float_slider(
-		row["slider"],
-		depth_turn_min,
-		depth_turn_max,
-		1.0,
-		_player,
-		"depth_turn_degrees",
-		18.0,
-		_on_depth_turn_changed,
-		_refresh_depth_turn_label
-	)
-	row["slider"].focus_mode = Control.FOCUS_NONE
-
-
 func _setup_spin_rate_slider() -> void:
 	if _body == null:
 		return
@@ -627,78 +581,6 @@ func _apply_3d_panel_visibility() -> void:
 			row.visible = false
 
 
-func _setup_3d_camera_sliders() -> void:
-	if _camera_rig == null or _body == null:
-		return
-	if _body.get_node_or_null("CamDistRow") != null:
-		return
-	# Insert near the top of the tuning list (after friction block).
-	var insert_at := 0
-	var friction_row := _body.get_node_or_null("FrictionRow")
-	if friction_row != null:
-		insert_at = friction_row.get_index() + 1
-
-	var dist_row := _make_slider_row("CamDistRow", "cam zoom", insert_at)
-	_cam_dist_value = dist_row["value"]
-	_bind_float_slider(
-		dist_row["slider"],
-		cam_dist_min,
-		cam_dist_max,
-		10.0,
-		_camera_rig,
-		"distance",
-		310.0,
-		_on_cam_dist_changed,
-		_refresh_cam_dist_label
-	)
-	dist_row["slider"].focus_mode = Control.FOCUS_NONE
-
-	var pitch_row := _make_slider_row("CamPitchRow", "cam pitch", insert_at + 1)
-	_cam_pitch_value = pitch_row["value"]
-	_bind_float_slider(
-		pitch_row["slider"],
-		cam_pitch_min,
-		cam_pitch_max,
-		0.5,
-		_camera_rig,
-		"pitch_deg",
-		48.5,
-		_on_cam_pitch_changed,
-		_refresh_cam_pitch_label
-	)
-	pitch_row["slider"].focus_mode = Control.FOCUS_NONE
-
-	var yaw_row := _make_slider_row("CamYawRow", "cam yaw", insert_at + 2)
-	_cam_yaw_value = yaw_row["value"]
-	_bind_float_slider(
-		yaw_row["slider"],
-		cam_yaw_min,
-		cam_yaw_max,
-		1.0,
-		_camera_rig,
-		"yaw_deg",
-		0.0,
-		_on_cam_yaw_changed,
-		_refresh_cam_yaw_label
-	)
-	yaw_row["slider"].focus_mode = Control.FOCUS_NONE
-
-	var fov_row := _make_slider_row("CamFovRow", "cam fov", insert_at + 3)
-	_cam_fov_value = fov_row["value"]
-	_bind_float_slider(
-		fov_row["slider"],
-		cam_fov_min,
-		cam_fov_max,
-		1.0,
-		_camera_rig,
-		"fov_deg",
-		90.0,
-		_on_cam_fov_changed,
-		_refresh_cam_fov_label
-	)
-	fov_row["slider"].focus_mode = Control.FOCUS_NONE
-
-
 func _make_slider_row(row_name: String, caption: String, index: int) -> Dictionary:
 	var existing := _body.get_node_or_null(row_name) as HBoxContainer if _body else null
 	if existing != null:
@@ -732,50 +614,6 @@ func _make_slider_row(row_name: String, caption: String, index: int) -> Dictiona
 	_body.add_child(row)
 	_body.move_child(row, mini(index, _body.get_child_count() - 1))
 	return {"row": row, "slider": slider, "value": value}
-
-
-func _on_cam_dist_changed(v: float) -> void:
-	if _camera_rig != null:
-		_camera_rig.set("distance", v)
-	_refresh_cam_dist_label(v)
-
-
-func _refresh_cam_dist_label(v: float) -> void:
-	if _cam_dist_value != null:
-		_cam_dist_value.text = "%.0f" % v
-
-
-func _on_cam_pitch_changed(v: float) -> void:
-	if _camera_rig != null:
-		_camera_rig.set("pitch_deg", v)
-	_refresh_cam_pitch_label(v)
-
-
-func _refresh_cam_pitch_label(v: float) -> void:
-	if _cam_pitch_value != null:
-		_cam_pitch_value.text = "%.1f°" % v
-
-
-func _on_cam_yaw_changed(v: float) -> void:
-	if _camera_rig != null:
-		_camera_rig.set("yaw_deg", v)
-	_refresh_cam_yaw_label(v)
-
-
-func _refresh_cam_yaw_label(v: float) -> void:
-	if _cam_yaw_value != null:
-		_cam_yaw_value.text = "%.0f°" % v
-
-
-func _on_cam_fov_changed(v: float) -> void:
-	if _camera_rig != null:
-		_camera_rig.set("fov_deg", v)
-	_refresh_cam_fov_label(v)
-
-
-func _refresh_cam_fov_label(v: float) -> void:
-	if _cam_fov_value != null:
-		_cam_fov_value.text = "%.0f°" % v
 
 
 func _wire_header_toggle() -> void:
@@ -966,17 +804,6 @@ func _on_transfer_hold_delay_changed(v: float) -> void:
 func _refresh_transfer_hold_delay_label(v: float) -> void:
 	if _transfer_hold_value != null:
 		_transfer_hold_value.text = "%.2f s" % v
-
-
-func _on_depth_turn_changed(v: float) -> void:
-	if _player != null:
-		_player.set("depth_turn_degrees", v)
-	_refresh_depth_turn_label(v)
-
-
-func _refresh_depth_turn_label(v: float) -> void:
-	if _depth_turn_value != null:
-		_depth_turn_value.text = "%.0f°" % v
 
 
 func _on_ollie_accel_changed(v: float) -> void:

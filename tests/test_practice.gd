@@ -236,15 +236,11 @@ func _play(id: int, check: Callable, first_visit := false, mobile_input := true)
 	GameSession._active_pad = -1
 	GameSession.using_trackpad = false
 	var path := GameSession.pending_level_path
-	var preview := GameSession.rear_preview
-	var selected := GameSession.rear_selected
 	var old := GameSession.lesson_id
 	var profile := GameSession.progress
 	GameSession.progress = ParkProgress.new("")
 	if not first_visit:
 		GameSession.progress.learn_thumbs()
-	GameSession.rear_preview = true
-	GameSession.rear_selected = false
 	GameSession.lesson_id = id
 	GameSession.pending_level_path = L.path_for(id)
 	PlatformCaps.mobile_os_override = mobile_input
@@ -252,15 +248,13 @@ func _play(id: int, check: Callable, first_visit := false, mobile_input := true)
 	var ok := f.setup(GameSession.pending_level_path)
 	if ok:
 		f.player.completed_tick.disconnect(f.main.get_node("SkateAudio").observe_tick)
-		ok = GameSession.rear_view and not GameSession.can_change_view and check.call()
+		ok = GameSession.practising and not GameSession.in_park and check.call()
 		f.player.cancel_controls()
 		Input.flush_buffered_events()
 	f.teardown()
-	ok = ok and not GameSession.rear_selected and not GameSession.practising
+	ok = ok and not GameSession.practising
 	GameSession.progress = profile
 	GameSession.lesson_id = old
-	GameSession.rear_selected = selected
-	GameSession.rear_preview = preview
 	GameSession.pending_level_path = path
 	tree.root.size = size
 	PlatformCaps.mobile_os_override = mobile

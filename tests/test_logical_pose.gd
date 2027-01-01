@@ -139,6 +139,7 @@ func _centered_y_turn_presentation() -> bool:
 	pose.surface_tilt = PI * 0.5
 	pose.facing_h = -1.0
 	pose.facing_yaw = -PI * 0.5
+	pose.board_yaw = PI + pose.facing_yaw
 	pose.depth_turn_yaw = 0.2
 	presenter.apply_pose(pose)
 	if absf(presenter.rotation.z - pose.surface_tilt) > 0.01:
@@ -301,9 +302,10 @@ func _player_pose_snapshots_track_board_yaw() -> bool:
 
 	player.visual_facing_h = "l"
 	player.facing_yaw = -PI * 0.5
+	player._sim.state.spin_yaw = -PI * 0.5
 	player._capture_pose_snapshots()
 	if absf(player._pose_curr.board_yaw - (PI * 0.5)) > 0.01:
-		push_error("player board_yaw must track apex yaw delta, got %s" % player._pose_curr.board_yaw)
+		push_error("player board_yaw must track spin yaw, got %s" % player._pose_curr.board_yaw)
 		player.depth.free()
 		player.free()
 		return false
@@ -311,18 +313,23 @@ func _player_pose_snapshots_track_board_yaw() -> bool:
 	player._sim.state.falling = true
 	player._capture_pose_snapshots()
 	player._sim.state.falling = false
+	player.travel_direction = Vector2.LEFT
+	player._sim.state.spin_yaw = 0.0
 	player.facing_yaw = 0.0
 	player._capture_pose_snapshots()
-	if absf(player._pose_curr.board_yaw) > 0.01:
-		push_error("player board_yaw must snap to facing when fall bout ends, got %s" % player._pose_curr.board_yaw)
+	if absf(angle_difference(player._pose_curr.board_yaw + player._pose_curr.depth_turn_yaw, 0.0)) > 0.01:
+		push_error("player board_yaw must snap to travel when fall bout ends, got %s" % player._pose_curr.board_yaw)
 		player.depth.free()
 		player.free()
 		return false
 
 	player.facing_yaw = -PI * 0.5
+	player._sim.state.spin_yaw = -PI * 0.5
 	player._capture_pose_snapshots()
 	player.visual_facing_h = "r"
 	player.facing_yaw = 0.0
+	player.travel_direction = Vector2.RIGHT
+	player._sim.state.spin_yaw = 0.0
 	player._board_force_snap = true
 	player._capture_pose_snapshots()
 	if absf(angle_difference(player._pose_curr.board_yaw, PI)) > 0.01:
@@ -347,6 +354,7 @@ func _player_land_rebase_preserves_board_orientation() -> bool:
 	player._capture_pose_snapshots()
 	# Simulate mid-spin co-rotation, then the actual sim rebase.
 	player.facing_yaw = PI
+	player._sim.state.spin_yaw = PI
 	player._capture_pose_snapshots()
 	var board_before: float = player._pose_curr.board_yaw
 	player.facing_yaw = 0.0
@@ -365,7 +373,7 @@ func _player_land_rebase_preserves_board_orientation() -> bool:
 		player.depth.free()
 		player.free()
 		return false
-	if absf(player._pose_curr.board_yaw - board_before) > 0.01:
+	if absf(angle_difference(player._pose_curr.board_yaw, board_before)) > 0.01:
 		push_error(
 			"land rebase: board must preserve its accumulated yaw, got %s"
 			% player._pose_curr.board_yaw

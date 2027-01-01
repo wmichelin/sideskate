@@ -55,6 +55,10 @@ func _gate_geometry() -> bool:
 	]:
 		var spec := LevelLoader.parse_text(FileAccess.get_file_as_string(path), path)
 		var model := IdlCompiler.compile_spec(spec)
+		# The radial bowl has a continuous mesh instead of per-glyph slabs.
+		# Its indexed faces are compared with the source in _turntable_buffers.
+		if model.plaza != null:
+			continue
 		if not _glyph_coverage(spec, model):
 			return false
 		var parts := Geometry.build_model_parts(model)

@@ -10,7 +10,6 @@ uniform vec4 high_sky : source_color = vec4(0.43, 0.32, 0.67, 1.0);
 uniform vec4 distant : source_color = vec4(0.86, 0.46, 0.50, 1.0);
 uniform sampler2D venue : source_color, repeat_enable, filter_linear;
 uniform bool has_venue = false;
-uniform bool rear_view = false;
 uniform bool moonlit = false;
 
 float hash(float x) {
@@ -94,7 +93,7 @@ vec3 skyline(vec2 uv, float aspect) {
 		vec2 st = vec2((uv.x - 0.5) * aspect / 2.1 + 0.5 + travel * 0.012, 0.67 - p.y * 2.18);
 		vec4 art = texture(venue, vec2(st.x, clamp(st.y, 0.005, 0.995)));
 		col = mix(col, art.rgb, art.a);
-		if (rear_view && p.y < -0.11) {
+		if (p.y < -0.11) {
 			col = perimeter(col, vec2(p.x - 0.5 * aspect, p.y));
 		}
 	}

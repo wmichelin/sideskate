@@ -63,7 +63,7 @@ func _board() -> bool:
 		return false
 	var tape := PackedByteArray()
 	tape.resize(DailyRun.HEADER + DailyRun.FRAME)
-	tape.encode_u32(0, DailyRun.MAGIC)
+	tape.encode_u32(0, DailyRun.CARVING)
 	tape.encode_u32(4, DAY)
 	tape.encode_u32(8, 100)
 	tape[32] = 4

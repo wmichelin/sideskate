@@ -1,7 +1,7 @@
 class_name SteeringInput
 extends RefCounted
 ## Resolve the same movement axes on each physics tick in every park and line.
-## Axis Y is positive toward the far side of the park.
+## Input Y points forward along the rolling heading. Wish is in park space.
 
 const REVERSE_TICKS := 15
 
@@ -56,15 +56,15 @@ static func travel_direction(sim: PlayerSim, previous: Vector2) -> Vector2:
 	return roll.normalized() if roll.length() > SimTolerances.FACING_SPEED_EPS else previous
 
 
-func sample(sim: PlayerSim, axis: Vector2, shortcut := false,
-		rear_forward := Vector2.ZERO, ollie_down := false) -> void:
-	var rear := rear_forward != Vector2.ZERO
-	var raw := axis.limit_length() if rear else axis
-	if rear:
-		axis = _rear_axis(sim, raw, rear_forward, ollie_down)
+func sample(sim: PlayerSim, axis: Vector2, shortcut: bool, forward: Vector2, ollie_down: bool) -> void:
+	var raw := axis.limit_length()
+	axis = _rolling_axis(sim, raw, forward, ollie_down)
+	# An abrupt straight push can overlap the previous carve for one tick.
+	# Keep both recorded park axes within the replay format's input bounds.
+	axis = axis.clampf(-1.0, 1.0)
 	var airborne := sim.state.is_airborne()
 	var direction := signf(axis.x) if absf(axis.x) >= 0.5 and absf(axis.x) > absf(axis.y) else 0.0
-	if rear and raw.y < 0.5:
+	if raw.y < 0.5:
 		direction = 0.0
 	if not airborne:
 		_transfer_direction = direction
@@ -75,12 +75,7 @@ func sample(sim: PlayerSim, axis: Vector2, shortcut := false,
 		_transfer_shortcut = _transfer_shortcut and shortcut
 	turn = 0
 	if sim.state.is_grounded() and not sim.state.falling:
-		turn = _ground_turn.sample(raw, rear)
-		# The latch debounces a revert. It must never lock out the next
-		# turn just because the thumb is still touching the screen.
-		if not rear and _ground_turn.consuming():
-			axis = Vector2.ZERO
-			_transfer_direction = 0.0
+		turn = _ground_turn.sample(raw)
 	else:
 		_ground_turn.reset()
 	var crossing := sim.directional_transfer(_transfer_direction)
@@ -94,24 +89,17 @@ func sample(sim: PlayerSim, axis: Vector2, shortcut := false,
 	if airborne and not carried:
 		wish.x = 0.0
 	stick_held = airborne and sim.state.ollie_in_flight and axis.length_squared() >= 0.15 * 0.15
-	var spin_axis := axis.x
 	if airborne and sim.state.ollie_in_flight:
-		if absf(axis.y) > absf(axis.x):
-			spin_axis = -axis.y
 		wish.y = 0.0
-	if rear:
-		# Sample the thumb directly. Even a held turn can spin immediately
-		# on takeoff, independent of the ground steering response.
-		var dead := 0.17 + 0.16 * absf(raw.y)
-		spin = int(signf(raw.x)) if airborne and absf(raw.x) > dead else 0
-		stick_held = stick_held and spin != 0
-	else:
-		spin = int(signf(spin_axis)) if airborne and absf(spin_axis) > 0.25 else 0
+	# Sample the thumb directly. A held turn can spin immediately on takeoff.
+	var dead := 0.17 + 0.16 * absf(raw.y)
+	spin = int(signf(raw.x)) if airborne and absf(raw.x) > dead else 0
+	stick_held = stick_held and spin != 0
 
 
 ## Use the board's rolling frame, never the eased camera or the spinning rider.
 ## The sim records the resulting park-space sample on each physics tick.
-func _rear_axis(sim: PlayerSim, raw: Vector2, forward: Vector2, ollie_down: bool) -> Vector2:
+func _rolling_axis(sim: PlayerSim, raw: Vector2, forward: Vector2, ollie_down: bool) -> Vector2:
 	var state := sim.state
 	var grounded := state.is_grounded() and not state.falling
 	var moving := state.tangent_velocity.length_squared() > 0.001

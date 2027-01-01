@@ -311,7 +311,6 @@ func apply_pose(pose: LogicalPose) -> void:
 	)
 	var body_yaw := pose.rider_yaw()
 	var tilt := pose.surface_tilt
-	var face := pose.rider_side()
 
 	if falling and _rider_fall != null and not _rider_fall.freeze:
 		_set_pose_meshes_visible(false)
@@ -334,9 +333,9 @@ func apply_pose(pose: LogicalPose) -> void:
 	var body_pos := Vector3(0.0, board_clearance + board_size.y + body_size.y * 0.5, 0.0)
 	var skater_pos := Vector3(0.0, board_clearance + board_size.y, 0.0)
 	var body_basis_yaw := Vector3(0.0, body_yaw, 0.0)
-	var body_scl := Vector3(-face, 1.0, 1.0)
+	var body_scl := Vector3(-1.0, 1.0, 1.0)
 	# Skinned mesh: yaw-turn to face (no X-mirror — that inverted the character).
-	var skater_yaw := body_yaw + skater_yaw_offset + (PI if face < 0.0 else 0.0)
+	var skater_yaw := body_yaw + skater_yaw_offset
 	var skater_uniform := _skater_uniform_scale()
 	# While ragdolling, skater is parented to RiderFall — don't overwrite its transform.
 	if _skater != null and _skater.visible and not _skater_on_fall:
@@ -373,9 +372,9 @@ func apply_pose(pose: LogicalPose) -> void:
 		if pose.depth_roll != 0.0 and not _skater_on_fall:
 			# Bank about the two wheels on the inside edge. Project onto the
 			# deck's length so a switch stance cannot reverse the turn.
-			var yaw := pose.depth_turn_yaw if pose.rear else pose.board_yaw + pose.depth_turn_yaw
+			var yaw := pose.depth_turn_yaw
 			var frame := Basis(Vector3.UP, yaw)
-			var angle := pose.depth_roll if pose.rear else pose.depth_roll * frame.x.x
+			var angle := pose.depth_roll
 			var roll := Basis(frame.x, angle)
 			var edge := frame.z * signf(angle) * board_size.z * Skateboard.WHEEL_OFFSET
 			edge.y = board_clearance + board_size.y * 0.34
@@ -426,10 +425,10 @@ func _tick_grind_pose(state: SimState) -> void:
 		_slide_side = -1.0 if sin(state.spin_yaw) < 0.0 else 1.0
 	# Catch a diagonal or spun landing at its incoming angle. Only the
 	# visual lock eases onto the rail. PlayerSim owns the actual contact.
-	if GameSession.rear_view and (state.is_grinding() or state.is_wallriding()):
+	if state.is_grinding() or state.is_wallriding():
 		var pose: LogicalPose = _player._pose_curr
 		var before: LogicalPose = _player._pose_prev
-		if pose != null and pose.yaw_rebase and before != null and before.rear:
+		if pose != null and pose.yaw_rebase and before != null:
 			var incoming := before.board_yaw + before.depth_turn_yaw
 			var offset := angle_difference(pose.board_yaw + pose.depth_turn_yaw, incoming)
 			_previous_grind_pose.basis *= Basis(Vector3.UP, offset)
@@ -522,9 +521,8 @@ func _start_fall_bodies(pose: LogicalPose, feet_world: Vector3) -> void:
 	for body in _fall_bodies():
 		body.configure_planes(support, impact)
 	var body_yaw := pose.rider_yaw()
-	var face := pose.rider_side()
 	var tilt := pose.surface_tilt
-	var yaw := body_yaw + (PI if face < 0.0 else 0.0)
+	var yaw := body_yaw
 	var tip := tilt + lean * deg_to_rad(55.0)
 	var basis := Basis.from_euler(Vector3(0.0, yaw, tip))
 	var support_point: Vector3 = support.get("point", feet_world)
@@ -682,7 +680,7 @@ func _physics_process(delta: float) -> void:
 				_lean_into_switch(delta, _player.switch_look)
 			if _stance != null and not _skater_on_fall:
 				_stance.mirror()
-			if GameSession.rear_view and not _skater_on_fall and _player._pose_curr != null:
+			if not _skater_on_fall and _player._pose_curr != null:
 				_look_into_carve(_player._pose_curr)
 
 
@@ -705,7 +703,7 @@ func _lean_into_switch(delta: float, look: float) -> void:
 ## Lead the turn with the shoulders and gaze. Adjust the sampled clip
 ## above the hips, after stance mirroring, so the feet stay planted.
 func _look_into_carve(pose: LogicalPose) -> void:
-	if not pose.rear or is_zero_approx(pose.depth_roll) or _chest_bone < 0 or _head_bone < 0:
+	if is_zero_approx(pose.depth_roll) or _chest_bone < 0 or _head_bone < 0:
 		return
 	var turn := pose.depth_roll / RearPose.BANK
 	for bone in [_chest_bone, _head_bone]:

@@ -22,7 +22,7 @@ func topic_navigation() -> bool:
 	var panel: Control = menu._controls_panel
 	var parks := _text(panel)
 	var ok: bool = panel._back.has_focus() and panel._tabs[ControlsCatalog.Topic.PARKS].button_pressed \
-			and parks.contains("Left half") and parks.contains("Right half")
+			and parks.contains("Left thumb ↑") and parks.contains("Right thumb") and parks.contains("Carve")
 	panel._tabs[ControlsCatalog.Topic.QUICK].pressed.emit()
 	var quick := _text(panel)
 	ok = ok and quick.contains("Drag on the left") and not quick.contains("Hold SPIN") \
@@ -74,18 +74,17 @@ func _accept(tree: SceneTree) -> void:
 
 
 func board_directions() -> bool:
-	for left in [false, true]:
-		for mirrored in [false, true]:
-			for touch in [false, true]:
-				var rows := ControlsCatalog.page(ControlsCatalog.Topic.FLIPS, touch, mirrored, left)
-				for key in KeyboardFlips.TRICKS.size():
-					var sector: int = KeyboardFlips.SECTORS[key]
-					var row: Array = rows[TrickRun.screen_sector(sector, mirrored, left)]
-					if not row[1].begins_with(TrickRun.NAMES[KeyboardFlips.TRICKS[key]]) or not row[1].ends_with(
-							TrickRun.GRAB_NAMES[TrickRun.AIR_GRABS[sector]]):
-						return false
-					if not touch and not row[0].ends_with(str(key + 1)):
-						return false
+	for mirrored in [false, true]:
+		for touch in [false, true]:
+			var rows := ControlsCatalog.page(ControlsCatalog.Topic.FLIPS, touch, mirrored)
+			for key in KeyboardFlips.TRICKS.size():
+				var sector: int = KeyboardFlips.SECTORS[key]
+				var row: Array = rows[TrickRun.screen_sector(sector, mirrored)]
+				if not row[1].begins_with(TrickRun.NAMES[KeyboardFlips.TRICKS[key]]) or not row[1].ends_with(
+						TrickRun.GRAB_NAMES[TrickRun.AIR_GRABS[sector]]):
+					return false
+				if not touch and not row[0].ends_with(str(key + 1)):
+					return false
 	return true
 
 

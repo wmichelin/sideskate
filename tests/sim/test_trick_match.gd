@@ -22,7 +22,7 @@ func _park(path := GameSession.ALLEY_LEVEL) -> PlayerSim:
 
 
 func level_pools() -> bool:
-	for path in GameSession.PARKS + [GameSession.TURNTABLE_LEVEL]:
+	for path in GameSession.PARKS:
 		var sim := _park(path)
 		var game := sim.trick_match
 		var pool := game.obstacles
@@ -180,16 +180,16 @@ func any_grab() -> bool:
 			return false
 		game.calls[0] = prompt
 		_launch(sim, TrickRun.Kind.TRE_FLIP)
-		if "Swipe any way in air" not in TrickHints.current(sim, false, false, false, true) \
-				or "Right stick any way in air" not in TrickHints.current(sim, false, false, true, false) \
-				or "Tap 1–8 in air" not in TrickHints.current(sim, false, false, false, false):
+		if "Swipe any way in air" not in TrickHints.current(sim, false, false, true) \
+				or "Right stick any way in air" not in TrickHints.current(sim, false, true, false) \
+				or "Tap 1–8 in air" not in TrickHints.current(sim, false, false, false):
 			return false
 		# Buffer the grab during the flip and stop spinning at a half turn.
 		for i in 65:
 			sim.set_input(Vector2.ZERO, false, false, false, false, false, i < 24, false, false, 0,
 					TrickRun.NONE, Vector2.ZERO, kind if i == 2 else TrickRun.NONE)
 			sim.tick()
-			if i == 25 and TrickHints.current(sim, false, false, false, true) != "Land clean to bank":
+			if i == 25 and TrickHints.current(sim, false, false, true) != "Land clean to bank":
 				return false
 			if sim.state.is_grounded():
 				break
@@ -450,28 +450,27 @@ func hints() -> bool:
 	var sim := _park()
 	sim.trick_match.calls[0] = "Kickflip"
 	for mirror in [true, false]:
-		for left in [true, false]:
-			var arrow := "↑" if left == mirror else "↓"
-			if TrickHints.current(sim, mirror, left, true, false) != "Right stick " + arrow \
-					or TrickHints.current(sim, mirror, left, false, true) != "Swipe " + arrow:
-				return false
+		var arrow := "→" if mirror else "←"
+		if TrickHints.current(sim, mirror, true, false) != "Right stick " + arrow \
+				or TrickHints.current(sim, mirror, false, true) != "Swipe " + arrow:
+			return false
 	var game := sim.trick_match
 	game.calls[0] = "180°"
-	if not TrickHints.current(sim, false, false, true, false).contains("left stick ↑ through ollie"):
+	if not TrickHints.current(sim, false, true, false).contains("← / → in the air"):
 		return false
 	for prompt in game.singles + game.obstacles + game.pairs + game.lines:
 		game.calls[0] = prompt
 		for index in prompt.split(TrickMatch.LINK).size():
 			game.step = index
 			for device in 3:
-				var cue := TrickHints.current(sim, false, false, device == 1, device == 2)
+				var cue := TrickHints.current(sim, false, device == 1, device == 2)
 				if cue == "Land clean to bank" or cue.is_empty():
 					return false
 	game.calls[0] = "Kickflip → Manual → Heelflip"
 	game.step = 0
 	sim.state.mode = SimState.Mode.AIRBORNE
 	sim.tricks.active = TrickRun.Kind.KICKFLIP
-	return TrickHints.current(sim, false, false, false, false) == "Hold Space through landing"
+	return TrickHints.current(sim, false, false, false) == "Hold Space through landing"
 
 
 func choice_hints() -> bool:
@@ -482,7 +481,7 @@ func choice_hints() -> bool:
 	if "LAND ANY ONE" not in rules or "One jump" not in rules or "continuous line" not in rules:
 		return false
 	_launch(sim, TrickRun.Kind.KICKFLIP)
-	if TrickHints.current(sim, false, false, false, true, 1) != "Hold right side through landing":
+	if TrickHints.current(sim, false, false, true, 1) != "Hold right side through landing":
 		return false
 	for i in 65:
 		sim.set_input(Vector2.ZERO, false, false, true)
@@ -491,12 +490,12 @@ func choice_hints() -> bool:
 			break
 	if game.step_slot != 1 or "STEP 3 OF 3" not in TrickHints.match_tip(sim, false, true):
 		return false
-	if TrickHints.current(sim, false, false, false, true, 0) != "Swipe ←" \
-			or TrickHints.current(sim, false, false, false, true, 1) != "Swipe ↓" \
-			or TrickHints.current(sim, false, false, false, true, 2) != "Swipe ↖":
+	if TrickHints.current(sim, false, false, true, 0) != "Swipe ↓" \
+			or TrickHints.current(sim, false, false, true, 1) != "Swipe →" \
+			or TrickHints.current(sim, false, false, true, 2) != "Swipe ↙":
 		return false
-	if "Right stick ↓" not in TrickHints.current(sim, false, false, true, false) \
-			or "tap 2" not in TrickHints.current(sim, false, false, false, false):
+	if "Right stick →" not in TrickHints.current(sim, false, true, false) \
+			or "tap 2" not in TrickHints.current(sim, false, false, false):
 		return false
 	_pop(sim, TrickRun.Kind.HEELFLIP, true)
 	return game.pending == 1 and "without holding" in TrickHints.match_tip(sim, false, true)
@@ -515,7 +514,7 @@ func curb_exit() -> bool:
 		return false
 	for device in 3:
 		var cue := TrickHints.match_tip(sim, device == 1, device == 2)
-		if "LAND FOR +1" not in cue or "Hold ↑ or ↓" not in cue or ["Space", "Cross", "lift on the right"][device] not in cue:
+		if "LAND FOR +1" not in cue or "Hold ← or →" not in cue or ["Space", "Cross", "lift on the right"][device] not in cue:
 			return false
 	for i in 90:
 		sim.set_input(Vector2.DOWN, false, false, false, i == 0)

@@ -86,15 +86,15 @@ func _steer_and_spin() -> bool:
 	_key(KEY_W, true)
 	_step(6)
 	_key(KEY_W, false)
-	if sim.last_wish != Vector2.ONE or sim.ollie_charge <= 0 or _touch.visible or not GameSession.using_trackpad:
+	if sim.last_wish.x <= 0 or sim.last_wish.y >= 0 or sim.ollie_charge <= 0 or _touch.visible or not GameSession.using_trackpad:
 		return false
 	_step(10)
-	_contact(&"move", Vector2.UP * 48)
+	_contact(&"move", Vector2.LEFT * 48)
 	var hud := _f.main.get_node("TrickHud")
 	hud._physics_process(DT)
-	if not hud._keys.visible or "↑" not in hud._keys._names[0].text or "Kickflip ready" not in hud._keys._hint.text:
+	if not hud._keys.visible or "←" not in hud._keys._names[0].text or "Kickflip ready" not in hud._keys._hint.text:
 		return false
-	_contact(&"end", Vector2.UP * 45)
+	_contact(&"end", Vector2.LEFT * 45)
 	_key(KEY_S, true)
 	_touch._process(0.0) # A hidden mobile overlay must not erase a queued lift.
 	_key(KEY_S, false)
@@ -112,7 +112,7 @@ func _steer_and_spin() -> bool:
 		_key(key, true)
 		_step()
 		_key(key, false)
-		if signf(sim.state.spin_yaw - yaw) != (-1.0 if key == KEY_S else 1.0) or sim.state.velocity.x != speed:
+		if signf(sim.state.spin_yaw - yaw) != (1.0 if key == KEY_A else 0.0) or sim.state.velocity.x != speed:
 			return false
 	return true
 
@@ -122,25 +122,16 @@ func eight_directions() -> bool:
 
 
 func _directions() -> bool:
-	for rear in [false, true]:
-		var preview := GameSession.rear_preview
-		var selected := GameSession.rear_selected
-		GameSession.rear_preview = rear
-		GameSession.rear_selected = rear
-		var ok := true
-		for goofy in [false, true]:
-			GameSession.skater_look.choices.Stance = int(goofy)
-			for i in 8:
-				_contact(&"begin")
-				_contact(&"end", Vector2.UP.rotated(i * PI / 4) * 48)
-				var sector := TrickRun.board_sector(i, goofy, false, rear)
-				ok = ok and _touch.consume_swipe() == TrickRun.TOUCH_FLIPS[sector] \
-						and _touch.consume_swipe() == TrickRun.NONE and _touch.consume_ollie_release(true)
-		GameSession.rear_preview = preview
-		GameSession.rear_selected = selected
-		if not ok:
-			return false
-	return true
+	var ok := true
+	for goofy in [false, true]:
+		GameSession.skater_look.choices.Stance = int(goofy)
+		for i in 8:
+			_contact(&"begin")
+			_contact(&"end", Vector2.UP.rotated(i * PI / 4) * 48)
+			var sector := TrickRun.board_sector(i, goofy)
+			ok = ok and _touch.consume_swipe() == TrickRun.TOUCH_FLIPS[sector] \
+					and _touch.consume_swipe() == TrickRun.NONE and _touch.consume_ollie_release(true)
+	return ok
 
 
 func lift_then_grab() -> bool:
@@ -155,7 +146,7 @@ func _lift_then_grab() -> bool:
 	if not _f.sim.state.is_airborne() or _f.sim.tricks.active != TrickRun.Kind.OLLIE:
 		return false
 	_contact(&"begin")
-	_contact(&"end", Vector2.DOWN * 50)
+	_contact(&"end", Vector2.RIGHT * 50)
 	_step()
 	return _f.sim.tricks.grab == TrickRun.Grab.INDY and not _touch.trick_held()
 
@@ -217,18 +208,21 @@ func _buffered_retouch() -> bool:
 	_step(16)
 	# Both callbacks arrive in one batch. The first must retain its flip
 	# and the second must own the next gesture, even before the catch.
-	_f.main._trackpad_input(&"end", ORIGIN + Vector2.UP * 48)
+	_f.main._trackpad_input(&"end", ORIGIN + Vector2.LEFT * 48)
 	_f.main._trackpad_input(&"begin", ORIGIN)
 	Input.flush_buffered_events()
 	_step()
 	var run := _f.sim.tricks
 	var held := _touch.trick_held() and run.active == TrickRun.Kind.KICKFLIP
-	_contact(&"end", Vector2.DOWN * 48)
+	_contact(&"end", Vector2.RIGHT * 48)
 	_step()
 	if not held or _touch.trick_held() or run.pending_grab != TrickRun.Grab.INDY:
 		return false
-	_step(25)
-	return run.last_grab == TrickRun.Grab.INDY
+	for tick in 45:
+		_step()
+		if run.last_grab == TrickRun.Grab.INDY:
+			return _f.sim.state.is_airborne()
+	return false
 
 
 func quick_lines() -> bool:

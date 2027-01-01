@@ -129,7 +129,7 @@ func _input(event: InputEvent) -> void:
 		var point := make_canvas_position_local(event.position)
 		if event.index == _steering_finger:
 			var delta := point - _steering_start
-			_thumb = TouchControls.steering_input(delta.x, delta.y)
+			_thumb = TouchControls.steering_input(delta, UiChrome.touch_size(get_viewport(), 54))
 			queue_redraw()
 		elif event.index == _finger:
 			_aim(point)

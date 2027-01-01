@@ -7,17 +7,17 @@ const PAGES := ["Quick Lines", "Timed runs", "Parks", "Flip / Grab", "Rails", "M
 const DIRECTIONS := ["up", "up-right", "right", "down-right", "down", "down-left", "left", "up-left"]
 
 
-static func page(topic: Topic, touch: bool, mirrored: bool, left: bool, rear := false, trackpad := false) -> Array:
+static func page(topic: Topic, touch: bool, mirrored: bool, trackpad := false) -> Array:
 	match topic:
 		Topic.QUICK: return _quick_lines(touch, trackpad)
 		Topic.TIMED: return _timed(touch)
 		Topic.PARKS:
 			if trackpad:
-				return _trackpad_parks(rear)
-			return _rear_parks(touch) if rear else _parks(touch)
-		Topic.FLIPS: return _wheel(touch, mirrored, left, rear, trackpad)
-		Topic.RAILS: return _rails(touch, mirrored, left, rear)
-		Topic.MANUALS: return _manuals(touch, rear)
+				return _trackpad_parks()
+			return _parks(touch)
+		Topic.FLIPS: return _wheel(touch, mirrored, trackpad)
+		Topic.RAILS: return _rails(touch, mirrored)
+		Topic.MANUALS: return _manuals(touch)
 	return []
 
 
@@ -51,7 +51,7 @@ static func _timed(touch: bool) -> Array:
 	]
 
 
-static func _rear_parks(touch: bool) -> Array:
+static func _parks(touch: bool) -> Array:
 	return [
 		["Left thumb ↑" if touch else "W / ↑ / Left stick ↑", "Push once. Lift to keep rolling."],
 		["Carve ← →" if touch else "A / D · ← → · Left stick", "Nudge to adjust. Hold sideways to carve."],
@@ -60,38 +60,14 @@ static func _rear_parks(touch: bool) -> Array:
 		["Spin in the air", "Hold left or right through or after takeoff."],
 		["Swipe on release" if touch else "Right stick / 1–8", "Flip on takeoff. Flick again in air to grab."],
 		["Nose ↑    /    Tail ↓", "Flick directions stay the same in switch."],
-		["Pause", "Switch views without ending the run."],
+		["Pause", "Open the tutorial or choose another park."],
 	]
 
 
-static func _parks(touch: bool) -> Array:
-	if touch:
-		return [
-			["Left half", "Drag to steer or spin. Lift to coast."],
-			["Change lanes", "Drag up/down on ground. Spin in an ollie."],
-			["Right half", "Hold to charge an ollie. Lift to jump."],
-			["Flip on takeoff", "Swipe off ground, ramp, manual or rail."],
-			["Grab in the air", "Swipe briefly or hold to extend."],
-			["Link it up", "Flip, then swipe again in the air."],
-			["Manual", "Keep holding as you land."],
-			["Bank a combo", "Land on four wheels without holding."],
-		]
+static func _trackpad_parks() -> Array:
 	return [
-		["W / S · ↑ / ↓ · Left stick ↑ / ↓", "Change lanes. Up moves farther away."],
-		["A / D · ← → · Left stick", "Steer on ground, spin in air."],
-		["Space / Pad A (Cross)", "Hold to charge, release to ollie."],
-		["Left stick ↑ / ↓ in an ollie", "Spin. Center to stop spin and lane drift."],
-		["Right stick", "Flick to flip on takeoff or grab in air."],
-		["1–8", "Pick a flip during charge or grab in air."],
-		["F / Pad X (Square)", "Kickflip on takeoff, Indy in air."],
-		["Esc / Options", "Pause or go back."],
-	]
-
-
-static func _trackpad_parks(rear: bool) -> Array:
-	return [
-		["W / S", "Push or brake. Hold S to reverse." if rear else "Change lanes. W moves farther away."],
-		["A / D", "Carve on the ground. Spin in the air." if rear else "Steer on the ground. Spin in the air."],
+		["W / S", "Push or brake. Hold S to reverse."],
+		["A / D", "Carve on the ground. Spin in the air."],
 		["Trackpad · one finger", "Touch and hold to charge. No click needed."],
 		["Ollie", "Lift your finger to jump."],
 		["Flip", "Swipe as you lift. See Flip / Grab for directions."],
@@ -101,10 +77,10 @@ static func _trackpad_parks(rear: bool) -> Array:
 	]
 
 
-static func _wheel(touch: bool, mirrored: bool, left: bool, rear: bool, trackpad: bool) -> Array:
+static func _wheel(touch: bool, mirrored: bool, trackpad: bool) -> Array:
 	var entries := []
 	for i in TrickRun.DIRECTIONS.size():
-		var sector := TrickRun.board_sector(i, mirrored, left, rear)
+		var sector := TrickRun.board_sector(i, mirrored)
 		var label := "%s    %s %s" % [TrickRun.DIRECTIONS[i], "Swipe" if touch or trackpad else "Right stick", DIRECTIONS[i]]
 		if not touch:
 			label += "  /  %d" % (KeyboardFlips.SECTORS.find(sector) + 1)
@@ -113,18 +89,18 @@ static func _wheel(touch: bool, mirrored: bool, left: bool, rear: bool, trackpad
 	return entries
 
 
-static func _pair(a: int, b: int, mirrored: bool, left: bool, rear: bool) -> String:
-	return TrickRun.direction(a, mirrored, left, rear) + " / " + TrickRun.direction(b, mirrored, left, rear)
+static func _pair(a: int, b: int, mirrored: bool) -> String:
+	return TrickRun.direction(a, mirrored) + " / " + TrickRun.direction(b, mirrored)
 
 
-static func _rails(touch: bool, mirrored: bool, left: bool, rear: bool) -> Array:
+static func _rails(touch: bool, mirrored: bool) -> Array:
 	return [
 		["Grind", "Land on top. Tap to pull onto a rail."] if touch else
 			["Tap Space / Pad A in air", "Assist a rail landing. Hold to manual."],
 		["Rail or curb", "Drag and hold on the right to change pose." if touch else "Hold Space or Pad A and tweak the grind."],
-		["Hold " + _pair(0, 4, mirrored, left, rear) + ("" if touch else " or K / I"), "Nosegrind / 5-0"],
-		["Hold " + _pair(7, 1, mirrored, left, rear) + ("" if touch else " or J / L"), "Crook / Overcrook"],
-		["Hold " + _pair(5, 3, mirrored, left, rear) + ("" if touch else " or U / O"), "Smith / Feeble"],
+		["Hold " + _pair(0, 4, mirrored) + ("" if touch else " or K / I"), "Nosegrind / 5-0"],
+		["Hold " + _pair(7, 1, mirrored) + ("" if touch else " or J / L"), "Crook / Overcrook"],
+		["Hold " + _pair(5, 3, mirrored) + ("" if touch else " or U / O"), "Smith / Feeble"],
 		["Land sideways on rail", "Boardslide"],
 		["Transfer", "Hold toward the next pipe before takeoff."] if touch else
 			["P / T / RT (R2)", "Hold before takeoff to transfer."],
@@ -132,12 +108,9 @@ static func _rails(touch: bool, mirrored: bool, left: bool, rear: bool) -> Array
 	]
 
 
-static func _manuals(touch: bool, rear: bool) -> Array:
-	var nose := "Drag right thumb toward travel in air." if touch else "Hold the right stick toward travel."
-	var keys := "Hold J riding left or L riding right in air."
-	if rear:
-		nose = "Drag right thumb ↑ through landing." if touch else "Hold right stick ↑ through landing."
-		keys = "Hold K through landing."
+static func _manuals(touch: bool) -> Array:
+	var nose := "Drag right thumb ↑ through landing." if touch else "Hold right stick ↑ through landing."
+	var keys := "Hold K through landing."
 	return [
 		["Manual", "Hold on the right as you land." if touch else "Hold Space or Pad A through landing."],
 		["Nose manual", nose],
@@ -147,5 +120,5 @@ static func _manuals(touch: bool, rear: bool) -> Array:
 		["Balance", "The same wheels stay down as you turn."],
 		["Flat revert", "Same arc on four wheels, even crouched."],
 		["Wallride", "Steer into a tall side wall at speed."],
-		["Slappy", "Ride on. Steer as you pop off." if rear else "Ride on. Hold ↑ or ↓ as you pop off."],
+		["Slappy", "Ride on. Steer as you pop off."],
 	]

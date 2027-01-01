@@ -56,7 +56,9 @@ func show_spot(spot: Dictionary) -> void:
 	_sky.set_shader_parameter("venue", SKYLINE.PLACES.get(style.venue))
 	_sky.set_shader_parameter("has_venue", SKYLINE.PLACES.has(style.venue))
 	_level.load_level(spot.path)
-	var center := WorldSpace.logical_to_world(_level.model.width * 0.44, _level.model.depth * 0.5, 110)
-	_camera.position = center + Vector3(6.9, 2.15, -6.1)
-	_camera.look_at(center)
+	var model := _level.model
+	var start := WorldSpace.logical_to_world(model.spawn_x, model.spawn_z, 0.0)
+	var forward := Vector3.RIGHT if model.spawn_facing == "l" else Vector3.LEFT
+	_camera.position = start - forward * 1.8 + Vector3.UP * 1.55
+	_camera.look_at(start + forward * 4.7 + Vector3.UP * 0.28)
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE

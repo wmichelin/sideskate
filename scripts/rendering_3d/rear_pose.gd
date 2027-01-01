@@ -9,12 +9,11 @@ const MAX_PIVOT := deg_to_rad(735.0) # per second on a brake and reversal
 
 static func apply(pose: LogicalPose, previous: LogicalPose, state: SimState, direction: Vector2,
 		riding_switch: bool, pivot: float) -> void:
-	pose.rear = true
 	pose.board_yaw = (0.0 if riding_switch else PI) + state.spin_yaw + pivot
 	var heading := direction.angle()
 	if state.is_hanging():
 		heading = _air_out(state, direction)
-	if previous == null or not previous.rear:
+	if previous == null:
 		pose.depth_turn_yaw = heading
 		return
 	if state.falling:

@@ -19,21 +19,14 @@ const PARK_LEVEL := "res://levels/skate_park.ssk"
 const MEXICO_LEVEL := "res://levels/mexico.ssk"
 const NYC_LEVEL := "res://levels/new_york.ssk"
 
-const PARKS := [ALLEY_LEVEL, YARD_LEVEL, MALL_LEVEL, PARK_LEVEL, MEXICO_LEVEL, NYC_LEVEL]
+const PARKS := [TURNTABLE_LEVEL, ALLEY_LEVEL, YARD_LEVEL, MALL_LEVEL, PARK_LEVEL, MEXICO_LEVEL, NYC_LEVEL]
 var feel_index := SkateFeel.HIGH_POP if OS.has_feature("skate_preview") else -1
-# Only dedicated camera playtests opt in. Normal releases never consult this preference.
-const VIEW_PATH := "user://park_view.cfg"
-var rear_preview := OS.has_feature("rear_preview") or (OS.is_debug_build() and "--rear-preview" in OS.get_cmdline_user_args())
-var rear_selected := true
-var preview_start := false
 var lesson_id := -1
 var practising: bool:
-	get: return rear_preview and lesson_id >= 0 and daily_day < 0 and pending_level_path == SkateLesson.path_for(lesson_id)
-var can_change_view: bool:
-	get: return rear_preview and daily_day < 0 and is_park(pending_level_path)
-var rear_view: bool:
-	get: return practising or (can_change_view and rear_selected)
-var selected_park := ALLEY_LEVEL
+	get: return lesson_id >= 0 and daily_day < 0 and pending_level_path == SkateLesson.path_for(lesson_id)
+var in_park: bool:
+	get: return daily_day < 0 and is_park(pending_level_path)
+var selected_park := TURNTABLE_LEVEL
 var quick_course := BridgeTrial.COURSE
 var quick_line_goal := false
 var timed_run := false
@@ -83,10 +76,6 @@ func _ready() -> void:
 	KeyboardFlips.register_actions()
 	Input.joy_connection_changed.connect(_joy_connection_changed)
 	var testing := "--report" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless"
-	if rear_preview:
-		if not testing and FileAccess.file_exists(VIEW_PATH):
-			rear_selected = FileAccess.get_file_as_string(VIEW_PATH) != "side"
-		preview_start = rear_selected
 	audio.setup("" if testing else _save_prefix + "audio.cfg")
 	add_child(audio)
 	add_child(stats)
@@ -106,17 +95,7 @@ func _ready() -> void:
 
 
 func is_park(path: String) -> bool:
-	return path in PARKS or (rear_preview and path == TURNTABLE_LEVEL)
-
-
-func switch_park_view() -> void:
-	if not can_change_view:
-		return
-	rear_selected = not rear_selected
-	if OS.has_feature("rear_preview"):
-		var file := FileAccess.open(VIEW_PATH, FileAccess.WRITE)
-		if file != null:
-			file.store_string("rear" if rear_selected else "side")
+	return path in PARKS
 
 
 func _start_music() -> void:
@@ -185,10 +164,7 @@ func restart_with_feel(index: int) -> void:
 
 
 func start_training() -> void:
-	if rear_preview:
-		play_lesson(progress.next_spot())
-	else:
-		start_school()
+	play_lesson(progress.next_spot())
 
 
 func start_school() -> void:
@@ -198,12 +174,12 @@ func start_school() -> void:
 
 
 func learned_basics() -> bool:
-	return progress.tutorial_complete() or (rear_preview and progress.knows_basics())
+	return progress.tutorial_complete() or progress.knows_basics()
 
 
 func play_lesson(id: int) -> void:
 	var path := SkateLesson.path_for(id)
-	if rear_preview and not path.is_empty() and daily_day < 0:
+	if not path.is_empty() and daily_day < 0:
 		play_level(path, false, id)
 
 
